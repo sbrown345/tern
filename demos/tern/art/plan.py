@@ -1,0 +1,105 @@
+"""Tern's parts, and its levels in their order. The levels are one file each in ../levels. demos/kitbash/art/kit.py has what the letters of their maps mean."""
+import importlib
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+APP = HERE.parent
+OUT = APP.parents[1] / "out" / "tern"
+sys.path += [str(p) for p in (HERE.parents[1] / "kitbash" / "art", APP / "levels") if str(p) not in sys.path]
+
+import numpy as np
+
+from kit import *
+
+# Letters that put a part on the sides of a solid square. A level can give one of them another part, and each digit is a prop of the level's own.
+# P panel  B rib  V pipes  S shelves  J Wren's arrow  Y the way on  O the night outside  Z a hole that is mended  A the panel for a wall across a square  c crate
+# D door  G door that a script opens  K cracked wall  H hull with a blue stripe
+PARTS = {"P": "panel", "B": "ribs", "V": "pipes", "S": "shelves", "J": "arrow", "Y": "way", "O": "space", "Z": "mended", "c": "crate", "D": "door", "G": "door", "K": "crack", "H": "hull", "A": "cut"}
+WALLS = "PBVSJYOZA0123456789"
+PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button1", "button0", "lever1", "lever0"]
+# Under a roof 2.5 squares high: the walls, what goes on over a lower part, and what a difference of heights puts up.
+HIGH = ["tall", "tallribs", "tallpipes", "tallcrack", "talls", "pipeline", "upper", "ashlar", "ashlars", "footing", "flight", "rail"]
+TRAIN = ["cabside", "cabnose", "cabback"]
+CELLAR, HALL = [], []
+DERIVED = {"chasm": "footing"}
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + [*DERIVED]
+SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", *PROPS)
+PAIRS = {"tall": ("talls", 3), "ashlar": ("ashlars", 2), "tallpipes": ("pipeline", 3)}
+CLIFFS = {}
+LONG = ("talls", "pipeline")
+DRAWN = ("rail",)
+OPEN = ("rail", "flight")
+WAGON = TRAIN
+ICON = "door"
+HEIGHTS.update({"crate": EYE, **{p: 2.5 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "talls", "pipeline")}, "upper": 1.0, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+DETAIL.update({p: 4 / 3 for p in ("tall", "tallribs", "tallpipes", "tallcrack")})
+
+# The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
+SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 110), (["rockets"], 8), (["launcher0", "launcher1"], 128),
+           (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), ([f"boom{n}" for n in range(5)], 96), (["puff"], 32),
+           (["steam0", "steam1"], 128), (["hand"], 40), (["spark0", "spark1"], 32), (["eye0", "eye1"], 20),
+           ([f"brazier{n}" for n in range(3)], 8), (["lamp"], 56)]
+
+MODELS = {
+    "flyer": dict(wide=72, scale=0.333, rise=0.5, eye=(0.02, 0.5, 0.36)),
+    "heavy": dict(wide=72, scale=0.46, rise=0.5, poses=3, eye=(0.44, 0.4, 0.31)),
+    "canister": dict(wide=40, scale=0.55, rise=1.1),
+    "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2),
+    "cells": dict(wide=36, scale=0.36, rise=1.8, fold=2),
+    "charges": dict(wide=40, scale=0.3, rise=1.8, fold=2),
+    "cup": dict(wide=20, scale=0.2, rise=1.4),
+    "gunlying": dict(wide=72, scale=0.3, rise=1.4),
+    # The player, in a level's first seconds.
+    "mechanic": dict(wide=76, scale=0.6, rise=0, first=6),
+    # It stands against a wall.
+    "bench": dict(wide=96, scale=0.68, rise=1.0, views=5),
+}
+MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "cells", "r": "charges"}
+EYES = "eye0"
+
+LAMP = {"amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
+ROUND_LAMPS = True
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "tallcrack", "flight", "rail", "footing", "chasm", "upper", *TRAIN)]
+RAIL_COLOUR = 0x40444C
+STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
+EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
+TELLS = True
+
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "waterworks", "tram")]
+
+
+def tag(n):
+    return LEVELS[n]["tag"]
+
+
+def paving(kind, p, xx, yy, noise):
+    """Checker plate on the floors, panels with cut-off corners on the ceilings."""
+    out = []
+    edge = np.minimum.reduce([xx, yy, 1 - xx, 1 - yy])
+    for _ in range(3):
+        n = noise(p, 0.7, 0.03) + noise(p, 5, 0.03)
+        if kind == "ceiling":
+            corner = np.minimum(xx, 1 - xx) + np.minimum(yy, 1 - yy)
+            shade = 0.52 + n - 0.24 * ((edge < 0.04) | (corner < 0.2)) + 0.05 * ((edge > 0.04) & (edge < 0.08))
+            shade = shade[..., None] * np.array([1.0, 0.98, 0.93])
+        elif kind == "grating":
+            bars = abs((xx * 6) % 1 - 0.5) < 0.17
+            shade = (0.44 + n - 0.2 * bars - 0.12 * (edge < 0.04))[..., None] * np.array([1.0, 0.92, 0.85])
+        else:
+            u, v = (xx + yy) * 3 % 1, (xx - yy) * 3 % 1
+            one = (abs(u - 0.5) < 0.12) & (abs(v - 0.5) < 0.34)
+            two = (abs(u) < 0.12) & (abs(v) < 0.34) | (abs(u - 1) < 0.12) & (abs(v - 1) < 0.34)
+            shade = (0.33 + n + 0.12 * (one | two) - 0.14 * (edge < 0.03))[..., None] * np.array([0.92, 0.98, 1.08])
+        out.append(shade)
+    return out
+
+
+def things(level):
+    import story
+    return story.things(level)
+
+
+def story(level, props, doors):
+    import story
+    return story.story(level, props, doors)

@@ -47,19 +47,24 @@ def light(scene, name, colour, along):
     scene.collection.objects.link(o)
 
 
-for part in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or K.NAMES:
-    scene, cam = P.stage()
-    P.quick(scene, 12)
-    scene.cycles.max_bounces = 0
-    bpy.data.objects.remove(bpy.data.objects["sun"])
-    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
-    P.model(part)
-    for m in P.MATERIALS.values():
-        plaster(m, *GRAIN.get(part, PLAIN_GRAIN))
-    for bevel in (m for o in scene.objects for m in o.modifiers if m.type == "BEVEL"):
-        bevel.width *= ROUNDER
-        bevel.segments = 3
-    light(scene, "from left", (1, 0, 0), 1)
-    light(scene, "from right", (0, 1, 0), -1)
-    for i in range(0, len(K.SLANTS), K.LIT_EVERY):
-        P.photograph(scene, cam, K.SLANTS[i], part, P.RAW / f"relief-{part}-{i:02d}.png")
+def main(names, model=P.model):
+    for part in names:
+        scene, cam = P.stage()
+        P.quick(scene, 12)
+        scene.cycles.max_bounces = 0
+        bpy.data.objects.remove(bpy.data.objects["sun"])
+        scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
+        model(part)
+        for m in P.MATERIALS.values():
+            plaster(m, *GRAIN.get(part, PLAIN_GRAIN))
+        for bevel in (m for o in scene.objects for m in o.modifiers if m.type == "BEVEL"):
+            bevel.width *= ROUNDER
+            bevel.segments = 3
+        light(scene, "from left", (1, 0, 0), 1)
+        light(scene, "from right", (0, 1, 0), -1)
+        for i in range(0, len(K.SLANTS), K.LIT_EVERY):
+            P.photograph(scene, cam, K.SLANTS[i], part, P.RAW / f"relief-{part}-{i:02d}.png")
+
+
+if __name__ == "__main__":
+    main((sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or K.NAMES)

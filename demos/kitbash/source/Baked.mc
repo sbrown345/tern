@@ -14,7 +14,15 @@ const LIT_EVERY = 2;
 const LIT_GAIN = 2.0;
 const RAIL_PART = 20;
 const DOOR_PART = 8;
+// The side of a train's closed wagon, its end and its back.
 const WAGON_PART = 10;
+const WAGON_END_PART = 10;
+const WAGON_BACK_PART = 10;
+// The parts that have a straight rail along the floor and the ceiling, and its colour.
+const RAILED = [] as Array<Number>;
+const RAIL_COLOUR = 0;
+// The parts that can be seen through, for depth.ts.
+const OPEN_PARTS = [13, 19, 20, 25, 26, 29] as Array<Number>;
 const CRACK_PART = 11;
 const STEP = 0.14;
 const MOST = 10;
@@ -28,6 +36,7 @@ const TIP_FLOOR_EDGES = [10.5, 6.8108, 4.6654, 3.7604, 3.1327, 2.6558, 2.277, 1.
 const TIP_CEILING_EDGES = [7.5, 4.6154, 3.6209, 2.9549, 2.4599, 2.0734, 1.7628, 1.5082, 1.2965, 1.1188, 0.9684, 0.8403, 0.7306, 0.6353, 0.58] as Array<Float>;
 const STEEPEST_TIP = 0.466;
 const CELLAR_EDGES = [8.5, 4.7442, 3.4935, 2.7312, 2.1919, 1.7864, 1.4708, 1.2199, 1.0172, 0.8517, 0.7155, 0.6012, 0.5052, 0.47] as Array<Float>;
+const HIGH_EDGES = [11.0, 6.7692, 4.4494, 3.5173, 2.8801, 2.4024, 2.0277, 1.7256, 1.4774, 1.2708, 1.0971, 0.95, 0.86] as Array<Float>;
 const ROOF_EDGES = [8.5, 4.6364, 3.3894, 2.6305, 2.0961, 1.6962, 1.3868, 1.1421, 0.9457, 0.86] as Array<Float>;
 const HALL_EDGES = [13.0, 7.8, 5.4832, 4.0221, 3.0156, 2.2914, 1.7566, 1.3513, 1.0394, 0.7996, 0.6151, 0.47] as Array<Float>;
 const LOW_EDGES = [13.0, 5.4832, 3.0156, 2.2174, 1.6304, 1.1988, 0.8815, 0.6482, 0.47] as Array<Float>;
@@ -51,6 +60,15 @@ const SPRITE_WIDE = [64, 64, 58, 58, 58, 88, 88, 36, 36, 24, 48, 110, 48, 128, 1
 const SPRITE_TALL = [55, 55, 69, 69, 69, 75, 75, 32, 31, 36, 72, 220, 56, 186, 186, 73, 73, 27, 27, 96, 96, 96, 96, 96, 33, 126, 126, 126, 72] as Array<Number>;
 
 enum { SPRITE_DRONE0, SPRITE_DRONE1, SPRITE_BRUTE0, SPRITE_BRUTE1, SPRITE_BRUTE2, SPRITE_WARDEN0, SPRITE_WARDEN1, SPRITE_HEALTH, SPRITE_AMMO, SPRITE_KEY, SPRITE_BARREL, SPRITE_GUN, SPRITE_ROCKETS, SPRITE_LAUNCHER0, SPRITE_LAUNCHER1, SPRITE_ROCKET0, SPRITE_ROCKET1, SPRITE_TURNED0, SPRITE_TURNED1, SPRITE_BOOM0, SPRITE_BOOM1, SPRITE_BOOM2, SPRITE_BOOM3, SPRITE_BOOM4, SPRITE_PUFF, SPRITE_BRAZIER0, SPRITE_BRAZIER1, SPRITE_BRAZIER2, SPRITE_LAMP }
+
+// Of each thing that is seen from every side: how wide and tall a view of it is, how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its poses, how far the middle of its picture is below its own, its lamp's height over that, how far to the front it is and how wide, and its first view.
+const MODELS = [] as Array<Array<Float> >;
+// The models of the kinds of monster, item and barrel, or -1.
+const MONSTER_MODELS = [-1, -1, -1] as Array<Number>;
+const ITEM_MODELS = [-1, -1, -1, -1] as Array<Number>;
+const BARREL_MODEL = -1;
+const EYE_SPRITE = -1;
+const EYE_PIXELS = 1;
 
 // By size, then part, then slant. A slight part has no large ones.
 function sheets() as Array<ResourceId?> {
@@ -164,6 +182,10 @@ function litSheets() as Array<ResourceId?> {
 
 function sprites() as Array<ResourceId> {
     return [Rez.Drawables.drone0, Rez.Drawables.drone1, Rez.Drawables.brute0, Rez.Drawables.brute1, Rez.Drawables.brute2, Rez.Drawables.warden0, Rez.Drawables.warden1, Rez.Drawables.health, Rez.Drawables.ammo, Rez.Drawables.key, Rez.Drawables.barrel, Rez.Drawables.gun, Rez.Drawables.rockets, Rez.Drawables.launcher0, Rez.Drawables.launcher1, Rez.Drawables.rocket0, Rez.Drawables.rocket1, Rez.Drawables.turned0, Rez.Drawables.turned1, Rez.Drawables.boom0, Rez.Drawables.boom1, Rez.Drawables.boom2, Rez.Drawables.boom3, Rez.Drawables.boom4, Rez.Drawables.puff, Rez.Drawables.brazier0, Rez.Drawables.brazier1, Rez.Drawables.brazier2, Rez.Drawables.lamp] as Array<ResourceId>;
+}
+
+function modelSheets() as Array<ResourceId> {
+    return [] as Array<ResourceId>;
 }
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.

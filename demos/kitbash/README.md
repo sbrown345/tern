@@ -29,6 +29,8 @@ Only a run that starts at level 1 can set the best time.
 
 ## How it works
 
+`source/engine` and the tools in `art` are shared with [MJ Tern](../tern), which has its own levels, parts and pictures. `art/kit.py` has what both have in common, and each `art/plan.py` the rest.
+
 The idea of building views from shared pieces comes from [BX3D](https://www.bxfoundry.com/bx3d/).
 
 - **Walls.** `art/parts.py` models fifteen parts in Blender and photographs each at 21 slants, because a flat wall's shape on the screen depends only on how much farther one edge is than the other. Distance and position are scaling, which the watch does in the draw call. `Walls.plain` draws a wall far enough off to be one picture, and `Walls.face` cuts a nearer one into slices where the nearest slant would put an edge more than two pixels out.
@@ -100,8 +102,8 @@ After the hall a debug build lists plain rooms that each try one new thing. They
 **Test Diagonal** has walls at 45 degrees: an eight-sided room, a slanting passage and a four-sided pillar. On the map ◤ ◥ ◣ ◢ are squares cut in half, solid where the letter is, and `slant` names the part of their walls. They hide, block, stop shots and take light as other walls do, and the player slides along them. Held still, the room takes 38.4 ms at p50 and 47.7 ms at p95.
 
 - Only the player goes into the open half of a cut square. Monsters, items and barrels stay on whole ones, so a slanting passage needs a chain of whole squares that touch by their sides. Two whole squares in each row are enough.
-- A door, a crack or a raised floor can't be on a cut square, and all of a level's slanting walls are of one part.
-- A slanting wall is 1.41 squares long but has the picture of one square, so its pattern is that much wider.
+- A door, a crack or a raised floor can't be on a cut square, and `slant` is the part of all of a level's slanting walls but those that `slants` names.
+- A slanting wall is 1.41 squares long but has the picture of one square, so its pattern is that much wider. A flat panel hides that and its joins best. Round pipes there look like steps.
 
 **Test Train** sends a train four squares long down a straight track: a closed wagon, which blocks sight, shots and movement, and an open one behind it to step on to and ride. START on the open wagon, or at the button by the screen, sends it off or calls it back. It breaks through the cracked wall at the end of the shed, kills monsters on the track, and hurts the player and pushes them aside. Held still, the room takes 43.7 ms at p50 and 55.8 ms at p95.
 
@@ -179,7 +181,7 @@ bun src/cli.ts build demos/kitbash
 bun demos/kitbash/depth.ts demos/kitbash/bin/Kitbash.prg 0,1,2,3,4 out/depth
 ```
 
-The art is checked in. To change it, you need Blender 5.3, [uv](https://docs.astral.sh/uv/) and an NVIDIA graphics card:
+The art is checked in. To change it, you need Blender 5.3 and [uv](https://docs.astral.sh/uv/). It renders on an NVIDIA card or a Mac's own graphics, else slowly on the processor. Only the NVIDIA way has been tried:
 
 ```sh
 blender -b --factory-startup --python demos/kitbash/art/parts.py --

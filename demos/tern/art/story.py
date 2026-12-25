@@ -1,0 +1,182 @@
+"""The words a level's script is written in, and how they become the numbers that Story.mc reads.
+
+A script is a list of rules: `when(event, *acts, needs=[...])`. Each runs once, the first time its event comes with all it needs done. Places are squares: x from the west, y from the south.
+"""
+import math
+
+import plan as K
+
+# In the order of the enums in Story.mc.
+EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw"]
+CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD"]
+ITEMS = ["health", "cells", "key", "charges"]
+HERE = None
+
+
+def when(event, *acts, needs=()):
+    return event, acts, needs
+
+
+# Events. A prop is named by its letter, a thing, a scene or a group of machines by its name.
+start = ("start",)
+landed, arrived, returned = ("landed",), ("arrived", 1), ("arrived", 0)
+
+
+def enter(x0, y0, x1=None, y1=None):
+    return "enter", x0, y0, x0 if x1 is None else x1, y0 if y1 is None else y1
+
+
+def press(prop):
+    return "press", prop
+
+
+def shot(prop):
+    return "shot", prop
+
+
+def broke(x, y):
+    return "broke", (x, y)
+
+
+def killed(group):
+    """All of a group."""
+    return "killed", group
+
+
+def took(item):
+    return "took", ITEMS.index(item)
+
+
+def done(name):
+    return "done", name
+
+
+# What a rule does. `ms` is how long it takes, or how long it shows.
+def act(name):
+    return lambda *args: (name, *args)
+
+
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw"))
+
+
+def screen(words, ms, lost=""):
+    """A broken screen: what can still be read, then what can't."""
+    return "screen", words, lost, ms
+
+
+def caption(words, ms):
+    return "caption", words, ms
+
+
+def film(ms, eyes=(), cues=()):
+    """A scene: where the camera is at each time (x, y, degrees from north, and how far the view tips), then what happens when. HERE is where the player stands, and the camera goes back there by itself at the end."""
+    return ms, eyes, cues
+
+
+class flight:
+    """The camera out in the room behind the player, then into their eyes. `keys` are where it is before that, as in a film but by the time since the flight's own start, and it takes `glide` ms from the last of them. A film takes in its `eyes`, and the level names it as its `flight`."""
+    SHUT, DARK, OPEN = 90, 170, 330
+    # How far behind the eyes all is dark. Nearer, the body would no longer be drawn.
+    BEHIND = 0.32
+
+    def __init__(self, keys, glide=1200):
+        self.keys, self.dark = keys, keys[-1][0] + glide
+        self.ms = self.dark + self.DARK
+
+    def eyes(self, start, at=0):
+        _, x, y, *_ = self.keys[-1]
+        x0, y0, facing = start
+        by = self.BEHIND / math.hypot(x - x0, y - y0)
+        return [(at + t, *key) for t, *key in self.keys] + [(at + self.dark, x0 + (x - x0) * by, y0 + (y - y0) * by, facing, 0), (at + self.ms, HERE)]
+
+    def cues(self, at=0):
+        return [(at, thing("body", 1)), (at + self.dark - self.SHUT, blink(self.SHUT, self.DARK, self.OPEN)), (at + self.dark + 20, thing("body", 0)), (at + self.ms, draw())]
+
+
+def began(level):
+    """Where the player starts, and which way they face."""
+    return next((x + 0.5, y + 0.5) for y, row in enumerate(K.rows(level)) for x, c in enumerate(row) if c == "@") + (level.get("facing", 90),)
+
+
+def things(level):
+    """Those of the level's own, then the player, if it has a flight into their eyes."""
+    x, y, facing = began(level)
+    return {**level.get("things", {}), **({"body": dict(at=(x, y, K.EYE), sprite="mechanic", facing=facing, shown=False)} if "flight" in level else {})}
+
+
+def machine(x, y, kind="", **more):
+    return dict(x=x, y=y, kind=kind, **more)
+
+
+def story(level, props, doors):
+    flies = level.get("flight")
+    scenes, groups = level.get("scenes", {}), level.get("groups", {})
+    if flies:
+        # Its own opening, unless the level's takes it in from some time on.
+        ms, eyes, cues = scenes.get("opening", film(flies.ms, [(0, flies)]))
+        at = next(t for t, *key in eyes if key[0] is flies)
+        eyes = [e for t, *key in eyes for e in (flies.eyes(began(level), at) if key[0] is flies else [(t, *key)])]
+        scenes = {**scenes, "opening": (ms, eyes, sorted([*cues, *flies.cues(at)], key=lambda c: c[0]))}
+    things_here = things(level)
+    thing_names, prop_names, scene_names, group_names = [*things_here], [*props], [*scenes], [*dict.fromkeys(groups.values())]
+    sprites = [n for names, _ in K.SPRITES for n in names]
+    marks, screens = [], []
+
+    def number(names, name, what):
+        assert name in names, f"{level['name']}: no {what} called {name}"
+        return names.index(name)
+
+    def marked(name):
+        if name not in marks:
+            marks.append(name)
+        return marks.index(name)
+
+    def event(e):
+        name, *args = e
+        if name in ("press", "shot"):
+            args = [number(prop_names, args[0], "prop")]
+        elif name == "broke":
+            args = [doors.index(args[0])]
+        elif name == "killed":
+            args = [number(group_names, args[0], "group")]
+        elif name == "done":
+            args = [marked(args[0])]
+        return [EVENTS.index(name), *args, *[0] * (4 - len(args))]
+
+    def acted(a):
+        name, *args = a
+        if name == "done":
+            args = [marked(args[0])]
+        elif name == "prop":
+            args = [number(prop_names, args[0], "prop"), args[1]]
+        elif name in ("thing", "slide"):
+            args = [number(thing_names, args[0], "thing"), *args[1:]]
+        elif name == "scene":
+            args = [number(scene_names, args[0], "scene")]
+        elif name in ("wake", "pace"):
+            args = [number(group_names, args[0], "group")]
+        elif name == "open":
+            args = [doors.index(args[0])]
+        elif name == "sound":
+            args = [CUES.index(args[0])]
+        elif name == "screen":
+            screens.append(args[:2])
+            args = [len(screens) - 1, args[2]]
+        return [ACTS.index(name), *args]
+
+    def filmed(s):
+        ms, eyes, cues = s
+        assert ms >= max([t for t, *_ in cues] + [e[0] for e in eyes] + [0]), f"{level['name']}: a scene ends before all of it"
+        return [ms, [[float(t), *(map(float, e))] if e[0] is not HERE else [float(t)] for t, *e in eyes], [[t, *acted(a)] for t, a in cues]]
+
+    where = [(x, y) for y, row in enumerate(K.rows(level)) for x, c in enumerate(row) if c in K.MONSTERS]
+    assert all(q in where for q in groups), f"{level['name']}: a group with no machine at {[q for q in groups if q not in where]}"
+    rules = [[*event(e), sum(1 << marked(n) for n in needs), [acted(a) for a in acts]] for e, acts, needs in ([when(start, scene("opening"))] if flies and not any(e == start for e, *_ in level["script"]) else []) + level["script"]]
+    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way and which way they face. A model's number is 100 more than its place.
+    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180)] for t in things_here.values()]
+    made = [filmed(s) for s in scenes.values()]
+    assert len(marks) < 31, "too many marks"
+    gives = level.get("gives", {})
+    return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
+            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1]]

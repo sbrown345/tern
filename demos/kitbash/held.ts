@@ -1,9 +1,10 @@
 // Frame times with the camera held in the middle of every square at 12 headings, doors open: unlit, then lit by a shot, a fireball, both and a Warden's, a rocket in flight, or its explosion.
 // bun demos/kitbash/held.ts <prg> [levels, such as 0,1] [lights, such as none,rocket]
-import { play } from "./state.ts";
+import { resolvePath } from "../../src/sim/debug.ts";
+import { begin, play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", lights, job] = process.argv.slice(2);
-const WIDE = 18, HEADINGS = 12, WORKERS_PER_LEVEL = 2, SEES = 4, CELLS = 5;
+const WIDE = 18, HEADINGS = 12, WORKERS_PER_LEVEL = 2;
 // Towards the open half of a square cut in half, by its kind.
 const CUTS = [[0, 0], [-1, -1], [1, 1], [1, -1], [-1, 1]];
 const ROCKET_AHEAD = 2.5;
@@ -30,10 +31,10 @@ if (job === undefined) {
   }
 } else {
   const [lit, level, worker] = job.split(",") as [Lit, string, string], { flare, balls = [], loose }: Lighting = LIGHTS[lit];
-  const plan = await Bun.file(`${import.meta.dir}/resources/level${level}.json`).json(), squares = plan[SEES] as unknown[], cells = plan[CELLS] as number[];
   const { session: s } = play(prg!), ms: number[] = [];
+  begin(s, level);
+  const squares = resolvePath(s.sim, "view.world.level.sees") as unknown[], cells = resolvePath(s.sim, "view.world.level.cells") as number[];
   const open = (x: number, y: number) => (squares[Math.floor(y) * WIDE + Math.floor(x)] ?? null) !== null;
-  s.run(`call view.begin ${level} false; wait 6s`);
   for (let i = Number(worker); i < squares.length; i += WORKERS_PER_LEVEL) {
     const [cutX, cutY] = CUTS[Math.max(0, -(cells[i] ?? 0))]!, x = (i % WIDE) + 0.5 + cutX! / 4, y = Math.floor(i / WIDE) + 0.5 + cutY! / 4;
     for (let h = 0; h < HEADINGS && open(x, y); h++) {

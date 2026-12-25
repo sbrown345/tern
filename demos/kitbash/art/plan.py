@@ -1,14 +1,11 @@
-"""The levels, the kit's measurements and the slants. Everything is in squares, one wall part wide."""
-import math
+"""The parts and the levels. kit.py has what the letters mean."""
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[3] / "out" / "kitbash"
+from kit import *
 
-# North is up. A capital that names a part is a solid square with that part on its sides.
-# . floor  ~ goo, or water in the cellar  X way out  D door  R red door  c crate  @ start
-# d drone  b brute  w warden  h health  a ammo  k red key  r rockets
-# L door the trap opens  K cracked wall  o barrel  C container  W wall of the yard  F wall of the building beyond it  Q two containers on each other
-# A cellar wall  E one with an arch  f brazier
+APP = Path(__file__).resolve().parents[1]
+OUT = APP.parents[1] / "out" / "kitbash"
+
 PARTS = {"P": "panel", "S": "ribs", "M": "monitor", "V": "vent", "B": "brick", "T": "tank", "N": "rune", "c": "crate", "D": "door", "R": "door", "L": "door", "W": "bulwark", "F": "panel", "Q": "container", "K": "crack", "A": "vault", "E": "arch"}
 # Parts that a difference of heights puts up, and not a letter.
 CELLAR = ["vault", "arch", "ashlar", "footing", "flight", "rail", "vaults", "ashlars"]
@@ -31,7 +28,7 @@ DRAWN = ("rail",)
 OPEN = ("girder", "rail", "flight", "balusters", "railing", "flank")
 # `zones` says how high each square is. A space is a room, and _ the open yard, both at 0. ^ is open and U a room, both at RAISED. n is a ramp that rises to the north, or a flight of steps in a level with a `roof`.
 # A level with a `storey` has a second floor that high over some of the first. There a space is a square with a low ceiling and nothing over it, g one with the gallery over it, o one that is open to the top of the hall, and n the steps. `above` is the map of what is on the gallery. `windows` are the squares of wall with one over the gallery's height, `chains` the lamps that hang from the dark, and `beam` the light that falls from a window to a place on the floor.
-# ◤ ◥ ◣ ◢ are squares cut in half by a wall at 45 degrees, solid where the letter is. `slant` is the letter of that wall's part. Only the player can walk into their open half.
+# ◤ ◥ ◣ ◢ are squares cut in half by a wall at 45 degrees, solid where the letter is. `slant` is the letter of that wall's part, and `slants` those of single squares. Only the player can walk into their open half.
 # v is a pit with no bottom, which nothing can walk into. `wire` is a zip line in a straight line over some of its squares: the first and the last square of the ride, and how high the rider's feet are in the middle of each square on the way.
 # `tips` are the places where the view tips by itself, once each: west, south, east and north, how far down its middle goes for each square ahead (or up, if negative), and for how long in ms. The squares of a level with a wire or with these are baked for views that are tipped by as much as `STEEPEST_TIP`.
 # `track` is the row of a train's track, its first square and its last, and `button` the square where START sends it off or calls it back.
@@ -227,7 +224,7 @@ PPPPPPPPPPPPPPPPPP
                   
 """, wire=((3, 10), (9, 10), (1.0, 0.78, 0.52, 0.2, 0.1, 0.04, 0.0)), tips=[(1, 2, 6, 4, -0.46, 2200), (12, 9, 16, 13, 0.36, 1800)],
          lamps=[(2, 2, "white"), (4, 3, "white"), (2, 11, "white"), (10, 11, "white"), (10, 9, "red"), (1, 5, "white"), (13, 10, "white"), (14, 11, "green")]),
-    dict(name="TEST DIAGONAL", dim=(0.40, 0.42, 0.46), plates=(0.92, 0.93, 0.97), facing=135, slant="S", map="""
+    dict(name="TEST DIAGONAL", dim=(0.40, 0.42, 0.46), plates=(0.92, 0.93, 0.97), facing=135, slant="P", map="""
 PPPPPPPPPPPPPPPPPP
 PP◤...◥PPPPPPPPPPP
 P◤.....◥PPPP◤...◥P
@@ -260,65 +257,12 @@ PPPPPPPPPPPPPPPPPP
 PPPPPPPPPPPPPPPPPP
 """, lamps=[(2, 11, "white"), (2, 7, "white"), (6, 7, "white"), (4, 2, "white"), (6, 3, "red"), (12, 7, "white"), (11, 3, "white"), (14, 8, "green")]),
 ]
+# The side of a train's closed wagon, its end and its back.
+WAGON = ("container", "container", "container")
+ICON = "monitor"
+# Of each picture that isn't a wall's, in all its poses, how many pixels wide it is.
+SPRITES = [(["drone0", "drone1"], 64), (["brute0", "brute1", "brute2"], 58), (["warden0", "warden1"], 88), (["health"], 36), (["ammo"], 36), (["key"], 24), (["barrel"], 48), (["gun"], 110), (["rockets"], 48), (["launcher0", "launcher1"], 128),
+           (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), ([f"boom{n}" for n in range(5)], 96), (["puff"], 32), ([f"brazier{n}" for n in range(3)], 72), (["lamp"], 64)]
+HEIGHTS.update({"crate": EYE, "bulwark": 2.25, "ledge": 1.0, "girder": 1.0, "container": 1.0, "lintel": 0.75, "vault": 2.5, "vaults": 2.5, "arch": 2.5, "footing": 1.0, "flight": 1.0, "rail": 1.45, "nave": 2.5, "naves": 2.5, "lancet": 2.5, "balusters": EYE, "railing": EYE, "flank": 1.5, "cliff": 4.0, "casement": 4.0, "chasm": 1.0})
+DETAIL.update({"vault": 4 / 3, "arch": 4 / 3})
 WALLS = "PSMVBTNWFQAE"
-# Which corner of a square cut in half is solid.
-SLANTED = {"◥": (1, 1), "◣": (-1, -1), "◤": (-1, 1), "◢": (1, -1)}
-MONSTERS = "dbw"
-ITEMS = "hakr"
-
-EYE = 0.64
-# How high the open wagon of a train is, whose sides and the closed one's are of one part.
-DECK = 0.3
-WAGON = "container"
-# The most the view tips, by how far that is for each square ahead: 25 degrees.
-STEEPEST_TIP = 0.466
-WALL = 1.5
-# A crate is as tall as the eye, so its top never shows.
-HEIGHTS = {"crate": EYE, "bulwark": 2.25, "ledge": 1.0, "girder": 1.0, "container": 1.0, "lintel": 0.75, "vault": 2.5, "vaults": 2.5, "arch": 2.5, "footing": 1.0, "flight": 1.0, "rail": 1.45, "nave": 2.5, "naves": 2.5, "lancet": 2.5, "balusters": EYE, "railing": EYE, "flank": 1.5, "cliff": 4.0, "casement": 4.0, "chasm": 1.0}
-# How much higher a raised square is, and how far up the wall behind the yard goes.
-RAISED = 1.0
-# A flight's steps, and the pictures that they are laid with, by their width and height.
-STEPS = 6
-TREAD, RISER = (96, 32), (96, 20)
-# The lantern's light falls by this power of the distance. Between a wall's ends it then falls by how many times farther one is, which its slant says, so the pictures hold it.
-FALL = 0.62
-OUTSIDE = HEIGHTS["bulwark"]
-
-STEP = 0.14
-MOST = 10
-SLANTS = [math.exp(k * STEP) for k in range(-MOST, MOST + 1)]
-# The renders are made this size, and each is kept in three. A draw costs more from a picture over 4,096 pixels.
-WIDE = 72
-TALL = 120
-SIZES = [(72, 120), (48, 80), (24, 40)]
-# How many more rows the largest picture of a very tall part has.
-DETAIL = {"vault": 4 / 3, "arch": 4 / 3}
-# The pictures of what light from one side catches, for every second slant.
-LIT_SIZE = (64, 64)
-LIT_EVERY = 2
-
-# The whole way round, by half the screen's height.
-SKY = (1024, 114)
-
-FLOOR_PIXELS = 40
-CEILING_PIXELS = 32
-RAISED_PIXELS = 32
-
-
-def height(part):
-    return HEIGHTS.get(part, WALL)
-
-
-def tall(part, full=TALL):
-    return round(full * min(1, height(part) / WALL) * (DETAIL.get(part, 1) if full == TALL else 1))
-
-
-def rows(level):
-    """The map from south to north, so that rows[y][x] is the square at x, y."""
-    return level["map"].split()[::-1]
-
-
-def zones(level):
-    """How high each square is, in the same order."""
-    wide, high = len(rows(level)[0]), len(rows(level))
-    return level["zones"].strip("\n").split("\n")[::-1] if "zones" in level else [" " * wide] * high

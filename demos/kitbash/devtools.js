@@ -155,7 +155,7 @@ function wall(walls, { deepest, wholeFrom = WHOLE_FROM }, lights, part, x, y, si
 }
 
 // A wall as art/bake.py packs it into a number, with its part by its place among the level's.
-const unpacked = (f, parts) => ({ x: f & 31, y: f >> 5 & 31, side: (f >> 10 & 3) + (f >> 12 & 3 ? 0 : 4), long: f >> 12 & 3 || Math.SQRT2, part: parts[f >> 14 & 15] });
+const unpacked = (f, parts) => ({ x: f & 31, y: f >> 5 & 31, side: (f >> 10 & 3) + (f >> 12 & 3 ? 0 : 4), long: f >> 12 & 3 || Math.SQRT2, part: parts[f >> 14 & 31] });
 
 // Everything Walls.draw draws in this frame, in its order.
 function drawnNow(view) {

@@ -385,14 +385,29 @@ def by_lantern(scene):
     sun.rotation_euler = Vector((-0.75, 1, 0.28)).to_track_quat("-Z", "Y").to_euler()
 
 
+def use_fastest(scene):
+    """Renders on an NVIDIA card, else on a Mac's own graphics, else on the processor, and says which."""
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "METAL"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            # This Blender was built without it.
+            continue
+        prefs.get_devices()
+        if any(d.type == kind for d in prefs.devices):
+            for d in prefs.devices:
+                d.use = d.type == kind
+            scene.cycles.device = "GPU"
+            print("rendering with", kind)
+            return
+    scene.cycles.device = "CPU"
+    print("rendering with CPU")
+
+
 def quick(scene, samples=48):
     scene.render.engine = "CYCLES"
-    prefs = bpy.context.preferences.addons["cycles"].preferences
-    prefs.compute_device_type = "OPTIX"
-    prefs.get_devices()
-    for d in prefs.devices:
-        d.use = d.type == "OPTIX"
-    scene.cycles.device = "GPU"
+    use_fastest(scene)
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
     scene.render.use_persistent_data = True
@@ -447,9 +462,8 @@ def model(part):
         globals()[part]()
 
 
-if __name__ == "__main__":
+def main(names, model=model):
     RAW.mkdir(parents=True, exist_ok=True)
-    names = sys.argv[sys.argv.index("--") + 1:] or K.NAMES
     for part in names:
         scene, cam = stage()
         quick(scene)
@@ -458,3 +472,7 @@ if __name__ == "__main__":
         model(part)
         for i, slant in enumerate(K.SLANTS):
             photograph(scene, cam, slant, part, RAW / f"{part}-{i:02d}.png")
+
+
+if __name__ == "__main__":
+    main(sys.argv[sys.argv.index("--") + 1:] or K.NAMES)

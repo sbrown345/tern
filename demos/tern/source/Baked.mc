@@ -1,0 +1,228 @@
+// Written by art/bake.py.
+import Toybox.Lang;
+
+const EYE = 0.64;
+const WALL = 1.5;
+const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.0, 1.5, 1.5, 1.0, 1.0, 1.45, 1.36, 1.36, 1.36, 1.0] as Array<Float>;
+const SHEET_WIDE = [72, 48, 24] as Array<Number>;
+const MIDDLE_WIDE = 48;
+const SMALL_WIDE = 24;
+const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 160, 160, 160, 160, 120, 120, 80, 120, 120, 80, 80, 116, 109, 109, 109, 80], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 80, 80, 53, 53, 77, 73, 73, 73, 53], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 40, 40, 27, 27, 39, 36, 36, 36, 27]] as Array<Array<Number> >;
+const LIT_WIDE = 64;
+const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 64, 64, 43, 43, 62, 58, 58, 58, 43] as Array<Number>;
+const LIT_EVERY = 2;
+const LIT_GAIN = 2.0;
+const RAIL_PART = 35;
+const DOOR_PART = 9;
+// The side of a train's closed wagon, its end and its back.
+const WAGON_PART = 36;
+const WAGON_END_PART = 37;
+const WAGON_BACK_PART = 38;
+// The parts that have a straight rail along the floor and the ceiling, and its colour.
+const RAILED = [0, 1, 2, 4, 5, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 31, 32] as Array<Number>;
+const RAIL_COLOUR = 4211788;
+// The parts that can be seen through, for depth.ts.
+const OPEN_PARTS = [34, 35] as Array<Number>;
+const CRACK_PART = 10;
+const STEP = 0.14;
+const MOST = 10;
+const LEVEL_WIDE = 18;
+const LEVEL_HIGH = 14;
+const RAISED = 1.0;
+const FLOOR_EDGES = [7.5, 5.3731, 4.4454, 3.8071, 3.3171, 2.9217, 2.593, 2.3143, 2.0746, 1.8663, 1.6837, 1.5226, 1.3797, 1.2524, 1.1385, 1.0363, 0.9444, 0.8614, 0.7864, 0.7182, 0.64] as Array<Float>;
+const YARD_EDGES = [11.0, 7.7647, 5.481, 4.4702, 3.7966, 3.2866, 2.8786, 2.5418, 2.2578, 2.0147, 1.8045, 1.621, 1.4598, 1.3173, 1.1909, 1.0783, 0.9775, 0.8873, 0.8061, 0.7328, 0.6662, 0.6056, 0.5506, 0.5005, 0.47] as Array<Float>;
+const CEILING_EDGES = [7.5, 4.7368, 3.7494, 3.085, 2.5884, 2.1985, 1.8832, 1.6232, 1.4058, 1.2221, 1.0656, 0.9315, 0.86] as Array<Float>;
+const TIP_FLOOR_EDGES = [10.5, 6.8108, 4.6654, 3.7604, 3.1327, 2.6558, 2.277, 1.9676, 1.7102, 1.4933, 1.3085, 1.15, 1.0131, 0.8943, 0.7907, 0.6998, 0.6193, 0.548, 0.485, 0.4292, 0.3798, 0.33] as Array<Float>;
+const TIP_CEILING_EDGES = [7.5, 4.6154, 3.6209, 2.9549, 2.4599, 2.0734, 1.7628, 1.5082, 1.2965, 1.1188, 0.9684, 0.8403, 0.7306, 0.6353, 0.58] as Array<Float>;
+const STEEPEST_TIP = 0.466;
+const CELLAR_EDGES = [8.5, 4.7442, 3.4935, 2.7312, 2.1919, 1.7864, 1.4708, 1.2199, 1.0172, 0.8517, 0.7155, 0.6012, 0.5052, 0.47] as Array<Float>;
+const HIGH_EDGES = [11.0, 6.7692, 4.4494, 3.5173, 2.8801, 2.4024, 2.0277, 1.7256, 1.4774, 1.2708, 1.0971, 0.95, 0.86] as Array<Float>;
+const ROOF_EDGES = [8.5, 4.6364, 3.3894, 2.6305, 2.0961, 1.6962, 1.3868, 1.1421, 0.9457, 0.86] as Array<Float>;
+const HALL_EDGES = [13.0, 7.8, 5.4832, 4.0221, 3.0156, 2.2914, 1.7566, 1.3513, 1.0394, 0.7996, 0.6151, 0.47] as Array<Float>;
+const LOW_EDGES = [13.0, 5.4832, 3.0156, 2.2174, 1.6304, 1.1988, 0.8815, 0.6482, 0.47] as Array<Float>;
+const GALLERY_EDGES = [13.0, 7.8, 5.4832, 4.0221, 3.0156, 2.2914, 1.7566, 1.3513, 1.0394, 0.7996, 0.6151, 0.47] as Array<Float>;
+const UNDER_EDGES = [13.0, 8.7313, 6.557, 5.103, 4.0487, 3.2517, 2.6336, 2.1461, 1.7567, 1.4399, 1.1803, 0.9674, 0.86] as Array<Float>;
+const FALL = 0.62;
+const STEPS = 6;
+const TREAD_WIDE = 192;
+// How bright the picture is on the whole.
+const TREAD_LIGHT = 0.40;
+const TREAD_TALL = 32;
+const RISER_WIDE = 192;
+const RISER_TALL = 20;
+const SKY_WIDE = 1024;
+const SKY_TALL = 114;
+// Of its top row, for above it.
+const SKY_TOP = 0x000000;
+const FOGS = 8;
+const SECTORS = 16;
+const SPRITE_WIDE = [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 110, 8, 128, 128, 64, 64, 64, 64, 96, 96, 96, 96, 96, 32, 128, 128, 40, 32, 32, 20, 20, 8, 8, 8, 56] as Array<Number>;
+const SPRITE_TALL = [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 123, 5, 223, 223, 73, 73, 27, 27, 96, 96, 96, 96, 96, 33, 36, 36, 79, 34, 34, 20, 20, 8, 8, 8, 58] as Array<Number>;
+
+enum { SPRITE_DRONE0, SPRITE_DRONE1, SPRITE_BRUTE0, SPRITE_BRUTE1, SPRITE_BRUTE2, SPRITE_WARDEN0, SPRITE_WARDEN1, SPRITE_HEALTH, SPRITE_AMMO, SPRITE_KEY, SPRITE_BARREL, SPRITE_GUN, SPRITE_ROCKETS, SPRITE_LAUNCHER0, SPRITE_LAUNCHER1, SPRITE_ROCKET0, SPRITE_ROCKET1, SPRITE_TURNED0, SPRITE_TURNED1, SPRITE_BOOM0, SPRITE_BOOM1, SPRITE_BOOM2, SPRITE_BOOM3, SPRITE_BOOM4, SPRITE_PUFF, SPRITE_STEAM0, SPRITE_STEAM1, SPRITE_HAND, SPRITE_SPARK0, SPRITE_SPARK1, SPRITE_EYE0, SPRITE_EYE1, SPRITE_BRAZIER0, SPRITE_BRAZIER1, SPRITE_BRAZIER2, SPRITE_LAMP }
+
+// Of each thing that is seen from every side: how wide and tall a view of it is, how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its poses, how far the middle of its picture is below its own, its lamp's height over that, how far to the front it is and how wide, and its first view.
+const MODELS = [[72.0, 32.0, 0.008646, 2.5464790894703255, 16.0, 9.0, 1.0, 0.0054, 0.0121, 0.1665, 0.1199, 0.0], [72.0, 62.0, 0.012538, 2.5464790894703255, 16.0, 9.0, 3.0, 0.1027, 0.3051, 0.184, 0.1426, 0.0], [40.0, 68.0, 0.011637, 2.5464790894703255, 16.0, 9.0, 1.0, 0.0281, 0.0281, 0.0, 0.0, 0.0], [36.0, 33.0, 0.010975, 2.5464790894703255, 8.0, 5.0, 1.0, 0.01, 0.01, 0.0, 0.0, 0.0], [36.0, 33.0, 0.010882, 2.5464790894703255, 8.0, 5.0, 1.0, 0.0109, 0.0109, 0.0, 0.0, 0.0], [40.0, 40.0, 0.011161, 2.5464790894703255, 8.0, 5.0, 1.0, 0.0307, 0.0307, 0.0, 0.0, 0.0], [20.0, 15.0, 0.012556, 2.5464790894703255, 16.0, 9.0, 1.0, 0.0037, 0.0037, 0.0, 0.0, 0.0], [72.0, 38.0, 0.009921, 2.5464790894703255, 16.0, 9.0, 1.0, 0.1193, 0.1193, 0.0, 0.0, 0.0], [76.0, 120.0, 0.006829, 2.5464790894703255, 16.0, 9.0, 1.0, 0.2595, 0.2595, 0.0, 0.0, 6.0], [96.0, 74.0, 0.014823, 2.5464790894703255, 16.0, 5.0, 1.0, 0.1992, 0.1992, 0.0, 0.0, 0.0]] as Array<Array<Float> >;
+// The models of the kinds of monster, item and barrel, or -1.
+const MONSTER_MODELS = [0, 1, -1] as Array<Number>;
+const ITEM_MODELS = [3, 4, -1, 5] as Array<Number>;
+const BARREL_MODEL = 2;
+const EYE_SPRITE = 30;
+const EYE_PIXELS = 20;
+
+// By size, then part, then slant. A slight part has no large ones.
+function sheets() as Array<ResourceId?> {
+    return [
+    Rez.Drawables.panel_00, Rez.Drawables.panel_01, Rez.Drawables.panel_02,
+    Rez.Drawables.ribs_00, Rez.Drawables.ribs_01, Rez.Drawables.ribs_02,
+    Rez.Drawables.pipes_00, Rez.Drawables.pipes_01, Rez.Drawables.pipes_02,
+    Rez.Drawables.shelves_00, Rez.Drawables.shelves_01, Rez.Drawables.shelves_02,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    Rez.Drawables.crate_00, Rez.Drawables.crate_01, Rez.Drawables.crate_02,
+    Rez.Drawables.door_00, Rez.Drawables.door_01, Rez.Drawables.door_02,
+    Rez.Drawables.crack_00, Rez.Drawables.crack_01, Rez.Drawables.crack_02,
+    Rez.Drawables.hull_00, Rez.Drawables.hull_01, Rez.Drawables.hull_02,
+    Rez.Drawables.cut_00, Rez.Drawables.cut_01, Rez.Drawables.cut_02,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    Rez.Drawables.tall_00, Rez.Drawables.tall_01, Rez.Drawables.tall_02,
+    Rez.Drawables.tallribs_00, Rez.Drawables.tallribs_01, Rez.Drawables.tallribs_02,
+    Rez.Drawables.tallpipes_00, Rez.Drawables.tallpipes_01, Rez.Drawables.tallpipes_02,
+    Rez.Drawables.tallcrack_00, Rez.Drawables.tallcrack_01, Rez.Drawables.tallcrack_02,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    Rez.Drawables.ashlar_00, Rez.Drawables.ashlar_01, Rez.Drawables.ashlar_02,
+    null, null, null,
+    Rez.Drawables.footing_00, Rez.Drawables.footing_01, Rez.Drawables.footing_02,
+    Rez.Drawables.flight_00, Rez.Drawables.flight_01, Rez.Drawables.flight_02,
+    null, null, null,
+    Rez.Drawables.cabside_00, Rez.Drawables.cabside_01, Rez.Drawables.cabside_02,
+    Rez.Drawables.cabnose_00, Rez.Drawables.cabnose_01, Rez.Drawables.cabnose_02,
+    Rez.Drawables.cabback_00, Rez.Drawables.cabback_01, Rez.Drawables.cabback_02,
+    null, null, null,
+    Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12,
+    Rez.Drawables.ribs_10, Rez.Drawables.ribs_11, Rez.Drawables.ribs_12,
+    Rez.Drawables.pipes_10, Rez.Drawables.pipes_11, Rez.Drawables.pipes_12,
+    Rez.Drawables.shelves_10, Rez.Drawables.shelves_11, Rez.Drawables.shelves_12,
+    Rez.Drawables.arrow_10, Rez.Drawables.arrow_11, Rez.Drawables.arrow_12,
+    Rez.Drawables.way_10, Rez.Drawables.way_11, Rez.Drawables.way_12,
+    Rez.Drawables.space_10, Rez.Drawables.space_11, Rez.Drawables.space_12,
+    Rez.Drawables.mended_10, Rez.Drawables.mended_11, Rez.Drawables.mended_12,
+    Rez.Drawables.crate_10, Rez.Drawables.crate_11, Rez.Drawables.crate_12,
+    Rez.Drawables.door_10, Rez.Drawables.door_11, Rez.Drawables.door_12,
+    Rez.Drawables.crack_10, Rez.Drawables.crack_11, Rez.Drawables.crack_12,
+    Rez.Drawables.hull_10, Rez.Drawables.hull_11, Rez.Drawables.hull_12,
+    Rez.Drawables.cut_10, Rez.Drawables.cut_11, Rez.Drawables.cut_12,
+    Rez.Drawables.fuse1_10, Rez.Drawables.fuse1_11, Rez.Drawables.fuse1_12,
+    Rez.Drawables.fuse0_10, Rez.Drawables.fuse0_11, Rez.Drawables.fuse0_12,
+    Rez.Drawables.screen_10, Rez.Drawables.screen_11, Rez.Drawables.screen_12,
+    Rez.Drawables.air1_10, Rez.Drawables.air1_11, Rez.Drawables.air1_12,
+    Rez.Drawables.air0_10, Rez.Drawables.air0_11, Rez.Drawables.air0_12,
+    Rez.Drawables.valve1_10, Rez.Drawables.valve1_11, Rez.Drawables.valve1_12,
+    Rez.Drawables.valve0_10, Rez.Drawables.valve0_11, Rez.Drawables.valve0_12,
+    Rez.Drawables.button1_10, Rez.Drawables.button1_11, Rez.Drawables.button1_12,
+    Rez.Drawables.button0_10, Rez.Drawables.button0_11, Rez.Drawables.button0_12,
+    Rez.Drawables.lever1_10, Rez.Drawables.lever1_11, Rez.Drawables.lever1_12,
+    Rez.Drawables.lever0_10, Rez.Drawables.lever0_11, Rez.Drawables.lever0_12,
+    Rez.Drawables.tall_10, Rez.Drawables.tall_11, Rez.Drawables.tall_12,
+    Rez.Drawables.tallribs_10, Rez.Drawables.tallribs_11, Rez.Drawables.tallribs_12,
+    Rez.Drawables.tallpipes_10, Rez.Drawables.tallpipes_11, Rez.Drawables.tallpipes_12,
+    Rez.Drawables.tallcrack_10, Rez.Drawables.tallcrack_11, Rez.Drawables.tallcrack_12,
+    Rez.Drawables.talls_10, Rez.Drawables.talls_11, Rez.Drawables.talls_12,
+    Rez.Drawables.pipeline_10, Rez.Drawables.pipeline_11, Rez.Drawables.pipeline_12,
+    Rez.Drawables.upper_10, Rez.Drawables.upper_11, Rez.Drawables.upper_12,
+    Rez.Drawables.ashlar_10, Rez.Drawables.ashlar_11, Rez.Drawables.ashlar_12,
+    Rez.Drawables.ashlars_10, Rez.Drawables.ashlars_11, Rez.Drawables.ashlars_12,
+    Rez.Drawables.footing_10, Rez.Drawables.footing_11, Rez.Drawables.footing_12,
+    Rez.Drawables.flight_10, Rez.Drawables.flight_11, Rez.Drawables.flight_12,
+    null, null, null,
+    Rez.Drawables.cabside_10, Rez.Drawables.cabside_11, Rez.Drawables.cabside_12,
+    Rez.Drawables.cabnose_10, Rez.Drawables.cabnose_11, Rez.Drawables.cabnose_12,
+    Rez.Drawables.cabback_10, Rez.Drawables.cabback_11, Rez.Drawables.cabback_12,
+    Rez.Drawables.chasm_10, Rez.Drawables.chasm_11, Rez.Drawables.chasm_12,
+    Rez.Drawables.panel_20, Rez.Drawables.panel_21, Rez.Drawables.panel_22,
+    Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22,
+    Rez.Drawables.pipes_20, Rez.Drawables.pipes_21, Rez.Drawables.pipes_22,
+    Rez.Drawables.shelves_20, Rez.Drawables.shelves_21, Rez.Drawables.shelves_22,
+    Rez.Drawables.arrow_20, Rez.Drawables.arrow_21, Rez.Drawables.arrow_22,
+    Rez.Drawables.way_20, Rez.Drawables.way_21, Rez.Drawables.way_22,
+    Rez.Drawables.space_20, Rez.Drawables.space_21, Rez.Drawables.space_22,
+    Rez.Drawables.mended_20, Rez.Drawables.mended_21, Rez.Drawables.mended_22,
+    Rez.Drawables.crate_20, Rez.Drawables.crate_21, Rez.Drawables.crate_22,
+    Rez.Drawables.door_20, Rez.Drawables.door_21, Rez.Drawables.door_22,
+    Rez.Drawables.crack_20, Rez.Drawables.crack_21, Rez.Drawables.crack_22,
+    Rez.Drawables.hull_20, Rez.Drawables.hull_21, Rez.Drawables.hull_22,
+    Rez.Drawables.cut_20, Rez.Drawables.cut_21, Rez.Drawables.cut_22,
+    Rez.Drawables.fuse1_20, Rez.Drawables.fuse1_21, Rez.Drawables.fuse1_22,
+    Rez.Drawables.fuse0_20, Rez.Drawables.fuse0_21, Rez.Drawables.fuse0_22,
+    Rez.Drawables.screen_20, Rez.Drawables.screen_21, Rez.Drawables.screen_22,
+    Rez.Drawables.air1_20, Rez.Drawables.air1_21, Rez.Drawables.air1_22,
+    Rez.Drawables.air0_20, Rez.Drawables.air0_21, Rez.Drawables.air0_22,
+    Rez.Drawables.valve1_20, Rez.Drawables.valve1_21, Rez.Drawables.valve1_22,
+    Rez.Drawables.valve0_20, Rez.Drawables.valve0_21, Rez.Drawables.valve0_22,
+    Rez.Drawables.button1_20, Rez.Drawables.button1_21, Rez.Drawables.button1_22,
+    Rez.Drawables.button0_20, Rez.Drawables.button0_21, Rez.Drawables.button0_22,
+    Rez.Drawables.lever1_20, Rez.Drawables.lever1_21, Rez.Drawables.lever1_22,
+    Rez.Drawables.lever0_20, Rez.Drawables.lever0_21, Rez.Drawables.lever0_22,
+    Rez.Drawables.tall_20, Rez.Drawables.tall_21, Rez.Drawables.tall_22,
+    Rez.Drawables.tallribs_20, Rez.Drawables.tallribs_21, Rez.Drawables.tallribs_22,
+    Rez.Drawables.tallpipes_20, Rez.Drawables.tallpipes_21, Rez.Drawables.tallpipes_22,
+    Rez.Drawables.tallcrack_20, Rez.Drawables.tallcrack_21, Rez.Drawables.tallcrack_22,
+    null, null, null,
+    null, null, null,
+    Rez.Drawables.upper_20, Rez.Drawables.upper_21, Rez.Drawables.upper_22,
+    Rez.Drawables.ashlar_20, Rez.Drawables.ashlar_21, Rez.Drawables.ashlar_22,
+    Rez.Drawables.ashlars_20, Rez.Drawables.ashlars_21, Rez.Drawables.ashlars_22,
+    Rez.Drawables.footing_20, Rez.Drawables.footing_21, Rez.Drawables.footing_22,
+    Rez.Drawables.flight_20, Rez.Drawables.flight_21, Rez.Drawables.flight_22,
+    null, null, null,
+    Rez.Drawables.cabside_20, Rez.Drawables.cabside_21, Rez.Drawables.cabside_22,
+    Rez.Drawables.cabnose_20, Rez.Drawables.cabnose_21, Rez.Drawables.cabnose_22,
+    Rez.Drawables.cabback_20, Rez.Drawables.cabback_21, Rez.Drawables.cabback_22,
+    Rez.Drawables.chasm_20, Rez.Drawables.chasm_21, Rez.Drawables.chasm_22
+    ] as Array<ResourceId?>;
+}
+
+// For each part, what light from the left catches at every other slant, above the same for the right.
+function litSheets() as Array<ResourceId?> {
+    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.tall_lit, Rez.Drawables.tallribs_lit, Rez.Drawables.tallpipes_lit, Rez.Drawables.tallcrack_lit, null, null, null, Rez.Drawables.ashlar_lit, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, null] as Array<ResourceId?>;
+}
+
+function sprites() as Array<ResourceId> {
+    return [Rez.Drawables.drone0, Rez.Drawables.drone1, Rez.Drawables.brute0, Rez.Drawables.brute1, Rez.Drawables.brute2, Rez.Drawables.warden0, Rez.Drawables.warden1, Rez.Drawables.health, Rez.Drawables.ammo, Rez.Drawables.key, Rez.Drawables.barrel, Rez.Drawables.gun, Rez.Drawables.rockets, Rez.Drawables.launcher0, Rez.Drawables.launcher1, Rez.Drawables.rocket0, Rez.Drawables.rocket1, Rez.Drawables.turned0, Rez.Drawables.turned1, Rez.Drawables.boom0, Rez.Drawables.boom1, Rez.Drawables.boom2, Rez.Drawables.boom3, Rez.Drawables.boom4, Rez.Drawables.puff, Rez.Drawables.steam0, Rez.Drawables.steam1, Rez.Drawables.hand, Rez.Drawables.spark0, Rez.Drawables.spark1, Rez.Drawables.eye0, Rez.Drawables.eye1, Rez.Drawables.brazier0, Rez.Drawables.brazier1, Rez.Drawables.brazier2, Rez.Drawables.lamp] as Array<ResourceId>;
+}
+
+function modelSheets() as Array<ResourceId> {
+    return [Rez.Drawables.model_flyer, Rez.Drawables.model_heavy, Rez.Drawables.model_canister, Rez.Drawables.model_medkit, Rez.Drawables.model_cells, Rez.Drawables.model_charges, Rez.Drawables.model_cup, Rez.Drawables.model_gunlying, Rez.Drawables.model_mechanic, Rez.Drawables.model_bench] as Array<ResourceId>;
+}
+
+// Each level's floor and ceiling, then its raised floor and the ceiling over that.
+function grounds() as Array<Array<ResourceId> > {
+    return [[Rez.Drawables.floorStores, Rez.Drawables.ceilingStores], [Rez.Drawables.floorWaterworks, Rez.Drawables.ceilingWaterworks, Rez.Drawables.raisedWaterworks], [Rez.Drawables.floorTram, Rez.Drawables.ceilingTram]] as Array<Array<ResourceId> >;
+}
+
+function levelNames() as Array<String> {
+    return ["1  BLACKOUT STORES", "4  WATERWORKS", "5  THE TRAM"] as Array<String>;
+}
+
+function levels() as Array<ResourceId> {
+    return [Rez.JsonData.LevelStores, Rez.JsonData.LevelWaterworks, Rez.JsonData.LevelTram] as Array<ResourceId>;
+}
+
+// Each level's books in pieces, as loading one takes twice its size.
+function shelves() as Array<Array<ResourceId> > {
+    return [[Rez.JsonData.BooksStores0, Rez.JsonData.BooksStores1, Rez.JsonData.BooksStores2], [Rez.JsonData.BooksWaterworks0, Rez.JsonData.BooksWaterworks1, Rez.JsonData.BooksWaterworks2], [Rez.JsonData.BooksTram0, Rez.JsonData.BooksTram1, Rez.JsonData.BooksTram2]] as Array<Array<ResourceId> >;
+}

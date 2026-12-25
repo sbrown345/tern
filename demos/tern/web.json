@@ -1,0 +1,15 @@
+{
+  "title": "MJ Tern",
+  "about": "Playable demo: a first-person game on a space station that has gone dark, told in short scenes and with hardly a word. Three of its levels, in plain grey.",
+  "controls": {
+    "up": "Walk, or stop",
+    "down": "Step back, or stop",
+    "start": "Fire, press what is in front of you, or skip a scene",
+    "back": "Skip a scene, pause, then title",
+    "swipe up": "Change to charges and back",
+    "touch": "On the title, UP and DOWN choose a level. Hold a side to turn, the middle to walk, a bottom corner to strafe. W and S walk, and A and D strafe"
+  },
+  "keys": { "e": "swipe up", "w": "up", "s": "down", "a": "18% 80%", "d": "82% 80%" },
+  "background": "#0b0d12",
+  "accent": "#f0a040"
+}

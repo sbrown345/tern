@@ -5,15 +5,13 @@ import type { Canvas } from "../../src/gfx/canvas.ts";
 import type { Overdraw } from "../../src/sim/overdraw.ts";
 import type { Simulator } from "../../src/sim/sim.ts";
 import { MFloat, type Value } from "../../src/vm/values.ts";
-import { play } from "./state.ts";
+import { begin, play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", folder = "", job] = process.argv.slice(2);
 const WIDE = 18, WORKERS = 6, HEADINGS = 16, SPOTS = [[0.5, 0.5], [0.22, 0.3], [0.8, 0.72]] as const, OPEN = [0, 0.5, 1];
 const EVERY_PIXELS = 2, SKY_BIT = 256, RAISED_BIT = 512, RAMP = 5, AIR = 7, PIT = 8, STEPS = 6;
 // In a hall the squares of its gallery come after those of its floor.
 const HIGH = 14, CELLS = WIDE * HIGH;
-// By their place in art/plan.py: the girder, the flight's side and its rail, and a hall's railing and the side of its steps.
-const OPEN_PARTS = [13, 19, 20, 25, 26, 29];
 // Walls are rounded to pixels and slants, and a thing is flat but stands for something round.
 const SURFACE_SLACK = 0.2, THING_SLACK = 0.5, SLACK_PART = 0.05;
 // In a level whose view tips, by how much of it goes down for each square ahead.
@@ -65,13 +63,15 @@ interface View { level: string; at: string; seed: number; wrong: number; pairs: 
 
 function open(level: string) {
   const { session } = play(prg!), { sim } = session;
-  session.run(`wait 1s; call view.begin ${level} false`);
-  while (resolvePath(sim, "view.walls") === null) session.run("wait 200ms");
+  session.run("wait 1s");
+  begin(session, level);
   session.run("wait 4s");
   const sees = resolvePath(sim, "view.world.level.sees") as (number[] | null)[], cells = resolvePath(sim, "view.world.level.cells") as number[];
   const lay = resolvePath(sim, "view.world.level.lay") as number[], ramp = resolvePath(sim, "view.world.level.ramp") as number[];
   const tall = resolvePath(sim, "view.world.level.tall") === true, raised = (resolvePath(sim, "view.world.level.raised") as MFloat).v;
-  const tipped = resolvePath(sim, "view.world.level.tipped") === true;
+  const tips = (resolvePath(sim, "view.world.level.tips") as Value[]).length > 0, wire = (resolvePath(sim, "view.world.level.wire") as Value[]).map((v) => (v instanceof MFloat ? v.v : Number(v)));
+  // A view tips in a level made for it, and from a wire.
+  const tipsAt = (x: number, y: number) => tips || (wire.length > 0 && x >= Math.min(wire[0]!, wire[2]!) && x <= Math.max(wire[0]!, wire[2]!) + 1 && y >= Math.min(wire[1]!, wire[3]!) && y <= Math.max(wire[1]!, wire[3]!) + 1);
   const track = resolvePath(sim, "view.world.level.track") as number[];
   const row = (i: number) => Math.floor(i / WIDE) % HIGH;
   const squares = sees.flatMap((seen, i) => (seen ? [i] : []));
@@ -93,7 +93,7 @@ function open(level: string) {
     const onFloor = (i: number) => (cells[i % CELLS] === RAMP ? i % CELLS : i);
     const cell = () => onFloor(near[Math.floor(chance() * near.length)] ?? here);
     session.run(`call view.hold ${at} ${OPEN[seed % OPEN.length]!.toFixed(1)}; call view.hang 0.0 2.0 false; call view.hang 0.0 2.0 true; call view.loose 1.0 false; call view.loose 1.0 true`);
-    if (tipped) session.run(`call view.lean ${TIPS[Math.floor(seed / 5) % TIPS.length]!.toFixed(3)}`);
+    session.run(`call view.lean ${(tipsAt(x, y) ? TIPS[Math.floor(seed / 5) % TIPS.length]! : 0).toFixed(3)}`);
     const place = (thing: string, i: number, off: number, height: "z" | "height", up: number) => {
       const px = (i % WIDE) + 0.5 + (chance() - 0.5) * off, py = row(i) + 0.5 + (chance() - 0.5) * off;
       put(`${thing}.x`, px);
@@ -154,7 +154,15 @@ class Depths {
   draw(canvas: Canvas) {
     if (canvas !== this.canvas) return;
     const no = canvas.drawNo++, surface = this.surface();
-    if (!surface) return;
+    if (!surface) {
+      // The black of a pit hides what was mirrored there.
+      if (this.sim.vm.frames[this.sim.vm.frames.length - 1]!.fn.name.includes("chasm")) canvas.owner!.forEach((by, i) => {
+        if (by !== no) return;
+        this.shown[i] = Infinity;
+        this.shownBy[i] = 0;
+      });
+      return;
+    }
     const flipped = (resolvePath(this.sim, "view.walls.flip") as MFloat).v < 0, [name, depth] = flipped ? [`${surface[0]} upside down`, surface[1]] as const : surface;
     const mirrored = name.endsWith("upside down"), { shown, least, shownBy, leastBy } = this, owner = canvas.owner!;
     let which = this.names.indexOf(name);
@@ -214,6 +222,10 @@ class Depths {
       const foot = (resolvePath(this.sim, "view.world.level.ramp") as number[])[1]!, rise = number("view.world.level.rise");
       return ["the ramp", (u, v) => { const z = (eye.z - (eye.y - foot) * rise) / (v + rise * (eye.cos - u * eye.sin)); return z > 0 ? z : Infinity; }];
     }
+    if (of === "Walls" && fn === "rails") {
+      const left = number("left"), right = number("right"), near = 1 / number("za"), far = 1 / number("zb"), half = this.canvas!.w / 2;
+      return ["a wall", (u) => 1 / (near + (far - near) * Math.min(1, Math.max(0, ((u + 1) * half - left) / (right - left))))];
+    }
     if (of === "Walls") {
       const x0 = number("x0"), z0 = number("z0"), ax = number("ax"), az = number("az"), { fn: caller } = vm.frames[vm.frames.length - 2]!;
       const name = fn === "face" && caller.name.endsWith("leaf>") ? "a door" : "a wall";
@@ -265,16 +277,16 @@ class Depths {
     const list = (path: string) => resolvePath(sim, path) as number[], cells = list("view.world.level.cells"), lay = list("view.world.level.lay"), ramp = list("view.world.level.ramp");
     const tallness = (resolvePath(sim, "$.TALLNESS") as Value[]).map((v) => (v as MFloat).v);
     const ex = at("x"), ey = at("y"), ez = at("z") + 0.64, sin = Math.sin(at("heading")), cos = Math.cos(at("heading"));
-    const parts = list("view.world.level.parts"), flight = flightOf(sim), eye = { x: ex, y: ey, z: ez, sin, cos };
+    const open = list("$.OPEN_PARTS"), parts = list("view.world.level.parts"), flight = flightOf(sim), eye = { x: ex, y: ey, z: ez, sin, cos };
     const walls = list("view.world.level.walls").map((f) => {
-      const side = (f >> 10) & 3, long = (f >> 12) & 3, [ax, ay] = (long ? ALONG[side]!.map((by) => by * long) : ALONG_CUTS[side]!) as [number, number], base = (f >> 23) / 2;
-      return { x: f & 31, y: (f >> 5) & 31, ax, ay, base, top: base + tallness[parts[(f >> 14) & 15]!]!, part: parts[(f >> 14) & 15]! };
-    }).filter((f) => !OPEN_PARTS.includes(f.part));
+      const side = (f >> 10) & 3, long = (f >> 12) & 3, [ax, ay] = (long ? ALONG[side]!.map((by) => by * long) : ALONG_CUTS[side]!) as [number, number], base = (f >> 24) / 2;
+      return { x: f & 31, y: (f >> 5) & 31, ax, ay, base, top: base + tallness[parts[(f >> 14) & 31]!]!, part: parts[(f >> 14) & 31]! };
+    }).filter((f) => !open.includes(f.part));
     const roof = (resolvePath(sim, "view.world.level.roof") as MFloat).v, fires = resolvePath(sim, "view.world.level.flames") as number[][];
     const raised = at("level.raised"), tall = resolvePath(sim, "view.world.level.tall") === true;
     const isRaised = tall ? (cell: number) => cells[cell + CELLS]! > 0 && cells[cell + CELLS] !== AIR : (cell: number) => (lay[cell]! & RAISED_BIT) !== 0;
     const isWater = (cell: number) => flight !== null && cells[cell] === CRATE && !fires.some(([x, y]) => y! * WIDE + x! === cell);
-    const wagons = list("view.world.level.track").length ? wagonsOf(at("level.train.nose")) : [], middle = wagons.length ? at("level.train.row") + 0.5 : 0;
+    const track = list("view.world.level.track"), wagons = track.length ? wagonsOf(at("level.train.nose")) : [], middle = wagons.length ? at("level.train.row") + 0.5 : 0;
     const rise = ramp.length ? raised / (ramp[3]! - ramp[1]!) : 0;
     for (let x = 0; x < w; x += EVERY_PIXELS) {
       const u = (x + 0.5 - w / 2) / (w / 2), dx = sin + u * cos, dy = cos - u * sin;
@@ -289,7 +301,8 @@ class Depths {
         let near = hits.find((f) => ez - v * f.z > f.base + 0.04 && ez - v * f.z < f.top - 0.12)?.z ?? Infinity;
         if (v > 0) {
           const low = ez / v, high = (ez - raised) / v;
-          if (low < near && cells[cell(low)] === PIT) pit[y * w + x] = 1;
+          // A train's rails go on over a pit.
+          if (low < near && cells[cell(low)] === PIT) pit[y * w + x] = Math.floor(ey + dy * low) === track[0] ? 0 : 1;
           else if (low < near && cells[cell(low)] !== 0 && !inCut(cells[cell(low)]!, ex + dx * low, ey + dy * low)) near = low;
           if (lay.length && high > 0 && high < near && isRaised(cell(high))) {
             near = high;

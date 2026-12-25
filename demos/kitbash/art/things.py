@@ -311,6 +311,13 @@ JOBS = {
     "lamp": (lamp, (0, -5, -1.6), (0, 0, 0.35), 2.9, (512, 512)),
     "puff": (puff, FRONT, (0, 0, 0), 3, (256, 256)),
 }
-P.RAW.mkdir(parents=True, exist_ok=True)
-for name in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else JOBS:
-    shoot(name, *JOBS[name])
+
+
+def main(jobs, names):
+    P.RAW.mkdir(parents=True, exist_ok=True)
+    for name in names or jobs:
+        shoot(name, *jobs[name])
+
+
+if __name__ == "__main__":
+    main(JOBS, sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])

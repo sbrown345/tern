@@ -5,6 +5,7 @@
 
 uv run demos/kitbash/art/bake.py [part or level number ...]
 """
+import functools
 import json
 import math
 import sys
@@ -17,7 +18,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 import plan as K
 
-APP = Path(__file__).resolve().parents[1]
+APP = K.APP
 PICTURES = APP / "resources" / "kit"
 RAW = K.OUT / "raw"
 NAMES = K.NAMES
@@ -40,7 +41,7 @@ STONE_GAIN = 1.38
 RIM = 12
 SECTORS = 16
 SOLID, FLOOR, GOO, EXIT, CRATE, RAMP, AIR, PIT, DOOR = 0, 1, 2, 3, 4, 5, 7, 8, 10
-DOOR_KINDS = "DRLK"
+DOOR_KINDS = "DRLKGH"
 
 
 def edges(farthest, nearest, step, haze=0.12):
@@ -54,6 +55,8 @@ def edges(farthest, nearest, step, haze=0.12):
 FLOOR_EDGES, YARD_EDGES, CEILING_EDGES = edges(7.5, 0.64, 0.095), edges(11.0, 0.47, 0.1), edges(7.5, 0.86, 0.14)
 # For a level under one roof, which the lantern lights only so far.
 CELLAR_EDGES, ROOF_EDGES = edges(8.5, 0.47, 0.19), edges(8.5, 0.86, 0.2)
+# The same for one that lamps light.
+HIGH_EDGES = edges(11.0, 0.86, 0.15)
 # For a hall, which is longer than any room. The far strips of its gallery hide what is above it, so they go on to the farthest wall.
 HALL_EDGES, GALLERY_EDGES, UNDER_EDGES = (edges(13.0, nearest, step, 0.05) for nearest, step in ((0.47, 0.3), (0.47, 0.3), (0.86, 0.22)))
 # The nearer the eye is to a floor, the less a long strip bends it.
@@ -66,12 +69,11 @@ THING = 1.3
 STACK = 2 * K.height("container")
 # How much of the night's light falls on a wall that is north, south, east or west of the viewer.
 MOONLIGHT = (0.85, 1.1, 1.3, 0.7, 1.1, 0.9, 0.8, 1.2)
-LAMP = {"white": ([0.85, 0.8, 0.7], [1.0, 0.98, 0.9]), "red": ([1.0, 0.35, 0.2], [1.0, 0.45, 0.3]), "green": ([0.45, 0.95, 0.5], [0.7, 1.0, 0.7])}
 
 
 def enter(level):
     """Every function below works on one level, and each level has its own process."""
-    global ROWS, ZONES, HIGH, WIDE, LAMPS, FIRES, DOORS, DIM, NIGHT, PLATES, RAMP_SQUARES, ROOF, STOREY, RISE, ABOVE, LEVEL, WIRE, TIPS, rng
+    global ROWS, ZONES, HIGH, WIDE, LAMPS, FIRES, DOORS, DIM, NIGHT, PLATES, RAMP_SQUARES, ROOF, LANTERN, STOREY, RISE, ABOVE, LEVEL, WIRE, TIPS, rng
     rng = np.random.default_rng(4)
     ROWS, ZONES = K.rows(level), K.zones(level)
     HIGH, WIDE = len(ROWS), len(ROWS[0])
@@ -79,7 +81,7 @@ def enter(level):
     DOORS = [(x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) in DOOR_KINDS]
     FIRES = [(x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == "f"]
     RAMP_SQUARES = [(x, y) for y in range(HIGH) for x in range(WIDE) if ZONES[y][x] == "n"]
-    ROOF, STOREY, LEVEL = level.get("roof"), level.get("storey"), level
+    ROOF, LANTERN, STOREY, LEVEL = level.get("roof"), "lantern" in level, level.get("storey"), level
     TIPS = "tips" in level or "wire" in level or "track" in level
     assert "track" not in level or "zones" not in level and not ROOF and not STOREY, f"{level['name']}: a train needs one flat floor"
     WIRE = wired(*level["wire"]) if "wire" in level else {}
@@ -105,6 +107,11 @@ def wired(first, last, heights):
 
 def at(x, y):
     return ROWS[y][x]
+
+
+def part_of(c):
+    """The part that a letter puts on the sides of its square: the level's own, or as for all levels. Of one with several states, the first."""
+    return LEVEL.get("props", {}).get(c, [LEVEL.get("parts", {}).get(c) or K.PARTS.get(c)])[0]
 
 
 def is_open(x, y):
@@ -184,16 +191,16 @@ def lies_across(x, y):
 
 def light_at(x, y, moon=1.0):
     """Colour of the light at a point, from the lamps it can see and the nukage."""
-    if ROOF:
+    if LANTERN:
         return np.ones(3)
-    out = NIGHT * moon if is_sky(int(x), int(y)) else DIM.copy()
+    out = NIGHT * moon if is_sky(int(x), int(y)) and not ROOF else DIM.copy()
     for lx, ly, colour in LAMPS:
         d2 = (x - lx) ** 2 + (y - ly) ** 2
         if d2 < 25 and clear(x, y, lx, ly):
-            out = out + np.array(LAMP[colour][0]) / (1 + 0.55 * d2)
+            out = out + np.array(K.LAMP[colour][0]) / (1 + 0.55 * d2)
     for j, row in enumerate(ROWS):
         for i, c in enumerate(row):
-            if c in "~X":
+            if c == "X" or c == "~" and not ROOF:
                 d2 = (x - i - 0.5) ** 2 + (y - j - 0.5) ** 2
                 if d2 < 12 and clear(x, y, i + 0.5, j + 0.5):
                     out = out + np.array([0.02, 0.17, 0.02] if c == "~" else [0.05, 0.22, 0.30]) / (0.6 + d2)
@@ -218,19 +225,19 @@ def edge_over(x, y, side):
     if side > 3 or is_covered(x, y, dx, dy):
         if (dx, dy) != solid_corner(x, y):
             return []
-        c = LEVEL["slant"]
+        c = slant(x, y)
     elif is_covered(x + dx, y + dy, -dx, -dy):
-        c = LEVEL["slant"]
+        c = slant(x + dx, y + dy)
     if ROOF:
         if c in K.WALLS:
-            return [("ashlar", K.RAISED, True)] if up else [(K.PARTS[c], 0.0, False)]
+            return [(part_of(c) if c in LEVEL.get("props", {}) else "ashlar", K.RAISED, True)] if up else [(part_of(c), 0.0, False)] + over_low(c)
         if is_fenced(x, y, dx):
             assert dx == (1 if is_ramp(x, y) else -1), "a flight's open side is its east one"
             return [("flight", 0.0, False)] * (not is_ramp(x, y)) + [("rail", 0.0, False)]
         return [("footing", 0.0, False)] if not up and is_raised(x + dx, y + dy) and not is_ramp(x, y) else []
     if c in K.WALLS:
         if not sky:
-            return [(K.PARTS[c], height(x, y), up)]
+            return [(part_of(c), height(x, y), up)]
         if c == "F" and not up:
             return [("ledge", 0.0, False), ("bulwark", K.RAISED, True)]
         if c == "Q":
@@ -246,6 +253,12 @@ def edge_over(x, y, side):
     elif not up and is_raised(x + dx, y + dy) and not is_ramp(x, y):
         out.append(({"=": "girder", "C": "container"}.get(c, "ledge"), 0.0, False))
     return out
+
+
+def over_low(c):
+    """Under a high roof, what goes on over a part that is no higher than a room."""
+    gap = ROOF - K.height(part_of(c))
+    return [("upper", K.height(part_of(c)), False)] if gap > 0 else []
 
 
 def faces():
@@ -378,7 +391,7 @@ def hall_light(x, y, up):
     for lx, ly, colour in LAMPS:
         d2 = (x - lx) ** 2 + (y - ly) ** 2
         if not up and d2 < 25 and clear(x, y, lx, ly):
-            out = out + np.array(LAMP[colour][0]) * (0.75 if ZONES[int(ly)][int(lx)] == " " else 0.95) / (1 + 0.55 * d2)
+            out = out + np.array(K.LAMP[colour][0]) * (0.75 if ZONES[int(ly)][int(lx)] == " " else 0.95) / (1 + 0.55 * d2)
     for lx, ly, lz in LEVEL["chains"]:
         if up or ZONES[int(y)][int(x)] in "on":
             d2 = (x - lx) ** 2 + (y - ly) ** 2
@@ -407,7 +420,7 @@ def hall_faces():
             for side, ((dx, dy), _, _) in enumerate(SIDES[:4]):
                 beside = x + dx, y + dy
                 if not is_open(*beside):
-                    add(x, y, side, K.PARTS[at(*beside)], 0.0)
+                    add(x, y, side, part_of(at(*beside)), 0.0)
                 elif is_ramp(*beside) and dy < 0 and not is_ramp(x, y):
                     add(x, y, side, "rune", 0.0)
                 elif is_ramp(*beside) and dx < 0 and not is_ramp(x, y):
@@ -829,7 +842,7 @@ def hall_ground(p, plane):
                 base += pane[..., None] * np.array([0.13, 0.19, 0.26]) * (0.75 + 0.9 * base.mean(-1, keepdims=True))
             if top and (x, y) in lamps:
                 base[(abs(xx - 0.5) < 0.26) & (abs(yy - 0.5) < 0.26)] = 0.12
-                base[(abs(xx - 0.5) < 0.2) & (abs(yy - 0.5) < 0.2)] = LAMP[lamps[x, y]][1]
+                base[(abs(xx - 0.5) < 0.2) & (abs(yy - 0.5) < 0.2)] = K.LAMP[lamps[x, y]][1]
             if plane == (UP if ABOVE[y][x] == "X" else LOW if at(x, y) == "X" else None):
                 ring = np.maximum(abs(xx - 0.5), abs(yy - 0.5))
                 base[ring < 0.44] = [0.05, 0.12, 0.17]
@@ -855,7 +868,7 @@ def ground(p, plane):
     holes = np.zeros((HIGH * p, WIDE * p), bool)
     is_hole = lambda x, y: is_water(x, y) or is_pit(x, y)
     yy, xx = np.mgrid[0:p, 0:p] / p
-    paving = {kind: plates_of(p, xx, yy, kind) for kind in (("vaulting" if ROOF else "ceiling",) if top else ("flags",) if ROOF else ("floor", "yard", "grating"))}
+    paving = {kind: K.paving(kind, p, xx, yy, tile_noise) or plates_of(p, xx, yy, kind) for kind in (("vaulting" if LANTERN else "ceiling",) if top else ("flags",) if LANTERN else ("floor", "yard", "grating"))}
     lamps = {(int(x), int(y)): colour for x, y, colour in LAMPS}
     for y in range(foot, head):
         for x in range(left, right):
@@ -864,12 +877,12 @@ def ground(p, plane):
             c = at(x, y)
             under = c == "=" and plane == LOW
             c = "~" if under else c
-            kind = "vaulting" if ROOF and top else "flags" if ROOF else "ceiling" if top else "floor" if not is_sky(x, y) else "grating" if is_raised(x, y) or is_ramp(x, y) else "yard"
+            kind = "vaulting" if LANTERN and top else "flags" if LANTERN else "ceiling" if ROOF and top else "grating" if ROOF and is_raised(x, y) else "floor" if ROOF else "ceiling" if top else "floor" if not is_sky(x, y) else "grating" if is_raised(x, y) or is_ramp(x, y) else "yard"
             base = paving[kind][(x * 7 + y * 3) % 3].copy()
             points = np.linspace(0, 1, 5)
             corner = np.array([[light_at(min(max(x + u, x + 0.02), x + 0.98), min(max(y + v, y + 0.02), y + 0.98)) for u in points] for v in points])
             fine = np.stack([np.array(Image.fromarray(corner[..., k].astype(np.float32)).resize((p, p), Image.BILINEAR)) for k in range(3)], -1)
-            if ROOF:
+            if LANTERN:
                 for i, j in FIRES:
                     fine *= 1 + np.exp(-((x + xx - i - 0.5) ** 2 + (y + yy - j - 0.5) ** 2) / 1.6)[..., None] * FIRELIGHT
             dark = np.ones((p, p))
@@ -877,13 +890,13 @@ def ground(p, plane):
             for (dx, dy), d in (((-1, 0), xx), ((1, 0), 1 - xx), ((0, -1), yy), ((0, 1), 1 - yy)):
                 if is_covered(x, y, dx, dy):
                     continue
-                beside = LEVEL["slant"] if is_covered(x + dx, y + dy, -dx, -dy) else at(x + dx, y + dy)
+                beside = slant(x + dx, y + dy) if is_covered(x + dx, y + dy, -dx, -dy) else at(x + dx, y + dy)
                 step = 0 if beside in K.WALLS or is_ramp(x, y) or is_ramp(x + dx, y + dy) else (-1 if is_pit(x + dx, y + dy) else height(x + dx, y + dy)) - height(x, y)
                 if ROOF and top and beside not in K.WALLS:
                     continue
                 if beside in K.WALLS + "c" or c == "c" or step > 0 or is_fenced(x, y, dx):
                     dark *= 1 - 0.45 * np.exp(-d * 7)
-                if step < 0 and not ROOF:
+                if step < 0 and not LANTERN and not (top and is_pit(x + dx, y + dy)):
                     rim |= d < 0.1
                 if not top and is_water(x + dx, y + dy) and not is_water(x, y):
                     base = base * np.where(d < 0.03, 0.45, np.where(d < 0.14, 1.25, 1))[..., None]
@@ -897,14 +910,15 @@ def ground(p, plane):
                 base[off < 0.075] = [0.17, 0.16, 0.16]
                 base[off < 0.04] = [0.40, 0.39, 0.42]
             base *= (fine * 1.15) * dark[..., None]
-            if (x, y) in lamps and (top or is_sky(x, y)):
-                bright = np.array(LAMP[lamps[x, y]][1])
+            if (x, y) in lamps and (top or is_sky(x, y) and not ROOF):
+                bright = np.array(K.LAMP[lamps[x, y]][1])
                 size = 0.3 if top else 0.14
-                inside = (abs(xx - 0.5) < size) & (abs(yy - 0.5) < size)
-                base[(abs(xx - 0.5) < size + 0.06) & (abs(yy - 0.5) < size + 0.06)] = 0.16
+                off = np.hypot(xx - 0.5, yy - 0.5) if K.ROUND_LAMPS else np.maximum(abs(xx - 0.5), abs(yy - 0.5))
+                inside = off < size
+                base[off < size + 0.06] = 0.16
                 base[inside] = bright
             if not top and is_hole(x, y):
-                holes[y * p:(y + 1) * p, x * p:(x + 1) * p] = True
+                holes[y * p:(y + 1) * p, x * p:(x + 1) * p] = ~((off < 0.075) | sleeper) if is_track(x, y) else True
             elif not top and c == "~":
                 n = tile_noise(p, 2.0, 1.0) + tile_noise(p, 5, 0.8)
                 goo = np.stack([0.16 + 0.10 * n, 0.62 + 0.16 * n, 0.08 + 0.03 * n], -1)
@@ -917,9 +931,9 @@ def ground(p, plane):
                 base = goo * (0.45 if under else 1)
             elif rim.any():
                 stripe = ((xx + yy) * 5 % 1) < 0.5
-                base[rim & stripe] = np.array([0.95, 0.68, 0.12]) * fine[rim & stripe].clip(0.45, 1)
+                base[rim & stripe] = np.array(K.RIM_STRIPE) * fine[rim & stripe].clip(0.45, 1)
                 base[rim & ~stripe] = 0.1
-            if not top and c == "X" and ROOF:
+            if not top and c == "X" and LANTERN:
                 plank = np.minimum(xx % 0.2, 0.2 - xx % 0.2)
                 hatch = np.maximum(abs(xx - 0.5), abs(yy - 0.5))
                 wood = np.array([0.62, 0.42, 0.24]) * (0.8 + 0.8 * tile_noise(p, 1.0, 0.12) - 0.4 * (plank < 0.02))[..., None]
@@ -928,12 +942,12 @@ def ground(p, plane):
                 base[(abs(abs(yy - 0.5) - 0.24) < 0.04) & (hatch < 0.4)] = 0.3
             elif not top and c == "X":
                 ring = np.maximum(abs(xx - 0.5), abs(yy - 0.5))
-                base[ring < 0.44] = [0.05, 0.12, 0.17]
-                base[(ring % 0.16 < 0.06) & (ring < 0.44)] = [0.35, 0.95, 1.0]
-            if not top and c in "DRL":
+                base[ring < 0.44] = K.EXIT_RINGS[0]
+                base[(ring % 0.16 < 0.06) & (ring < 0.44)] = K.EXIT_RINGS[1]
+            if not top and c in "DRLG":
                 stripe = ((xx + yy) * 6 % 1) < 0.5
                 band = abs((yy if lies_across(x, y) else xx) - 0.5) < 0.22
-                base[band & stripe] = np.array([0.8, 0.08, 0.06] if c == "R" else [0.7, 0.52, 0.1]) * 0.8
+                base[band & stripe] = np.array(K.STRIPES[c == "R"]) * 0.8
                 base[band & ~stripe] = 0.12
             picture[y * p:(y + 1) * p, x * p:(x + 1) * p] = np.dstack([base, np.ones((p, p))])
     crop = slice(foot * p, head * p + 2 * RIM), slice(left * p, right * p + 2 * RIM)
@@ -1079,7 +1093,37 @@ def thing(names, wide):
     return size
 
 
+LENS, DISTANCE, RENDERED = 2.1, 5, 512
+
+
+def model(name):
+    """All views of a thing side by side, a row for each pose. Returns what the watch needs to know of it."""
+    m = K.MODELS[name]
+    poses, views = m.get("poses", 1), K.views(m)
+    first = m.get("first", 0)
+    raw = [[Image.open(RAW / f"{name}{p}-{v}.png") for v in range(first, views)] for p in range(poses)]
+    solid = np.max([np.asarray(a)[..., 3] > 100 for row in raw for a in row], 0)
+    y, x = np.nonzero(solid)
+    half = max(RENDERED / 2 - x.min(), x.max() + 1 - RENDERED / 2)
+    box = RENDERED / 2 - half, int(y.min()), RENDERED / 2 + half, int(y.max()) + 1
+    wide, tall = m["wide"], round(m["wide"] * (box[3] - box[1]) / (2 * half))
+    small = np.concatenate([np.concatenate([np.asarray(a.crop(box).resize((wide, tall), Image.BOX)).astype(float) / 255 for a in row], 1) for row in raw])
+    solid = small[..., 3] > 0.5
+    save(np.dstack([small[..., :3] * solid[..., None], solid]), f"model-{name}.png")
+    unit = m["scale"] * DISTANCE / LENS / RENDERED
+    # From the middle of its picture up to where the model's own middle is.
+    rise = ((box[1] + box[3]) / 2 - RENDERED / 2) * unit
+    up, front, size = m.get("eye", (0, 0, 0))
+    turns = K.VIEWS_ROUND
+    return [wide, tall, round(2 * half * unit / wide, 6), turns / 2 / math.pi, turns / m.get("fold", 1), views, poses, round(rise, 4), round(up * m["scale"] + rise, 4), round(front * m["scale"], 4), round(size * m["scale"], 4), first]
+
+
 STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def past_train(x, y):
+    """Where a train takes whoever gets to its button."""
+    return [(LEVEL["track"][2], LEVEL["track"][0])] if "track" in LEVEL and (x, y) == LEVEL["button"] else []
 
 
 def leads(x, y, dx, dy):
@@ -1097,13 +1141,19 @@ def reached(start, shut):
         x, y = todo.pop()
         for dx, dy in STEPS:
             q = x + dx, y + dy
-            if q not in seen and leads(x, y, dx, dy) and not (shut and at(*q) in "RK"):
+            if q not in seen and leads(x, y, dx, dy) and not (shut and at(*q) in "RKGH"):
                 seen.add(q)
                 todo.append(q)
-        if "wire" in LEVEL and (x, y) == LEVEL["wire"][0] and LEVEL["wire"][1] not in seen:
-            seen.add(LEVEL["wire"][1])
-            todo.append(LEVEL["wire"][1])
+        for q in past_train(x, y) + ([LEVEL["wire"][1]] if "wire" in LEVEL and (x, y) == LEVEL["wire"][0] else []):
+            if q not in seen:
+                seen.add(q)
+                todo.append(q)
     return seen
+
+
+def slant(x, y):
+    """The letter of the part that goes across a square."""
+    return LEVEL.get("slants", {}).get((x, y), LEVEL["slant"])
 
 
 HALL_CLIMBS, HALL_DESCENDS = 64, 128
@@ -1336,8 +1386,8 @@ def books(cell, walls, index, pairs):
         return away + LOWER * (upper and not over) + OUTSIDE * (not is_sky(x, y) and (is_sky(*squares[0]) or is_raised(*squares[0]) != is_raised(x, y))) + ACROSS * bool(across and not (upper and over))
 
     ranks = [rank(RAMP_SQUARES if f["slope"] else f["cells"], f["over"], f["side"] in (0, 1)) for f in walls]
-    laid = CELLAR_EDGES if ROOF else TIP_FLOOR_EDGES if TIPS else YARD_EDGES if RAMP_SQUARES or "slant" in LEVEL else FLOOR_EDGES
-    far = {pair: two for pair, two in pairs.items() if away(cell, walls[pair]) > PAIRS_FROM}
+    laid = CELLAR_EDGES if LANTERN else TIP_FLOOR_EDGES if TIPS else YARD_EDGES if RAMP_SQUARES or "slant" in LEVEL else FLOOR_EDGES
+    far = {pair: some for pair, some in pairs.items() if away(cell, walls[pair]) > PAIRS_FROM}
     stands = K.EYE + min(WIRE.get(cell, (height(x, y, 0.02),)))
     out, pits = [], []
     for h in range(SECTORS):
@@ -1346,9 +1396,11 @@ def books(cell, walls, index, pairs):
         deep = sorted((f for f in shown if walls[f]["base"] < 0), key=lambda f: -ranks[f])
         shown = {f: doors for f, doors in shown.items() if walls[f]["base"] >= 0}
         pits.append([math.ceil(seen.pits.get(h, 0) * 100)] + [f | 1023 << 10 | 1 << 20 for f in deep])
-        for pair, (one, other) in far.items():
-            if one in shown and other in shown:
-                shown[pair] = shown.pop(one) | shown.pop(other)
+        # What nearer walls hide of three can be drawn all the same.
+        for pair, some in far.items():
+            some = [f for f in some if f in shown]
+            if len(some) > 1:
+                shown[pair] = functools.reduce(lambda a, b: a | b, [shown.pop(f) for f in some])
         through = shown
         shown = sorted(shown, key=lambda f: -ranks[f])
         sloping = seen.depths.get((SLOPE, h, False))
@@ -1364,7 +1416,7 @@ def books(cell, walls, index, pairs):
             # The floor goes on under the first step, and however far off a flight is, some of it shows.
             low = lay(LOW, False) or sloping
             seen.depths[LOW, h, False] = seen.depths[LOW, h, True] = min(low[0], sloping[0]), max(low[1], sloping[1])
-        roofs = {plane: [bands(lay(plane, shut), ROOF_EDGES if ROOF else TIP_CEILING_EDGES if TIPS else CEILING_EDGES, ROOF - K.EYE - height(x, y, 0.98) if ROOF else K.WALL - K.EYE - K.DECK * is_track(x, y)) for shut in (True, False)] for plane in (HIGH_CEILING, CEILING)}
+        roofs = {plane: [bands(lay(plane, shut), ROOF_EDGES if LANTERN else HIGH_EDGES if ROOF else TIP_CEILING_EDGES if TIPS else CEILING_EDGES, ROOF - K.EYE - height(x, y, 0.98) if ROOF else K.WALL - K.EYE - K.DECK * is_track(x, y)) for shut in (True, False)] for plane in (HIGH_CEILING, CEILING)}
         strips = lambda plane: (roofs[plane][1] >> 6) - (roofs[plane][1] & 63)
         high = strips(HIGH_CEILING) > strips(CEILING)
         roof = roofs[HIGH_CEILING if high else CEILING]
@@ -1379,9 +1431,9 @@ def books(cell, walls, index, pairs):
     mirrored = []
     for h in range(SECTORS):
         shown = {f for f, headings in seen.mirrored.items() if headings >> h & 1}
-        for pair, (one, other) in far.items():
-            if one in shown and other in shown:
-                shown = shown - {one, other} | {pair}
+        for pair, some in far.items():
+            if len(shown & {*some}) > 1:
+                shown = shown - {*some} | {pair}
         mirrored.append([f | ranks[f] << 10 | 1 << 20 for f in sorted(shown, key=lambda f: -ranks[f])])
     bits = [0] * math.ceil(HIGH * WIDE / 32)
     for qx, qy in seen.squares:
@@ -1392,12 +1444,12 @@ def books(cell, walls, index, pairs):
 def planes(level):
     """The pictures of floors and ceilings a level has: name, plane, and pixels for each square."""
     hilly = "zones" in level
-    return [("floor", LOW, level.get("pixels", K.FLOOR_PIXELS)), ("ceiling", CEILING, K.CEILING_PIXELS)] + ([("raised", UP, K.RAISED_PIXELS)] + [("roof", HIGH_CEILING, K.CEILING_PIXELS)] * any("U" in row for row in level["zones"].split("\n")) if hilly and "roof" not in level and "storey" not in level else [("raised", UP, K.RAISED_PIXELS)] if hilly else [])
+    return [("floor", LOW, level.get("pixels", K.FLOOR_PIXELS)), ("ceiling", CEILING, level.get("ceiling", K.CEILING_PIXELS))] + ([("raised", UP, K.RAISED_PIXELS)] + [("roof", HIGH_CEILING, K.CEILING_PIXELS)] * any("U" in row for row in level["zones"].split("\n")) if hilly and "roof" not in level and "storey" not in level else [("raised", UP, K.RAISED_PIXELS)] if hilly else [])
 
 
 def packed(f, colour, used):
     """One number for a wall, as the watch takes longer to read a second one than to take this apart: x, y, side, squares long, or 0 for one across a square, part, colour of light and half squares high."""
-    return f["x"] | f["y"] << 5 | (f["side"] & 3) << 10 | (len(f["cells"]) if f["side"] < 4 else 0) << 12 | used.index(f["part"]) << 14 | colour << 18 | int(f["base"] * 2) << 23
+    return f["x"] | f["y"] << 5 | (f["side"] & 3) << 10 | (len(f["cells"]) if f["side"] < 4 else 0) << 12 | used.index(f["part"]) << 14 | colour << 19 | int(f["base"] * 2) << 24
 
 
 def bake(n, pool):
@@ -1413,7 +1465,7 @@ def bake(n, pool):
     boxes = []
     for name, plane, pixels in planes(level):
         picture = (hall_ground if STOREY else ground)(pixels, plane)
-        save(picture, f"{name}{n}.png")
+        save(picture, f"{name}{K.tag(n)}.png")
         if STOREY and plane == CEILING:
             flat = undersides(picture, pixels)
         left, _, _, head = box(plane)
@@ -1425,7 +1477,7 @@ def bake(n, pool):
     colours, nearest = quantised(np.array([f["light"] for f in walls]), 2 * LEVELS if hilly else LEVELS)
     fog = [max(0.28, 1.12 - (0.07 if STOREY else 0.105) * b) for b in range(FOGS)]
     tints = [int("".join(f"{int(min(255, max(0, v * f * 1.05) * 255)):02x}" for v in c), 16) for c in colours for f in fog]
-    places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv" and not is_water(x, y) or (x, y) in WIRE]
+    places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv" and not is_water(x, y) or (x, y) in WIRE or is_track(x, y)]
     squares = [(x, y) for y in range(HIGH) for x in range(WIDE)]
     if STOREY:
         storeys = [(*q, layer) for layer in (0, 1) for q in squares]
@@ -1434,8 +1486,9 @@ def bake(n, pool):
     lists, sees, mirrors, pits = zip(*((*found.get(q, (None, None)), None, None)[:4] for q in (storeys if STOREY else squares)))
     kinds = {"~": CRATE if ROOF else GOO, "X": EXIT, "c": CRATE, "f": CRATE, "v": PIT}
     kind = lambda x, y: DOOR + DOORS.index((x, y)) if (x, y) in DOORS else RAMP if is_ramp(x, y) else -1 - [*K.SLANTED].index(at(x, y)) if solid_corner(x, y) else kinds.get(at(x, y), FLOOR) if is_open(x, y) else SOLID
-    used = sorted({f["part"] for f in walls} | ({NAMES.index("door")} if DOORS else set()) | ({NAMES.index("crack")} if any("K" in row for row in ROWS) else set()) | ({NAMES.index(K.WAGON)} if "track" in LEVEL else set()))
-    assert len(used) <= 16 and (not ROOF or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: only the cellar's parts are lit by a lantern"
+    leaves = {c: NAMES.index(part_of(c)) for c in DOOR_KINDS if any(c in row for row in ROWS)}
+    used = sorted({f["part"] for f in walls} | {*leaves.values()} | {NAMES.index(p) for p in K.WAGON if "track" in LEVEL} | {NAMES.index(p) for states in level.get("props", {}).values() for p in states})
+    assert len(used) <= 32 and (not LANTERN or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: {len(used)} parts, or one that a lantern can't light"
     start = next(q for c, q in spots if c == "@")
     lay = lambda x, y: sum(leads(x, y, *d) << i for i, d in enumerate(STEPS)) | is_fenced(x, y, 1) << 4 | is_fenced(x, y, -1) << 5 | is_sky(x, y) << 8 | is_raised(x, y) << 9 | is_upper(x, y) << 10 if is_open(x, y) else 0
     if STOREY:
@@ -1447,12 +1500,12 @@ def bake(n, pool):
     ramp = [*RAMP_SQUARES[0], RAMP_SQUARES[-1][0] + 1, RAMP_SQUARES[-1][1] + 1] if hilly else []
     out = [level["name"], used, [packed(f, int(k), used) for f, k in zip(walls, nearest)], tints, sees, cells,
            [[x, y, int(lies_across(x, y)), DOOR_KINDS.index(at(x, y))] for x, y in DOORS],
-           [[K.MONSTERS.index(c), *q] for c, q in spots if c in K.MONSTERS], [[K.ITEMS.index(c), *q] for c, q in spots if c in K.ITEMS], [*start, level.get("facing", 90)],
+           [[K.MONSTERS.index(c), *q] + [level.get("looks", {}).get(q, 180)] * bool(K.MODELS) for c, q in spots if c in K.MONSTERS], [[K.ITEMS.index(c), *q] for c, q in spots if c in K.ITEMS], [*start, level.get("facing", 90)],
            boxes, lays, ramp, [list(q) for q in squares if at(*q) == "o"], list(level.get("trap", [])), [p for p in used if has(NAMES[p], 0) and NAMES[p] not in level.get("coarse", ())], decks() if hilly and not STOREY else [],
-           ROOF or 0, int("".join(f"{v:02x}" for v in level.get("lantern", (0, 0, 0))), 16), [list(q) for q in squares if at(*q) == "f"], list(mirrors) if any(mirrors) else [], water_box(), banks()] + ([STOREY, level["chains"], level["beam"], flat] if STOREY else []) + ([0, *extras(level, pits)] if TIPS else [])
-    (APP / "resources" / f"level{n}.json").write_text(json.dumps(out, separators=(",", ":")))
+           ROOF or 0, int("".join(f"{v:02x}" for v in level.get("lantern", (0, 0, 0))), 16), [list(q) for q in squares if at(*q) == "f"], list(mirrors) if any(mirrors) else [], water_box(), banks()] + ([STOREY, level["chains"], level["beam"], flat] if STOREY else []) + ([0, *extras(level, pits), *more(level, walls, used, leaves)] if TIPS or K.TELLS else [])
+    (APP / "resources" / f"level{K.tag(n)}.json").write_text(json.dumps(out, separators=(",", ":")))
     for i in range(BOOK_FILES):
-        (APP / "resources" / f"books{n}{i}.json").write_text(json.dumps(lists[WIDE * (len(lists) // WIDE * i // BOOK_FILES):WIDE * (len(lists) // WIDE * (i + 1) // BOOK_FILES)], separators=(",", ":")))
+        (APP / "resources" / f"books{K.tag(n)}{i}.json").write_text(json.dumps(lists[WIDE * (len(lists) // WIDE * i // BOOK_FILES):WIDE * (len(lists) // WIDE * (i + 1) // BOOK_FILES)], separators=(",", ":")))
     sizes = [len(h) - 6 for b in lists if b for h in b]
     return f"{level['name']}: {len(walls)} faces, {len(used)} parts, longest list {max(sizes)}, mean {sum(sizes) / len(sizes):.1f}"
 
@@ -1461,6 +1514,19 @@ def extras(level, pits):
     """What only some levels have: the pits as each square sees them, the zip line, the places where the view tips, and the track of a train with its button."""
     first, last, heights = level.get("wire", ((0, 0), (0, 0), ()))
     return [list(pits) if any(pits) else [], [*map(float, (*first, *last, *heights))] if heights else [], [[*map(float, t[:5]), t[5]] for t in level.get("tips", [])], [*level["track"], *level["button"]] if "track" in level else []]
+
+
+def more(level, walls, used, leaves):
+    """What only the levels of an app with a story have: which part each kind of door is of, then what `K.story` makes of the level's script."""
+    if not K.TELLS:
+        return []
+    # For each prop, its walls and the parts of its states.
+    props = {c: [[i for i, f in enumerate(walls) for (x, y) in f["cells"][:1] if NAMES[f["part"]] == states[0] and at(x + SIDES[f["side"]][0][0], y + SIDES[f["side"]][0][1]) == c], [used.index(NAMES.index(p)) for p in states],
+                 *next((x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == c)] for c, states in level.get("props", {}).items()}
+    unseen = [c for c, (own, *_) in props.items() if not own]
+    assert not unseen, f"{level['name']}: no wall shows props {unseen}"
+    models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS}
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models)]
 
 
 def has(part, size):
@@ -1485,38 +1551,43 @@ def step(name, wide, tall):
 
 def sky():
     """The render has north in its middle, and the watch's picture starts there."""
+    if not (RAW / "sky.png").exists():
+        return np.zeros((K.SKY[1], K.SKY[0], 3))
     a = np.asarray(Image.open(RAW / "sky.png").convert("RGB")) / 255
     return np.roll(small(a, *K.SKY), K.SKY[0] // 2, axis=1)
 
 
-if __name__ == "__main__":
+def number(part):
+    return NAMES.index(part) if part in NAMES else -1
+
+
+def main(asked):
+    """Makes the parts and the levels that are asked for, or all of them, and lists all there are."""
     PICTURES.mkdir(parents=True, exist_ok=True)
-    sprites = [(["drone0", "drone1"], 64), (["brute0", "brute1", "brute2"], 58), (["warden0", "warden1"], 88), (["health"], 36), (["ammo"], 36), (["key"], 24), (["barrel"], 48), (["gun"], 110), (["rockets"], 48), (["launcher0", "launcher1"], 128),
-               (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), ([f"boom{n}" for n in range(5)], 96), (["puff"], 32), ([f"brazier{n}" for n in range(3)], 72), (["lamp"], 64)]
-    sizes = [size for names, wide in sprites for size in [thing(names, wide)] * len(names)]
-    asked = sys.argv[1:]
-    with ProcessPoolExecutor(12) as pool:
+    sizes = [size for names, wide in K.SPRITES for size in [thing(names, wide)] * len(names)]
+    models = [model(name) for name in K.MODELS]
+    with ProcessPoolExecutor(6) as pool:
         shaped = pool.map(shape, [p for p in NAMES if p not in K.DRAWN and (not asked or p in asked)])
         for n in range(len(K.LEVELS)):
-            if not asked or str(n) in asked:
+            if not asked or str(K.tag(n)) in asked:
                 print(bake(n, pool))
         list(shaped)
     pictures = [f"{p}-{n}{s}" for n in range(3) for p in NAMES for s in range(3) if has(p, n)] + [f"{p}-lit" for p in NAMES if has(p, 0)]
-    sprites = [n for names, _ in sprites for n in names]
-    grounds = [f"{g}{n}" for n in range(len(K.LEVELS)) for g, *_ in planes(K.LEVELS[n])]
+    sprites = [n for names, _ in K.SPRITES for n in names]
+    grounds = [f"{g}{K.tag(n)}" for n in range(len(K.LEVELS)) for g, *_ in planes(K.LEVELS[n])]
     lines = ["<resources>", "<drawables>"]
     save(sky(), "sky.png")
     for name, (wide, tall) in (("tread", K.TREAD), ("riser", K.RISER)):
         save(step(name, wide, tall), f"{name}.png")
     # Two steps' fronts, for where the top between them is too thin to see.
     save(np.concatenate([step("riser", *K.RISER)] * 2), "risers.png")
-    for n in pictures + sprites + grounds + ["sky", "tread", "riser", "risers"]:
+    for n in pictures + sprites + [f"model-{name}" for name in K.MODELS] + grounds + ["sky", "tread", "riser", "risers"]:
         # The floors would be 4 of the app's 9 MB unpacked, and each is only read once a level.
         packed = ' packingFormat="png"' if n in grounds or n == "sky" else ""
         lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"{packed}/>')
     lines += ['    <bitmap id="Icon" filename="icon.png"/>', "</drawables>"]
-    lines += [f'<jsonData id="Level{n}" filename="level{n}.json"/>' for n in range(len(K.LEVELS))]
-    lines += [f'<jsonData id="Books{n}{i}" filename="books{n}{i}.json"/>' for n in range(len(K.LEVELS)) for i in range(BOOK_FILES)] + ["</resources>"]
+    lines += [f'<jsonData id="Level{n}" filename="level{n}.json"/>' for n in map(K.tag, range(len(K.LEVELS)))]
+    lines += [f'<jsonData id="Books{n}{i}" filename="books{n}{i}.json"/>' for n in map(K.tag, range(len(K.LEVELS))) for i in range(BOOK_FILES)] + ["</resources>"]
     (APP / "resources" / "kit.xml").write_text("\n".join(lines) + "\n")
 
     def refs(kind, names):
@@ -1538,10 +1609,18 @@ const LIT_WIDE = {K.LIT_SIZE[0]};
 const LIT_TALL = {json.dumps([K.tall(p, K.LIT_SIZE[1]) for p in NAMES])} as Array<Number>;
 const LIT_EVERY = {K.LIT_EVERY};
 const LIT_GAIN = {LIT_GAIN};
-const RAIL_PART = {NAMES.index("rail")};
-const DOOR_PART = {NAMES.index("door")};
-const WAGON_PART = {NAMES.index(K.WAGON)};
-const CRACK_PART = {NAMES.index("crack")};
+const RAIL_PART = {number("rail")};
+const DOOR_PART = {number("door")};
+// The side of a train's closed wagon, its end and its back.
+const WAGON_PART = {number(K.WAGON[0])};
+const WAGON_END_PART = {number(K.WAGON[1])};
+const WAGON_BACK_PART = {number(K.WAGON[2])};
+// The parts that have a straight rail along the floor and the ceiling, and its colour.
+const RAILED = {json.dumps([NAMES.index(p) for p in K.RAILED])} as Array<Number>;
+const RAIL_COLOUR = {K.RAIL_COLOUR};
+// The parts that can be seen through, for depth.ts.
+const OPEN_PARTS = {json.dumps(sorted(NAMES.index(p) for p in K.OPEN))} as Array<Number>;
+const CRACK_PART = {number("crack")};
 const STEP = {K.STEP};
 const MOST = {K.MOST};
 const LEVEL_WIDE = {len(K.rows(K.LEVELS[0])[0])};
@@ -1554,6 +1633,7 @@ const TIP_FLOOR_EDGES = {json.dumps([round(e, 4) for e in TIP_FLOOR_EDGES])} as 
 const TIP_CEILING_EDGES = {json.dumps([round(e, 4) for e in TIP_CEILING_EDGES])} as Array<Float>;
 const STEEPEST_TIP = {K.STEEPEST_TIP};
 const CELLAR_EDGES = {json.dumps([round(e, 4) for e in CELLAR_EDGES])} as Array<Float>;
+const HIGH_EDGES = {json.dumps([round(e, 4) for e in HIGH_EDGES])} as Array<Float>;
 const ROOF_EDGES = {json.dumps([round(e, 4) for e in ROOF_EDGES])} as Array<Float>;
 const HALL_EDGES = {json.dumps([round(e, 4) for e in HALL_EDGES])} as Array<Float>;
 const LOW_EDGES = {json.dumps([round(e, 4) for e in LOW_EDGES])} as Array<Float>;
@@ -1578,6 +1658,15 @@ const SPRITE_TALL = {json.dumps([h for _, h in sizes])} as Array<Number>;
 
 enum {{ {", ".join(f"SPRITE_{n.upper()}" for n in sprites)} }}
 
+// Of each thing that is seen from every side: how wide and tall a view of it is, how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its poses, how far the middle of its picture is below its own, its lamp's height over that, how far to the front it is and how wide, and its first view.
+const MODELS = {json.dumps([[*map(float, m)] for m in models])} as Array<Array<Float> >;
+// The models of the kinds of monster, item and barrel, or -1.
+const MONSTER_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.MONSTERS])} as Array<Number>;
+const ITEM_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.ITEMS])} as Array<Number>;
+const BARREL_MODEL = {[*K.MODELS].index(K.MODEL_OF["o"]) if "o" in K.MODEL_OF else -1};
+const EYE_SPRITE = {sprites.index(K.EYES) if K.EYES else -1};
+const EYE_PIXELS = {sizes[sprites.index(K.EYES)][0] if K.EYES else 1};
+
 // By size, then part, then slant. A slight part has no large ones.
 function sheets() as Array<ResourceId?> {{
     return [
@@ -1594,9 +1683,13 @@ function sprites() as Array<ResourceId> {{
     return [{refs("Drawables", sprites)}] as Array<ResourceId>;
 }}
 
+function modelSheets() as Array<ResourceId> {{
+    return [{refs("Drawables", [f"model-{name}" for name in K.MODELS])}] as Array<ResourceId>;
+}}
+
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
 function grounds() as Array<Array<ResourceId> > {{
-    return [{", ".join("[" + refs("Drawables", [f"{g}{n}" for g, *_ in planes(K.LEVELS[n])]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
+    return [{", ".join("[" + refs("Drawables", [f"{g}{K.tag(n)}" for g, *_ in planes(K.LEVELS[n])]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
 }}
 
 function levelNames() as Array<String> {{
@@ -1604,13 +1697,17 @@ function levelNames() as Array<String> {{
 }}
 
 function levels() as Array<ResourceId> {{
-    return [{refs("JsonData", [f"Level{n}" for n in range(len(K.LEVELS))])}] as Array<ResourceId>;
+    return [{refs("JsonData", [f"Level{K.tag(n)}" for n in range(len(K.LEVELS))])}] as Array<ResourceId>;
 }}
 
 // Each level's books in pieces, as loading one takes twice its size.
 function shelves() as Array<Array<ResourceId> > {{
-    return [{", ".join("[" + refs("JsonData", [f"Books{n}{i}" for i in range(BOOK_FILES)]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
+    return [{", ".join("[" + refs("JsonData", [f"Books{K.tag(n)}{i}" for i in range(BOOK_FILES)]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
 }}
 """)
-    icon = Image.open(PICTURES / "monitor-01.png").convert("RGB").crop((3 * K.WIDE, 0, 4 * K.WIDE, K.WIDE)).resize((60, 60))
+    icon = Image.open(PICTURES / f"{K.ICON}-01.png").convert("RGB").crop((3 * K.WIDE, 0, 4 * K.WIDE, K.WIDE)).resize((60, 60))
     icon.save(APP / "resources" / "icon.png")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -1,0 +1,494 @@
+import Toybox.Lang;
+import Toybox.Math;
+
+const HULL_LAMPS = 12;
+// How near and how far to the side a prop's square is that a hand can press.
+const PRESS_FROM = 0.3;
+const PRESS_TO = 1.7;
+const PRESS_ASIDE = 0.45;
+const AIM_STEP = 0.2;
+const AIM_MOST = 60;
+// The lamps change in steps, as each new brightness costs the watch a new set of tints.
+const LAMP_STEP = 0.1;
+const LAMP_DROPS_MS = 2600;
+// Machines keep pace with a train so far ahead of its rider and to the side, and no farther west than the pit.
+const PACE_AHEAD = 1.4;
+const PACE_ASIDE = 2.1;
+const PACE_SPEED = 3.4;
+const PACE_LEAST = 11.4;
+const PACE_MOST = 15.6;
+
+// In the order of EVENTS, ACTS and the options in art/story.py.
+enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF }
+
+// The level whose opening has been seen, so that a second try starts at once.
+var told as Number = -1;
+
+// Tells a level's story by the rules in its file.
+class Story extends Script {
+    // Whether START would press something.
+    var hand as Boolean = false;
+    // What lies over the view, each for so many more ms.
+    var words as String = "";
+    var lost as String = "";
+    var wordsFor as Number = 0;
+    var caption as String = "";
+    var captionFor as Number = 0;
+    var spaceFor as Number = 0;
+    var spaceMs as Number = 0;
+    // The twelve lamps, which turn from green to amber over `crewMs`, if that isn't 0.
+    var crewFor as Number = 0;
+    var crewMs as Number = 0;
+    // Holes made in this level.
+    var made as Number = 0;
+    // The player's eyelids: how long they take to shut, how long they stay so and how long they take to open, and for how long that has gone on, or -1.
+    var lids as Array<Number> = [0, 0, 0] as Array<Number>;
+    var blinkMs as Number = -1;
+    var scene as Array?;
+    private var mAt as Number = 0;
+    private var mCue as Number = 0;
+    private var mHere as Array<Float> = [] as Array<Float>;
+    private var mProps as Array<Array>;
+    private var mRules as Array<Array>;
+    private var mScenes as Array<Array>;
+    private var mScreens as Array<Array<String> >;
+    private var mGroups as Array<Number>;
+    private var mOptions as Array;
+    private var mParts as Array<Number>;
+    private var mMarks as Number = 0;
+    private var mCell as Number = -1;
+    private var mStarted as Boolean = false;
+    private var mRuns as Boolean = false;
+    private var mPaces as Number = -1;
+    private var mDims as Float = 1.0;
+    private var mDimTo as Float = 1.0;
+    private var mDimMs as Number = 0;
+    // Things on their way: which, how much farther, and for how long.
+    private var mSlides as Array<Array> = [] as Array<Array>;
+    private var mPresses as Array<Number> = [] as Array<Number>;
+
+    function initialize(level as Level) {
+        var story = level.story as Array;
+        mProps = story[1] as Array<Array>;
+        mRules = (story[2] as Array<Array>).slice(0, null);
+        mScenes = story[3] as Array<Array>;
+        mScreens = story[4] as Array<Array<String> >;
+        mGroups = story[5] as Array<Number>;
+        mOptions = story[6] as Array;
+        mParts = level.walls;
+        Script.initialize(level);
+        // The level may have been played before.
+        for (var i = 0; i < mProps.size(); i++) { turn(i, 0); }
+        findPresses();
+    }
+
+    private function findPresses() as Void {
+        mPresses = [] as Array<Number>;
+        for (var i = 0; i < mRules.size(); i++) {
+            if (mRules[i][0] == ON_PRESS && marked(mRules[i][5] as Number)) { mPresses.add(mRules[i][1] as Number); }
+        }
+    }
+
+    private function marked(marks as Number) as Boolean {
+        return (mMarks & marks) == marks;
+    }
+
+    private function begin(world as World) as Void {
+        mStarted = true;
+        var things = (world.level.story as Array)[0] as Array<Array>;
+        for (var i = 0; i < things.size(); i++) {
+            var t = things[i];
+            world.props.add(new Prop(t[0] as Float, t[1] as Float, t[2] as Float, t[3] as Number, t[4] as Number, t[5] as Float, t[6] as Float, (t[7] as Number) == 1));
+            world.props[i].facing = Math.toRadians(t[9] as Number).toFloat();
+            if (t[8] == 1) { world.level.cells[(t[1] as Float).toNumber() * LEVEL_WIDE + (t[0] as Float).toNumber()] = CELL_BARREL; }
+        }
+        world.propsVersion++;
+        for (var i = 0; i < world.monsters.size(); i++) {
+            world.monsters[i].group = mGroups[i];
+            world.monsters[i].deaf = mGroups[i] >= 0 && mGroups[i] == mOptions[HAS_DEAF] as Number;
+        }
+        world.watchful = false;
+        world.saysFor = 0;
+        mDims = (mOptions[HAS_LIGHT] as Number) / 100.0;
+        mDimTo = mDims;
+        world.lamps = mDims;
+        world.armed = (mOptions[HAS_ARMS] as Number) == 1;
+        if (world.ammo < mOptions[HAS_CELLS] as Number) { world.ammo = mOptions[HAS_CELLS] as Number; }
+        if (world.rockets < mOptions[HAS_CHARGES] as Number) { world.rockets = mOptions[HAS_CHARGES] as Number; }
+        world.survey();
+        happen(ON_START, 0, world);
+        if (told == world.level.number) { cut(world); }
+        told = world.level.number;
+    }
+
+    function advance(step as Number, world as World) as Void {
+        if (!mStarted) { begin(world); }
+        hand = false;
+        Script.advance(step, world);
+        wordsFor -= step;
+        captionFor -= step;
+        spaceFor -= step;
+        crewFor -= step;
+        if (blinkMs >= 0) {
+            blinkMs += step;
+            if (blinkMs > lids[0] + lids[1] + lids[2]) { blinkMs = -1; }
+        }
+        if (mDims != mDimTo) { dim(step, world); }
+        if (mSlides.size() > 0) { glide(step, world); }
+        if (scene != null) {
+            film(step, world);
+            return;
+        }
+        if (mPaces >= 0) { pace(step, world); }
+        var cell = world.level.cellAt(world.x, world.y, world.z);
+        if (cell != mCell) {
+            mCell = cell;
+            enter(world);
+        }
+        if (!hand && !rides) { hand = within(world) >= 0; }
+    }
+
+    // Whether a machine is after the player. START then fires, wherever the player stands on the train.
+    private function hunted(world as World) as Boolean {
+        for (var i = 0; i < world.monsters.size(); i++) {
+            var m = world.monsters[i];
+            if (m.awake && m.sees && m.dyingFor < 0) { return true; }
+        }
+        return false;
+    }
+
+    function offer(world as World, hint as String) as Void {
+        hand = scene == null && (!hint.equals(TRAIN_HINT) || mRuns && !hunted(world));
+    }
+
+    function waits(world as World) as Boolean {
+        return marked(mOptions[HAS_WIRE] as Number) && Script.waits(world);
+    }
+
+    // The prop that the player stands before and START would press, or -1.
+    private function within(world as World) as Number {
+        for (var i = 0; i < mPresses.size(); i++) {
+            var prop = mProps[mPresses[i]];
+            var dx = (prop[0] as Number) + 0.5 - world.x;
+            var dy = (prop[1] as Number) + 0.5 - world.y;
+            if (dx.abs() + dy.abs() > 2 * PRESS_TO) { continue; }
+            var s = Math.sin(world.heading).toFloat();
+            var c = Math.cos(world.heading).toFloat();
+            var ahead = dx * s + dy * c;
+            if (ahead > PRESS_FROM && ahead < PRESS_TO && (dx * c - dy * s).abs() < PRESS_ASIDE) { return mPresses[i]; }
+        }
+        return -1;
+    }
+
+    function grab(world as World) as Boolean {
+        if (scene != null) { return true; }
+        var prop = within(world);
+        if (prop >= 0) {
+            happen(ON_PRESS, prop, world);
+            return true;
+        }
+        if (train != null && (!mRuns || hunted(world))) { return false; }
+        if (!Script.grab(world)) { return false; }
+        if (train != null) {
+            var ride = mOptions[HAS_RIDE] as Array<Float>;
+            (train as Train).fastest = ride[(train as Train).aboard ? 0 : 1];
+        }
+        return true;
+    }
+
+    function notice(what as Number, which as Number, world as World) as Void {
+        if (what == A_KILL) {
+            for (var i = 0; i < world.monsters.size(); i++) {
+                if (world.monsters[i].group == which && world.monsters[i].dyingFor < 0) { return; }
+            }
+            happen(ON_KILLED, which, world);
+        } else if (what == A_BREAK) {
+            var hull = mOptions[HAS_HULL] as Array<Array<Number> >;
+            for (var i = 0; i < hull.size(); i++) {
+                if (hull[i][0] != which) { continue; }
+                turn(hull[i][1], 1);
+                lose();
+            }
+            happen(ON_BROKE, which, world);
+        } else {
+            happen(what == A_PICKUP ? ON_TOOK : what == A_LANDING ? ON_LANDED : ON_ARRIVED, which, world);
+        }
+    }
+
+    // One of the sleepers' lamps drops.
+    private function lose() as Void {
+        made++;
+        crewMs = 0;
+        crewFor = LAMP_DROPS_MS;
+    }
+
+    function hit(world as World) as Void {
+        var s = Math.sin(world.heading).toFloat() * AIM_STEP;
+        var c = Math.cos(world.heading).toFloat() * AIM_STEP;
+        var x = world.x;
+        var y = world.y;
+        var cells = world.level.cells;
+        for (var i = 0; i < AIM_MOST; i++) {
+            x += s;
+            y += c;
+            var what = cells[y.toNumber() * LEVEL_WIDE + x.toNumber()];
+            if (what == CELL_SOLID || what >= CELL_DOOR && world.doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH) { break; }
+        }
+        for (var i = 0; i < mProps.size(); i++) {
+            if (mProps[i][0] == x.toNumber() && mProps[i][1] == y.toNumber()) { happen(ON_SHOT, i, world); }
+        }
+    }
+
+    private function enter(world as World) as Void {
+        var x = mCell % LEVEL_WIDE;
+        var y = mCell / LEVEL_WIDE % LEVEL_HIGH;
+        for (var i = 0; i < mRules.size(); i++) {
+            var r = mRules[i] as Array<Number>;
+            if (r[0] == ON_ENTER && x >= r[1] && y >= r[2] && x <= r[3] && y <= r[4] && marked(r[5])) {
+                run(i, world);
+                i--;
+            }
+        }
+    }
+
+    private function happen(event as Number, which as Number, world as World) as Void {
+        for (var i = 0; i < mRules.size(); i++) {
+            var r = mRules[i];
+            if (r[0] == event && r[1] == which && marked(r[5] as Number)) {
+                run(i, world);
+                // What it did may have run others.
+                i = -1;
+            }
+        }
+    }
+
+    private function run(i as Number, world as World) as Void {
+        var acts = mRules[i][6] as Array<Array>;
+        mRules.remove(mRules[i]);
+        for (var k = 0; k < acts.size(); k++) { act(acts[k], 0, world); }
+        findPresses();
+    }
+
+    // `a[at]` says what to do, and what comes after it with what.
+    private function act(a as Array, at as Number, world as World) as Void {
+        var what = a[at] as Number;
+        var one = a.size() > at + 1 ? a[at + 1] : 0;
+        if (what == DO_DONE) {
+            mMarks |= 1 << (one as Number);
+            mCell = -1;
+            happen(ON_DONE, one as Number, world);
+        } else if (what == DO_PROP) {
+            turn(one as Number, a[at + 2] as Number);
+        } else if (what == DO_THING) {
+            world.props[one as Number].shown = (a[at + 2] as Number) == 1;
+            world.propsVersion++;
+        } else if (what == DO_LAMPS) {
+            mDimTo = (one as Number) / 100.0;
+            mDimMs = a[at + 2] as Number;
+        } else if (what == DO_SCENE) {
+            open(mScenes[one as Number], world);
+        } else if (what == DO_SCREEN) {
+            words = mScreens[one as Number][0];
+            lost = mScreens[one as Number][1];
+            wordsFor = a[at + 2] as Number;
+        } else if (what == DO_WAKE) {
+            for (var i = 0; i < world.monsters.size(); i++) {
+                if (world.monsters[i].group == one) { world.monsters[i].awake = true; }
+            }
+        } else if (what == DO_OPEN) {
+            world.doors[one as Number].released = true;
+            world.survey();
+        } else {
+            more(a, at, world);
+        }
+    }
+
+    private function more(a as Array, at as Number, world as World) as Void {
+        var what = a[at] as Number;
+        var one = a.size() > at + 1 ? a[at + 1] : 0;
+        if (what == DO_ARM) {
+            world.armed = true;
+        } else if (what == DO_SOUND) {
+            world.sound(one as Number);
+        } else if (what == DO_SAY) {
+            world.say(one as String);
+        } else if (what == DO_TRAIN) {
+            mRuns = true;
+            (train as Train).fastest = one as Float;
+            (train as Train).go(world);
+        } else if (what == DO_PACE) {
+            mPaces = one as Number;
+        } else if (what == DO_CREW) {
+            crewMs = one as Number;
+            crewFor = crewMs;
+        } else if (what == DO_LISTEN) {
+            world.listens = (one as Number) == 1;
+        } else if (what == DO_SLIDE) {
+            mSlides.add([one, a[at + 2], a[at + 3], a[at + 4]]);
+        } else if (what == DO_SPACE) {
+            spaceMs = one as Number;
+            spaceFor = spaceMs;
+        } else if (what == DO_CAPTION) {
+            caption = one as String;
+            captionFor = a[at + 2] as Number;
+        } else if (what == DO_SHAKE) {
+            world.shook = true;
+        } else if (what == DO_LEAVE) {
+            world.over = OVER_CLEAR;
+        } else if (what == DO_LOSE) {
+            lose();
+        } else if (what == DO_BLINK) {
+            lids = [one, a[at + 2], a[at + 3]] as Array<Number>;
+            blinkMs = 0;
+        } else if (what == DO_DRAW) {
+            // Only its second half, in which it comes up.
+            world.swapFor = SWAP_MS / 2;
+        }
+    }
+
+    // Gives a prop's walls the part of another of its states.
+    private function turn(prop as Number, state as Number) as Void {
+        var own = mProps[prop][2] as Array<Number>;
+        var part = (mProps[prop][3] as Array<Number>)[state] << 14;
+        for (var i = 0; i < own.size(); i++) { mParts[own[i]] = mParts[own[i]] & ~(31 << 14) | part; }
+    }
+
+    private function dim(step as Number, world as World) as Void {
+        var by = mDimMs <= step ? 1.0 : step.toFloat() / mDimMs;
+        mDims += (mDimTo - mDims) * by;
+        mDimMs -= step;
+        if (by >= 1) { mDims = mDimTo; }
+        world.lamps = by >= 1 ? mDimTo : Math.round(mDims / LAMP_STEP).toFloat() * LAMP_STEP;
+    }
+
+    private function glide(step as Number, world as World) as Void {
+        for (var i = mSlides.size() - 1; i >= 0; i--) {
+            var s = mSlides[i];
+            var left = s[3] as Number;
+            var by = step >= left ? 1.0 : step.toFloat() / left;
+            var dx = (s[1] as Float) * by;
+            var dy = (s[2] as Float) * by;
+            world.props[s[0] as Number].x += dx;
+            world.props[s[0] as Number].y += dy;
+            s[1] = (s[1] as Float) - dx;
+            s[2] = (s[2] as Float) - dy;
+            s[3] = left - step;
+            if (by >= 1) { mSlides.remove(s); }
+        }
+    }
+
+    private function open(next as Array, world as World) as Void {
+        if (scene == null) { mHere = [world.x, world.y, Math.toDegrees(world.heading).toFloat(), 0.0] as Array<Float>; }
+        scene = next;
+        mAt = 0;
+        mCue = 0;
+        world.halt();
+        world.staged = true;
+        look(world);
+    }
+
+    private function film(step as Number, world as World) as Void {
+        mAt += step;
+        cue(world, false);
+        // One of its cues can have opened another.
+        if (mAt >= (scene as Array)[0] as Number) {
+            shut(world);
+        } else {
+            look(world);
+        }
+    }
+
+    // Without what is only heard or seen for a moment, if it is cut short.
+    private function cue(world as World, short as Boolean) as Void {
+        var cues = (scene as Array)[2] as Array<Array>;
+        while (mCue < cues.size() && (short || cues[mCue][0] as Number <= mAt)) {
+            var c = cues[mCue];
+            var what = c[1] as Number;
+            mCue++;
+            if (!short || what != DO_SOUND && what != DO_SHAKE && what != DO_SCREEN && what != DO_CAPTION && what != DO_CREW && what != DO_SPACE && what != DO_BLINK) { act(c, 1, world); }
+        }
+    }
+
+    // Puts the camera where it is at this time, and turns it the shorter way.
+    private function look(world as World) as Void {
+        var eyes = (scene as Array)[1] as Array<Array<Float> >;
+        if (eyes.size() == 0) { return; }
+        var i = 0;
+        while (i + 1 < eyes.size() && eyes[i + 1][0] <= mAt) { i++; }
+        var from = place(eyes[i]);
+        if (i + 1 < eyes.size()) {
+            var to = place(eyes[i + 1]);
+            var part = smooth((mAt - eyes[i][0]) / (eyes[i + 1][0] - eyes[i][0]));
+            var turn = to[2] - from[2];
+            turn = turn > 180 ? turn - 360 : turn < -180 ? turn + 360 : turn;
+            from = [from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part, from[2] + turn * part, from[3] + (to[3] - from[3]) * part] as Array<Float>;
+        }
+        world.x = from[0];
+        world.y = from[1];
+        world.z = world.level.height(from[0], from[1], 0.0);
+        var way = Math.toRadians(from[2]).toFloat();
+        world.heading = way < 0 ? way + TURN : way >= TURN ? way - TURN : way;
+        tip = from[3];
+    }
+
+    // Of a key with only a time, where the player stands.
+    private function place(key as Array<Float>) as Array<Float> {
+        return key.size() == 1 ? mHere : key.slice(1, 5);
+    }
+
+    private function shut(world as World) as Void {
+        if (((scene as Array)[1] as Array).size() > 0) {
+            world.x = mHere[0];
+            world.y = mHere[1];
+            world.heading = Math.toRadians(mHere[2]).toFloat();
+            world.z = world.level.height(world.x, world.y, 0.0);
+            tip = 0.0;
+        }
+        scene = null;
+        world.staged = false;
+        mCell = -1;
+    }
+
+    // Ends a scene or a ride now. Returns whether there was one.
+    function cut(world as World) as Boolean {
+        if (rides) {
+            mGone = mLong.toFloat();
+            return true;
+        }
+        if (scene == null) { return false; }
+        cue(world, true);
+        shut(world);
+        mDims = mDimTo;
+        world.lamps = mDims;
+        while (mSlides.size() > 0) { glide((mSlides[0] as Array)[3] as Number, world); }
+        wordsFor = 0;
+        captionFor = 0;
+        spaceFor = 0;
+        crewFor = 0;
+        blinkMs = -1;
+        return true;
+    }
+
+    // Flyers that go along beside the train that the player rides.
+    private function pace(step as Number, world as World) as Void {
+        var on = train as Train;
+        if (!on.aboard || !on.moves()) { return; }
+        var by = PACE_SPEED * step / 1000;
+        var side = 1;
+        for (var i = 0; i < world.monsters.size(); i++) {
+            var m = world.monsters[i];
+            if (m.group != mPaces || m.dyingFor >= 0) { continue; }
+            var toX = world.x + PACE_AHEAD * (on.speed > 0 ? 1 : -1);
+            toX = toX < PACE_LEAST ? PACE_LEAST : toX > PACE_MOST ? PACE_MOST : toX;
+            var dx = toX - m.x;
+            var dy = on.row + 0.5 + side * PACE_ASIDE - m.y;
+            m.x += dx > by ? by : dx < -by ? -by : dx;
+            m.y += dy > by ? by : dy < -by ? -by : dy;
+            m.goal = m.y.toNumber() * LEVEL_WIDE + m.x.toNumber();
+            m.awake = true;
+            side = -side;
+        }
+    }
+}
