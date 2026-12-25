@@ -45,6 +45,21 @@ function meets({ west, east, foot, head, high }: Flight, eye: Eye, u: number, v:
   return near;
 }
 
+// A train's closed wagon and its open one, as in Train.mc: from west to east, then how high.
+const TRAIN_HALF = 0.44, wagonsOf = (nose: number) => [[nose - 2, nose, 1], [nose - 4, nose - 2, 0.3]] as const;
+
+// How far along a ray it first meets a box on the floor.
+function meetsBox(west: number, south: number, east: number, north: number, high: number, eye: Eye, u: number, v: number): number {
+  let near = 0.05, far = Infinity;
+  for (const [from, by, low, top] of [[eye.x, eye.sin + u * eye.cos, west, east], [eye.y, eye.cos - u * eye.sin, south, north], [eye.z, -v, 0, high]] as const) {
+    if (Math.abs(by) < 1e-9 && (from < low || from > top)) return Infinity;
+    const ends = [(low - from) / by, (top - from) / by];
+    near = Math.max(near, Math.min(...ends));
+    far = Math.min(far, Math.max(...ends));
+  }
+  return near < far ? near : Infinity;
+}
+
 interface Truth { near: Float32Array; pond: Float32Array; pit: Uint8Array }
 interface View { level: string; at: string; seed: number; wrong: number; pairs: Record<string, number> }
 
@@ -57,6 +72,7 @@ function open(level: string) {
   const lay = resolvePath(sim, "view.world.level.lay") as number[], ramp = resolvePath(sim, "view.world.level.ramp") as number[];
   const tall = resolvePath(sim, "view.world.level.tall") === true, raised = (resolvePath(sim, "view.world.level.raised") as MFloat).v;
   const tipped = resolvePath(sim, "view.world.level.tipped") === true;
+  const track = resolvePath(sim, "view.world.level.track") as number[];
   const row = (i: number) => Math.floor(i / WIDE) % HIGH;
   const squares = sees.flatMap((seen, i) => (seen ? [i] : []));
   const many = Object.fromEntries(["monsters", "barrels", "items", "doors"].map((kind) => [kind, (resolvePath(sim, `view.world.${kind}`) as Value[]).length]));
@@ -68,6 +84,11 @@ function open(level: string) {
     const chance = () => (dice = (dice * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     const [x, y] = at.split(" ").map(Number) as [number, number], here = Math.floor(y) * WIDE + Math.floor(x);
     const near = squares.filter((i) => i !== here && cells[i] !== PIT && !(cells[i]! < 0) && (sees[here]![i >> 5]! >> (i & 31)) & 1 && Math.hypot((i % WIDE) + 0.5 - x, row(i) + 0.5 - (y % HIGH)) < 6.5);
+    if (track.length) {
+      if (Math.floor(y) !== track[0]) session.run(`set view.world.level.train.nose ${(track[1]! + 4.35 + chance() * (track[2]! - track[1]! - 3.7)).toFixed(3)}`);
+      const nose = (resolvePath(sim, "view.world.level.train.nose") as MFloat).v, clear = near.filter((i) => row(i) !== track[0] || (i % WIDE) - 0.3 > nose || (i % WIDE) + 1.3 < nose - 4);
+      near.splice(0, near.length, ...clear);
+    }
     // The game counts the steps of a hall to its floor alone, and the squares seen from their upper half to the gallery too.
     const onFloor = (i: number) => (cells[i % CELLS] === RAMP ? i % CELLS : i);
     const cell = () => onFloor(near[Math.floor(chance() * near.length)] ?? here);
@@ -176,6 +197,11 @@ class Depths {
         return z < Infinity ? z : Math.max(0, (front - eye.y) / (eye.cos - u * eye.sin));
       }];
     }
+    if (of === "Train") {
+      const [west, east, high] = wagonsOf(number("view.world.level.train.nose"))[1], middle = number("view.world.level.train.row") + 0.5;
+      // Its edges are lines two pixels wide.
+      return ["the open wagon", (u, v) => [0, 1, -1, 2, -2].reduce((z, off) => Math.min(z, z < Infinity ? z : meetsBox(west, middle - TRAIN_HALF, east, middle + TRAIN_HALF, high, eye, u + off / 227, v + Math.abs(off) / 227), z < Infinity ? z : meetsBox(west, middle - TRAIN_HALF, east, middle + TRAIN_HALF, high, eye, u, v + off / 227)), Infinity)];
+    }
     if (of === "Sky" || fn === "far") return ["the sky", () => Infinity];
     if (of === "Strips" && fn === "lay") {
       const up = resolvePath(this.sim, "self.mUp", scope) === true, drop = number("drop");
@@ -248,6 +274,7 @@ class Depths {
     const raised = at("level.raised"), tall = resolvePath(sim, "view.world.level.tall") === true;
     const isRaised = tall ? (cell: number) => cells[cell + CELLS]! > 0 && cells[cell + CELLS] !== AIR : (cell: number) => (lay[cell]! & RAISED_BIT) !== 0;
     const isWater = (cell: number) => flight !== null && cells[cell] === CRATE && !fires.some(([x, y]) => y! * WIDE + x! === cell);
+    const wagons = list("view.world.level.track").length ? wagonsOf(at("level.train.nose")) : [], middle = wagons.length ? at("level.train.row") + 0.5 : 0;
     const rise = ramp.length ? raised / (ramp[3]! - ramp[1]!) : 0;
     for (let x = 0; x < w; x += EVERY_PIXELS) {
       const u = (x + 0.5 - w / 2) / (w / 2), dx = sin + u * cos, dy = cos - u * sin;
@@ -271,6 +298,10 @@ class Depths {
         } else if (tall && ez < raised) {
           const over = (raised - ez) / -v, square = cell(over);
           if (over < near && cells[square]! > 0 && (lay[square]! & (SKY_BIT | RAISED_BIT)) !== SKY_BIT) near = over;
+        }
+        for (const [west, east, high] of wagons) {
+          const met = meetsBox(west, middle - TRAIN_HALF + 0.02, east, middle + TRAIN_HALF - 0.02, high - 0.06, eye, u, v);
+          if (met < near && ez - v * met > 0.1) near = met;
         }
         if (flight) near = Math.min(near, meets(flight, eye, u, v));
         else if (rise) {

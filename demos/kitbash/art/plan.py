@@ -34,6 +34,7 @@ OPEN = ("girder", "rail", "flight", "balusters", "railing", "flank")
 # ◤ ◥ ◣ ◢ are squares cut in half by a wall at 45 degrees, solid where the letter is. `slant` is the letter of that wall's part. Only the player can walk into their open half.
 # v is a pit with no bottom, which nothing can walk into. `wire` is a zip line in a straight line over some of its squares: the first and the last square of the ride, and how high the rider's feet are in the middle of each square on the way.
 # `tips` are the places where the view tips by itself, once each: west, south, east and north, how far down its middle goes for each square ahead (or up, if negative), and for how long in ms. The squares of a level with a wire or with these are baked for views that are tipped by as much as `STEEPEST_TIP`.
+# `track` is the row of a train's track, its first square and its last, and `button` the square where START sends it off or calls it back.
 # A `roof` is one ceiling so high over all of it, and `lantern` the colour of the light that the player carries, which is then the only one but for the braziers.
 LEVELS = [
     dict(name="INTAKE", dim=(0.30, 0.32, 0.40), plates=(0.95, 0.93, 0.90), map="""
@@ -242,6 +243,22 @@ PPPPPPPPP◣..o..d.P
 PPPPPPPPPP◣..a..◢P
 PPPPPPPPPPPPPPPPPP
 """, lamps=[(4, 10, "white"), (2, 7, "white"), (8, 6, "white"), (10, 3, "white"), (12, 6, "white"), (15, 2, "white"), (15, 6, "red"), (14, 10, "green")]),
+    dict(name="TEST TRAIN", dim=(0.40, 0.42, 0.46), plates=(0.92, 0.93, 0.97), facing=180, track=(5, 1, 14), button=(6, 8), map="""
+PPPPPPPPPPPPPPPPPP
+P...PPPPPPPPPPPPPP
+P.@.PPPPPPPPPPPPPP
+P...PPPPPPPPPPPPPP
+PPDPPPMPPPPPPPPPPP
+P.......PP....XPPP
+P.......PP.....PPP
+P...d...PP...d.PPP
+P.......K...b..PPP
+P.......PP.....PPP
+P..S....PP..a..PPP
+P.......PP..b..PPP
+PPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPP
+""", lamps=[(2, 11, "white"), (2, 7, "white"), (6, 7, "white"), (4, 2, "white"), (6, 3, "red"), (12, 7, "white"), (11, 3, "white"), (14, 8, "green")]),
 ]
 WALLS = "PSMVBTNWFQAE"
 # Which corner of a square cut in half is solid.
@@ -250,6 +267,9 @@ MONSTERS = "dbw"
 ITEMS = "hakr"
 
 EYE = 0.64
+# How high the open wagon of a train is, whose sides and the closed one's are of one part.
+DECK = 0.3
+WAGON = "container"
 # The most the view tips, by how far that is for each square ahead: 25 degrees.
 STEEPEST_TIP = 0.466
 WALL = 1.5

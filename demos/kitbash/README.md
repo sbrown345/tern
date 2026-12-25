@@ -103,6 +103,14 @@ After the hall a debug build lists plain rooms that each try one new thing. They
 - A door, a crack or a raised floor can't be on a cut square, and all of a level's slanting walls are of one part.
 - A slanting wall is 1.41 squares long but has the picture of one square, so its pattern is that much wider.
 
+**Test Train** sends a train four squares long down a straight track: a closed wagon, which blocks sight, shots and movement, and an open one behind it to step on to and ride. START on the open wagon, or at the button by the screen, sends it off or calls it back. It breaks through the cracked wall at the end of the shed, kills monsters on the track, and hurts the player and pushes them aside. Held still, the room takes 43.7 ms at p50 and 55.8 ms at p95.
+
+- `track` is one straight row from west to east, with the closed wagon at the east end. A level can have one train, on one flat floor, without a ramp or a second storey.
+- The track needs a free square at the end for the player to be pushed ahead on to, and squares beside it where they should be able to step out of the way. A rider is drawn in to the middle in a tunnel one square wide.
+- A cracked wall on the track gives way only to the train.
+- From the open wagon the eye is above a crate, whose top isn't drawn, so use walls or pillars for cover near a track.
+- Monsters cross the track but don't get on the train.
+
 ## See it work
 
 The **Kitbash** tab in DevTools has a live map of the level: the walls drawn in this frame in their order, their slices, the lights and what they reach, where a rocket will burst and how far that hurts, and the way each monster means to go. Beside it, the wall in the middle of the view is taken apart into its 21 slants and its light pictures, with those in use marked.

@@ -355,7 +355,7 @@ class World {
         return best;
     }
 
-    private function strike(m as Monster, much as Number) as Void {
+    function strike(m as Monster, much as Number) as Void {
         if (!m.hit(much)) {
             sound(CUE_PAIN);
             return;
@@ -488,6 +488,7 @@ class World {
             var toY = r.y + r.dy * far * k / many;
             var cell = toY.toNumber() * LEVEL_WIDE + toX.toNumber();
             var what = level.cells[cell];
+            if (level.train != null && (level.train as Train).holds(toX, toY)) { return far * (k - 1) / many; }
             if (what <= CELL_SOLID && level.stops(what, toX, toY) || (what >= CELL_DOOR && doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return far * (k - 1) / many; }
             if (!level.flat && r.z < RAISED && (level.lay[cell] & LAY_RAISED) != 0) { return far * (k - 1) / many; }
         }
@@ -523,9 +524,7 @@ class World {
         for (var i = 0; i < doors.size(); i++) {
             var d = doors[i];
             if (d.kind == CRACK && d.open < 1 && (d.x + 0.5 - bx).abs() + (d.y + 0.5 - by).abs() < CRACKS_WITHIN) {
-                d.open = 1.0;
-                survey();
-                for (var k = 0; k < 3; k++) { puffs.add(new Remains(d.x + 0.25 + 0.25 * k, d.y + 0.25 + 0.2 * k, d.z + 0.4 + 0.3 * k, true)); }
+                if (level.train == null || (level.train as Train).row != d.y) { crumble(d); }
             }
         }
         var ownX = x - bx;
@@ -533,6 +532,20 @@ class World {
         var ownZ = z + FLIGHT_HEIGHT - bz;
         var near = 1 - Math.sqrt(ownX * ownX + ownY * ownY + ownZ * ownZ).toFloat() / SELF_SPLASH;
         if (near > 0 && level.clear(bx, by, bz, x, y, z + EYE, doors)) { hurt((SELF_HURTS * near).toNumber() + 1); }
+    }
+
+    private function crumble(d as Door) as Void {
+        d.open = 1.0;
+        survey();
+        for (var k = 0; k < 3; k++) { puffs.add(new Remains(d.x + 0.25 + 0.25 * k, d.y + 0.25 + 0.2 * k, d.z + 0.4 + 0.3 * k, true)); }
+    }
+
+    // A train goes through a cracked wall.
+    function smash(d as Door) as Void {
+        blasts.add(new Remains(d.x + 0.5, d.y + 0.5, 0.7, false));
+        shook = true;
+        sound(CUE_BOOM);
+        crumble(d);
     }
 
     // One at a time, so that a row of them goes off like a string of crackers, and no frame has two explosions to work out.
@@ -579,18 +592,24 @@ class World {
     }
 
     function claimed(cell as Number) as Boolean {
+        if (level.train != null && (level.train as Train).covers(cell)) { return true; }
         for (var i = 0; i < monsters.size(); i++) {
             if (monsters[i].goal == cell && monsters[i].dyingFor < 0) { return true; }
         }
         return false;
     }
 
-    private function survey() as Void {
+    function survey() as Void {
         var cells = level.cells;
         ways = [] as Array<Boolean>;
         for (var i = 0, end = cells.size(); i < end; i++) {
             var what = cells[i];
             ways.add(what > CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && what != CELL_PIT && (what < CELL_DOOR || passes(doors[what - CELL_DOOR])));
+        }
+        var train = level.train;
+        // Only what stands still is worth a way round, and the open wagon can be walked over.
+        for (var i = 0; train != null && !train.moves() && i < LEVEL_WIDE; i++) {
+            if (i < train.nose && i + 1 > train.nose - CAB_LONG) { ways[train.row * LEVEL_WIDE + i] = false; }
         }
         waysVersion++;
     }
@@ -809,6 +828,10 @@ class World {
                 continue;
             }
             if (level.tall) { continue; }
+            if (level.train != null && (level.train as Train).holds(toX, toY)) {
+                shots.remove(shot);
+                continue;
+            }
             var what = level.cells[toY.toNumber() * LEVEL_WIDE + toX.toNumber()];
             if (what <= CELL_SOLID && level.stops(what, toX, toY) || (what >= CELL_DOOR && doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH) || (!level.flat && toZ < RAISED && toZ < level.height(toX, toY, 0.0))) { shots.remove(shot); }
         }

@@ -53,6 +53,14 @@ class Bot {
             }
             if (script.waits(world) && steps[(script.wire[3] * LEVEL_WIDE + script.wire[2]).toNumber()] < steps[at]) { world.fire(); }
         }
+        var train = level.train;
+        if (train != null && train.aboard) {
+            if (train.moves()) {
+                world.walk = 0.0;
+                return;
+            }
+            if (!train.hasLeft()) { world.fire(); }
+        }
         var off = face(world, to % LEVEL_WIDE + 0.5, to / LEVEL_WIDE % LEVEL_HIGH + 0.5);
         world.walk = off.abs() > 0.5 || to == at && steps[at] == FAR ? 0.0 : 1.0;
     }
@@ -107,6 +115,8 @@ class Bot {
         }
         var trap = world.level.trap;
         if (trap.size() > 0 && !world.sprung) { return (trap[1] + trap[3]) / 2 * LEVEL_WIDE + (trap[0] + trap[2]) / 2; }
+        var train = world.level.train;
+        if (train != null && !train.hasLeft()) { return train.row * LEVEL_WIDE + (train.nose - TRAIN_LONG).toNumber() + 1; }
         return world.level.cells.indexOf(CELL_EXIT);
     }
 

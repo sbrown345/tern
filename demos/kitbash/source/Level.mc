@@ -95,6 +95,9 @@ class Level {
     var wire as Array<Float> = [] as Array<Float>;
     // Where the view tips by itself: west, south, east, north, how far, and for how many milliseconds.
     var tips as Array<Array<Float> > = [] as Array<Array<Float> >;
+    // The row of a train's track, its first square and its last, and the square of its button.
+    var track as Array<Number> = [] as Array<Number>;
+    var train as Train?;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
@@ -123,6 +126,7 @@ class Level {
             pits = a[24] as Array<Array<Array<Number> >?>;
             wire = a[25] as Array<Float>;
             tips = a[26] as Array<Array<Float> >;
+            track = a[27] as Array<Number>;
         } else if (a.size() > 23) {
             tall = true;
             raised = a[23] as Float;
@@ -221,6 +225,7 @@ class Level {
 
     // Whether nothing taller than a crate stands between two places.
     function clear(x as Float, y as Float, z as Float, toX as Float, toY as Float, toZ as Float, doorsNow as Array<Door>) as Boolean {
+        if (train != null && (train as Train).hides(x, y, toX, toY)) { return false; }
         var dx = toX - x;
         var dy = toY - y;
         var many = ((dx.abs() + dy.abs()) / (tall ? HALL_SIGHT_STEP : SIGHT_STEP)).toNumber() + 1;

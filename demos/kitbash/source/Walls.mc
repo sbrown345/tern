@@ -300,11 +300,12 @@ class Walls {
         var at = cast.leaf as Array<Float>;
         cast.leaf = null;
         faces++;
+        if (cast.ajar == null) { return face(dc, cast.wagon, at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(), cast.doorLit, (EYE - eye) * focal, 1, 1.0); }
         return face(dc, (cast.ajar as Door).kind == CRACK ? crack : door, at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(), cast.doorLit, (EYE - eye + (cast.ajar as Door).z) * focal, 1, 1.0);
     }
 
-    // Finds a wall anywhere, running along the way `side` faces, of which only part `from` to part `to` is there: what `face` needs to know of it, or null if it isn't in view.
-    function stand(left as Float, foot as Float, side as Number, from as Float, to as Float) as Array<Float>? {
+    // Finds a wall anywhere, running along the way `side` faces for so many squares, of which only part `from` to part `to` is there: what `face` needs to know of it, or null if it isn't in view.
+    function stand(left as Float, foot as Float, side as Number, long as Number, from as Float, to as Float) as Array<Float>? {
         var dx = left - x;
         var dy = foot - y;
         var x0 = dx * cos - dy * sin;
@@ -315,6 +316,8 @@ class Walls {
             ax = -ax;
             az = -az;
         }
+        ax *= long;
+        az *= long;
         var in0 = x0 + z0;
         var turn = ax + az;
         var cut = turn == 0 ? 0.0 : -in0 / turn;

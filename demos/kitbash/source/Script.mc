@@ -34,6 +34,7 @@ class Script {
     // As in the level file: the first square and the last, then the heights over each.
     var wire as Array<Float>;
     var lampZ as Float = 0.0;
+    var train as Train?;
     private var mTips as Array<Array<Float> >;
     private var mNow as Array<Float>?;
     private var mSince as Number = 0;
@@ -48,6 +49,8 @@ class Script {
         wire = level.wire;
         mLong = wire.size() - WIRE_HEAD - 1;
         mTips = level.tips.slice(0, level.tips.size());
+        if (level.track.size() > 0) { train = new Train(level.track); }
+        level.train = train;
         if (mLong > 0) {
             mX = (wire[2] - wire[0]).toFloat() / mLong;
             mY = (wire[3] - wire[1]).toFloat() / mLong;
@@ -59,6 +62,7 @@ class Script {
     }
 
     function advance(step as Number, world as World) as Void {
+        if (train != null) { (train as Train).advance(step / 1000.0, world); }
         if (rides) {
             carry(step / 1000.0, world);
             return;
@@ -88,6 +92,10 @@ class Script {
     }
 
     function grab(world as World) as Boolean {
+        if (train != null && (train as Train).waits(world)) {
+            (train as Train).go(world);
+            return true;
+        }
         if (!waits(world)) { return false; }
         rides = true;
         mGone = 0.0;

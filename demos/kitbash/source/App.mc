@@ -321,6 +321,7 @@ class KitbashView extends WatchUi.View {
         w.z = w.level.height(x, w.y, y < LEVEL_HIGH ? 0.0 : w.level.raised);
         var over = w.script == null ? null : (w.script as Script).over(x, y);
         if (over != null) { w.z = over; }
+        if (w.level.train != null) { (w.level.train as Train).dodge(w); }
         w.heading = Math.toRadians(degrees).toFloat();
         for (var i = 0; i < w.doors.size(); i++) { w.doors[i].open = open; }
         w.sprung = false;
@@ -439,7 +440,8 @@ class KitbashView extends WatchUi.View {
         mHasWater = level.mirrors.size() > 0;
         for (var i = 0; i < kit.planes.size(); i++) {
             var up = i % 2 == 1;
-            var drop = up ? WALL - EYE : EYE;
+            // From the open wagon the ceiling is nearer, and then more of its strips' ends show.
+            var drop = up ? WALL - EYE - (level.track.size() > 0 ? DECK : 0.0) : EYE;
             var edges = level.cellar ? (up ? ROOF_EDGES : CELLAR_EDGES) : up ? CEILING_EDGES : level.flat && !level.slanted ? FLOOR_EDGES : YARD_EDGES;
             if (level.tipped) { edges = up ? TIP_CEILING_EDGES : TIP_FLOOR_EDGES; }
             if (level.tall) { edges = i == 0 ? HALL_EDGES : up ? UNDER_EDGES : GALLERY_EDGES; }

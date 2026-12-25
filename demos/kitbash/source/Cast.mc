@@ -48,16 +48,20 @@ const LAMP_SIZE = 0.8;
 const SPIN = 7.0;
 const THROWN_UP = 0.35;
 const THROWN_PART = 0.5;
+// Among the pieces of a train, after the two sides of the closed wagon that can show.
+const OPEN_WAGON = 2;
 
-enum { A_DOOR, AN_ITEM, A_MONSTER, A_SHOT, A_ROCKET, A_BLAST, A_PUFF, A_BARREL, A_FLAME, AN_AURA, A_LAMP, A_BEAM, A_HEAD, THE_REST, A_CABLE, A_FALLING }
+enum { A_DOOR, AN_ITEM, A_MONSTER, A_SHOT, A_ROCKET, A_BLAST, A_PUFF, A_BARREL, A_FLAME, AN_AURA, A_LAMP, A_BEAM, A_HEAD, THE_REST, A_PIECE, A_FALLING }
 
 // Everything that stands in the level, sorted far to near each frame so that Walls can draw it among the walls.
 class Cast {
     // The rank of the next one to be drawn, or -1.
     var next as Number = -1;
-    // The door that comes next: where it stands, as `Walls.stand` tells it, or null.
+    // The door that comes next, or side of a train: where it stands, as `Walls.stand` tells it, or null.
     var leaf as Array<Float>?;
+    // Null for a side of a train, which is of the part `wagon`.
     var ajar as Door?;
+    var wagon as Number = 0;
     // As `Script.lamp` says.
     var falling as Array<Float>?;
     private var mWorld as World?;
@@ -88,6 +92,7 @@ class Cast {
     private var mRow as Number = 0;
     private var mCells as Array<Number> = [] as Array<Number>;
     private var mRampEast as Number = 0;
+    private var mTrack as Number = -1;
     private var mRampFoot as Number = 0;
     private var mRampHead as Number = 0;
     private var mLay as Array<Number> = [] as Array<Number>;
@@ -166,7 +171,7 @@ class Cast {
                     if (doors[i].open < 1) { order.add(it); }
                     continue;
                 }
-                if (what == A_BEAM || what == A_CABLE) {
+                if (what == A_BEAM || what == A_PIECE) {
                     order.add(it);
                     continue;
                 }
@@ -221,10 +226,39 @@ class Cast {
         var script = world.script;
         falling = script == null ? null : script.lamp(world);
         if (falling != null && (falling as Array<Float>)[2] >= 0) { leave(A_FALLING, 0, (falling as Array<Float>)[0], (falling as Array<Float>)[1], (falling as Array<Float>)[2], null); }
+        if (level.train != null) { couple(level.train as Train, sees); }
         if (order.size() == 0) { return; }
         order.sort(null);
         mAt = order.size() - 1;
         next = order[mAt] >> 20;
+    }
+
+    // Lists the wagons of a train, each by its nearest square on the track, as nothing is between that and the viewer but what is nearer.
+    private function couple(train as Train, sees as Array<Number>) as Void {
+        var from = train.nose - TRAIN_LONG;
+        var row = train.row * LEVEL_WIDE;
+        var ranks = [-1, -1] as Array<Number>;
+        for (var i = 0; i < 2; i++) {
+            var first = row + (from + i * CAB_LONG).toNumber();
+            var last = row + (from + (i + 1) * CAB_LONG - 0.001).toNumber();
+            for (var cell = first; cell <= last; cell++) {
+                if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { ranks[i] = rank(mColumn < first - row ? first : mColumn > last - row ? last : row + mColumn); }
+            }
+        }
+        var aboard = train.aboard;
+        if (aboard) {
+            // The deck is under all that is over it, but hides the closed wagon's foot, so it comes right after that.
+            var end = rank(row + from.toNumber());
+            if (end > ranks[1]) { ranks[1] = end; }
+            ranks[0] = ranks[1];
+        }
+        var middle = from + CAB_LONG;
+        if (ranks[0] >= 0) { mOrder.add(ranks[0] << 20 | (aboard ? 254 : mX < from || mX > middle ? 255 : 0) << 12 | A_PIECE << 8 | OPEN_WAGON); }
+        if (ranks[1] >= 0) {
+            var order = ranks[1] << 20 | (mX < middle || mX > train.nose ? 255 : 0) << 12 | A_PIECE << 8;
+            mOrder.add(order);
+            mOrder.add(order | 1);
+        }
     }
 
     // Whether water lies where some of it would show: nearer by the more, the higher up that is.
@@ -254,6 +288,8 @@ class Cast {
         mLay = level.lay;
         mCells = level.cells;
         mRampEast = level.flat ? 0 : level.ramp[2];
+        mTrack = level.train == null ? -1 : (level.train as Train).row;
+        wagon = level.parts.indexOf(WAGON_PART);
         if (level.tall) {
             mRampFoot = level.ramp[1];
             mRampHead = level.ramp[3];
@@ -292,7 +328,7 @@ class Cast {
         var script = world.script;
         for (var i = 0; script != null && i < script.pieces(); i++) {
             var cell = script.cellOf(i);
-            if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | A_CABLE << 8 | i); }
+            if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | A_PIECE << 8 | i); }
         }
         for (var i = 0; i < world.flames.size(); i++) {
             var cell = world.flames[i].cell;
@@ -353,6 +389,10 @@ class Cast {
 
     private function ranked(cell as Number) as Number {
         var away = 2 * ((cell % LEVEL_WIDE - mColumn).abs() + (cell / LEVEL_WIDE - mRow).abs());
+        if (mTrack >= 0) {
+            var row = cell / LEVEL_WIDE;
+            return row == mTrack ? (mRow == mTrack ? away : away + ACROSS) : mRow == mTrack ? away + ACROSS : (row > mTrack) == (mRow > mTrack) ? away : away + BEYOND;
+        }
         if (mRampEast == 0) { return away; }
         if (mStorey < NO_STOREY) {
             away = 2 * ((cell % LEVEL_WIDE - mColumn).abs() + (cell / LEVEL_WIDE % LEVEL_HIGH - mRow).abs());
@@ -431,8 +471,20 @@ class Cast {
                 sprite(dc, walls, i, lamp.x, lamp.y, lamp.z, SPRITE_LAMP, LAMP_SIZE, 0xFFFFFF, flip);
             } else if (what == A_BEAM) {
                 (hall as Hall).shine(dc, i == 1);
-            } else if (what == A_CABLE) {
-                (world.script as Script).cable(dc, walls, i);
+            } else if (what == A_PIECE) {
+                var train = (world.script as Script).train;
+                if (train == null) {
+                    (world.script as Script).cable(dc, walls, i);
+                } else if (i == OPEN_WAGON) {
+                    train.bed(dc, walls, mLights);
+                } else {
+                    leaf = train.side(walls, i);
+                    if (leaf != null) {
+                        ajar = null;
+                        doorLit = false;
+                        break;
+                    }
+                }
             } else if (what == A_FALLING) {
                 fall(dc, walls);
             } else if (what == A_SHOT) {
@@ -455,6 +507,10 @@ class Cast {
     }
 
     function doorTint() as Number {
+        if (ajar == null) {
+            var train = (mWorld as World).level.train as Train;
+            return mLights.on(mDoorLight, train.nose - CAB_LONG / 2.0, train.row + 0.5);
+        }
         return (ajar as Door).kind == RED_DOOR ? RED_DOOR_LIGHT : mDoorLight;
     }
 
@@ -471,7 +527,7 @@ class Cast {
 
     private function found(walls as Walls, left as Numeric, foot as Numeric, side as Number, from as Float, to as Float) as Array<Float>? {
         doorLit = mLights.many > 0 && mLights.face(left.toFloat(), foot.toFloat(), side, 1) != UNLIT_WALL;
-        return walls.stand(left.toFloat(), foot.toFloat(), side, from, to);
+        return walls.stand(left.toFloat(), foot.toFloat(), side, 1, from, to);
     }
 
     private function monster(dc as Graphics.Dc, walls as Walls, i as Number, m as Monster, flip as Float) as Void {

@@ -80,7 +80,8 @@ def enter(level):
     FIRES = [(x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == "f"]
     RAMP_SQUARES = [(x, y) for y in range(HIGH) for x in range(WIDE) if ZONES[y][x] == "n"]
     ROOF, STOREY, LEVEL = level.get("roof"), level.get("storey"), level
-    TIPS = "tips" in level or "wire" in level
+    TIPS = "tips" in level or "wire" in level or "track" in level
+    assert "track" not in level or "zones" not in level and not ROOF and not STOREY, f"{level['name']}: a train needs one flat floor"
     WIRE = wired(*level["wire"]) if "wire" in level else {}
     # How high a raised square is, and what is on the gallery.
     RISE = STOREY or K.RAISED
@@ -130,6 +131,12 @@ def is_free(x, y):
     """Whether a point is in the open, in the open half of a square that is cut."""
     solid = solid_corner(int(x), int(y))
     return is_open(int(x), int(y)) and (solid is None or (x % 1 - 0.5) * solid[0] + (y % 1 - 0.5) * solid[1] < 0)
+
+
+def is_track(x, y):
+    """Whether a train passes over a square."""
+    row, first, last = LEVEL.get("track", (-1, 0, 0))
+    return y == row and first <= x <= last
 
 
 def is_sky(x, y):
@@ -490,7 +497,7 @@ def seen_from(cell, index):
     for ox in spots:
         for oy in spots:
             # A rider keeps to the middle of the wire, one way or the other.
-            for foot in WIRE.get(cell, (height(*cell, oy),)):
+            for foot in WIRE.get(cell, (0.0, K.DECK) if is_track(*cell) else (height(*cell, oy),)):
                 if cell in WIRE and 0.02 in (ox, oy) and 0.98 in (ox, oy):
                     continue
                 for look in LOOK:
@@ -883,6 +890,12 @@ def ground(p, plane):
             if solid_corner(x, y):
                 off = np.clip(-((xx - 0.5) * solid_corner(x, y)[0] + (yy - 0.5) * solid_corner(x, y)[1]) / math.sqrt(2), 0, None)
                 dark *= 1 - 0.45 * np.exp(-off * 7)
+            if is_track(x, y) and not top:
+                sleeper = (abs((xx * 3) % 1 - 0.5) < 0.24) & (abs(yy - 0.5) < 0.42)
+                base[sleeper] = base[sleeper] * 0.6
+                off = abs(abs(yy - 0.5) - 0.28)
+                base[off < 0.075] = [0.17, 0.16, 0.16]
+                base[off < 0.04] = [0.40, 0.39, 0.42]
             base *= (fine * 1.15) * dark[..., None]
             if (x, y) in lamps and (top or is_sky(x, y)):
                 bright = np.array(LAMP[lamps[x, y]][1])
@@ -930,7 +943,7 @@ def ground(p, plane):
     away, near = distance_transform_edt(picture[..., 3] == 0, return_indices=True)
     over = plane == UP or top and bool(RAMP_SQUARES) and not ROOF
     solid = solid_rim(p, left, foot, picture.shape)
-    if ROOF or TIPS:
+    if RAMP_SQUARES and (ROOF or TIPS):
         # The walls beside the way up are drawn before the floor at its head, so its rim must not run into them.
         first, last = (int(RIM + (j - foot) * p) for j in (RAMP_SQUARES[0][1], RAMP_SQUARES[-1][1] + 1))
         solid[max(first, 0):last] = False
@@ -1310,13 +1323,19 @@ def books(cell, walls, index, pairs):
     x, y = cell
     seen, upper = seen_from(cell, index), is_upper(x, y)
 
-    def rank(squares, over=False):
+    def rank(squares, over=False, beside=False):
         across = RAMP_SQUARES and any((i > RAMP_SQUARES[-1][0]) != (x > RAMP_SQUARES[-1][0]) for i, _ in squares)
         away = max(2 * (abs(i - x) + abs(j - y)) + is_raised(i, j) for i, j in squares)
+        if "track" in LEVEL:
+            # The train is between what is on either side of its track.
+            row, j = LEVEL["track"][0], squares[0][1]
+            if y == row:
+                return away + ACROSS * (j != row or beside)
+            return away + (ACROSS if j == row else BEYOND * ((j > row) != (y > row)))
         over = over or is_ramp(x, y) and all(is_ramp(*q) for q in squares)
         return away + LOWER * (upper and not over) + OUTSIDE * (not is_sky(x, y) and (is_sky(*squares[0]) or is_raised(*squares[0]) != is_raised(x, y))) + ACROSS * bool(across and not (upper and over))
 
-    ranks = [rank(RAMP_SQUARES if f["slope"] else f["cells"], f["over"]) for f in walls]
+    ranks = [rank(RAMP_SQUARES if f["slope"] else f["cells"], f["over"], f["side"] in (0, 1)) for f in walls]
     laid = CELLAR_EDGES if ROOF else TIP_FLOOR_EDGES if TIPS else YARD_EDGES if RAMP_SQUARES or "slant" in LEVEL else FLOOR_EDGES
     far = {pair: two for pair, two in pairs.items() if away(cell, walls[pair]) > PAIRS_FROM}
     stands = K.EYE + min(WIRE.get(cell, (height(x, y, 0.02),)))
@@ -1345,7 +1364,7 @@ def books(cell, walls, index, pairs):
             # The floor goes on under the first step, and however far off a flight is, some of it shows.
             low = lay(LOW, False) or sloping
             seen.depths[LOW, h, False] = seen.depths[LOW, h, True] = min(low[0], sloping[0]), max(low[1], sloping[1])
-        roofs = {plane: [bands(lay(plane, shut), ROOF_EDGES if ROOF else TIP_CEILING_EDGES if TIPS else CEILING_EDGES, ROOF - K.EYE - height(x, y, 0.98) if ROOF else K.WALL - K.EYE) for shut in (True, False)] for plane in (HIGH_CEILING, CEILING)}
+        roofs = {plane: [bands(lay(plane, shut), ROOF_EDGES if ROOF else TIP_CEILING_EDGES if TIPS else CEILING_EDGES, ROOF - K.EYE - height(x, y, 0.98) if ROOF else K.WALL - K.EYE - K.DECK * is_track(x, y)) for shut in (True, False)] for plane in (HIGH_CEILING, CEILING)}
         strips = lambda plane: (roofs[plane][1] >> 6) - (roofs[plane][1] & 63)
         high = strips(HIGH_CEILING) > strips(CEILING)
         roof = roofs[HIGH_CEILING if high else CEILING]
@@ -1415,7 +1434,7 @@ def bake(n, pool):
     lists, sees, mirrors, pits = zip(*((*found.get(q, (None, None)), None, None)[:4] for q in (storeys if STOREY else squares)))
     kinds = {"~": CRATE if ROOF else GOO, "X": EXIT, "c": CRATE, "f": CRATE, "v": PIT}
     kind = lambda x, y: DOOR + DOORS.index((x, y)) if (x, y) in DOORS else RAMP if is_ramp(x, y) else -1 - [*K.SLANTED].index(at(x, y)) if solid_corner(x, y) else kinds.get(at(x, y), FLOOR) if is_open(x, y) else SOLID
-    used = sorted({f["part"] for f in walls} | ({NAMES.index("door")} if DOORS else set()) | ({NAMES.index("crack")} if any("K" in row for row in ROWS) else set()))
+    used = sorted({f["part"] for f in walls} | ({NAMES.index("door")} if DOORS else set()) | ({NAMES.index("crack")} if any("K" in row for row in ROWS) else set()) | ({NAMES.index(K.WAGON)} if "track" in LEVEL else set()))
     assert len(used) <= 16 and (not ROOF or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: only the cellar's parts are lit by a lantern"
     start = next(q for c, q in spots if c == "@")
     lay = lambda x, y: sum(leads(x, y, *d) << i for i, d in enumerate(STEPS)) | is_fenced(x, y, 1) << 4 | is_fenced(x, y, -1) << 5 | is_sky(x, y) << 8 | is_raised(x, y) << 9 | is_upper(x, y) << 10 if is_open(x, y) else 0
@@ -1439,9 +1458,9 @@ def bake(n, pool):
 
 
 def extras(level, pits):
-    """What only some levels have: the pits as each square sees them, the zip line and the places where the view tips."""
+    """What only some levels have: the pits as each square sees them, the zip line, the places where the view tips, and the track of a train with its button."""
     first, last, heights = level.get("wire", ((0, 0), (0, 0), ()))
-    return [list(pits) if any(pits) else [], [*map(float, (*first, *last, *heights))] if heights else [], [[*map(float, t[:5]), t[5]] for t in level.get("tips", [])]]
+    return [list(pits) if any(pits) else [], [*map(float, (*first, *last, *heights))] if heights else [], [[*map(float, t[:5]), t[5]] for t in level.get("tips", [])], [*level["track"], *level["button"]] if "track" in level else []]
 
 
 def has(part, size):
@@ -1521,6 +1540,7 @@ const LIT_EVERY = {K.LIT_EVERY};
 const LIT_GAIN = {LIT_GAIN};
 const RAIL_PART = {NAMES.index("rail")};
 const DOOR_PART = {NAMES.index("door")};
+const WAGON_PART = {NAMES.index(K.WAGON)};
 const CRACK_PART = {NAMES.index("crack")};
 const STEP = {K.STEP};
 const MOST = {K.MOST};

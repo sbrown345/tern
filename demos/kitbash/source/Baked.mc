@@ -14,6 +14,7 @@ const LIT_EVERY = 2;
 const LIT_GAIN = 2.0;
 const RAIL_PART = 20;
 const DOOR_PART = 8;
+const WAGON_PART = 10;
 const CRACK_PART = 11;
 const STEP = 0.14;
 const MOST = 10;
@@ -167,18 +168,18 @@ function sprites() as Array<ResourceId> {
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
 function grounds() as Array<Array<ResourceId> > {
-    return [[Rez.Drawables.floor0, Rez.Drawables.ceiling0], [Rez.Drawables.floor1, Rez.Drawables.ceiling1, Rez.Drawables.raised1, Rez.Drawables.roof1], [Rez.Drawables.floor2, Rez.Drawables.ceiling2], [Rez.Drawables.floor3, Rez.Drawables.ceiling3, Rez.Drawables.raised3], [Rez.Drawables.floor4, Rez.Drawables.ceiling4], [Rez.Drawables.floor5, Rez.Drawables.ceiling5, Rez.Drawables.raised5], [Rez.Drawables.floor6, Rez.Drawables.ceiling6, Rez.Drawables.raised6], [Rez.Drawables.floor7, Rez.Drawables.ceiling7]] as Array<Array<ResourceId> >;
+    return [[Rez.Drawables.floor0, Rez.Drawables.ceiling0], [Rez.Drawables.floor1, Rez.Drawables.ceiling1, Rez.Drawables.raised1, Rez.Drawables.roof1], [Rez.Drawables.floor2, Rez.Drawables.ceiling2], [Rez.Drawables.floor3, Rez.Drawables.ceiling3, Rez.Drawables.raised3], [Rez.Drawables.floor4, Rez.Drawables.ceiling4], [Rez.Drawables.floor5, Rez.Drawables.ceiling5, Rez.Drawables.raised5], [Rez.Drawables.floor6, Rez.Drawables.ceiling6, Rez.Drawables.raised6], [Rez.Drawables.floor7, Rez.Drawables.ceiling7], [Rez.Drawables.floor8, Rez.Drawables.ceiling8]] as Array<Array<ResourceId> >;
 }
 
 function levelNames() as Array<String> {
-    return ["INTAKE", "THE YARD", "GOO WORKS", "THE CELLAR", "THE CORE", "THE HALL", "TEST TILT", "TEST DIAGONAL"] as Array<String>;
+    return ["INTAKE", "THE YARD", "GOO WORKS", "THE CELLAR", "THE CORE", "THE HALL", "TEST TILT", "TEST DIAGONAL", "TEST TRAIN"] as Array<String>;
 }
 
 function levels() as Array<ResourceId> {
-    return [Rez.JsonData.Level0, Rez.JsonData.Level1, Rez.JsonData.Level2, Rez.JsonData.Level3, Rez.JsonData.Level4, Rez.JsonData.Level5, Rez.JsonData.Level6, Rez.JsonData.Level7] as Array<ResourceId>;
+    return [Rez.JsonData.Level0, Rez.JsonData.Level1, Rez.JsonData.Level2, Rez.JsonData.Level3, Rez.JsonData.Level4, Rez.JsonData.Level5, Rez.JsonData.Level6, Rez.JsonData.Level7, Rez.JsonData.Level8] as Array<ResourceId>;
 }
 
 // Each level's books in pieces, as loading one takes twice its size.
 function shelves() as Array<Array<ResourceId> > {
-    return [[Rez.JsonData.Books00, Rez.JsonData.Books01, Rez.JsonData.Books02], [Rez.JsonData.Books10, Rez.JsonData.Books11, Rez.JsonData.Books12], [Rez.JsonData.Books20, Rez.JsonData.Books21, Rez.JsonData.Books22], [Rez.JsonData.Books30, Rez.JsonData.Books31, Rez.JsonData.Books32], [Rez.JsonData.Books40, Rez.JsonData.Books41, Rez.JsonData.Books42], [Rez.JsonData.Books50, Rez.JsonData.Books51, Rez.JsonData.Books52], [Rez.JsonData.Books60, Rez.JsonData.Books61, Rez.JsonData.Books62], [Rez.JsonData.Books70, Rez.JsonData.Books71, Rez.JsonData.Books72]] as Array<Array<ResourceId> >;
+    return [[Rez.JsonData.Books00, Rez.JsonData.Books01, Rez.JsonData.Books02], [Rez.JsonData.Books10, Rez.JsonData.Books11, Rez.JsonData.Books12], [Rez.JsonData.Books20, Rez.JsonData.Books21, Rez.JsonData.Books22], [Rez.JsonData.Books30, Rez.JsonData.Books31, Rez.JsonData.Books32], [Rez.JsonData.Books40, Rez.JsonData.Books41, Rez.JsonData.Books42], [Rez.JsonData.Books50, Rez.JsonData.Books51, Rez.JsonData.Books52], [Rez.JsonData.Books60, Rez.JsonData.Books61, Rez.JsonData.Books62], [Rez.JsonData.Books70, Rez.JsonData.Books71, Rez.JsonData.Books72], [Rez.JsonData.Books80, Rez.JsonData.Books81, Rez.JsonData.Books82]] as Array<Array<ResourceId> >;
 }
