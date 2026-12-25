@@ -3,7 +3,9 @@
 import { play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", lights, job] = process.argv.slice(2);
-const WIDE = 18, HEADINGS = 12, WORKERS_PER_LEVEL = 2, SEES = 4;
+const WIDE = 18, HEADINGS = 12, WORKERS_PER_LEVEL = 2, SEES = 4, CELLS = 5;
+// Towards the open half of a square cut in half, by its kind.
+const CUTS = [[0, 0], [-1, -1], [1, 1], [1, -1], [-1, 1]];
 const ROCKET_AHEAD = 2.5;
 interface Lighting { flare?: boolean; balls?: { aside: number; ahead: number; cold: boolean }[]; loose?: boolean }
 // Fireballs hang so many squares to the right and ahead.
@@ -28,12 +30,12 @@ if (job === undefined) {
   }
 } else {
   const [lit, level, worker] = job.split(",") as [Lit, string, string], { flare, balls = [], loose }: Lighting = LIGHTS[lit];
-  const squares = (await Bun.file(`${import.meta.dir}/resources/level${level}.json`).json())[SEES] as unknown[];
+  const plan = await Bun.file(`${import.meta.dir}/resources/level${level}.json`).json(), squares = plan[SEES] as unknown[], cells = plan[CELLS] as number[];
   const { session: s } = play(prg!), ms: number[] = [];
   const open = (x: number, y: number) => (squares[Math.floor(y) * WIDE + Math.floor(x)] ?? null) !== null;
   s.run(`call view.begin ${level} false; wait 6s`);
   for (let i = Number(worker); i < squares.length; i += WORKERS_PER_LEVEL) {
-    const x = (i % WIDE) + 0.5, y = Math.floor(i / WIDE) + 0.5;
+    const [cutX, cutY] = CUTS[Math.max(0, -(cells[i] ?? 0))]!, x = (i % WIDE) + 0.5 + cutX! / 4, y = Math.floor(i / WIDE) + 0.5 + cutY! / 4;
     for (let h = 0; h < HEADINGS && open(x, y); h++) {
       const degrees = (h * 360) / HEADINGS + 0.5, sin = Math.sin((degrees * Math.PI) / 180), cos = Math.cos((degrees * Math.PI) / 180);
       s.run(`call view.hold ${x} ${y} ${degrees} 1.0`);

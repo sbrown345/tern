@@ -18,6 +18,11 @@ const OPEN_PARTS = [13, 19, 20, 25, 26, 29];
 const SURFACE_SLACK = 0.2, THING_SLACK = 0.5, SLACK_PART = 0.05;
 // In a level whose view tips, by how much of it goes down for each square ahead.
 const TIPS = [0, 0.466, 0.2, -0.466];
+// Towards the solid half of a square cut in half, by its kind, and along its wall from the left end, by the wall's side.
+const CUTS = [[0, 0], [1, 1], [-1, -1], [-1, 1], [1, -1]], ALONG = [[1, 0], [-1, 0], [0, -1], [0, 1]], ALONG_CUTS = [[1, -1], [-1, 1], [1, 1], [-1, -1]];
+const inCut = (kind: number, x: number, y: number) => kind < 0 && ((x % 1) - 0.5) * CUTS[-kind]![0]! + ((y % 1) - 0.5) * CUTS[-kind]![1]! > 0;
+// In a square cut in half, all on its open side.
+const spotsIn = (kind: number) => (kind < 0 ? [[0.25, 0.25], [0.35, 0.1], [0.1, 0.35]].map(([x, y]) => [0.5 - x! * CUTS[-kind]![0]!, 0.5 - y! * CUTS[-kind]![1]!] as const) : SPOTS);
 const CRATE = 4, EDGE_SAMPLES = 3;
 const MARK = 0xffff00ff, WORST = 12, MOST_WRONG_PART = 0.0005;
 
@@ -62,7 +67,7 @@ function open(level: string) {
     let dice = seed * 7919 + 17;
     const chance = () => (dice = (dice * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     const [x, y] = at.split(" ").map(Number) as [number, number], here = Math.floor(y) * WIDE + Math.floor(x);
-    const near = squares.filter((i) => i !== here && cells[i] !== PIT && (sees[here]![i >> 5]! >> (i & 31)) & 1 && Math.hypot((i % WIDE) + 0.5 - x, row(i) + 0.5 - (y % HIGH)) < 6.5);
+    const near = squares.filter((i) => i !== here && cells[i] !== PIT && !(cells[i]! < 0) && (sees[here]![i >> 5]! >> (i & 31)) & 1 && Math.hypot((i % WIDE) + 0.5 - x, row(i) + 0.5 - (y % HIGH)) < 6.5);
     // The game counts the steps of a hall to its floor alone, and the squares seen from their upper half to the gallery too.
     const onFloor = (i: number) => (cells[i % CELLS] === RAMP ? i % CELLS : i);
     const cell = () => onFloor(near[Math.floor(chance() * near.length)] ?? here);
@@ -236,8 +241,8 @@ class Depths {
     const ex = at("x"), ey = at("y"), ez = at("z") + 0.64, sin = Math.sin(at("heading")), cos = Math.cos(at("heading"));
     const parts = list("view.world.level.parts"), flight = flightOf(sim), eye = { x: ex, y: ey, z: ez, sin, cos };
     const walls = list("view.world.level.walls").map((f) => {
-      const side = (f >> 10) & 3, long = (f >> 12) & 3, [ax, ay] = [[1, 0], [-1, 0], [0, -1], [0, 1]][side]!, base = (f >> 23) / 2;
-      return { x: f & 31, y: (f >> 5) & 31, ax: ax! * long, ay: ay! * long, base, top: base + tallness[parts[(f >> 14) & 15]!]!, part: parts[(f >> 14) & 15]! };
+      const side = (f >> 10) & 3, long = (f >> 12) & 3, [ax, ay] = (long ? ALONG[side]!.map((by) => by * long) : ALONG_CUTS[side]!) as [number, number], base = (f >> 23) / 2;
+      return { x: f & 31, y: (f >> 5) & 31, ax, ay, base, top: base + tallness[parts[(f >> 14) & 15]!]!, part: parts[(f >> 14) & 15]! };
     }).filter((f) => !OPEN_PARTS.includes(f.part));
     const roof = (resolvePath(sim, "view.world.level.roof") as MFloat).v, fires = resolvePath(sim, "view.world.level.flames") as number[][];
     const raised = at("level.raised"), tall = resolvePath(sim, "view.world.level.tall") === true;
@@ -258,7 +263,7 @@ class Depths {
         if (v > 0) {
           const low = ez / v, high = (ez - raised) / v;
           if (low < near && cells[cell(low)] === PIT) pit[y * w + x] = 1;
-          else if (low < near && cells[cell(low)]! > 0) near = low;
+          else if (low < near && cells[cell(low)] !== 0 && !inCut(cells[cell(low)]!, ex + dx * low, ey + dy * low)) near = low;
           if (lay.length && high > 0 && high < near && isRaised(cell(high))) {
             near = high;
             pit[y * w + x] = 0;
@@ -320,7 +325,7 @@ if (job === undefined) {
   const [level, worker] = job.split(",") as [string, string], { hold, squares, session, cells } = open(level);
   const check = new Depths(session.sim), out: View[] = [];
   session.sim.overdraw = check as unknown as Overdraw;
-  for (let i = Number(worker); i < squares.length; i += WORKERS) for (const [sx, sy] of SPOTS) for (let h = 0; h < HEADINGS; h++) {
+  for (let i = Number(worker); i < squares.length; i += WORKERS) for (const [sx, sy] of spotsIn(cells[squares[i]!]!)) for (let h = 0; h < HEADINGS; h++) {
     // A rider keeps to the middle of the wire, which runs from west to east.
     const at = `${(squares[i]! % WIDE) + sx} ${Math.floor(squares[i]! / WIDE) + (cells[squares[i]!] === PIT ? 0.5 : sy)} ${(h * 360) / HEADINGS + 4}`, seed = i * 100 + h;
     hold(at, seed);

@@ -52,6 +52,9 @@ enum { L_X, L_Y, L_REACH, L_LAST, L_RED, L_GREEN, L_BLUE, L_RELIEF, L_FOOT, L_HE
 enum { N_ALONG, N_OUT, N_BIG, N_LAST, N_RED, N_GREEN, N_BLUE }
 enum { UNLIT_WALL, TINTED_WALL, RELIEF_WALL }
 const LEAST_LIGHT_SUM = 70;
+// The way that the walls across a square face, as their sides are numbered.
+const OUT_X = [-1, 1, 1, -1] as Array<Number>;
+const OUT_Y = [-1, 1, -1, 1] as Array<Number>;
 
 class Lights {
     var many as Number = 0;
@@ -240,7 +243,7 @@ class Lights {
     }
 
     // Finds the lights that fall on a wall `long` squares long whose left end is at x, y, and says how it is lit.
-    function face(x as Float or Number, y as Float or Number, side as Number, long as Number) as Number {
+    function face(x as Float or Number, y as Float or Number, side as Number, long as Number or Float) as Number {
         var all = mAll;
         var near = null as Array<Array<Float> >?;
         var how = UNLIT_WALL;
@@ -248,10 +251,12 @@ class Lights {
         for (var i = 0, end = many; i < end; i++) {
             var light = all[i];
             var o = side == 0 ? y - light[L_Y] : side == 1 ? light[L_Y] - y : side == 2 ? x - light[L_X] : light[L_X] - x;
+            if (side > 3) { o = ((light[L_X] - x) * OUT_X[side - 4] + (light[L_Y] - y) * OUT_Y[side - 4]) * ROOT_HALF; }
             if (o <= 0) { continue; }
             var reach = light[L_REACH];
             if (o >= reach) { continue; }
             var a = side == 0 ? light[L_X] - x : side == 1 ? x - light[L_X] : side == 2 ? y - light[L_Y] : light[L_Y] - y;
+            if (side > 3) { a = ((light[L_X] - x) * -OUT_Y[side - 4] + (light[L_Y] - y) * OUT_X[side - 4]) * ROOT_HALF; }
             if (a <= -reach || a >= long + reach) { continue; }
             var one = [a, o * o, reach > LIGHT_REACH ? 1.0 : 0.0, light[L_LAST], light[L_RED], light[L_GREEN], light[L_BLUE]] as Array<Float>;
             if (near == null) {

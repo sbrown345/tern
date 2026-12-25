@@ -42,6 +42,7 @@ class Bot {
         var to = at;
         for (var i = 0; i < 4; i++) {
             var beside = level.tall ? level.beside(at, i) : at + BESIDE[i];
+            if (level.cells[at] < 0 && (level.links[at] as Array<Number>).indexOf(beside) < 0) { continue; }
             if (steps[beside] < steps[to] && (level.flat || (level.lay[at] >> i & 1) != 0)) { to = beside; }
         }
         var script = world.script;

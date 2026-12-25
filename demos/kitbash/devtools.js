@@ -11,7 +11,10 @@ const LIGHT_COLOURS = ["#ffb040", "#ff7a30", "#4c9cff", "#e66cff"];
 const ROCKET = "#f088ff", SPLASH = 2, SELF_SPLASH = 1.6, OPEN_ENOUGH = 0.75, SOLID = 0, DOOR = 10;
 const DOOR_PART = 8, CRACK_PART = 11, RAIL_PART = 20, CRACK = 3, RAMP = 5, LAY_RAISED = 512;
 const BOOK_LOW = 2, BOOK_UPPER = 4, BOOK_HEAD = 6, LOWER = 512, OUTSIDE = 256, ACROSS = 64, A_DOOR = 0;
-const ALONG = [[1, 0], [-1, 0], [0, -1], [0, 1]], OUT = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+// The last four are across a square cut in half, as `Lights.face` numbers them.
+const HALF = Math.SQRT1_2;
+const ALONG = [[1, 0], [-1, 0], [0, -1], [0, 1], [HALF, -HALF], [-HALF, HALF], [HALF, HALF], [-HALF, -HALF]];
+const OUT = [[0, -1], [0, 1], [-1, 0], [1, 0], [-HALF, -HALF], [HALF, HALF], [HALF, -HALF], [-HALF, HALF]];
 const MONSTERS = [["Drone", "#ff9a5c", 1.1], ["Brute", "#ff5fa8", 1.1], ["Warden", "#5cc8ff", 1.6]], ITEMS = ["+", "ammo", "key", "rockets"];
 const TEXT = "#c9d4e8", DIM = "#8090ac", PICKED = "#fff27a";
 // The gallery of a hall comes after its floor in everything that has a number for each square.
@@ -152,7 +155,7 @@ function wall(walls, { deepest, wholeFrom = WHOLE_FROM }, lights, part, x, y, si
 }
 
 // A wall as art/bake.py packs it into a number, with its part by its place among the level's.
-const unpacked = (f, parts) => ({ x: f & 31, y: f >> 5 & 31, side: f >> 10 & 3, long: f >> 12 & 3, part: parts[f >> 14 & 15] });
+const unpacked = (f, parts) => ({ x: f & 31, y: f >> 5 & 31, side: (f >> 10 & 3) + (f >> 12 & 3 ? 0 : 4), long: f >> 12 & 3 || Math.SQRT2, part: parts[f >> 14 & 15] });
 
 // Everything Walls.draw draws in this frame, in its order.
 function drawnNow(view) {

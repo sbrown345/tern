@@ -23,6 +23,8 @@ RAW = K.OUT / "raw"
 NAMES = K.NAMES
 # Which way the solid square lies from the viewer: north, south, east, west. Its left end, and the step along it.
 SIDES = [((0, 1), (0, 0), (1, 0)), ((0, -1), (1, 1), (-1, 0)), ((1, 0), (0, 1), (0, -1)), ((-1, 0), (1, 0), (0, 1))]
+# As those, for the walls across a square, in the order of `K.SLANTED`. Their numbers go on from the sides'.
+SIDES += [((1, 1), (-1, 0), (1, -1)), ((-1, -1), (2, 1), (-1, 1)), ((-1, 1), (1, -1), (1, 1)), ((1, -1), (0, 2), (-1, -1))]
 # How much brighter a part's light pictures are than its own. Tints can only darken.
 LIT_GAIN = 2.0
 # How much more of one light than the other a pixel must catch to count as leaning to it. Less shows the plaster's grain as specks.
@@ -63,7 +65,7 @@ TIP_FLOOR_EDGES, TIP_CEILING_EDGES = edges(10.5, 0.33, 0.13), edges(7.5, 0.58, 0
 THING = 1.3
 STACK = 2 * K.height("container")
 # How much of the night's light falls on a wall that is north, south, east or west of the viewer.
-MOONLIGHT = (0.85, 1.1, 1.3, 0.7)
+MOONLIGHT = (0.85, 1.1, 1.3, 0.7, 1.1, 0.9, 0.8, 1.2)
 LAMP = {"white": ([0.85, 0.8, 0.7], [1.0, 0.98, 0.9]), "red": ([1.0, 0.35, 0.2], [1.0, 0.45, 0.3]), "green": ([0.45, 0.95, 0.5], [0.7, 1.0, 0.7])}
 
 
@@ -106,6 +108,28 @@ def at(x, y):
 
 def is_open(x, y):
     return at(x, y) not in K.WALLS
+
+
+def solid_corner(x, y):
+    """The solid corner of a square that is cut in half, or None."""
+    return K.SLANTED.get(at(x, y))
+
+
+def is_covered(x, y, dx, dy):
+    """Whether the solid half of a square lies along the edge that is dx, dy from its middle."""
+    solid = solid_corner(x, y)
+    return solid is not None and (dx == solid[0] if dx else dy == solid[1])
+
+
+def is_walled(x, y, dx, dy):
+    """Whether a wall stands between a square and the one beside it, on the side of the first."""
+    return not is_open(x + dx, y + dy) or is_covered(x + dx, y + dy, -dx, -dy)
+
+
+def is_free(x, y):
+    """Whether a point is in the open, in the open half of a square that is cut."""
+    solid = solid_corner(int(x), int(y))
+    return is_open(int(x), int(y)) and (solid is None or (x % 1 - 0.5) * solid[0] + (y % 1 - 0.5) * solid[1] < 0)
 
 
 def is_sky(x, y):
@@ -171,19 +195,25 @@ def light_at(x, y, moon=1.0):
 
 def clear(x0, y0, x1, y1):
     n = int(math.hypot(x1 - x0, y1 - y0) * 5) + 1
-    return all(is_open(int(x0 + (x1 - x0) * k / n), int(y0 + (y1 - y0) * k / n)) for k in range(1, n))
+    return all(is_free(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(1, n))
 
 
 def edge(x, y, side):
     """As `edge_over`, and the side of a pit below that."""
     (dx, dy), _, _ = SIDES[side]
-    return edge_over(x, y, side) + ([("chasm", -K.height("chasm"), False)] if is_pit(x, y) and not (is_open(x + dx, y + dy) and is_pit(x + dx, y + dy)) else [])
+    return edge_over(x, y, side) + ([("chasm", -K.height("chasm"), False)] if side < 4 and is_pit(x, y) and not (is_open(x + dx, y + dy) and is_pit(x + dx, y + dy)) else [])
 
 
 def edge_over(x, y, side):
     """The walls between an open square and the one beside it: part, how high its foot is, and whether it can hide something on the raised floor."""
     dx, dy = SIDES[side][0]
     c, sky, up = at(x + dx, y + dy), is_sky(x, y), is_raised(x, y)
+    if side > 3 or is_covered(x, y, dx, dy):
+        if (dx, dy) != solid_corner(x, y):
+            return []
+        c = LEVEL["slant"]
+    elif is_covered(x + dx, y + dy, -dx, -dy):
+        c = LEVEL["slant"]
     if ROOF:
         if c in K.WALLS:
             return [("ashlar", K.RAISED, True)] if up else [(K.PARTS[c], 0.0, False)]
@@ -219,7 +249,9 @@ def faces():
                 continue
             for side, ((dx, dy), (ax, ay), _) in enumerate(SIDES):
                 for part, base, over in edge(x, y, side):
-                    light = light_at(x + 0.5 + dx * 0.3, y + 0.5 + dy * 0.3, MOONLIGHT[side])
+                    # A wall across the square is lit in front of its middle.
+                    out_ = 0.3 if side < 4 else -0.15
+                    light = light_at(x + 0.5 + dx * out_, y + 0.5 + dy * out_, MOONLIGHT[side])
                     out.append(dict(cells=[(x, y)], side=side, x=x + dx + ax, y=y + dy + ay, part=NAMES.index(part), light=light, base=base, top=base + K.height(part), over=over, slope=is_ramp(x, y)))
     return joined(out)
 
@@ -244,7 +276,7 @@ def joined(faces):
         run = [i]
         # From the left end of the run on, so that pairs start where the wall does.
         find = lambda j, way: place.get((tuple(c + way * a for c, a in zip(faces[j]["cells"][0], along)), f["side"], f["part"], f["base"]))
-        most = JOINS.get(NAMES[f["part"]], 1)
+        most = JOINS.get(NAMES[f["part"]], 1) if f["side"] < 4 else 1
         if most > 1:
             while (before := find(run[0], -1)) is not None and before not in taken and alike(faces[before], f):
                 run.insert(0, before)
@@ -365,7 +397,7 @@ def hall_faces():
         for x in range(1, WIDE - 1):
             if not is_open(x, y):
                 continue
-            for side, ((dx, dy), _, _) in enumerate(SIDES):
+            for side, ((dx, dy), _, _) in enumerate(SIDES[:4]):
                 beside = x + dx, y + dy
                 if not is_open(*beside):
                     add(x, y, side, K.PARTS[at(*beside)], 0.0)
@@ -472,13 +504,22 @@ BOTTOMLESS, DOWNMOST = 99.0, 1 + K.STEEPEST_TIP
 
 def follow(seen, cell, ox, oy, eye, look, index):
     dx, dy, headings, depths = look
+    if not is_free(cell[0] + ox, cell[1] + oy):
+        return
     px, py, (x, y), through, t = cell[0] + ox, cell[1] + oy, cell, 1, 0.0
     tx, ty = (((dx > 0) + x - px) / dx if dx else 9e9), (((dy > 0) + y - py) / dy if dy else 9e9)
     # The steepest line of sight that something low has already hidden, and the least steep one that something above has.
     hidden, roofed = -9e9, 9e9
     wet = []
     for _ in range(60):
-        end = min(tx, ty)
+        end, across = min(tx, ty), None
+        solid = solid_corner(x, y)
+        if solid:
+            # How far on the ray meets the line between the two halves, if it goes towards the solid one.
+            nears = dx * solid[0] + dy * solid[1]
+            meets = ((x + 0.5 - px) * solid[0] + (y + 0.5 - py) * solid[1]) / nears if nears > 1e-9 else 9e9
+            if meets < end - 1e-9:
+                end, across = max(meets, 1e-3), 4 + list(K.SLANTED.values()).index(solid)
         # A bridge is open underneath.
         under = at(x, y) == "=" and eye < K.RAISED
         # What is farther shows over stacked containers.
@@ -504,6 +545,11 @@ def follow(seen, cell, ox, oy, eye, look, index):
         if is_water(x, y):
             wet.append((t, end))
         t = end
+        if across is not None:
+            for f, base, top, _ in index[x, y, across]:
+                if (top - eye) / t > hidden and (base - eye) / t < roofed:
+                    seen.show(f, headings, through)
+            return
         if tx < ty:
             side, nx, ny, tx = (2 if dx > 0 else 3), x + (1 if dx > 0 else -1), y, tx + abs(1 / dx)
         else:
@@ -519,7 +565,7 @@ def follow(seen, cell, ox, oy, eye, look, index):
             elif part not in K.OPEN:
                 rises = max(rises, (top - eye) / t)
         hidden = rises
-        if not is_open(nx, ny) and at(nx, ny) != "Q":
+        if (not is_open(nx, ny) or is_covered(nx, ny, x - nx, y - ny)) and at(nx, ny) != "Q":
             return
         x, y = nx, ny
         if hidden >= roofed:
@@ -822,7 +868,9 @@ def ground(p, plane):
             dark = np.ones((p, p))
             rim = np.zeros((p, p), bool)
             for (dx, dy), d in (((-1, 0), xx), ((1, 0), 1 - xx), ((0, -1), yy), ((0, 1), 1 - yy)):
-                beside = at(x + dx, y + dy)
+                if is_covered(x, y, dx, dy):
+                    continue
+                beside = LEVEL["slant"] if is_covered(x + dx, y + dy, -dx, -dy) else at(x + dx, y + dy)
                 step = 0 if beside in K.WALLS or is_ramp(x, y) or is_ramp(x + dx, y + dy) else (-1 if is_pit(x + dx, y + dy) else height(x + dx, y + dy)) - height(x, y)
                 if ROOF and top and beside not in K.WALLS:
                     continue
@@ -832,6 +880,9 @@ def ground(p, plane):
                     rim |= d < 0.1
                 if not top and is_water(x + dx, y + dy) and not is_water(x, y):
                     base = base * np.where(d < 0.03, 0.45, np.where(d < 0.14, 1.25, 1))[..., None]
+            if solid_corner(x, y):
+                off = np.clip(-((xx - 0.5) * solid_corner(x, y)[0] + (yy - 0.5) * solid_corner(x, y)[1]) / math.sqrt(2), 0, None)
+                dark *= 1 - 0.45 * np.exp(-off * 7)
             base *= (fine * 1.15) * dark[..., None]
             if (x, y) in lamps and (top or is_sky(x, y)):
                 bright = np.array(LAMP[lamps[x, y]][1])
@@ -1020,7 +1071,7 @@ STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 def leads(x, y, dx, dy):
     """Whether anyone can walk from a square to the one beside it, doors aside."""
-    if not is_open(x + dx, y + dy) or at(x + dx, y + dy) in "cCfv" or is_water(x + dx, y + dy) or is_fenced(x, y, dx):
+    if not is_open(x + dx, y + dy) or at(x + dx, y + dy) in "cCfv◤◥◣◢" or is_water(x + dx, y + dy) or is_fenced(x, y, dx):
         return False
     here, there = (height(x, y, 0.5 + dy / 2), height(x + dx, y + dy, 0.5 - dy / 2))
     return there - here < 0.1
@@ -1266,7 +1317,7 @@ def books(cell, walls, index, pairs):
         return away + LOWER * (upper and not over) + OUTSIDE * (not is_sky(x, y) and (is_sky(*squares[0]) or is_raised(*squares[0]) != is_raised(x, y))) + ACROSS * bool(across and not (upper and over))
 
     ranks = [rank(RAMP_SQUARES if f["slope"] else f["cells"], f["over"]) for f in walls]
-    laid = CELLAR_EDGES if ROOF else TIP_FLOOR_EDGES if TIPS else YARD_EDGES if RAMP_SQUARES else FLOOR_EDGES
+    laid = CELLAR_EDGES if ROOF else TIP_FLOOR_EDGES if TIPS else YARD_EDGES if RAMP_SQUARES or "slant" in LEVEL else FLOOR_EDGES
     far = {pair: two for pair, two in pairs.items() if away(cell, walls[pair]) > PAIRS_FROM}
     stands = K.EYE + min(WIRE.get(cell, (height(x, y, 0.02),)))
     out, pits = [], []
@@ -1326,8 +1377,8 @@ def planes(level):
 
 
 def packed(f, colour, used):
-    """One number for a wall, as the watch takes longer to read a second one than to take this apart: x, y, side, squares long, part, colour of light and half squares high."""
-    return f["x"] | f["y"] << 5 | f["side"] << 10 | len(f["cells"]) << 12 | used.index(f["part"]) << 14 | colour << 18 | int(f["base"] * 2) << 23
+    """One number for a wall, as the watch takes longer to read a second one than to take this apart: x, y, side, squares long, or 0 for one across a square, part, colour of light and half squares high."""
+    return f["x"] | f["y"] << 5 | (f["side"] & 3) << 10 | (len(f["cells"]) if f["side"] < 4 else 0) << 12 | used.index(f["part"]) << 14 | colour << 18 | int(f["base"] * 2) << 23
 
 
 def bake(n, pool):
@@ -1338,7 +1389,7 @@ def bake(n, pool):
         assert not any(c in DOOR_KINDS for c, _ in spots), "a door in a hall, whose walls are all drawn as if there was none"
         hall_check(level["name"], spots)
     else:
-        spots = [(at(x, y), (x, y)) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in ".~cC=oKfv"]
+        spots = [(at(x, y), (x, y)) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in ".~cC=oKfv◤◥◣◢"]
         check(level["name"], spots)
     boxes = []
     for name, plane, pixels in planes(level):
@@ -1363,7 +1414,7 @@ def bake(n, pool):
     found = dict(zip(places, pool.map(book_task, [(n, q) for q in places], chunksize=1)))
     lists, sees, mirrors, pits = zip(*((*found.get(q, (None, None)), None, None)[:4] for q in (storeys if STOREY else squares)))
     kinds = {"~": CRATE if ROOF else GOO, "X": EXIT, "c": CRATE, "f": CRATE, "v": PIT}
-    kind = lambda x, y: DOOR + DOORS.index((x, y)) if (x, y) in DOORS else RAMP if is_ramp(x, y) else kinds.get(at(x, y), FLOOR) if is_open(x, y) else SOLID
+    kind = lambda x, y: DOOR + DOORS.index((x, y)) if (x, y) in DOORS else RAMP if is_ramp(x, y) else -1 - [*K.SLANTED].index(at(x, y)) if solid_corner(x, y) else kinds.get(at(x, y), FLOOR) if is_open(x, y) else SOLID
     used = sorted({f["part"] for f in walls} | ({NAMES.index("door")} if DOORS else set()) | ({NAMES.index("crack")} if any("K" in row for row in ROWS) else set()))
     assert len(used) <= 16 and (not ROOF or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: only the cellar's parts are lit by a lantern"
     start = next(q for c, q in spots if c == "@")

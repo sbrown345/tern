@@ -440,7 +440,7 @@ class KitbashView extends WatchUi.View {
         for (var i = 0; i < kit.planes.size(); i++) {
             var up = i % 2 == 1;
             var drop = up ? WALL - EYE : EYE;
-            var edges = level.cellar ? (up ? ROOF_EDGES : CELLAR_EDGES) : up ? CEILING_EDGES : level.flat ? FLOOR_EDGES : YARD_EDGES;
+            var edges = level.cellar ? (up ? ROOF_EDGES : CELLAR_EDGES) : up ? CEILING_EDGES : level.flat && !level.slanted ? FLOOR_EDGES : YARD_EDGES;
             if (level.tipped) { edges = up ? TIP_CEILING_EDGES : TIP_FLOOR_EDGES; }
             if (level.tall) { edges = i == 0 ? HALL_EDGES : up ? UNDER_EDGES : GALLERY_EDGES; }
             // Nobody sees both the gallery's floor and its underside, nor two ceilings.

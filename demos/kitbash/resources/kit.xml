@@ -309,6 +309,8 @@
     <bitmap id="floor6" filename="kit/floor6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceiling6" filename="kit/ceiling6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="raised6" filename="kit/raised6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floor7" filename="kit/floor7.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceiling7" filename="kit/ceiling7.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="sky" filename="kit/sky.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="tread" filename="kit/tread.png" dithering="none" automaticPalette="false"/>
     <bitmap id="riser" filename="kit/riser.png" dithering="none" automaticPalette="false"/>
@@ -322,6 +324,7 @@
 <jsonData id="Level4" filename="level4.json"/>
 <jsonData id="Level5" filename="level5.json"/>
 <jsonData id="Level6" filename="level6.json"/>
+<jsonData id="Level7" filename="level7.json"/>
 <jsonData id="Books00" filename="books00.json"/>
 <jsonData id="Books01" filename="books01.json"/>
 <jsonData id="Books02" filename="books02.json"/>
@@ -343,4 +346,7 @@
 <jsonData id="Books60" filename="books60.json"/>
 <jsonData id="Books61" filename="books61.json"/>
 <jsonData id="Books62" filename="books62.json"/>
+<jsonData id="Books70" filename="books70.json"/>
+<jsonData id="Books71" filename="books71.json"/>
+<jsonData id="Books72" filename="books72.json"/>
 </resources>

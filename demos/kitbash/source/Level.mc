@@ -11,6 +11,10 @@ const CELL_RAMP = 5;
 const CELL_BARREL = 6;
 // Above the floor of a hall that is open to its roof, where only shots go.
 const CELL_AIR = 7;
+// Squares cut in half by a wall at 45 degrees are -1 to -4: solid in the north-east, south-west, north-west and south-east.
+const CUT_X = [0, 1, -1, -1, 1] as Array<Number>;
+const CUT_Y = [0, 1, -1, 1, -1] as Array<Number>;
+const ROOT_HALF = 0.70710677;
 // A hole in the low floor with no bottom.
 const CELL_PIT = 8;
 const CELL_DOOR = 10;
@@ -91,6 +95,8 @@ class Level {
     var wire as Array<Float> = [] as Array<Float>;
     // Where the view tips by itself: west, south, east, north, how far, and for how many milliseconds.
     var tips as Array<Array<Float> > = [] as Array<Array<Float> >;
+    // Whether any square is cut in half.
+    var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
     var tipped as Boolean = false;
     // The squares, from west, south to east, north, where the lights go out.
@@ -140,21 +146,41 @@ class Level {
         books = [] as Array<Array<Array<Number> >?>;
         var shelf = shelves()[n];
         for (var i = 0; i < shelf.size(); i++) { books.addAll(WatchUi.loadResource(shelf[i]) as Array<Array<Array<Number> >?>); }
-        for (var i = 0; i < cells.size(); i++) { links.add(walkable(i) ? leadingTo(i) : null); }
+        for (var i = 0; i < cells.size(); i++) {
+            if (cells[i] < 0) { slanted = true; }
+        }
+        for (var i = 0; i < cells.size(); i++) { links.add(walkable(i) || cells[i] < 0 ? leadingTo(i) : null); }
         if (wire.size() > 0) { (links[(wire[3] * LEVEL_WIDE + wire[2]).toNumber()] as Array<Number>).add((wire[1] * LEVEL_WIDE + wire[0]).toNumber()); }
     }
 
     private function walkable(cell as Number) as Boolean {
-        return cells[cell] != CELL_SOLID && cells[cell] != CELL_CRATE && cells[cell] != CELL_AIR && cells[cell] != CELL_PIT;
+        return cells[cell] > CELL_SOLID && cells[cell] != CELL_CRATE && cells[cell] != CELL_AIR && cells[cell] != CELL_PIT;
     }
 
     private function leadingTo(cell as Number) as Array<Number> {
         var from = [] as Array<Number>;
         for (var i = 3; i >= 0; i--) {
             var other = tall ? beside(cell, i) : cell + BESIDE[i];
-            if (walkable(other) && (flat || (lay[other] >> (i ^ 1) & 1) != 0) && (!tall || beside(other, i ^ 1) == cell)) { from.add(other); }
+            if (walkable(other) && (flat || (lay[other] >> (i ^ 1) & 1) != 0) && (!tall || beside(other, i ^ 1) == cell) && (cells[cell] >= 0 || !covers(cell, other))) { from.add(other); }
         }
         return from;
+    }
+
+    // Whether the solid half of a square that is cut in half lies along the edge to the one beside it.
+    private function covers(cell as Number, other as Number) as Boolean {
+        var cut = -cells[cell];
+        var by = other - cell;
+        return by.abs() == 1 ? by == CUT_X[cut] : by == CUT_Y[cut] * LEVEL_WIDE;
+    }
+
+    // How far a point is past the wall across a square, on the side of its solid half. `cut` is the square's kind.
+    function past(cut as Number, x as Float, y as Float, column as Number, row as Number) as Float {
+        return ((x - column - 0.5) * CUT_X[-cut] + (y - row - 0.5) * CUT_Y[-cut]) * ROOT_HALF;
+    }
+
+    // Whether a square of this kind stops what is at a point in it, doors aside.
+    function stops(what as Number, x as Float, y as Float) as Boolean {
+        return what == CELL_SOLID || what < 0 && past(what, x, y, x.toNumber(), y.toNumber()) > 0;
     }
 
     // Of the floor under something whose own foot is at `z`, which only matters where there are two.
@@ -224,7 +250,7 @@ class Level {
                 x += dx;
                 y += dy;
                 var cell = map[y.toNumber() * LEVEL_WIDE + x.toNumber()];
-                if (cell == CELL_SOLID || (cell >= CELL_DOOR && doorsNow[cell - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return false; }
+                if (cell <= CELL_SOLID && stops(cell, x, y) || (cell >= CELL_DOOR && doorsNow[cell - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return false; }
             }
             return true;
         }
@@ -242,7 +268,7 @@ class Level {
                 from = at;
             }
             var cell = map[at];
-            if (cell == CELL_SOLID || (cell >= CELL_DOOR && doorsNow[cell - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return false; }
+            if (cell <= CELL_SOLID && stops(cell, x, y) || (cell >= CELL_DOOR && doorsNow[cell - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return false; }
             if (z < RAISED && ((lays[at] & LAY_RAISED) != 0 || cell == CELL_RAMP && z < (y - foot) * rise)) { return false; }
         }
         return true;

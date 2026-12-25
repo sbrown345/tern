@@ -25,6 +25,8 @@ const MOST_FADES = 3;
 const HALL_GLIMMER = 0xC89078;
 const SLIVER = 0.5;
 const NARROWEST = 0.05;
+// What `Lights.face` adds to the side of a wall that stands across a square.
+const ACROSS_SQUARE = 4;
 // e to the power of STEP, and of half of it.
 const SLANT = 1.1502738;
 const SLANT_HALF = 1.0725082;
@@ -203,6 +205,12 @@ class Walls {
             if (long > 1) {
                 ax *= long;
                 az *= long;
+            } else if (long == 0) {
+                // Across a square at 45 degrees.
+                ax = run == 0 ? c + s : run == 1 ? -c - s : run == 2 ? c - s : s - c;
+                az = run == 0 ? s - c : run == 1 ? c - s : run == 2 ? s + c : -s - c;
+                run += ACROSS_SQUARE;
+                long = 2 * ROOT_HALF;
             }
             var x1 = x0 + ax;
             var z1 = z0 + az;
@@ -321,7 +329,7 @@ class Walls {
     }
 
     // Draws a wall that starts at x0, z0, to the right of the camera and ahead of it, from part `from` to part `to` of its length. Returns how many slices that took.
-    function face(dc as Graphics.Dc, part as Number, x0 as Float, z0 as Float, ax as Float, az as Float, from as Float, to as Float, tint as Number, lit as Boolean, lift as Float, long as Number, flip as Float) as Number {
+    function face(dc as Graphics.Dc, part as Number, x0 as Float, z0 as Float, ax as Float, az as Float, from as Float, to as Float, tint as Number, lit as Boolean, lift as Float, long as Number or Float, flip as Float) as Number {
         var za = z0 + az * from;
         var zb = z0 + az * to;
         if (za < NARROWEST) { za = NARROWEST; }

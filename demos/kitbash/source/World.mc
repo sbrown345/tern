@@ -484,9 +484,11 @@ class World {
             return far;
         }
         for (var k = 1; k <= many; k++) {
-            var cell = (r.y + r.dy * far * k / many).toNumber() * LEVEL_WIDE + (r.x + r.dx * far * k / many).toNumber();
+            var toX = r.x + r.dx * far * k / many;
+            var toY = r.y + r.dy * far * k / many;
+            var cell = toY.toNumber() * LEVEL_WIDE + toX.toNumber();
             var what = level.cells[cell];
-            if (what == CELL_SOLID || (what >= CELL_DOOR && doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return far * (k - 1) / many; }
+            if (what <= CELL_SOLID && level.stops(what, toX, toY) || (what >= CELL_DOOR && doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH)) { return far * (k - 1) / many; }
             if (!level.flat && r.z < RAISED && (level.lay[cell] & LAY_RAISED) != 0) { return far * (k - 1) / many; }
         }
         return far;
@@ -588,7 +590,7 @@ class World {
         ways = [] as Array<Boolean>;
         for (var i = 0, end = cells.size(); i < end; i++) {
             var what = cells[i];
-            ways.add(what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && what != CELL_PIT && (what < CELL_DOOR || passes(doors[what - CELL_DOOR])));
+            ways.add(what > CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && what != CELL_PIT && (what < CELL_DOOR || passes(doors[what - CELL_DOOR])));
         }
         waysVersion++;
     }
@@ -698,11 +700,39 @@ class World {
         } else {
             goes = false;
         }
+        if (level.slanted) { skirt(); }
         if (level.flat) { return; }
         if (!goes) { shove(t); }
         var foot = level.height(x, y, z);
         // Up a ramp at once, and off a ledge at the speed of a short fall.
         z = z - FALL_SPEED * t > foot ? z - FALL_SPEED * t : foot;
+    }
+
+    // Keeps the player's sides out of walls at 45 degrees, straight out from their nearest point, and so lets them slide along.
+    private function skirt() as Void {
+        var cells = level.cells;
+        var west = (x - RADIUS).toNumber();
+        var east = (x + RADIUS).toNumber();
+        var north = (y + RADIUS).toNumber();
+        for (var row = (y - RADIUS).toNumber(); row <= north; row++) {
+            for (var column = west; column <= east; column++) {
+                var what = cells[row * LEVEL_WIDE + column];
+                if (what >= 0) { continue; }
+                var past = level.past(what, x, y, column, row);
+                if (past < -RADIUS || past >= RADIUS) { continue; }
+                // How far along the wall from its middle the player is, no farther than its ends.
+                var sideX = CUT_X[-what] * ROOT_HALF;
+                var sideY = CUT_Y[-what] * ROOT_HALF;
+                var along = (y - row - 0.5) * sideX - (x - column - 0.5) * sideY;
+                along = along > ROOT_HALF ? ROOT_HALF : along < -ROOT_HALF ? -ROOT_HALF : along;
+                var dx = x - column - 0.5 + along * sideY;
+                var dy = y - row - 0.5 - along * sideX;
+                var gap = Math.sqrt(dx * dx + dy * dy).toFloat();
+                if (gap >= RADIUS || gap < 0.001) { continue; }
+                x += dx / gap * (RADIUS - gap);
+                y += dy / gap * (RADIUS - gap);
+            }
+        }
     }
 
     function riding() as Boolean {
@@ -728,6 +758,8 @@ class World {
 
     function floorAt(cx as Float, cy as Float) as Boolean {
         var what = level.cells[cy.toNumber() * LEVEL_WIDE + cx.toNumber()];
+        // `skirt` keeps the player off the wall itself. From behind it, all of the square is solid.
+        if (what < 0) { return level.past(what, x, y, cx.toNumber(), cy.toNumber()) < 0; }
         return what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_PIT && (what < CELL_DOOR || doors[what - CELL_DOOR].open >= DOOR_OPEN_ENOUGH);
     }
 
@@ -744,7 +776,7 @@ class World {
     }
 
     function canSlide(fromX as Float, fromY as Float, toX as Float, toY as Float, up as Float) as Boolean {
-        if (!floorAt(toX, toY)) { return false; }
+        if (!floorAt(toX, toY) || level.cells[toY.toNumber() * LEVEL_WIDE + toX.toNumber()] < 0) { return false; }
         var from = level.cellAt(fromX, fromY, up);
         var to = level.cellAt(toX, toY, up);
         if (level.tall && from != to && (level.beside(from, 0) != to && level.beside(from, 1) != to && level.beside(from, 2) != to && level.beside(from, 3) != to)) { return false; }
@@ -778,7 +810,7 @@ class World {
             }
             if (level.tall) { continue; }
             var what = level.cells[toY.toNumber() * LEVEL_WIDE + toX.toNumber()];
-            if (what == CELL_SOLID || (what >= CELL_DOOR && doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH) || (!level.flat && toZ < RAISED && toZ < level.height(toX, toY, 0.0))) { shots.remove(shot); }
+            if (what <= CELL_SOLID && level.stops(what, toX, toY) || (what >= CELL_DOOR && doors[what - CELL_DOOR].open < DOOR_OPEN_ENOUGH) || (!level.flat && toZ < RAISED && toZ < level.height(toX, toY, 0.0))) { shots.remove(shot); }
         }
     }
 

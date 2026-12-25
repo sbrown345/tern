@@ -31,6 +31,7 @@ DRAWN = ("rail",)
 OPEN = ("girder", "rail", "flight", "balusters", "railing", "flank")
 # `zones` says how high each square is. A space is a room, and _ the open yard, both at 0. ^ is open and U a room, both at RAISED. n is a ramp that rises to the north, or a flight of steps in a level with a `roof`.
 # A level with a `storey` has a second floor that high over some of the first. There a space is a square with a low ceiling and nothing over it, g one with the gallery over it, o one that is open to the top of the hall, and n the steps. `above` is the map of what is on the gallery. `windows` are the squares of wall with one over the gallery's height, `chains` the lamps that hang from the dark, and `beam` the light that falls from a window to a place on the floor.
+# ◤ ◥ ◣ ◢ are squares cut in half by a wall at 45 degrees, solid where the letter is. `slant` is the letter of that wall's part. Only the player can walk into their open half.
 # v is a pit with no bottom, which nothing can walk into. `wire` is a zip line in a straight line over some of its squares: the first and the last square of the ride, and how high the rider's feet are in the middle of each square on the way.
 # `tips` are the places where the view tips by itself, once each: west, south, east and north, how far down its middle goes for each square ahead (or up, if negative), and for how long in ms. The squares of a level with a wire or with these are baked for views that are tipped by as much as `STEEPEST_TIP`.
 # A `roof` is one ceiling so high over all of it, and `lantern` the colour of the light that the player carries, which is then the only one but for the braziers.
@@ -225,8 +226,26 @@ PPPPPPPPPPPPPPPPPP
                   
 """, wire=((3, 10), (9, 10), (1.0, 0.78, 0.52, 0.2, 0.1, 0.04, 0.0)), tips=[(1, 2, 6, 4, -0.46, 2200), (12, 9, 16, 13, 0.36, 1800)],
          lamps=[(2, 2, "white"), (4, 3, "white"), (2, 11, "white"), (10, 11, "white"), (10, 9, "red"), (1, 5, "white"), (13, 10, "white"), (14, 11, "green")]),
+    dict(name="TEST DIAGONAL", dim=(0.40, 0.42, 0.46), plates=(0.92, 0.93, 0.97), facing=135, slant="S", map="""
+PPPPPPPPPPPPPPPPPP
+PP◤...◥PPPPPPPPPPP
+P◤.....◥PPPP◤...◥P
+P...c...PPPP..X..P
+P.@.....PPPP.d...P
+P.......PPPPPPDPPP
+P◣.....◥PPPP◤...◥P
+PP◣......◥PP....rP
+PPPPPP◣...◥P.◢◣..P
+PPPPPPP◣...◥.◥◤.bP
+PPPPPPPP◣........P
+PPPPPPPPP◣..o..d.P
+PPPPPPPPPP◣..a..◢P
+PPPPPPPPPPPPPPPPPP
+""", lamps=[(4, 10, "white"), (2, 7, "white"), (8, 6, "white"), (10, 3, "white"), (12, 6, "white"), (15, 2, "white"), (15, 6, "red"), (14, 10, "green")]),
 ]
 WALLS = "PSMVBTNWFQAE"
+# Which corner of a square cut in half is solid.
+SLANTED = {"◥": (1, 1), "◣": (-1, -1), "◤": (-1, 1), "◢": (1, -1)}
 MONSTERS = "dbw"
 ITEMS = "hakr"
 

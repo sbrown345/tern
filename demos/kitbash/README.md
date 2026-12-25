@@ -97,6 +97,12 @@ After the hall a debug build lists plain rooms that each try one new thing. They
 - A wire is straight, along one row or column of pit squares, with a height for the middle of each. The rider's eye may pass the raised floor's height only on the line between two squares.
 - A shot doesn't light the sides of a pit.
 
+**Test Diagonal** has walls at 45 degrees: an eight-sided room, a slanting passage and a four-sided pillar. On the map ◤ ◥ ◣ ◢ are squares cut in half, solid where the letter is, and `slant` names the part of their walls. They hide, block, stop shots and take light as other walls do, and the player slides along them. Held still, the room takes 38.4 ms at p50 and 47.7 ms at p95.
+
+- Only the player goes into the open half of a cut square. Monsters, items and barrels stay on whole ones, so a slanting passage needs a chain of whole squares that touch by their sides. Two whole squares in each row are enough.
+- A door, a crack or a raised floor can't be on a cut square, and all of a level's slanting walls are of one part.
+- A slanting wall is 1.41 squares long but has the picture of one square, so its pattern is that much wider.
+
 ## See it work
 
 The **Kitbash** tab in DevTools has a live map of the level: the walls drawn in this frame in their order, their slices, the lights and what they reach, where a rocket will burst and how far that hurts, and the way each monster means to go. Beside it, the wall in the middle of the view is taken apart into its 21 slants and its light pictures, with those in use marked.
