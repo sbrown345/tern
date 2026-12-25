@@ -3,13 +3,13 @@ import Toybox.Lang;
 
 const EYE = 0.64;
 const WALL = 1.5;
-const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 2.25, 1.0, 1.5, 1.0, 1.0, 0.75, 2.5, 2.5, 1.5, 1.0, 1.0, 1.45, 2.5, 1.5, 2.5, 2.5, 0.64, 1.5, 2.5, 1.5, 0.64, 4.0, 4.0] as Array<Float>;
+const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 2.25, 1.0, 1.5, 1.0, 1.0, 0.75, 2.5, 2.5, 1.5, 1.0, 1.0, 1.45, 2.5, 1.5, 2.5, 2.5, 0.64, 1.5, 2.5, 1.5, 0.64, 4.0, 4.0, 1.0] as Array<Float>;
 const SHEET_WIDE = [72, 48, 24] as Array<Number>;
 const MIDDLE_WIDE = 48;
 const SMALL_WIDE = 24;
-const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 80, 120, 80, 80, 60, 160, 160, 120, 80, 80, 116, 120, 120, 120, 120, 51, 120, 120, 120, 51, 120, 120], [80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 53, 80, 53, 53, 40, 80, 80, 80, 53, 53, 77, 80, 80, 80, 80, 34, 80, 80, 80, 34, 80, 80], [40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 27, 40, 27, 27, 20, 40, 40, 40, 27, 27, 39, 40, 40, 40, 40, 17, 40, 40, 40, 17, 40, 40]] as Array<Array<Number> >;
+const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 80, 120, 80, 80, 60, 160, 160, 120, 80, 80, 116, 120, 120, 120, 120, 51, 120, 120, 120, 51, 120, 120, 80], [80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 53, 80, 53, 53, 40, 80, 80, 80, 53, 53, 77, 80, 80, 80, 80, 34, 80, 80, 80, 34, 80, 80, 53], [40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 27, 40, 27, 27, 20, 40, 40, 40, 27, 27, 39, 40, 40, 40, 40, 17, 40, 40, 40, 17, 40, 40, 27]] as Array<Array<Number> >;
 const LIT_WIDE = 64;
-const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 43, 64, 43, 43, 32, 64, 64, 64, 43, 43, 62, 64, 64, 64, 64, 27, 64, 64, 64, 27, 64, 64] as Array<Number>;
+const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 43, 64, 43, 43, 32, 64, 64, 64, 43, 43, 62, 64, 64, 64, 64, 27, 64, 64, 64, 27, 64, 64, 43] as Array<Number>;
 const LIT_EVERY = 2;
 const LIT_GAIN = 2.0;
 const RAIL_PART = 20;
@@ -23,6 +23,9 @@ const RAISED = 1.0;
 const FLOOR_EDGES = [7.5, 5.3731, 4.4454, 3.8071, 3.3171, 2.9217, 2.593, 2.3143, 2.0746, 1.8663, 1.6837, 1.5226, 1.3797, 1.2524, 1.1385, 1.0363, 0.9444, 0.8614, 0.7864, 0.7182, 0.64] as Array<Float>;
 const YARD_EDGES = [11.0, 7.7647, 5.481, 4.4702, 3.7966, 3.2866, 2.8786, 2.5418, 2.2578, 2.0147, 1.8045, 1.621, 1.4598, 1.3173, 1.1909, 1.0783, 0.9775, 0.8873, 0.8061, 0.7328, 0.6662, 0.6056, 0.5506, 0.5005, 0.47] as Array<Float>;
 const CEILING_EDGES = [7.5, 4.7368, 3.7494, 3.085, 2.5884, 2.1985, 1.8832, 1.6232, 1.4058, 1.2221, 1.0656, 0.9315, 0.86] as Array<Float>;
+const TIP_FLOOR_EDGES = [10.5, 6.8108, 4.6654, 3.7604, 3.1327, 2.6558, 2.277, 1.9676, 1.7102, 1.4933, 1.3085, 1.15, 1.0131, 0.8943, 0.7907, 0.6998, 0.6193, 0.548, 0.485, 0.4292, 0.3798, 0.33] as Array<Float>;
+const TIP_CEILING_EDGES = [7.5, 4.6154, 3.6209, 2.9549, 2.4599, 2.0734, 1.7628, 1.5082, 1.2965, 1.1188, 0.9684, 0.8403, 0.7306, 0.6353, 0.58] as Array<Float>;
+const STEEPEST_TIP = 0.466;
 const CELLAR_EDGES = [8.5, 4.7442, 3.4935, 2.7312, 2.1919, 1.7864, 1.4708, 1.2199, 1.0172, 0.8517, 0.7155, 0.6012, 0.5052, 0.47] as Array<Float>;
 const ROOF_EDGES = [8.5, 4.6364, 3.3894, 2.6305, 2.0961, 1.6962, 1.3868, 1.1421, 0.9457, 0.86] as Array<Float>;
 const HALL_EDGES = [13.0, 7.8, 5.4832, 4.0221, 3.0156, 2.2914, 1.7566, 1.3513, 1.0394, 0.7996, 0.6151, 0.47] as Array<Float>;
@@ -39,6 +42,8 @@ const RISER_WIDE = 192;
 const RISER_TALL = 20;
 const SKY_WIDE = 1024;
 const SKY_TALL = 114;
+// Of its top row, for above it.
+const SKY_TOP = 0x3F2A59;
 const FOGS = 8;
 const SECTORS = 16;
 const SPRITE_WIDE = [64, 64, 58, 58, 58, 88, 88, 36, 36, 24, 48, 110, 48, 128, 128, 64, 64, 64, 64, 96, 96, 96, 96, 96, 32, 72, 72, 72, 64] as Array<Number>;
@@ -81,6 +86,7 @@ function sheets() as Array<ResourceId?> {
     null, null, null,
     null, null, null,
     null, null, null,
+    null, null, null,
     Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12,
     Rez.Drawables.ribs_10, Rez.Drawables.ribs_11, Rez.Drawables.ribs_12,
     Rez.Drawables.monitor_10, Rez.Drawables.monitor_11, Rez.Drawables.monitor_12,
@@ -113,6 +119,7 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.railing_10, Rez.Drawables.railing_11, Rez.Drawables.railing_12,
     Rez.Drawables.cliff_10, Rez.Drawables.cliff_11, Rez.Drawables.cliff_12,
     Rez.Drawables.casement_10, Rez.Drawables.casement_11, Rez.Drawables.casement_12,
+    Rez.Drawables.chasm_10, Rez.Drawables.chasm_11, Rez.Drawables.chasm_12,
     Rez.Drawables.panel_20, Rez.Drawables.panel_21, Rez.Drawables.panel_22,
     Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22,
     Rez.Drawables.monitor_20, Rez.Drawables.monitor_21, Rez.Drawables.monitor_22,
@@ -144,13 +151,14 @@ function sheets() as Array<ResourceId?> {
     null, null, null,
     null, null, null,
     null, null, null,
-    Rez.Drawables.casement_20, Rez.Drawables.casement_21, Rez.Drawables.casement_22
+    Rez.Drawables.casement_20, Rez.Drawables.casement_21, Rez.Drawables.casement_22,
+    Rez.Drawables.chasm_20, Rez.Drawables.chasm_21, Rez.Drawables.chasm_22
     ] as Array<ResourceId?>;
 }
 
 // For each part, what light from the left catches at every other slant, above the same for the right.
 function litSheets() as Array<ResourceId?> {
-    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.monitor_lit, Rez.Drawables.vent_lit, Rez.Drawables.brick_lit, Rez.Drawables.tank_lit, Rez.Drawables.rune_lit, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.bulwark_lit, Rez.Drawables.container_lit, Rez.Drawables.crack_lit, Rez.Drawables.ledge_lit, null, null, Rez.Drawables.vault_lit, Rez.Drawables.arch_lit, Rez.Drawables.ashlar_lit, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, null, null, Rez.Drawables.nave_lit, Rez.Drawables.lancet_lit, Rez.Drawables.balusters_lit, null, null, null, null, null, null] as Array<ResourceId?>;
+    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.monitor_lit, Rez.Drawables.vent_lit, Rez.Drawables.brick_lit, Rez.Drawables.tank_lit, Rez.Drawables.rune_lit, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.bulwark_lit, Rez.Drawables.container_lit, Rez.Drawables.crack_lit, Rez.Drawables.ledge_lit, null, null, Rez.Drawables.vault_lit, Rez.Drawables.arch_lit, Rez.Drawables.ashlar_lit, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, null, null, Rez.Drawables.nave_lit, Rez.Drawables.lancet_lit, Rez.Drawables.balusters_lit, null, null, null, null, null, null, null] as Array<ResourceId?>;
 }
 
 function sprites() as Array<ResourceId> {
@@ -159,18 +167,18 @@ function sprites() as Array<ResourceId> {
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
 function grounds() as Array<Array<ResourceId> > {
-    return [[Rez.Drawables.floor0, Rez.Drawables.ceiling0], [Rez.Drawables.floor1, Rez.Drawables.ceiling1, Rez.Drawables.raised1, Rez.Drawables.roof1], [Rez.Drawables.floor2, Rez.Drawables.ceiling2], [Rez.Drawables.floor3, Rez.Drawables.ceiling3, Rez.Drawables.raised3], [Rez.Drawables.floor4, Rez.Drawables.ceiling4], [Rez.Drawables.floor5, Rez.Drawables.ceiling5, Rez.Drawables.raised5]] as Array<Array<ResourceId> >;
+    return [[Rez.Drawables.floor0, Rez.Drawables.ceiling0], [Rez.Drawables.floor1, Rez.Drawables.ceiling1, Rez.Drawables.raised1, Rez.Drawables.roof1], [Rez.Drawables.floor2, Rez.Drawables.ceiling2], [Rez.Drawables.floor3, Rez.Drawables.ceiling3, Rez.Drawables.raised3], [Rez.Drawables.floor4, Rez.Drawables.ceiling4], [Rez.Drawables.floor5, Rez.Drawables.ceiling5, Rez.Drawables.raised5], [Rez.Drawables.floor6, Rez.Drawables.ceiling6, Rez.Drawables.raised6]] as Array<Array<ResourceId> >;
 }
 
 function levelNames() as Array<String> {
-    return ["INTAKE", "THE YARD", "GOO WORKS", "THE CELLAR", "THE CORE", "THE HALL"] as Array<String>;
+    return ["INTAKE", "THE YARD", "GOO WORKS", "THE CELLAR", "THE CORE", "THE HALL", "TEST TILT"] as Array<String>;
 }
 
 function levels() as Array<ResourceId> {
-    return [Rez.JsonData.Level0, Rez.JsonData.Level1, Rez.JsonData.Level2, Rez.JsonData.Level3, Rez.JsonData.Level4, Rez.JsonData.Level5] as Array<ResourceId>;
+    return [Rez.JsonData.Level0, Rez.JsonData.Level1, Rez.JsonData.Level2, Rez.JsonData.Level3, Rez.JsonData.Level4, Rez.JsonData.Level5, Rez.JsonData.Level6] as Array<ResourceId>;
 }
 
 // Each level's books in pieces, as loading one takes twice its size.
 function shelves() as Array<Array<ResourceId> > {
-    return [[Rez.JsonData.Books00, Rez.JsonData.Books01, Rez.JsonData.Books02], [Rez.JsonData.Books10, Rez.JsonData.Books11, Rez.JsonData.Books12], [Rez.JsonData.Books20, Rez.JsonData.Books21, Rez.JsonData.Books22], [Rez.JsonData.Books30, Rez.JsonData.Books31, Rez.JsonData.Books32], [Rez.JsonData.Books40, Rez.JsonData.Books41, Rez.JsonData.Books42], [Rez.JsonData.Books50, Rez.JsonData.Books51, Rez.JsonData.Books52]] as Array<Array<ResourceId> >;
+    return [[Rez.JsonData.Books00, Rez.JsonData.Books01, Rez.JsonData.Books02], [Rez.JsonData.Books10, Rez.JsonData.Books11, Rez.JsonData.Books12], [Rez.JsonData.Books20, Rez.JsonData.Books21, Rez.JsonData.Books22], [Rez.JsonData.Books30, Rez.JsonData.Books31, Rez.JsonData.Books32], [Rez.JsonData.Books40, Rez.JsonData.Books41, Rez.JsonData.Books42], [Rez.JsonData.Books50, Rez.JsonData.Books51, Rez.JsonData.Books52], [Rez.JsonData.Books60, Rez.JsonData.Books61, Rez.JsonData.Books62]] as Array<Array<ResourceId> >;
 }

@@ -44,6 +44,14 @@ class Bot {
             var beside = level.tall ? level.beside(at, i) : at + BESIDE[i];
             if (steps[beside] < steps[to] && (level.flat || (level.lay[at] >> i & 1) != 0)) { to = beside; }
         }
+        var script = world.script;
+        if (script != null) {
+            if (script.rides) {
+                face(world, script.wire[2] + 0.5, script.wire[3] + 0.5);
+                return;
+            }
+            if (script.waits(world) && steps[(script.wire[3] * LEVEL_WIDE + script.wire[2]).toNumber()] < steps[at]) { world.fire(); }
+        }
         var off = face(world, to % LEVEL_WIDE + 0.5, to / LEVEL_WIDE % LEVEL_HIGH + 0.5);
         world.walk = off.abs() > 0.5 || to == at && steps[at] == FAR ? 0.0 : 1.0;
     }

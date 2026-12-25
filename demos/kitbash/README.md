@@ -87,6 +87,16 @@ This level tries out new kinds of graphics. It's a hall four squares high, with 
 
 Held still, it takes 43.9 ms at p50 and 59.7 ms at p95, less than The Yard. The slowest views are from the steps and the corners, looking across the hall.
 
+## Tests of the engine
+
+After the hall a debug build lists plain rooms that each try one new thing. They aren't part of the game.
+
+**Test Tilt** tips the view by up to 25 degrees, by a script and never by the player. It slides the picture up or down, so walls stay upright. `tips` in `art/plan.py` says where, how far and for how long. START at the edge of the ledge takes the zip line (`wire`) over a pit (`v` on the map). The pit is black, with its sides fading out below the rim, and nothing can walk into it. Held still, the room takes 42.3 ms at p50 and 58.4 ms at p95.
+
+- Only a level with `tips` or a `wire` is baked for a tipped view. In any other, the nearest strips of floor or ceiling would be missing.
+- A wire is straight, along one row or column of pit squares, with a height for the middle of each. The rider's eye may pass the raised floor's height only on the line between two squares.
+- A shot doesn't light the sides of a pit.
+
 ## See it work
 
 The **Kitbash** tab in DevTools has a live map of the level: the walls drawn in this frame in their order, their slices, the lights and what they reach, where a rocket will burst and how far that hurts, and the way each monster means to go. Beside it, the wall in the middle of the view is taken apart into its 21 slants and its light pictures, with those in use marked.

@@ -11,7 +11,11 @@ const CELL_RAMP = 5;
 const CELL_BARREL = 6;
 // Above the floor of a hall that is open to its roof, where only shots go.
 const CELL_AIR = 7;
+// A hole in the low floor with no bottom.
+const CELL_PIT = 8;
 const CELL_DOOR = 10;
+// Where the heights begin in `wire`.
+const WIRE_HEAD = 4;
 // Of a square in a level with heights. The first four bits say which of BESIDE it leads to.
 const LAY_FENCE_EAST = 16;
 const LAY_FENCE_WEST = 32;
@@ -81,6 +85,14 @@ class Level {
     // The squares that hold the water, from west, south to east, north, and where its edges run beside a floor: a place, and how far on from there.
     var pool as Array<Number>;
     var banks as Array<Array<Number> >;
+    // For each square and heading, how far down the screen a pit goes, in hundredths of its half, then the sides of pits as in `books`. Null where none shows, and empty without pits.
+    var pits as Array<Array<Array<Number> >?> = [] as Array<Array<Array<Number> >?>;
+    // A zip line's first square and last one, then how high the rider's feet are over each on the way.
+    var wire as Array<Float> = [] as Array<Float>;
+    // Where the view tips by itself: west, south, east, north, how far, and for how many milliseconds.
+    var tips as Array<Array<Float> > = [] as Array<Array<Float> >;
+    // Whether its books hold what a tipped view shows.
+    var tipped as Boolean = false;
     // The squares, from west, south to east, north, where the lights go out.
     var trap as Array<Number>;
 
@@ -100,7 +112,12 @@ class Level {
         lay = a[11] as Array<Number>;
         flat = lay.size() == 0;
         ramp = a[12] as Array<Number>;
-        if (a.size() > 23) {
+        if (a.size() > 23 && a[23] == 0) {
+            tipped = true;
+            pits = a[24] as Array<Array<Array<Number> >?>;
+            wire = a[25] as Array<Float>;
+            tips = a[26] as Array<Array<Float> >;
+        } else if (a.size() > 23) {
             tall = true;
             raised = a[23] as Float;
             chains = a[24] as Array<Array<Float> >;
@@ -124,10 +141,11 @@ class Level {
         var shelf = shelves()[n];
         for (var i = 0; i < shelf.size(); i++) { books.addAll(WatchUi.loadResource(shelf[i]) as Array<Array<Array<Number> >?>); }
         for (var i = 0; i < cells.size(); i++) { links.add(walkable(i) ? leadingTo(i) : null); }
+        if (wire.size() > 0) { (links[(wire[3] * LEVEL_WIDE + wire[2]).toNumber()] as Array<Number>).add((wire[1] * LEVEL_WIDE + wire[0]).toNumber()); }
     }
 
     private function walkable(cell as Number) as Boolean {
-        return cells[cell] != CELL_SOLID && cells[cell] != CELL_CRATE && cells[cell] != CELL_AIR;
+        return cells[cell] != CELL_SOLID && cells[cell] != CELL_CRATE && cells[cell] != CELL_AIR && cells[cell] != CELL_PIT;
     }
 
     private function leadingTo(cell as Number) as Array<Number> {

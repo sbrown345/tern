@@ -9,13 +9,15 @@ import { play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", folder = "", job] = process.argv.slice(2);
 const WIDE = 18, WORKERS = 6, HEADINGS = 16, SPOTS = [[0.5, 0.5], [0.22, 0.3], [0.8, 0.72]] as const, OPEN = [0, 0.5, 1];
-const EVERY_PIXELS = 2, SKY_BIT = 256, RAISED_BIT = 512, RAMP = 5, AIR = 7, STEPS = 6;
+const EVERY_PIXELS = 2, SKY_BIT = 256, RAISED_BIT = 512, RAMP = 5, AIR = 7, PIT = 8, STEPS = 6;
 // In a hall the squares of its gallery come after those of its floor.
 const HIGH = 14, CELLS = WIDE * HIGH;
 // By their place in art/plan.py: the girder, the flight's side and its rail, and a hall's railing and the side of its steps.
 const OPEN_PARTS = [13, 19, 20, 25, 26, 29];
 // Walls are rounded to pixels and slants, and a thing is flat but stands for something round.
 const SURFACE_SLACK = 0.2, THING_SLACK = 0.5, SLACK_PART = 0.05;
+// In a level whose view tips, by how much of it goes down for each square ahead.
+const TIPS = [0, 0.466, 0.2, -0.466];
 const CRATE = 4, EDGE_SAMPLES = 3;
 const MARK = 0xffff00ff, WORST = 12, MOST_WRONG_PART = 0.0005;
 
@@ -38,7 +40,7 @@ function meets({ west, east, foot, head, high }: Flight, eye: Eye, u: number, v:
   return near;
 }
 
-interface Truth { near: Float32Array; pond: Float32Array }
+interface Truth { near: Float32Array; pond: Float32Array; pit: Uint8Array }
 interface View { level: string; at: string; seed: number; wrong: number; pairs: Record<string, number> }
 
 function open(level: string) {
@@ -49,6 +51,7 @@ function open(level: string) {
   const sees = resolvePath(sim, "view.world.level.sees") as (number[] | null)[], cells = resolvePath(sim, "view.world.level.cells") as number[];
   const lay = resolvePath(sim, "view.world.level.lay") as number[], ramp = resolvePath(sim, "view.world.level.ramp") as number[];
   const tall = resolvePath(sim, "view.world.level.tall") === true, raised = (resolvePath(sim, "view.world.level.raised") as MFloat).v;
+  const tipped = resolvePath(sim, "view.world.level.tipped") === true;
   const row = (i: number) => Math.floor(i / WIDE) % HIGH;
   const squares = sees.flatMap((seen, i) => (seen ? [i] : []));
   const many = Object.fromEntries(["monsters", "barrels", "items", "doors"].map((kind) => [kind, (resolvePath(sim, `view.world.${kind}`) as Value[]).length]));
@@ -59,11 +62,12 @@ function open(level: string) {
     let dice = seed * 7919 + 17;
     const chance = () => (dice = (dice * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     const [x, y] = at.split(" ").map(Number) as [number, number], here = Math.floor(y) * WIDE + Math.floor(x);
-    const near = squares.filter((i) => i !== here && (sees[here]![i >> 5]! >> (i & 31)) & 1 && Math.hypot((i % WIDE) + 0.5 - x, row(i) + 0.5 - (y % HIGH)) < 6.5);
+    const near = squares.filter((i) => i !== here && cells[i] !== PIT && (sees[here]![i >> 5]! >> (i & 31)) & 1 && Math.hypot((i % WIDE) + 0.5 - x, row(i) + 0.5 - (y % HIGH)) < 6.5);
     // The game counts the steps of a hall to its floor alone, and the squares seen from their upper half to the gallery too.
     const onFloor = (i: number) => (cells[i % CELLS] === RAMP ? i % CELLS : i);
     const cell = () => onFloor(near[Math.floor(chance() * near.length)] ?? here);
     session.run(`call view.hold ${at} ${OPEN[seed % OPEN.length]!.toFixed(1)}; call view.hang 0.0 2.0 false; call view.hang 0.0 2.0 true; call view.loose 1.0 false; call view.loose 1.0 true`);
+    if (tipped) session.run(`call view.lean ${TIPS[Math.floor(seed / 5) % TIPS.length]!.toFixed(3)}`);
     const place = (thing: string, i: number, off: number, height: "z" | "height", up: number) => {
       const px = (i % WIDE) + 0.5 + (chance() - 0.5) * off, py = row(i) + 0.5 + (chance() - 0.5) * off;
       put(`${thing}.x`, px);
@@ -84,7 +88,7 @@ function open(level: string) {
     session.run("frames 1");
     if (sim.crash) throw new Error(JSON.stringify(sim.crash));
   }
-  return { session, squares, hold };
+  return { session, squares, hold, cells };
 }
 
 // The steps in the place of a ramp, in a level that has them.
@@ -129,10 +133,10 @@ class Depths {
     const mirrored = name.endsWith("upside down"), { shown, least, shownBy, leastBy } = this, owner = canvas.owner!;
     let which = this.names.indexOf(name);
     if (which < 0) which = this.names.push(name) - 1;
-    const middle = canvas.w / 2;
+    const middle = canvas.w / 2, horizon = (resolvePath(this.sim, "view.walls.horizon") as MFloat).v;
     for (let y = 0; y < canvas.h; y += EVERY_PIXELS) for (let x = 0, i = y * canvas.w; x < canvas.w; x += EVERY_PIXELS, i += EVERY_PIXELS) {
       if (owner[i] !== no) continue;
-      const z = depth((x + 0.5 - middle) / middle, (y + 0.5 - middle) / middle);
+      const z = depth((x + 0.5 - middle) / middle, (y + 0.5 - horizon) / middle);
       shown[i] = z;
       shownBy[i] = which;
       if (!mirrored && z <= least[i]!) {
@@ -192,7 +196,7 @@ class Depths {
   }
 
   count(mark = false): { wrong: number; pairs: Record<string, number> } {
-    const pairs: Record<string, number> = {}, { w, h } = this.canvas!, { near: truth, pond } = this.truth();
+    const pairs: Record<string, number> = {}, { w, h } = this.canvas!, { near: truth, pond, pit } = this.truth();
     // The plan of the floor is made of whole pixels, so a bank is a little out on the screen.
     const beside = (i: number, fits: (mirrored: number) => boolean) => {
       for (let y = -EDGE_SAMPLES; y <= EDGE_SAMPLES; y++) for (let x = -EDGE_SAMPLES; x <= EDGE_SAMPLES; x++) if (fits(pond[i + (y * w + x) * EVERY_PIXELS]!)) return true;
@@ -212,6 +216,7 @@ class Depths {
         if (!beside(i, (p) => !(p < Infinity))) why = "nothing where something is mirrored";
       } else if (this.shown[i]! > this.least[i]! + slack(this.least[i]!)) why = `${over} over ${under}`;
       else if (this.shown[i]! > truth[i]! + slack(truth[i]!)) why = `${over} where something near is missing`;
+      if (over === "the low floor" && pit[i] && Array.from({ length: (2 * EDGE_SAMPLES + 1) ** 2 }, (_, n) => pit[i + ((Math.floor(n / (2 * EDGE_SAMPLES + 1)) - EDGE_SAMPLES) * w + (n % (2 * EDGE_SAMPLES + 1)) - EDGE_SAMPLES) * EVERY_PIXELS]).every(Boolean)) why = "the low floor over a pit";
       if (!why) continue;
       wrong++;
       if (mark) for (const at of [i, i + 1, i + w, i + w + 1]) this.canvas!.px[at] = MARK;
@@ -223,7 +228,8 @@ class Depths {
   // How far off the level's own walls, floors and ramp are, by a ray for each pixel. The edges of walls are left out, as their pictures have rounded ones.
   // `pond` is how far off what the water there mirrors is, or not a number where there is no water in sight.
   private truth(): Truth {
-    const { sim } = this, { w, h } = this.canvas!, out = new Float32Array(w * h).fill(Infinity), pond = new Float32Array(w * h).fill(NaN);
+    const { sim } = this, { w, h } = this.canvas!, out = new Float32Array(w * h).fill(Infinity), pond = new Float32Array(w * h).fill(NaN), pit = new Uint8Array(w * h);
+    const horizon = (resolvePath(sim, "view.walls.horizon") as MFloat).v;
     const at = (path: string) => { const v = resolvePath(sim, `view.world.${path}`); return v instanceof MFloat ? v.v : Number(v); };
     const list = (path: string) => resolvePath(sim, path) as number[], cells = list("view.world.level.cells"), lay = list("view.world.level.lay"), ramp = list("view.world.level.ramp");
     const tallness = (resolvePath(sim, "$.TALLNESS") as Value[]).map((v) => (v as MFloat).v);
@@ -246,13 +252,17 @@ class Depths {
         return z > 0.1 && t >= 0 && t <= 1 ? [{ z, t, base: f.base, top: f.top }] : [];
       }).sort((a, b) => a.z - b.z), hits = walled.filter(({ t }) => t > 0.03 && t < 0.97);
       for (let y = 0; y < h; y += EVERY_PIXELS) {
-        const v = (y + 0.5 - h / 2) / (h / 2);
+        const v = (y + 0.5 - horizon) / (h / 2);
         const cell = (z: number) => Math.floor(ey + dy * z) * WIDE + Math.floor(ex + dx * z);
         let near = hits.find((f) => ez - v * f.z > f.base + 0.04 && ez - v * f.z < f.top - 0.12)?.z ?? Infinity;
         if (v > 0) {
           const low = ez / v, high = (ez - raised) / v;
-          if (low < near && cells[cell(low)]! > 0) near = low;
-          if (lay.length && high > 0 && high < near && isRaised(cell(high))) near = high;
+          if (low < near && cells[cell(low)] === PIT) pit[y * w + x] = 1;
+          else if (low < near && cells[cell(low)]! > 0) near = low;
+          if (lay.length && high > 0 && high < near && isRaised(cell(high))) {
+            near = high;
+            pit[y * w + x] = 0;
+          }
         } else if (tall && ez < raised) {
           const over = (raised - ez) / -v, square = cell(over);
           if (over < near && cells[square]! > 0 && (lay[square]! & (SKY_BIT | RAISED_BIT)) !== SKY_BIT) near = over;
@@ -270,7 +280,7 @@ class Depths {
         }
       }
     }
-    return { near: out, pond };
+    return { near: out, pond, pit };
   }
 }
 
@@ -307,11 +317,12 @@ if (job === undefined) {
   }
   if (failed) throw new Error("far things are drawn over near ones");
 } else {
-  const [level, worker] = job.split(",") as [string, string], { hold, squares, session } = open(level);
+  const [level, worker] = job.split(",") as [string, string], { hold, squares, session, cells } = open(level);
   const check = new Depths(session.sim), out: View[] = [];
   session.sim.overdraw = check as unknown as Overdraw;
   for (let i = Number(worker); i < squares.length; i += WORKERS) for (const [sx, sy] of SPOTS) for (let h = 0; h < HEADINGS; h++) {
-    const at = `${(squares[i]! % WIDE) + sx} ${Math.floor(squares[i]! / WIDE) + sy} ${(h * 360) / HEADINGS + 4}`, seed = i * 100 + h;
+    // A rider keeps to the middle of the wire, which runs from west to east.
+    const at = `${(squares[i]! % WIDE) + sx} ${Math.floor(squares[i]! / WIDE) + (cells[squares[i]!] === PIT ? 0.5 : sy)} ${(h * 360) / HEADINGS + 4}`, seed = i * 100 + h;
     hold(at, seed);
     const { wrong, pairs } = check.count();
     out.push({ level, at, seed, wrong, pairs });

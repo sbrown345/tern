@@ -44,6 +44,7 @@ const OUTSIDE = 256;
 const ACROSS = 64;
 // In a hall, from above: in a room that opens off it.
 const BEYOND = 128;
+const HIGHEST_RANK = 1023;
 
 const KERB = 0x2C2A34;
 // About the ramp's own colour, for between its strips and its sides.
@@ -116,6 +117,7 @@ class KitbashView extends WatchUi.View {
     private var mRamp as Strips?;
     private var mSunk as Strips?;
     private var mShone as Float = 0.0;
+    private var mTip as Float = 0.0;
     // How high the ceiling is, but for over a raised room.
     private var mRoof as Float = WALL;
     private var mBright as Float = 1.0;
@@ -214,6 +216,7 @@ class KitbashView extends WatchUi.View {
         mRamp = null;
         mSunk = null;
         mShone = 0.0;
+        mTip = 0.0;
         mSky = null;
         mHall = null;
     }
@@ -316,6 +319,8 @@ class KitbashView extends WatchUi.View {
         w.x = x;
         w.y = y < LEVEL_HIGH ? y : y - LEVEL_HIGH;
         w.z = w.level.height(x, w.y, y < LEVEL_HIGH ? 0.0 : w.level.raised);
+        var over = w.script == null ? null : (w.script as Script).over(x, y);
+        if (over != null) { w.z = over; }
         w.heading = Math.toRadians(degrees).toFloat();
         for (var i = 0; i < w.doors.size(); i++) { w.doors[i].open = open; }
         w.sprung = false;
@@ -325,6 +330,14 @@ class KitbashView extends WatchUi.View {
         w.lightFor = 0;
         frozen = true;
         at = AT_PLAY;
+    }
+
+    // Tips the held view, for measuring.
+    function lean(tip as Float) as Void {
+        var w = world as World;
+        var script = w.script == null ? new Script(w.level) : w.script as Script;
+        script.tip = tip;
+        w.script = script;
     }
 
     // Hangs a fireball in the held view, so many squares to the right and ahead, for measuring.
@@ -428,11 +441,12 @@ class KitbashView extends WatchUi.View {
             var up = i % 2 == 1;
             var drop = up ? WALL - EYE : EYE;
             var edges = level.cellar ? (up ? ROOF_EDGES : CELLAR_EDGES) : up ? CEILING_EDGES : level.flat ? FLOOR_EDGES : YARD_EDGES;
+            if (level.tipped) { edges = up ? TIP_CEILING_EDGES : TIP_FLOOR_EDGES; }
             if (level.tall) { edges = i == 0 ? HALL_EDGES : up ? UNDER_EDGES : GALLERY_EDGES; }
             // Nobody sees both the gallery's floor and its underside, nor two ceilings.
             var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar, i == 3 || i == 2 && level.tall ? mPlans[1].picture : null);
             mPlans.add(plan);
-            mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : HAZE_A_SQUARE, level.tall, width, height));
+            mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
         }
         if (level.flat) { return; }
         if (level.tall) {
@@ -449,9 +463,11 @@ class KitbashView extends WatchUi.View {
             return;
         }
         // Close by, each of the ramp's strips is two of the floor's.
+        var all = mPlans[0].edges;
         var fine = mPlans[0].farStrips;
-        var edges = YARD_EDGES.slice(0, fine);
-        for (var i = fine; i < YARD_EDGES.size(); i += 2) { edges.add(YARD_EDGES[i]); }
+        var edges = all.slice(0, fine);
+        for (var i = fine; i < all.size(); i += 2) { edges.add(all[i]); }
+        if (edges[edges.size() - 1] != all[all.size() - 1]) { edges.add(all[all.size() - 1]); }
         mRamp = new Strips(mPlans[0], edges, EYE, false, false, HAZE_A_SQUARE, false, width, height);
         mSky = new Sky(kit.sky as Graphics.BufferedBitmap, width, height);
     }
@@ -645,6 +661,7 @@ class KitbashView extends WatchUi.View {
         made.dark = dark;
         made.sector = ((w.heading / (TURN / SECTORS)).toNumber() % SECTORS + SECTORS) % SECTORS;
         made.start();
+        if (w.script != null && (w.script as Script).tip != mTip) { tilt(made, (w.script as Script).tip); }
         var lantern = made.lantern;
         if (lantern != null) {
             lantern.burn(w);
@@ -660,12 +677,34 @@ class KitbashView extends WatchUi.View {
         }
     }
 
+    private function tilt(made as Walls, tip as Float) as Void {
+        mTip = tip;
+        made.horizon = made.half - tip * made.focal;
+        made.high = 2 * (made.half + tip.abs() * made.focal);
+        for (var i = 0; i < mFloors.size(); i++) { mFloors[i].tilt(made.horizon); }
+        if (mRamp != null) { (mRamp as Strips).tilt(made.horizon); }
+        if (mSunk != null) { (mSunk as Strips).tilt(made.horizon); }
+    }
+
+    // The black of a pit and its sides, before the low floor, which has holes there. Returns whether any shows.
+    private function chasm(dc as Graphics.Dc, made as Walls) as Boolean {
+        var pits = made.level.pits[made.y.toNumber() * LEVEL_WIDE + made.x.toNumber()];
+        if (pits == null || pits[made.sector][0] == 0) { return false; }
+        var pit = pits[made.sector];
+        dc.setColor(0x000000, 0x000000);
+        dc.fillRectangle(0, made.horizon, dc.getWidth(), pit[0] * made.focal / 100 + 2);
+        made.draw(dc, pit, 1, pit.size(), 1, mCast as Cast, HIGHEST_RANK);
+        var lamp = (mCast as Cast).falling;
+        if (lamp != null && lamp[2] < 0) { (mCast as Cast).fall(dc, made); }
+        return true;
+    }
+
     // The sky, the ceiling and the low floor: what no wall is behind. `open` is 1 when some door is, and more is in sight.
     private function far(dc as Graphics.Dc, made as Walls, book as Array<Number>, open as Number) as Void {
         var flags = book[0];
         var floors = mFloors;
         var eye = made.eye;
-        var half = dc.getHeight() / 2;
+        var half = made.horizon;
         var roof = (flags & BOOK_ROOF) != 0 ? 3 : 1;
         var over = (roof == 3 ? RAISED + WALL : mRoof) - eye;
         var strips = over > 0 ? book[3 + open] : 0;
@@ -673,7 +712,7 @@ class KitbashView extends WatchUi.View {
         var foot = floors[ground].gap(eye - (ground == 2 ? RAISED : 0.0)) + 2;
         dc.setColor(GROUND_FOG, GROUND_FOG);
         if ((flags & BOOK_SKY) != 0) {
-            (mSky as Sky).draw(dc, made.heading);
+            (mSky as Sky).draw(dc, made.heading, half - made.half);
             dc.fillRectangle(0, half, dc.getWidth(), foot);
         } else {
             var head = strips > 0 ? floors[roof].gap(over) + 1 : 1;
@@ -683,7 +722,7 @@ class KitbashView extends WatchUi.View {
         strips = book[1 + open];
         var slope = book[5] >> 12;
         if (slope > 0 && made.level.cellar) { slope = 0; }
-        var wet = mHasWater && reflect(dc, made, book[3 + open]);
+        var wet = mHasWater && reflect(dc, made, book[3 + open]) || made.level.pits.size() > 0 && chasm(dc, made);
         if (strips > 0 || slope > 0) {
             var first = slope > 0 && (strips == 0 || (slope & 63) < (strips & 63)) ? slope & 63 : strips & 63;
             var last = slope >> 6 > strips >> 6 ? slope >> 6 : strips >> 6;

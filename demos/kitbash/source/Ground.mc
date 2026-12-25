@@ -114,7 +114,10 @@ class Strips {
     private var mEdges as Array<Float>;
     private var mUp as Boolean;
     private var mWidth as Number;
-    private var mHalf as Float;
+    // Where the horizon is on the screen, and how much of that is on this plane's side of it.
+    private var mHorizon as Float;
+    private var mSide as Float;
+    private var mHigh as Number;
     private var mFocal as Float;
     // How far from the eye the plane was taken to be, and is now.
     private var mBase as Float;
@@ -127,6 +130,8 @@ class Strips {
     private var mShift as Array<Float> = [] as Array<Float>;
     private var mFrom as Array<Float> = [] as Array<Float>;
     private var mLevel as Array<Float> = [] as Array<Float>;
+    private var mSkips as Array<Number> = [] as Array<Number>;
+    private var mWhole as Boolean = false;
     private var mBright as Float = 1.0;
     // What lights it, if anything carried does, and whether it is seen in water.
     var lantern as Lantern?;
@@ -148,7 +153,9 @@ class Strips {
         mEdges = edges;
         mUp = up;
         mWidth = width;
-        mHalf = height / 2.0;
+        mHorizon = height / 2.0;
+        mSide = mHorizon;
+        mHigh = height;
         mFocal = width / 2.0;
         mBase = drop;
         mDrop = drop;
@@ -194,6 +201,7 @@ class Strips {
         var gap = !trim ? 0.0 : from < mFocal ? mFocal - Math.sqrt(mFocal * mFocal - from * from).toFloat() : mFocal;
         var skip = (gap / wide - (mWidth / wide - PLAN_WIDE) / 2).toNumber();
         if (skip < 0) { skip = 0; }
+        mSkips.add(skip);
         var light = 1.1 - middle * haze;
         light = light > 1 ? 1.0 : light < 2 * haze ? 2 * haze : light;
         mLevel.add(light * 255);
@@ -227,18 +235,34 @@ class Strips {
         }
     }
 
+    // For a view that is tipped, or level again. The round screen's corners are then elsewhere, so the strips get their ends back.
+    function tilt(horizon as Float) as Void {
+        mHorizon = horizon;
+        mSide = mUp ? horizon : mHigh - horizon;
+        mDrop = -1.0;
+        mSeenFrom = 0.0;
+        var whole = horizon != mHigh / 2.0;
+        if (whole == mWhole) { return; }
+        mWhole = whole;
+        for (var i = 0; i < mLooks.size(); i++) {
+            var skip = whole ? 0 : mSkips[i];
+            mLooks[i][:bitmapX] = skip;
+            mLooks[i][:bitmapWidth] = PLAN_WIDE - 2 * skip;
+        }
+    }
+
     private function reset(first as Number, end as Number) as Void {
         mFirst = first;
         mEnd = end;
         var part = mDrop / mBase;
-        var half = mHalf;
+        var half = mHorizon;
         var talls = mTall;
         var shifts = mShift;
         var wides = mWide;
         var lefts = mLeft;
         var turns = mTurns;
         var from = mFrom;
-        var last = half / part;
+        var last = mSide / part;
         mShown = first;
         for (var i = first; i < end && from[i] <= last; i++) {
             var tall = talls[i] * part;
@@ -252,7 +276,7 @@ class Strips {
         if (drop != mSeenFrom) {
             mSeenFrom = drop;
             mSeen = 0;
-            while (mSeen < mFrom.size() && mFrom[mSeen] * drop / mBase <= mHalf) { mSeen++; }
+            while (mSeen < mFrom.size() && mFrom[mSeen] * drop / mBase <= mSide) { mSeen++; }
         }
         return mSeen;
     }
@@ -371,7 +395,7 @@ class Strips {
         var edges = mEdges;
         var source = mPlan.picture;
         var middle = mFocal;
-        var level = mHalf - middle * ahead + aside * middle;
+        var level = mHorizon - middle * ahead + aside * middle;
         var wides = mWide;
         var lefts = mLeft;
         var talls = mTall;
@@ -431,7 +455,11 @@ class Sky {
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => SKY_WIDE / SKY_TILES, :bitmapHeight => SKY_TALL, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_POINT};
     }
 
-    function draw(dc as Graphics.Dc, heading as Float) as Void {
+    function draw(dc as Graphics.Dc, heading as Float, top as Float) as Void {
+        if (top > 0) {
+            dc.setColor(SKY_TOP, SKY_TOP);
+            dc.fillRectangle(0, 0, dc.getWidth(), top + 1);
+        }
         var tile = TURN / SKY_TILES;
         var n = Math.floor((heading - TURN / 8) / tile).toNumber();
         var wide = SKY_WIDE / SKY_TILES;
@@ -445,7 +473,7 @@ class Sky {
             var right = middle * Math.tan((n + 1) * tile - heading).toFloat();
             var column = (n + SKY_TILES) % SKY_TILES * wide;
             var across = (right - left + SLIVER) / wide;
-            matrix.setMatrix([across, 0.0, middle + left - across * column, 0.0, tall, 0.0]);
+            matrix.setMatrix([across, 0.0, middle + left - across * column, 0.0, tall, top]);
             look[:bitmapX] = column;
             dc.drawBitmap2(0, 0, picture, look);
             left = right;

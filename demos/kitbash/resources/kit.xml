@@ -156,6 +156,9 @@
     <bitmap id="casement_10" filename="kit/casement-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="casement_11" filename="kit/casement-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="casement_12" filename="kit/casement-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_20" filename="kit/panel-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_21" filename="kit/panel-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_22" filename="kit/panel-22.png" dithering="none" automaticPalette="false"/>
@@ -234,6 +237,9 @@
     <bitmap id="casement_20" filename="kit/casement-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="casement_21" filename="kit/casement-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="casement_22" filename="kit/casement-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_lit" filename="kit/panel-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="ribs_lit" filename="kit/ribs-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="monitor_lit" filename="kit/monitor-lit.png" dithering="none" automaticPalette="false"/>
@@ -300,6 +306,9 @@
     <bitmap id="floor5" filename="kit/floor5.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceiling5" filename="kit/ceiling5.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="raised5" filename="kit/raised5.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floor6" filename="kit/floor6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceiling6" filename="kit/ceiling6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="raised6" filename="kit/raised6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="sky" filename="kit/sky.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="tread" filename="kit/tread.png" dithering="none" automaticPalette="false"/>
     <bitmap id="riser" filename="kit/riser.png" dithering="none" automaticPalette="false"/>
@@ -312,6 +321,7 @@
 <jsonData id="Level3" filename="level3.json"/>
 <jsonData id="Level4" filename="level4.json"/>
 <jsonData id="Level5" filename="level5.json"/>
+<jsonData id="Level6" filename="level6.json"/>
 <jsonData id="Books00" filename="books00.json"/>
 <jsonData id="Books01" filename="books01.json"/>
 <jsonData id="Books02" filename="books02.json"/>
@@ -330,4 +340,7 @@
 <jsonData id="Books50" filename="books50.json"/>
 <jsonData id="Books51" filename="books51.json"/>
 <jsonData id="Books52" filename="books52.json"/>
+<jsonData id="Books60" filename="books60.json"/>
+<jsonData id="Books61" filename="books61.json"/>
+<jsonData id="Books62" filename="books62.json"/>
 </resources>

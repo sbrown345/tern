@@ -49,7 +49,7 @@ const SPIN = 7.0;
 const THROWN_UP = 0.35;
 const THROWN_PART = 0.5;
 
-enum { A_DOOR, AN_ITEM, A_MONSTER, A_SHOT, A_ROCKET, A_BLAST, A_PUFF, A_BARREL, A_FLAME, AN_AURA, A_LAMP, A_BEAM, A_HEAD, THE_REST }
+enum { A_DOOR, AN_ITEM, A_MONSTER, A_SHOT, A_ROCKET, A_BLAST, A_PUFF, A_BARREL, A_FLAME, AN_AURA, A_LAMP, A_BEAM, A_HEAD, THE_REST, A_CABLE, A_FALLING }
 
 // Everything that stands in the level, sorted far to near each frame so that Walls can draw it among the walls.
 class Cast {
@@ -58,6 +58,8 @@ class Cast {
     // The door that comes next: where it stands, as `Walls.stand` tells it, or null.
     var leaf as Array<Float>?;
     var ajar as Door?;
+    // As `Script.lamp` says.
+    var falling as Array<Float>?;
     private var mWorld as World?;
     // Near to far: rank << 20 | how far off in its square << 12 | what it is << 8 | which of its kind, or of mWhich. The watch sorts numbers by itself, far faster than an app can.
     private var mOrder as Array<Number> = [] as Array<Number>;
@@ -164,7 +166,7 @@ class Cast {
                     if (doors[i].open < 1) { order.add(it); }
                     continue;
                 }
-                if (what == A_BEAM) {
+                if (what == A_BEAM || what == A_CABLE) {
                     order.add(it);
                     continue;
                 }
@@ -216,6 +218,9 @@ class Cast {
             var puff = puffs[i];
             leave(A_PUFF, i, puff.x, puff.y, puff.height, sees);
         }
+        var script = world.script;
+        falling = script == null ? null : script.lamp(world);
+        if (falling != null && (falling as Array<Float>)[2] >= 0) { leave(A_FALLING, 0, (falling as Array<Float>)[0], (falling as Array<Float>)[1], (falling as Array<Float>)[2], null); }
         if (order.size() == 0) { return; }
         order.sort(null);
         mAt = order.size() - 1;
@@ -283,6 +288,11 @@ class Cast {
             still.add(rank(foot) << 20 | A_BEAM << 8);
             still.add(rank(foot + CELLS) << 20 | A_BEAM << 8 | 1);
             return;
+        }
+        var script = world.script;
+        for (var i = 0; script != null && i < script.pieces(); i++) {
+            var cell = script.cellOf(i);
+            if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | A_CABLE << 8 | i); }
         }
         for (var i = 0; i < world.flames.size(); i++) {
             var cell = world.flames[i].cell;
@@ -394,9 +404,9 @@ class Cast {
                 monster(dc, walls, i, world.monsters[mWhich[i]], flip);
             } else if (what == A_HEAD || what == THE_REST) {
                 var cut = walls.horizon + (walls.eye - mStorey) * walls.focal / mAheads[i];
-                if (what == A_HEAD ? cut > 0 : cut < 2 * walls.horizon) {
+                if (what == A_HEAD ? cut > 0 : cut < dc.getHeight()) {
                     if (cut < 0) { cut = 0.0; }
-                    dc.setClip(0, what == A_HEAD ? 0 : cut, dc.getWidth(), what == A_HEAD ? cut : 2 * walls.horizon - cut);
+                    dc.setClip(0, what == A_HEAD ? 0 : cut, dc.getWidth(), what == A_HEAD ? cut : dc.getHeight() - cut);
                     monster(dc, walls, i, world.monsters[mWhich[i]], flip);
                     dc.clearClip();
                 }
@@ -421,6 +431,10 @@ class Cast {
                 sprite(dc, walls, i, lamp.x, lamp.y, lamp.z, SPRITE_LAMP, LAMP_SIZE, 0xFFFFFF, flip);
             } else if (what == A_BEAM) {
                 (hall as Hall).shine(dc, i == 1);
+            } else if (what == A_CABLE) {
+                (world.script as Script).cable(dc, walls, i);
+            } else if (what == A_FALLING) {
+                fall(dc, walls);
             } else if (what == A_SHOT) {
                 shot(dc, walls, world.shots[i]);
             } else if (what == A_ROCKET) {
@@ -432,6 +446,12 @@ class Cast {
         mAt = at;
         next = at < 0 ? -1 : order[at] >> 20;
         return next;
+    }
+
+    // The lamp that falls. Below the floor it comes before that, whose edge hides it.
+    function fall(dc as Graphics.Dc, walls as Walls) as Void {
+        var at = falling;
+        if (at != null) { place(dc, walls, at[0], at[1], at[2], SPRITE_LAMP, LAMP_SIZE, LAMP_SIZE, 0.0, dimmed(0xFFFFFF, at[3])); }
     }
 
     function doorTint() as Number {

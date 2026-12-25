@@ -127,7 +127,7 @@ class Hall {
     private function ground(dc as Graphics.Dc, made as Walls) as Void {
         if ((book[0] & BOOK_SKY) != 0) {
             dc.setColor(GROUND_FOG, GROUND_FOG);
-            dc.fillRectangle(0, 0, dc.getWidth(), dc.getHeight() / 2 - ((HALL_HIGH - made.eye) * made.focal / HALL_EDGES[0]).toNumber());
+            dc.fillRectangle(0, 0, dc.getWidth(), made.horizon - ((HALL_HIGH - made.eye) * made.focal / HALL_EDGES[0]).toNumber());
         }
         var strips = book[1];
         if (strips > 0) {

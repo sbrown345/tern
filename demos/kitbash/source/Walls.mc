@@ -47,13 +47,16 @@ class Walls {
     var dark as Boolean = false;
     var sector as Number = 0;
     var focal as Float;
+    // Where on the screen what is as high as the eye shows: in its middle, unless the view is tipped.
     var horizon as Float;
+    var half as Float;
     // How high the camera is, in squares.
     var eye as Float = EYE;
     var middle as Float;
     // -1 while drawing what water at the low floor's height shows: the same, upside down below it.
     var flip as Float = 1.0;
-    private var mHigh as Number;
+    // How much of a wall's height can show: more than the screen's in a view that is tipped.
+    var high as Float;
     // By size, then part, in one row.
     private var mPictures as Array<Array<Graphics.BufferedBitmap> > = [] as Array<Array<Graphics.BufferedBitmap> >;
     private var mEyeRow as Array<Float> = [] as Array<Float>;
@@ -88,8 +91,9 @@ class Walls {
         mLights = lights;
         focal = width / 2.0;
         middle = width / 2.0;
-        horizon = height / 2.0;
-        mHigh = height;
+        half = height / 2.0;
+        horizon = half;
+        high = 2 * half;
         mSlants = kit.slants;
         mParts = level.parts.size();
         door = level.parts.indexOf(DOOR_PART);
@@ -138,8 +142,8 @@ class Walls {
         var faceOf = level.walls;
         var lights = mLights;
         var flips = flip;
-        // Shots light the water by their pools alone, as each wall's share would take up to 5 ms.
-        var reachesAhead = flips > 0 && lights.many > 0 ? lights.reachesAhead : -1.0;
+        // Shots light the water by their pools alone, as each wall's share would take up to 5 ms. The sides of a pit, which fade to black, are too deep in the stack for them.
+        var reachesAhead = flips > 0 && last < HIGHEST_RANK && lights.many > 0 ? lights.reachesAhead : -1.0;
         var west = 0.0;
         var south = 0.0;
         var east = 0.0;
@@ -349,7 +353,7 @@ class Walls {
         var off = slope - (whole ? k * STEP : Math.ln((1 - s0 * bend) / (1 - s1 * bend)).toFloat());
         if (off < 0) { off = -off; }
         var reach = (sheet[4] as Float) / nearest;
-        if (reach > mHigh) { reach = mHigh; }
+        if (reach > high) { reach = high; }
         var many = (off * reach / (lit ? 8 * WRONG_ROWS : 4 * WRONG_ROWS)).toNumber() + 1;
         if (many > MOST_SLICES) { many = MOST_SLICES; }
         var smeared = many >= SMEARED_FROM;

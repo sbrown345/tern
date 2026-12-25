@@ -222,6 +222,7 @@ class World {
     var field as Field;
     // Which squares anyone could walk to. A red door isn't one before the player has the key.
     var ways as Array<Boolean> = [] as Array<Boolean>;
+    var script as Script?;
     private var mReload as Number = 0;
     private var mHinted as Boolean = false;
     private var mGoo as Number = 0;
@@ -250,6 +251,7 @@ class World {
         }
         for (var i = 0; i < level.flames.size(); i++) { flames.add(new Barrel(level.flames[i], level)); }
         for (var i = 0; i < level.chains.size(); i++) { flames.add(hung(level.chains[i])); }
+        if (level.tipped) { script = new Script(level); }
         many = monsters.size();
         survey();
         heading = (Math.PI * level.start[2] / 180).toFloat();
@@ -312,7 +314,7 @@ class World {
     }
 
     function fire() as Void {
-        if (swapFor > 0 || over != OVER_NOT) { return; }
+        if (swapFor > 0 || over != OVER_NOT || script != null && (script as Script).grab(self)) { return; }
         if (weapon == LAUNCHER) {
             if (sinceLaunch >= ROCKET_RELOAD_MS) { launch(); }
             return;
@@ -586,7 +588,7 @@ class World {
         ways = [] as Array<Boolean>;
         for (var i = 0, end = cells.size(); i < end; i++) {
             var what = cells[i];
-            ways.add(what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && (what < CELL_DOOR || passes(doors[what - CELL_DOOR])));
+            ways.add(what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && what != CELL_PIT && (what < CELL_DOOR || passes(doors[what - CELL_DOOR])));
         }
         waysVersion++;
     }
@@ -646,6 +648,7 @@ class World {
         saysFor -= step;
         mRefused -= step;
         move(t);
+        if (script != null) { (script as Script).advance(step, self); }
         if (weapon == LAUNCHER && rockets <= 0 && sinceLaunch > EMPTY_MS) { change(); }
         if (!knowsSwipe && !mHinted && ms > HINT_AFTER_MS && rockets > 0) {
             mHinted = true;
@@ -662,7 +665,7 @@ class World {
         tread(step);
         burn(real);
         spring(step);
-        field.aim(level.cellAt(x, y, z));
+        if (!riding()) { field.aim(level.cellAt(x, y, z)); }
         if (!busy) { field.work(self, flying.size() + blasts.size() > 0 ? BUSY_FIELD_SQUARES : FIELD_SQUARES); }
     }
 
@@ -677,6 +680,7 @@ class World {
         // Kept from 0 to one turn, as the walls are listed by it.
         if (heading < 0) { heading += TURN; }
         if (heading >= TURN) { heading -= TURN; }
+        if (riding()) { return; }
         stride += (mSpeed.abs() + mSideways.abs()) * t;
         var sin = Math.sin(heading).toFloat();
         var cos = Math.cos(heading).toFloat();
@@ -701,6 +705,10 @@ class World {
         z = z - FALL_SPEED * t > foot ? z - FALL_SPEED * t : foot;
     }
 
+    function riding() as Boolean {
+        return script != null && (script as Script).rides;
+    }
+
     // Away from a ledge that has just been stepped off and is still within reach.
     private function shove(t as Float) as Void {
         var west = (fits(x - RADIUS, y - RADIUS) ? 0 : 1) + (fits(x - RADIUS, y + RADIUS) ? 0 : 1);
@@ -720,7 +728,7 @@ class World {
 
     function floorAt(cx as Float, cy as Float) as Boolean {
         var what = level.cells[cy.toNumber() * LEVEL_WIDE + cx.toNumber()];
-        return what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && (what < CELL_DOOR || doors[what - CELL_DOOR].open >= DOOR_OPEN_ENOUGH);
+        return what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_PIT && (what < CELL_DOOR || doors[what - CELL_DOOR].open >= DOOR_OPEN_ENOUGH);
     }
 
     // Whether the player's side can be at a place: not in a wall, nor over a floor too high to step on to, nor across a ramp's low wall.

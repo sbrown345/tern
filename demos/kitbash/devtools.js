@@ -148,7 +148,7 @@ function wall(walls, { deepest, wholeFrom = WHOLE_FROM }, lights, part, x, y, si
   const shows = piece ? near.length > 0 : relief && z < lights.reliefTo, lit = shows && close;
   const plain = !piece && !shows && z0 > wholeFrom && z0 + az > wholeFrom;
   const middle = x0 + ax * from <= 0 === x0 + ax * to >= 0;
-  return { part, x, y, side, long, from, to, near, lit, middle, ...cut({ focal: walls.focal, high: walls.mHigh, close, cellar: walls.level.cellar, tall: walls.level.tall }, part, x0, z0, ax, az, from, to, fall, lit, plain, long) };
+  return { part, x, y, side, long, from, to, near, lit, middle, ...cut({ focal: walls.focal, high: walls.high, close, cellar: walls.level.cellar, tall: walls.level.tall }, part, x0, z0, ax, az, from, to, fall, lit, plain, long) };
 }
 
 // A wall as art/bake.py packs it into a number, with its part by its place among the level's.

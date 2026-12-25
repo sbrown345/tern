@@ -182,6 +182,8 @@ class Lights {
         if (reach <= LIGHT_REACH && dx.abs() + dy.abs() > 2 * LIGHT_REACH) { return; }
         var level = world.level;
         var foot = level.height(x, y, z);
+        // A pit has nothing for its pool to fall on.
+        if (level.tipped && level.cells[y.toNumber() * LEVEL_WIDE + x.toNumber()] == CELL_PIT) { foot = -1.0; }
         var headroom = level.cellar ? level.roof - foot : WALL;
         if (!level.flat && !level.cellar) {
             var lay = level.lay[y.toNumber() * LEVEL_WIDE + x.toNumber()];
@@ -384,8 +386,8 @@ class Lights {
             var headroom = light[L_HEADROOM];
             if (mColour[i] == MUZZLE_LIGHT && !big) {
                 var size = mPower[i] > MUZZLE_POWER / 2 ? 0 : 1;
-                dc.drawBitmap(middle - GLOW_WIDE[size] / 2, horizon * 1.42 - GLOW_TALL[size] / 2, glows[size]);
-                if (headroom > 0) { dc.drawBitmap(middle - GLOW_WIDE[size] / 2, horizon * 0.5 - GLOW_TALL[size] / 2, glows[size]); }
+                dc.drawBitmap(middle - GLOW_WIDE[size] / 2, horizon + walls.half * 0.42 - GLOW_TALL[size] / 2, glows[size]);
+                if (headroom > 0) { dc.drawBitmap(middle - GLOW_WIDE[size] / 2, horizon - walls.half * 0.5 - GLOW_TALL[size] / 2, glows[size]); }
                 continue;
             }
             var dx = light[L_X] - walls.x;

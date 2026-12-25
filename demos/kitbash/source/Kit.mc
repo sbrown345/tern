@@ -52,7 +52,7 @@ class Kit {
         mHasSky = !level.flat && !mSteps;
         if (!mHasSky) { sky = null; }
         if (!mSteps) { steps = [] as Array<Graphics.BufferedBitmap>; }
-        mSprites = level.tall ? $.sprites().size() : level.flames.size() > 0 ? SPRITE_LAMP : SPRITE_BRAZIER0;
+        mSprites = level.tall || level.wire.size() > 0 ? $.sprites().size() : level.flames.size() > 0 ? SPRITE_LAMP : SPRITE_BRAZIER0;
         if (sprites.size() > mSprites) { sprites = sprites.slice(0, mSprites); }
         mAhead = grounds()[n].size() + (mHasSky ? 1 : 0);
         for (var size = 0; size < pictures.size(); size++) {
