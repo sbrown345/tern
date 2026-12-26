@@ -269,19 +269,18 @@ class TernView extends Stage {
         if (book == null) { return; }
         mBook = null;
         var made = walls as Walls;
+        var arms = (w.script as Story).arms as Arms;
         var ranks = ranked(w, made);
         var at = mFrom;
         for (var n = 0; n < 2; n++) {
             var rank = ranks[n + 1];
             if (rank < 0) { continue; }
-            var to = at;
-            var gate = ((w.script as Story).arms as Arms).gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
-            var opens = ((w.script as Story).arms as Arms).linked() && (n == 1 || ranks[2] < 0);
-            var own = at;
-            while (to < book.size() && (book[to] >> 10 & 1023) >= rank) {
-                if ((book[to] & 1023) == gate.wall) { own = to; }
-                to++;
-            }
+            var to;
+            var gate = arms.gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
+            var opens = arms.linked() && (n == 1 || ranks[2] < 0);
+            var own = upTo(book, at, rank, gate.wall);
+            to = own >> 10;
+            own &= 1023;
             // The wall that it is on comes again with a hole in it.
             if (opens) {
                 made.draw(dc, book, at, own, mAjar, mCast as Cast, HIGHEST_RANK);
@@ -290,7 +289,7 @@ class TernView extends Stage {
                 made.draw(dc, book, at, to, mAjar, mCast as Cast, rank);
             }
             at = to;
-            var beyond = window(dc, w, made, gate, opens ? ((w.script as Story).arms as Arms).other(gate) : null);
+            var beyond = window(dc, w, made, gate, opens ? arms.other(gate) : null);
             if (beyond != null) {
                 skirt(dc, made, w, gate);
                 made.draw(dc, beyond, BOOK_HEAD, beyond.size(), mAjar, mThrough as Cast, -1);
@@ -303,15 +302,32 @@ class TernView extends Stage {
         made.draw(dc, book, at, book.size(), mAjar, mCast as Cast, -1);
     }
 
+    // From where on a book's walls are nearer than a rank, times 1024, plus where one of those before is, or `at`.
+    private function upTo(book as Array<Number>, at as Number, rank as Number, wall as Number) as Number {
+        var own = at;
+        var end = book.size();
+        while (at < end) {
+            var it = book[at];
+            if ((it >> 10 & 1023) < rank) { break; }
+            if ((it & 1023) == wall) { own = at; }
+            at++;
+        }
+        return at << 10 | own;
+    }
+
     // Which end is drawn first, as it is farther off, then the rank of its square and of the other's, or -1 for one out of sight.
     private function ranked(w as World, made as Walls) as Array<Number> {
         var gates = ((w.script as Story).arms as Arms).gates;
         var sees = w.level.sees[w.y.toNumber() * LEVEL_WIDE + w.x.toNumber()];
         var ranks = [-1, -1] as Array<Number>;
+        var x = w.x;
+        var y = w.y;
         for (var i = 0; i < 2 && sees != null; i++) {
             var g = gates[i];
-            if (g == null || (sees[g.cell / 32] >> (g.cell % 32) & 1) == 0 || g.out(w.x, w.y) <= 0 || (g.x - w.x) * made.sin + (g.y - w.y) * made.cos < -GATE_WIDE) { continue; }
-            ranks[i] = (mCast as Cast).rank(g.cell);
+            if (g == null) { continue; }
+            var cell = g.cell;
+            if ((sees[cell / 32] >> (cell % 32) & 1) == 0 || g.out(x, y) <= 0 || (g.x - x) * made.sin + (g.y - y) * made.cos < -GATE_WIDE) { continue; }
+            ranks[i] = (mCast as Cast).rank(cell);
         }
         var first = ranks[0] >= ranks[1] ? 0 : 1;
         return [first, ranks[first], ranks[1 - first]] as Array<Number>;
@@ -324,21 +340,28 @@ class TernView extends Stage {
         var left = box[0] < 0 ? 0 : box[0].toNumber();
         var right = box[2] > mWidth ? mWidth : box[2].toNumber() + 1;
         if (right <= left) { return null; }
-        dc.setColor(to == null ? dimmed(GATE_COLOURS[gate.which], 0.22) : GROUND_FOG, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(points);
-        if (to == null) { return null; }
+        if (to == null) {
+            dc.setColor(dimmed(GATE_COLOURS[gate.which], 0.22), Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(points);
+            return null;
+        }
         var top = box[1] < 0 ? 0 : box[1].toNumber();
         // No lower than its wall goes at the farther end, as that hides what is outside the hole.
         var far = (gate.x - w.x) * made.sin + (gate.y - w.y) * made.cos + GATE_WIDE * (RUNS_X[gate.side] * made.sin + RUNS_Y[gate.side] * made.cos).abs();
         var foot = made.horizon + made.eye * made.focal / far;
         if (box[3] < foot) { foot = box[3] + 1; }
         if (foot > mHeight) { foot = mHeight; }
+        if (foot < mHeight && foot <= box[3]) {
+            // `beyond` fills the rest in the same colour.
+            dc.setColor(GROUND_FOG, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(points);
+        }
         var eye = gate.carry(to, w.x, w.y, made.sin, made.cos, false);
         var heading = Math.atan2(eye[2], eye[3]).toFloat();
         mTurn = [made.sin, made.cos] as Array<Float>;
         mClip = [left, top, right - left, (foot - top).toNumber()] as Array<Number>;
         dc.setClip(mClip[0], mClip[1], mClip[2], mClip[3]);
-        return beyond(dc, w, to.cell, eye[0], eye[1], heading < 0 ? heading + TURN : heading, [to.x, to.y, to.facesX.toFloat(), to.facesY.toFloat(), (left - made.middle) / made.focal, (right - made.middle) / made.focal] as Array<Float>, top, (box[3] > mHeight ? mHeight : box[3]).toNumber() + 1, mAjar == 1 ? 0 : 1);
+        return beyond(dc, w, to.cell, eye[0], eye[1], heading < 0 ? heading + TURN : heading, [to.x, to.y, to.facesX.toFloat(), to.facesY.toFloat(), (left - made.middle) / made.focal, (right - made.middle) / made.focal] as Array<Float>, top, (box[3] > mHeight ? mHeight : box[3]).toNumber() + 1, foot.toNumber() + 1, mAjar == 1 ? 0 : 1);
     }
 
     // The floor that shows lower than the wall goes at its farther end: a few upright pieces, each as low as the wall does there. Then puts the clip back.
@@ -352,23 +375,37 @@ class TernView extends Stage {
         if (gate.box[3] <= foot || foot >= mHeight) { return; }
         var floor = mFloors[0];
         var first = floor.until(eye, foot - made.horizon) - 1;
+        if (first < 0) { first = 0; }
         var end = floor.until(eye, mHeight - made.horizon);
+        // Each piece is lower than those farther off, so they go in bands from the top, each as wide as the pieces that reach it, and no strip is laid for every piece.
+        var way = run < 0 ? 1 : -1;
+        var outer = shown(made, ahead + way * run, aside + way * runAside);
+        var top = foot.toNumber();
+        var tall = 0;
         for (var i = 0; i < SKIRT_PIECES; i++) {
-            var near = ahead + run * (2.0 * i / SKIRT_PIECES - 1);
-            var far = ahead + run * (2.0 * (i + 1) / SKIRT_PIECES - 1);
-            if (near < GATE_NEAREST) { near = GATE_NEAREST; }
-            if (far < GATE_NEAREST) { far = GATE_NEAREST; }
-            var left = made.middle + (aside + runAside * (2.0 * i / SKIRT_PIECES - 1)) * made.focal / near;
-            var right = made.middle + (aside + runAside * (2.0 * (i + 1) / SKIRT_PIECES - 1)) * made.focal / far;
-            var low = made.horizon + eye * made.focal / (near > far ? near : far);
-            if (left < 0) { left = 0; }
-            if (right > mWidth) { right = mWidth; }
+            var part = way * (2.0 * i / SKIRT_PIECES - 1);
+            var depth = ahead + run * part;
+            var inner = shown(made, depth, aside + runAside * part);
+            var low = made.horizon + eye * made.focal / (depth < GATE_NEAREST ? GATE_NEAREST : depth);
             if (low > mHeight) { low = mHeight; }
-            if (right <= left || low <= foot) { continue; }
-            dc.setClip(left, foot, right - left + 1, low - foot);
-            floor.lay(dc, eye, first < 0 ? 0 : first, end);
+            var to = (low - foot).toNumber();
+            var left = way > 0 ? inner : outer;
+            var right = way > 0 ? outer : inner;
+            if (to <= tall || right <= left) { continue; }
+            dc.setClip(left, top + tall, right - left + 1, to - tall);
+            // A strip's picture begins up to a row above it.
+            var from = floor.until(eye, top + tall - made.horizon) - 2;
+            var until = floor.until(eye, top + to - made.horizon) + 1;
+            floor.lay(dc, eye, from < first ? first : from, until > end || until == 1 ? end : until);
+            tall = to;
         }
         dc.setClip(mClip[0], mClip[1], mClip[2], mClip[3]);
+    }
+
+    // Which column a place on the floor is in, or the view's edge that it is past.
+    private function shown(made as Walls, ahead as Float, aside as Float) as Float {
+        var x = made.middle + aside * made.focal / (ahead < GATE_NEAREST ? GATE_NEAREST : ahead);
+        return x < 0 ? 0.0 : x > mWidth ? mWidth.toFloat() : x;
     }
 
     function skip() as Boolean {

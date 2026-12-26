@@ -201,6 +201,22 @@ class Cast {
         if (here != mHere || upper != mUpper || items.size() != mItems || barrels.size() != mBarrels || world.propsVersion != mVersion) { findStill(world, here, upper); }
         var sees = level.sees[here];
         if (sees == null) { return; }
+        var through = beyond >= 0;
+        var holeX = 0.0;
+        var holeY = 0.0;
+        var faceX = 0.0;
+        var faceY = 0.0;
+        var toLeft = 0.0;
+        var toRight = 0.0;
+        if (through) {
+            var at = hole;
+            holeX = at[0];
+            holeY = at[1];
+            faceX = at[2];
+            faceY = at[3];
+            toLeft = at[4];
+            toRight = at[5];
+        }
         var still = mStill;
         var stills = still.size();
         var end = stills + monsters.size();
@@ -243,7 +259,7 @@ class Cast {
             var ahead = dx * s + dy * c;
             if (ahead < NEAREST_THING) { continue; }
             var aside = dx * c - dy * s;
-            if (aside > ahead + 1 || -aside > ahead + 1 || beyond >= 0 && (aside - MONSTER_WIDEST > ahead * hole[5] || aside + MONSTER_WIDEST < ahead * hole[4] || behind(x, y))) { continue; }
+            if (aside > ahead + 1 || -aside > ahead + 1 || through && (aside - MONSTER_WIDEST > ahead * toRight || aside + MONSTER_WIDEST < ahead * toLeft || (x - holeX) * faceX + (y - holeY) * faceY < 0)) { continue; }
             if (m != null) {
                 var cell = y.toNumber() * LEVEL_WIDE + x.toNumber();
                 if (tall && m.z >= storey) { cell += CELLS; }

@@ -574,8 +574,8 @@ class Stage extends WatchUi.View {
 
     protected function rest(dc as Graphics.Dc, w as World) as Void {}
 
-    // Puts the camera behind a hole in a wall, in a level that is all at one height, and draws the floor and ceiling that show through it. Returns the walls to draw next, with `mThrough` among them, or null. `back` then has to follow. Any clip is the caller's.
-    protected function beyond(dc as Graphics.Dc, w as World, square as Number, x as Float, y as Float, heading as Float, past as Array<Float>, top as Number, foot as Number, open as Number) as Array<Number>? {
+    // Puts the camera behind a hole in a wall, in a level that is all at one height, and draws the floor and ceiling that show through it. Returns the walls to draw next, with `mThrough` among them, or null. `back` then has to follow. Any clip is the caller's, and nothing of the floor under `clipped` is drawn.
+    protected function beyond(dc as Graphics.Dc, w as World, square as Number, x as Float, y as Float, heading as Float, past as Array<Float>, top as Number, foot as Number, clipped as Number, open as Number) as Array<Number>? {
         var made = walls as Walls;
         var lights = mLights as Lights;
         var books = w.level.books[square];
@@ -613,6 +613,11 @@ class Stage extends WatchUi.View {
             var end = floor.until(drop, i == 0 ? made.horizon - top : foot - made.horizon);
             if (strips == 0 || first >= end) { continue; }
             mPlans[1 - i].turn(made, first, end, i == 1 && wipe);
+            if (i == 1 && clipped < foot) {
+                // A strip's picture begins up to a row above it.
+                var shown = floor.until(drop, clipped - made.horizon) + 1;
+                if (shown > 1 && shown < end) { end = shown; }
+            }
             floor.lay(dc, drop, first, end);
         }
         lights.pools(dc, made, 0.0, RAISED);

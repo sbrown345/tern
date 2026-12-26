@@ -188,7 +188,14 @@ class Walls {
             east = lights.east;
             north = lights.north;
         }
-        var wholeFrom = past != null ? HOLE_WHOLE_FROM : flips > 0 ? WHOLE_FROM : WATER_WHOLE_FROM;
+        var through = past;
+        var toLeft = 0.0;
+        var toRight = 0.0;
+        if (through != null) {
+            toLeft = through[4];
+            toRight = through[5];
+        }
+        var wholeFrom = through != null ? HOLE_WHOLE_FROM : flips > 0 ? WHOLE_FROM : WATER_WHOLE_FROM;
         var tints = flips > 0 ? mTints : mMurk;
         var rail = mRail;
         var next = cast.next;
@@ -247,7 +254,8 @@ class Walls {
             }
             var x1 = x0 + ax;
             var z1 = z0 + az;
-            if (past != null && unseen(x0, z0, x1, z1)) { continue; }
+            // To one side of what the hole shows, or with its back turned.
+            if (through != null && (x0 < z0 * toLeft && x1 < z1 * toLeft || x0 > z0 * toRight && x1 > z1 * toRight || x1 * z0 <= x0 * z1)) { continue; }
             // The picture's sides are 45 degrees out.
             if (z0 <= x0 && z1 <= x1 || z0 <= -x0 && z1 <= -x1) { continue; }
             var z = (z0 + z1) / 2;
@@ -299,27 +307,27 @@ class Walls {
                 continue;
             }
             // Far enough off to be one picture. The nearest slant, by where the ones between them lie: a logarithm takes the watch longer.
+            // Few locals from here on, as this is as deep as the watch's stack goes for a lit wall.
             var ratio = z1 / z0;
-            var k = 0;
+            var k = MOST;
             if (ratio > SLANT_HALF) {
-                k = ratio < SLANT_HALF * SLANT ? 1 : ratio < SLANT_HALF * SLANT * SLANT ? 2 : ratio < SLANT_HALF * SLANT * SLANT * SLANT ? 3 : 4;
+                k += ratio < SLANT_HALF * SLANT ? 1 : ratio < SLANT_HALF * SLANT * SLANT ? 2 : ratio < SLANT_HALF * SLANT * SLANT * SLANT ? 3 : 4;
             } else if (ratio * SLANT_HALF < 1) {
                 ratio = z0 / z1;
-                k = ratio < SLANT_HALF * SLANT ? -1 : ratio < SLANT_HALF * SLANT * SLANT ? -2 : ratio < SLANT_HALF * SLANT * SLANT * SLANT ? -3 : -4;
+                k -= ratio < SLANT_HALF * SLANT ? 1 : ratio < SLANT_HALF * SLANT * SLANT ? 2 : ratio < SLANT_HALF * SLANT * SLANT * SLANT ? 3 : 4;
             }
             // Three squares would be too coarse in the smallest pictures.
-            var small = z0 > FAR_FROM && z1 > FAR_FROM && (long < 3 || glows != null);
-            var wide = small ? SMALL_WIDE : MIDDLE_WIDE;
-            var which = (small ? parts + parts : parts) + (f >> 14 & 31);
-            var slant = slants[k + MOST];
-            var sx = scale + scale * x0 / z0;
-            var down = units[which] * (1 / z0 + slant / z1);
-            if (slant < 1) { down /= slant; }
+            var wide = z0 > FAR_FROM && z1 > FAR_FROM && (long < 3 || glows != null) ? SMALL_WIDE : MIDDLE_WIDE;
+            var which = (wide == SMALL_WIDE ? parts + parts : parts) + (f >> 14 & 31);
+            ratio = slants[k];
+            var down = units[which] * (1 / z0 + ratio / z1);
+            if (ratio < 1) { down /= ratio; }
             down *= flips;
+            ratio = scale + scale * x0 / z0;
             plainLook[:tintColor] = tint;
             // A wall at another height is the same picture leaned, as 1 / depth is even along the screen.
-            matrix.setMatrix([(scale + scale * x1 / z1 - sx + SLIVER) / wide, 0.0, sx, lift * (1 / z0 - 1 / z1) / wide, down, eyeLevel - down * eyeRows[which] - lift / z0]);
-            dc.drawBitmap2(0, 0, pictures[which][k + MOST], plainLook);
+            matrix.setMatrix([(scale + scale * x1 / z1 - ratio + SLIVER) / wide, 0.0, ratio, lift * (1 / z0 - 1 / z1) / wide, down, eyeLevel - down * eyeRows[which] - lift / z0]);
+            dc.drawBitmap2(0, 0, pictures[which][k], plainLook);
             plains++;
         }
         while (next > last) {
@@ -328,15 +336,6 @@ class Walls {
         }
         faces += plains;
         slices += plains + cuts;
-    }
-
-    // Whether a wall is to one side of what the hole shows, or turns its back.
-    private function unseen(x0 as Float, z0 as Float, x1 as Float, z1 as Float) as Boolean {
-        var p = past as Array<Float>;
-        var side = p[4];
-        if (x0 < z0 * side && x1 < z1 * side) { return true; }
-        side = p[5];
-        return x0 > z0 * side && x1 > z1 * side || x1 * z0 <= x0 * z1;
     }
 
     // A book without the walls that are behind a hole, which `at` tells of as `past`.

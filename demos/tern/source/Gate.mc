@@ -45,11 +45,14 @@ class Gate {
     var hole as Hole;
     // Where it shows on the screen: left, top, right and foot, as `outline` last found.
     var box as Array<Float> = [0.0, 0.0, 0.0, 0.0] as Array<Float>;
-    private var mPoints as Array<Graphics.Point2D> = [] as Array<Graphics.Point2D>;
+    private var mPoints as Array<Graphics.Point2D>;
     private var mMiddle as Array<Float> = [0.0, 0.0] as Array<Float>;
     private var mShuts as Boolean;
+    // Of the upper half's corners, from the right: how far to the right, in halves of its width, and how far up, in squares.
     private var mMany as Array<Float>;
     private var mFew as Array<Float>;
+    private var mManyPoints as Array<Graphics.Point2D>;
+    private var mFewPoints as Array<Graphics.Point2D>;
 
     function initialize(which_ as Number, column as Number, row as Number, side_ as Number, wall_ as Number, level as Level) {
         which = which_;
@@ -68,13 +71,21 @@ class Gate {
         mShuts = (level.cells[inside + step] == CELL_SOLID || level.cells[cell + step] == CELL_SOLID) && (level.cells[inside - step] == CELL_SOLID || level.cells[cell - step] == CELL_SOLID);
         mMany = corners(GATE_CORNERS);
         mFew = corners(GATE_FEW);
+        mManyPoints = blank(GATE_CORNERS);
+        mFewPoints = blank(GATE_FEW);
+        mPoints = mManyPoints;
         hole = new Hole((along / long).toFloat(), GATE_WIDE / long, GATE_UP, GATE_TALL);
     }
 
-    // Of each: how far to the right, in halves of its width, and how far up, in squares.
+    private function blank(many as Number) as Array<Graphics.Point2D> {
+        var out = [] as Array<Graphics.Point2D>;
+        for (var i = 0; i < many; i++) { out.add([0.0, 0.0] as Graphics.Point2D); }
+        return out;
+    }
+
     private function corners(many as Number) as Array<Float> {
         var out = [] as Array<Float>;
-        for (var i = 0; i < many; i++) {
+        for (var i = 0; i <= many / 2; i++) {
             out.add(Math.cos(TURN * i / many).toFloat());
             out.add(GATE_TALL * Math.sin(TURN * i / many).toFloat());
         }
@@ -126,13 +137,15 @@ class Gate {
         var level = walls.horizon;
         var up = walls.eye - GATE_UP;
         // Fewer corners will do for a small one.
-        var table = ahead > FEW_FROM ? mFew : mMany;
-        var points = [] as Array<Graphics.Point2D>;
+        var few = ahead > FEW_FROM;
+        var table = few ? mFew : mMany;
+        var points = few ? mFewPoints : mManyPoints;
+        var many = points.size();
         var left = 9999.0;
         var right = -9999.0;
         var nearest = 99.0;
-        for (var i = 0, end = table.size(); i < end; i += 2) {
-            var part = table[i];
+        for (var i = 0, half = many / 2; i <= half; i++) {
+            var part = table[i + i];
             var z = ahead + runAhead * part;
             if (z < nearest) {
                 if (z < GATE_NEAREST) { z = GATE_NEAREST; }
@@ -142,7 +155,15 @@ class Gate {
             z = middle + (aside + runAside * part) * scale;
             if (z < left) { left = z; }
             if (z > right) { right = z; }
-            points.add([z, level + (up - table[i + 1]) * scale] as Graphics.Point2D);
+            var tall = table[i + i + 1];
+            var point = points[i];
+            point[0] = z;
+            point[1] = level + (up - tall) * scale;
+            if (i > 0 && i < half) {
+                point = points[many - i];
+                point[0] = z;
+                point[1] = level + (up + tall) * scale;
+            }
         }
         mPoints = points;
         mMiddle = [middle + aside * focal / (ahead < GATE_NEAREST ? GATE_NEAREST : ahead), level + up * focal / (ahead < GATE_NEAREST ? GATE_NEAREST : ahead)] as Array<Float>;
@@ -166,25 +187,39 @@ class Gate {
         lights.gleam(dc, mMiddle[0], mMiddle[1], tall * 1.9, GATE_GLOWS[which]);
         var wide = RING_PART * (0.5 * tall + 0.6 * (box[2] - box[0]));
         if (wide > RING_WIDEST) { wide = RING_WIDEST; }
-        ring(dc, wide, GATE_COLOURS[which]);
-        if (wide > CORE_FROM) { ring(dc, wide * CORE_PART, GATE_CORES[which]); }
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        if (box[2] < -wide || box[0] > width + wide || box[3] < -wide || box[1] > height + wide) { return; }
+        ring(dc, wide, GATE_COLOURS[which], width + wide, height + wide);
+        if (wide > CORE_FROM) { ring(dc, wide * CORE_PART, GATE_CORES[which], width + wide, height + wide); }
         dc.setPenWidth(1);
     }
 
-    private function ring(dc as Graphics.Dc, wide as Float, colour as Number) as Void {
+    // Only the pieces that show, up to so far to the right and down.
+    private function ring(dc as Graphics.Dc, wide as Float, colour as Number, right as Float, foot as Float) as Void {
         dc.setPenWidth(wide < 2 ? 2 : wide);
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         var points = mPoints;
         var end = points.size();
         var from = points[end - 1];
+        var x0 = from[0];
+        var y0 = from[1];
+        var least = -wide;
         var past = PAST_CORNER * wide;
         for (var i = 0; i < end; i++) {
             var to = points[i];
-            var dx = to[0] - from[0];
-            var dy = to[1] - from[1];
-            var part = past / (dx.abs() + dy.abs() + 1);
-            dc.drawLine(from[0] - dx * part, from[1] - dy * part, to[0] + dx * part, to[1] + dy * part);
-            from = to;
+            var x1 = to[0];
+            var y1 = to[1];
+            if (!(x0 < least && x1 < least || x0 > right && x1 > right || y0 < least && y1 < least || y0 > foot && y1 > foot)) {
+                var dx = x1 - x0;
+                var dy = y1 - y0;
+                var part = past / ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) + 1);
+                dx *= part;
+                dy *= part;
+                dc.drawLine(x0 - dx, y0 - dy, x1 + dx, y1 + dy);
+            }
+            x0 = x1;
+            y0 = y1;
         }
     }
 }
