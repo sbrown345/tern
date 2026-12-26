@@ -1,10 +1,11 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolvePath, setPath } from "../../../src/sim/debug.ts";
 import { play } from "../../kitbash/state.ts";
+import { told, trace, type Step } from "./trace.ts";
 
 // bun demos/tern/bench/run.ts Tern.prg out-dir [old-out-dir]
-// Frame times of fixed scenes, and with an older run's folder the pixels that differ from it. Give it release builds.
+// Frame times of fixed scenes, and with an older run's folder the pixels that differ from it. Give it release builds. Each scene.txt in out-dir says what its slowest frames were made of.
 
 const STACK_SLOTS = 226;
 const WORKSHOP = 3;
@@ -12,7 +13,11 @@ const LINKER = 5;
 const STORY = ["stores", "waterworks", "tram"];
 // Before an open link with the camera still, still while a machine moves in the room beyond, and only turning.
 const STANDS = ["still", "stirs", "turns"];
-const SCENES = ["closed", "open", ...STANDS, "crossing", "combat", ...STORY];
+// Each level's start, the first hole in a wall, and the first use of each drum and of a link, silent and with the sound on.
+const STARTS = ["start0", "start1", "start2", "start3"];
+const FIRSTS = [...STARTS, "hole", "firsts", "loud"];
+const DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"];
+const SCENES = ["closed", "open", ...STANDS, "crossing", "combat", ...STORY, ...FIRSTS];
 const STAND = [1.6, 5.2, 310] as const;
 const STAND_FRAMES = 60;
 const MACHINES = 4;
@@ -20,9 +25,11 @@ const STIRRER = 3;
 // Where the camera goes in the workshop: x, y and degrees, with STEPS views from each to the next.
 const PATH = [[4.5, 7.5, 200], [2.8, 5.6, 262], [2.0, 5.5, 270], [1.6, 5.3, 300], [3.5, 5.5, 275], [5.5, 5.2, 360], [6.5, 6.4, 300], [8.5, 8.5, 250], [8.7, 3.6, 101], [5.5, 4.4, 10]];
 const STEPS = 14;
+const WORST = 10;
 
-type Frame = { us: number; bytecodeUs: number; nativeUs: Record<string, number> };
-type Scene = { name: string; ms: number[]; frames: Frame[]; pictures: Uint32Array[]; pool: number; crash: string | null };
+// How long the longest frame of something new took, with the button's own work, and the usual one round it.
+type First = { what: string; worst: number; usual: number; made: string };
+type Scene = { firsts: First[]; loadMs: number; heap: number;  name: string; ms: number[]; steps: Step[]; pictures: Uint32Array[]; pool: number; crash: string | null };
 
 const [prg, out, old, only] = process.argv.slice(2);
 if (!prg || !out) throw new Error("bun demos/tern/bench/run.ts Tern.prg out-dir [old-out-dir]");
@@ -33,27 +40,31 @@ if (only) {
   const pixels = new Uint32Array(scene.pictures.reduce((sum, p) => sum + p.length, 0));
   scene.pictures.reduce((at, p) => (pixels.set(p, at), at + p.length), 0);
   await Bun.write(join(out, `${only}.pixels`), Bun.gzipSync(new Uint8Array(pixels.buffer), { level: 1 }));
-  const worst = scene.frames.map((f, i) => ({ frame: i, ms: f.us / 1000, code: f.bytecodeUs / 1000, native: top(f.nativeUs) })).sort((a, b) => b.ms - a.ms).slice(0, 5);
+  writeFileSync(join(out, `${only}.txt`), scene.steps.toSorted((a, b) => b.frameMs - a.frameMs).slice(0, WORST).map(told).join("\n"));
   const { ms } = scene;
   const sorted = ms.toSorted((a, b) => a - b);
   const part = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
-  writeFileSync(join(out, `${only}.json`), JSON.stringify({ frames: ms.length, views: scene.pictures.length, mean: ms.reduce((a, b) => a + b, 0) / ms.length, p50: part(0.5), p95: part(0.95), max: sorted.at(-1), over100: ms.filter((q) => q > 100).length, pool: scene.pool, crash: scene.crash, worst, ms }));
+  writeFileSync(join(out, `${only}.json`), JSON.stringify({ frames: ms.length, views: scene.pictures.length, mean: ms.reduce((a, b) => a + b, 0) / ms.length, p50: part(0.5), p95: part(0.95), max: sorted.at(-1), over100: ms.filter((q) => q > 100).length, pool: scene.pool, crash: scene.crash, firsts: scene.firsts, loadMs: scene.loadMs, heap: scene.heap, ms }));
 } else {
   const children = SCENES.map((name) => Bun.spawn(["bun", import.meta.path, prg, out, old ?? "", name], { stdout: "inherit", stderr: "inherit" }));
   if ((await Promise.all(children.map((c) => c.exited))).some((code) => code !== 0)) process.exit(1);
   console.log("scene       frames   mean    p50    p95    max  >100  pool MB  views that differ (most pixels)");
+  const read = (dir: string, name: string) => JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8"));
   for (const name of SCENES) {
-    const r = JSON.parse(readFileSync(join(out, `${name}.json`), "utf8"));
+    const r = read(out, name);
     console.log(name.padEnd(11), String(r.frames).padStart(6), ...[r.mean, r.p50, r.p95, r.max].map((v: number) => v.toFixed(1).padStart(6)), String(r.over100).padStart(5), r.pool.toFixed(2).padStart(8), " ", old ? differ(name) : "", r.crash ?? "");
+  }
+  console.log("\nfirst use                    worst  usual  over it  the old worst");
+  for (const name of FIRSTS) {
+    const was = old && existsSync(join(old, `${name}.json`)) ? read(old, name) : null;
+    const r = read(out, name);
+    if (r.loadMs) console.log(`${name}: loads in ${r.loadMs.toFixed(0)} ms${was ? ` (${was.loadMs.toFixed(0)})` : ""}, at most ${r.heap} KB of memory${was ? ` (${was.heap})` : ""}`);
+    r.firsts.forEach((f: First, i: number) => console.log(`  ${f.what.padEnd(24)}`, ...[f.worst, f.usual, f.worst - f.usual].map((v) => v.toFixed(1).padStart(6)), "  ", (was?.firsts[i]?.worst.toFixed(1) ?? "").padStart(6)));
   }
 }
 
-function top(native: Record<string, number>) {
-  return Object.fromEntries(Object.entries(native).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, us]) => [k, +(us / 1000).toFixed(1)]));
-}
-
 function differ(name: string): string {
-  if (STORY.includes(name) || name === "combat" || name === "crossing") return "-";
+  if (STORY.includes(name) || FIRSTS.includes(name) || name === "combat" || name === "crossing") return "-";
   const [a, b] = [old!, out!].map((dir) => new Uint32Array(Bun.gunzipSync(readFileSync(join(dir, `${name}.pixels`))).buffer));
   if (a!.length !== b!.length) return "another number of views";
   const each = a!.length / JSON.parse(readFileSync(join(out!, `${name}.json`), "utf8")).views;
@@ -71,29 +82,72 @@ function differ(name: string): string {
 function run(name: string): Scene {
   const { session } = play(prg!, 77);
   const sim = session.sim;
+  const steps = trace(sim);
   (sim.vm as unknown as { stackSlots: number }).stackSlots = STACK_SLOTS;
-  const scene: Scene = { name, ms: [], frames: [], pictures: [], pool: 0, crash: null };
+  const scene: Scene = { firsts: [], loadMs: 0, heap: 0, name, ms: [], steps: [], pictures: [], pool: 0, crash: null };
   const go = (script: string) => {
     if (sim.crash) return;
     session.run(script);
     if (sim.crash) scene.crash = JSON.stringify(sim.crash).slice(0, 600);
   };
   const keep = (from: number) => {
-    for (const f of sim.frames.slice(from) as unknown as Frame[]) {
-      scene.frames.push(f);
-      scene.ms.push(f.us / 1000);
+    for (const s of steps.slice(from)) {
+      scene.steps.push(s);
+      scene.ms.push(s.frameMs);
     }
   };
   if (STORY.includes(name)) {
-    const steps = readFileSync(join(import.meta.dir, `${name}.txt`), "utf8").split("; ");
+    const route = readFileSync(join(import.meta.dir, `${name}.txt`), "utf8").split("; ");
     let from = -1;
-    for (const step of steps) {
+    for (const step of route) {
       if (sim.crash) break;
       go(step);
-      if (from < 0 && step.startsWith("set view.world")) from = sim.frames.length;
+      if (from < 0 && step.startsWith("set view.world")) from = steps.length;
     }
     keep(from);
     scene.pool = sim.graphicsPoolPeak / 2 ** 20;
+    return scene;
+  }
+  const first = (what: string, script: string, frames = 12) => {
+    const from = steps.length;
+    go(`${script}; frames ${frames}`);
+    keep(from);
+    const seen = steps.slice(from).toSorted((a, b) => b.stepMs - a.stepMs);
+    if (seen[0]) scene.firsts.push({ what, worst: seen[0].stepMs, usual: seen[seen.length >> 1]!.stepMs, made: told(seen[0]) });
+  };
+  if (FIRSTS.includes(name)) {
+    const level = STARTS.includes(name) ? STARTS.indexOf(name) : name === "hole" ? 0 : WORKSHOP;
+    go(`wait 1s; call view.begin ${level} false`);
+    const began = sim.clock;
+    while (!sim.crash && resolvePath(sim, "view.walls") === null) go("frames 1");
+    scene.loadMs = (sim.clock - began) / 1000;
+    if (STARTS.includes(name)) {
+      first("the level's first frame", "wait 1ms", 1);
+      first("its first second", "wait 1ms");
+    }
+    if (name === "hole") {
+      go("wait 1s; call view.skip; wait 500ms; set view.world.armed true; set view.world.weapon 1; set view.world.rockets 3; set view.world.x 13.6; set view.world.y 7.3; set view.world.heading 6.2; frames 8");
+      first("a charge opens a wall", "press start", 20);
+    }
+    if (level === WORKSHOP && !STARTS.includes(name)) {
+      go("wait 4s; set view.safe true");
+      if (name === "loud") go("call view.turnSound; frames 12");
+      go("set view.world.x 2.6; set view.world.y 5.5; set view.world.heading 4.712; frames 8");
+      DRUMS.forEach((drum, i) => {
+        if (i > 0) first(`${drum}: chosen`, "call view.swipe");
+        first(`${drum}: fired`, "press start", i === 1 ? 24 : 12);
+      });
+      go("set view.world.x 5.5; set view.world.y 5.0; set view.world.heading 0.01; frames 8");
+      first("the link's other end", "press start");
+      go("frames 12");
+      first("the first look through", "set view.world.x 1.6; set view.world.y 5.2; set view.world.heading 5.41");
+      for (let i = 1; i <= 10; i++) go(`set view.world.heading ${(5.41 - 0.09 * i).toFixed(2)}; frames 1`);
+      first("turning before it", "set view.world.turn 0.4", 24);
+      go("set view.world.turn 0.0; set view.world.x 3.0; set view.world.y 5.5; set view.world.heading 4.712; frames 4");
+      first("through it", "set view.world.walk 1.0", 20);
+    }
+    scene.pool = sim.graphicsPoolPeak / 2 ** 20;
+    scene.heap = Math.round(sim.peakHeap / 1024);
     return scene;
   }
   go(`wait 1s; call view.begin ${WORKSHOP} false`);
@@ -121,7 +175,7 @@ function run(name: string): Scene {
     for (let turn = 0; turn < 3; turn++) {
       at(3.2, 5.5, 270);
       go("frames 2");
-      const from = sim.frames.length;
+      const from = steps.length;
       go("set view.world.walk 1.0; wait 1600ms; set view.world.walk 0.0; set view.world.turn 1.0; wait 1200ms; set view.world.turn 0.0; wait 200ms");
       keep(from);
       if (!sim.crash && Number(resolvePath(sim, "view.world.y")) < 10) scene.crash ??= "didn't come out of the other end";
@@ -141,7 +195,7 @@ function run(name: string): Scene {
         setPath(sim, `view.world.monsters[${STIRRER}].x`, (4.5 + 2 * Math.sin(i / 6)).toFixed(3));
         setPath(sim, `view.world.monsters[${STIRRER}].age`, String(3000 + 50 * i));
       }
-      const from = sim.frames.length;
+      const from = steps.length;
       go("frames 1");
       scene.pictures.push(new Uint32Array(sim.screen.px));
       keep(from);
@@ -157,7 +211,7 @@ function run(name: string): Scene {
       const part = step / STEPS;
       const round = ((a1! - a0! + 540) % 360) - 180;
       at(x0! + (x1! - x0!) * part, y0! + (y1! - y0!) * part, a0! + round * part);
-      const from = sim.frames.length;
+      const from = steps.length;
       if (name === "combat") {
         go("set view.world.health 100; set view.world.ammo 60; set view.world.rockets 5");
         if (view % 7 === 0) go(`set view.world.weapon ${Math.floor(view / 7) % LINKER}; wait 1ms; press start`);
