@@ -46,17 +46,27 @@ PPPPPPPPPPPPPPPPPP
     # Far off across the hall's corner, then round to the mechanic's back.
     flight=flight([(0, 1.3, 2.4, 5, 0), (300, 1.3, 2.4, 5, 0), (1300, 1.6, 2.5, 55, 0)], glide=1100),
     things=dict(
-        jet1=dict(at=(4.95, 10.75, 1.55), sprite="steam0", frames=2, size=1.1),
-        jet2=dict(at=(5.35, 10.25, 1.75), sprite="steam0", frames=2, size=1.1),
+        jet1=dict(at=(4.9, 10.85, 1.0), sprite="steam0", size=1.1),
+        jet2=dict(at=(4.9, 10.15, 1.0), sprite="steam0", size=1.1),
+        shut=dict(at=(4.3, 10.5, 1.9), sprite="grip0", size=0.5),
+        free=dict(at=(4.3, 10.5, 1.9), sprite="grip1", size=0.5, shown=False),
         weld=dict(at=(15.85, 10.5, 0.8), sprite="spark0", frames=2, size=0.3, glow=1.4),
     ),
     gives=dict(cells=24),
     script=[
-        when(press("1"), prop("1", 1), thing("jet1", 0), sound("LOCKED"), mark("one")),
-        when(press("2"), prop("2", 1), thing("jet2", 0), sound("LOCKED"), mark("two")),
+        when(enter(1, 9, 4, 11), scene("steam")),
+        when(press("1"), prop("1", 1), sound("LOCKED"), mark("one"), scene("first")),
+        when(press("2"), prop("2", 1), sound("LOCKED"), mark("two"), scene("second")),
         when(done("two"), mark("clear"), needs=["one"]),
         when(done("one"), mark("clear"), needs=["two"]),
+        when(done("clear"), thing("shut", 0), thing("free", 1)),
     ],
+    scenes=dict(
+        # The handle behind the steam, then the two valves that let it out.
+        steam=film(5600, [(0, HERE), (700, 2.9, 10.4, 88, 0), (1900, 2.9, 10.4, 88, 0), (2700, 2.5, 10.3, 0, 0), (3500, 2.5, 10.3, 0, 0), (4300, 1.9, 4.6, 272, 0), (5000, 1.9, 4.6, 272, 0), (5600, HERE)]),
+        first=film(2700, [(0, HERE), (600, 2.9, 10.4, 88, 0), (2100, 2.9, 10.4, 88, 0), (2700, HERE)], [(1000, sound("DOOR")), (1000, thing("jet1", 0))]),
+        second=film(2700, [(0, HERE), (600, 2.9, 10.4, 88, 0), (2100, 2.9, 10.4, 88, 0), (2700, HERE)], [(1000, sound("DOOR")), (1000, thing("jet2", 0))]),
+    ),
     # The zip line can't be taken before this.
     needs_wire="clear",
     # It mends a hole, and minds nothing else.

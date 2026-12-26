@@ -1,6 +1,6 @@
 <resources>
 <drawables>
-    <bitmap id="Planet" filename="kit/planet.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Station" filename="kit/station.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="Outside" filename="kit/outside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="Logo" filename="kit/logo.png" dithering="none" automaticPalette="false" packingFormat="png"/>
 </drawables>
 </resources>

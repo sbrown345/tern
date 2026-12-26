@@ -1,0 +1,132 @@
+import Toybox.Lang;
+import Toybox.WatchUi;
+
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT }
+(:debug)
+const DEBUGS = true;
+(:release)
+const DEBUGS = false;
+// So many rows show at once. A longer list moves along.
+const ROWS_SHOWN = 5;
+// Of the screen, for each row.
+const ROW_HIGH = 0.105;
+const ROWS_DOWN = 0.29;
+const TITLE_ROWS_DOWN = 0.72;
+
+// What the title and the pause offer, or the list of levels over either.
+class Menu {
+    var pick as Number = 0;
+    // Whether it lists the levels.
+    var lists as Boolean = false;
+    // Whether it is the page of tools for testing.
+    var debugs as Boolean = false;
+    private var mRows as Array<Number> = [ROW_PLAY, ROW_LEVELS] as Array<Number>;
+
+    function open(paused as Boolean) as Void {
+        mRows = (paused ? [ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
+        if (paused && DEBUGS) { mRows.add(ROW_DEBUG); }
+        lists = false;
+        debugs = false;
+        pick = 0;
+    }
+
+    function debug() as Void {
+        mRows = [ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT] as Array<Number>;
+        debugs = true;
+        pick = 0;
+    }
+
+    function list(level as Number) as Void {
+        lists = true;
+        pick = level;
+    }
+
+    function close() as Void {
+        lists = false;
+        pick = mRows.indexOf(ROW_LEVELS);
+    }
+
+    function size() as Number {
+        return lists ? listed() : mRows.size();
+    }
+
+    function shown() as Number {
+        return size() < ROWS_SHOWN ? size() : ROWS_SHOWN;
+    }
+
+    // The row that is the highest on the screen.
+    function top() as Number {
+        var most = size() - shown();
+        var from = pick - ROWS_SHOWN / 2;
+        return from < 0 ? 0 : from > most ? most : from;
+    }
+
+    function move(by as Number) as Void {
+        pick = (pick + by + size()) % size();
+    }
+
+    function picked() as Number {
+        return mRows[pick];
+    }
+
+    function down(onTitle as Boolean) as Float {
+        return onTitle && !lists ? TITLE_ROWS_DOWN : ROWS_DOWN;
+    }
+
+    function label(row as Number, view as TernView) as String {
+        if (lists) { return levelNames()[row]; }
+        var what = mRows[row];
+        if (what == ROW_SOUND) { return view.loud ? "SOUND ON" : "SOUND OFF"; }
+        if (what == ROW_TIMES) { return view.times ? "FRAME TIMES ON" : "FRAME TIMES OFF"; }
+        if (what == ROW_SAFE) { return view.safe ? "NO HARM ON" : "NO HARM OFF"; }
+        if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "DEBUG" : what == ROW_FILL ? "FILL UP" : "NEXT LEVEL"; }
+        return what == ROW_PLAY ? "PLAY" : what == ROW_GO_ON ? "GO ON" : what == ROW_LEVELS ? "LEVELS" : what == ROW_AGAIN ? "START AGAIN" : "TITLE";
+    }
+}
+
+class MenuControls extends Controls {
+    private var mGame as TernView;
+
+    function initialize(view as TernView) {
+        Controls.initialize(view);
+        mGame = view;
+    }
+
+    function onKeyPressed(event as WatchUi.KeyEvent) as Boolean {
+        var key = event.getKey();
+        if (!mGame.chooses() || key != WatchUi.KEY_UP && key != WatchUi.KEY_DOWN) { return Controls.onKeyPressed(event); }
+        mGame.menu.move(key == WatchUi.KEY_UP ? -1 : 1);
+        return true;
+    }
+
+    function onBack() as Boolean {
+        if (!mGame.chooses()) { return Controls.onBack(); }
+        if (mGame.menu.debugs) {
+            mGame.pause();
+            return true;
+        }
+        if (mGame.menu.lists) {
+            mGame.unlist();
+            return true;
+        }
+        if (mGame.at == AT_TITLE) { return false; }
+        mGame.resume();
+        return true;
+    }
+
+    function onSelectable(event as WatchUi.SelectableEvent) as Boolean {
+        if (!mGame.chooses()) { return Controls.onSelectable(event); }
+        var zone = event.getInstance();
+        // It says so only of a finger that lifts where it landed.
+        if (zone.getState() == :stateSelected) { mGame.tap((zone.identifier as String).toNumber()); }
+        return true;
+    }
+
+    function onSwipe(event as WatchUi.SwipeEvent) as Boolean {
+        if (!mGame.chooses()) { return Controls.onSwipe(event); }
+        var way = event.getDirection();
+        if (way != WatchUi.SWIPE_UP && way != WatchUi.SWIPE_DOWN) { return false; }
+        mGame.menu.move(way == WatchUi.SWIPE_UP ? 1 : -1);
+        return true;
+    }
+}

@@ -1,9 +1,9 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.System;
 import Toybox.WatchUi;
 
-const NAME = "TERN";
 const AMBER = 0xFFB040;
 const GREEN = 0x60F088;
 const OUT = 0x302820;
@@ -19,13 +19,22 @@ const LAMP_FALLS = 0.0009;
 const HAND_X = 0.8;
 const HAND_Y = 0.2;
 const HAND_PRESS_MS = 260.0;
+const GRIP_WIDE = 0.3;
 const BARS = 7;
 // Two faint arrows show where a finger strafes, until it has done so for a while.
 const ARROWS = 0x7A8088;
 const ARROWS_FOR_MS = 45000;
 const STRAFED_MS = 1200;
+// The opening's picture of the station comes nearer, towards this place in it.
+const OUTSIDE_FROM = 1.0;
+const OUTSIDE_TO = 1.35;
+const NEARS_ACROSS = 0.3;
+const NEARS_DOWN = 0.75;
 const SPACE = 0x04050A;
-const STARS = 40;
+const COPPER = 0xC87840;
+const PICKED = 0x40240F;
+const TITLE_LOWERS = 0.1;
+const LOGO_DOWN = 0.05;
 const SPACE_FADES_MS = 500;
 // Where the middle of the gun's drum is, of the screen, so that the gun leaves by the lower right.
 const DRUM_ACROSS = 0.53;
@@ -37,10 +46,19 @@ const NUMBERS_ACROSS = 0.2;
 const HEALTH_DOWN = 0.64;
 const LOADS_DOWN = 0.72;
 
+const TIMED = 16;
+
 // The title, the cards and what a story lays over the view.
 class Screens extends Overlay {
-    private var mPlanet as WatchUi.BitmapResource?;
-    private var mStation as Graphics.BufferedBitmap?;
+    private var mTimes as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
+    private var mTimed as Number = 0;
+    private var mTimedAt as Number = 0;
+    private var mTimeWords as String = "";
+    private var mOutside as WatchUi.BitmapResource?;
+    private var mLogo as WatchUi.BitmapResource?;
+    private var mSmall as Graphics.FontType;
+    private var mMiddle as Graphics.FontType;
+    private var mLarge as Graphics.FontType;
     private var mTurn as Graphics.AffineTransform = new Graphics.AffineTransform();
     // Of the gun, which is darker in a dark room.
     private var mTint as Number = 0xFFFFFF;
@@ -53,48 +71,73 @@ class Screens extends Overlay {
         mHealthDown = HEALTH_DOWN;
         mLoadsAcross = NUMBERS_ACROSS;
         mLoadsDown = LOADS_DOWN;
-    }
-
-    function forget() as Void {
-        Overlay.forget();
-        mPlanet = null;
-        mStation = null;
+        mSmall = WatchUi.loadResource(Rez.Fonts.Small) as WatchUi.FontResource;
+        mMiddle = WatchUi.loadResource(Rez.Fonts.Middle) as WatchUi.FontResource;
+        mLarge = WatchUi.loadResource(Rez.Fonts.Large) as WatchUi.FontResource;
+        mFigures = mMiddle;
+        mBanners = mSmall;
     }
 
     function loading(dc as Graphics.Dc, view as Stage, part as Float) as Void {
         dc.setColor(0x000000, 0x000000);
         dc.clear();
-        if (view.at == AT_TITLE) {
-            title(dc, view);
-        } else {
-            text(dc, 0.44, Graphics.FONT_SMALL, levelNames()[view.number], PALE);
-        }
+        mOutside = null;
+        mLogo = null;
+        text(dc, 0.44, mMiddle, levelNames()[view.number], PALE);
         dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(mWidth * 0.3, mHeight * 0.62, mWidth * 0.4 * part, 6);
     }
 
+    // How long frames take from one to the next: the usual of the last TIMED and the longest.
+    private function clocked(dc as Graphics.Dc) as Void {
+        var now = System.getTimer();
+        var ms = now - mTimedAt;
+        mTimedAt = now;
+        // A pause or a level that loads is no frame.
+        if (ms > MAX_REAL_MS) { return; }
+        mTimes[mTimed % TIMED] = ms;
+        mTimed++;
+        if (mTimed % TIMED == 0) {
+            var sum = 0;
+            var most = 0;
+            for (var i = 0; i < TIMED; i++) {
+                sum += mTimes[i];
+                if (mTimes[i] > most) { most = mTimes[i]; }
+            }
+            mTimeWords = (sum / TIMED) + " MS  " + most;
+        }
+        dc.setColor(PALE, BLACK);
+        dc.drawText(mWidth / 2, mHeight * 0.06, mSmall, mTimeWords, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
     function over(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
+        cover(dc, view, w, kit, lights);
+        if ((view as TernView).times) { clocked(dc); }
+    }
+
+    private function cover(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
         var at = view.at;
         var story = w.script as Story;
         if (at == AT_PLAY && story.scene != null) {
             tell(dc, w, story, (view as TernView).holes);
             return;
         }
-        if (at != AT_DEAD && at != AT_TITLE && w.armed && !story.rides) {
+        if (at != AT_DEAD && w.armed && !story.rides) {
             var bright = (view.walls as Walls).bright;
             mTint = bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
             weapon(dc, w, kit, lights);
         }
         if (at == AT_PLAY) {
-            if (!story.rides) { hud(dc, w, kit); }
+            if (story.rides) {
+                grip(dc, kit);
+            } else {
+                hud(dc, w, kit);
+            }
             tell(dc, w, story, (view as TernView).holes);
             if (story.hand) { hand(dc, w, kit); }
             if (w.level.number == 0) { arrows(dc, w); }
-        } else if (at == AT_TITLE) {
-            title(dc, view);
         } else if (at == AT_PAUSE) {
-            var sound = view.sound;
-            card(dc, "PAUSED", "START  GO ON", "DOWN  SOUND " + (sound == null || sound.on ? "ON" : "OFF"), "BACK  TITLE", PALE);
+            menu(dc, view as TernView);
         } else if (at == AT_DEAD) {
             card(dc, "NO PULSE", w.level.name, "", "START  TRY AGAIN", 0xFF4030);
         } else {
@@ -131,7 +174,7 @@ class Screens extends Overlay {
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }
         if (story.wordsFor > 0) { broken(dc, w, story); }
-        if (story.captionFor > 0) { text(dc, 0.42, Graphics.FONT_MEDIUM, story.caption, PALE); }
+        if (story.captionFor > 0) { text(dc, 0.42, mLarge, story.caption, PALE); }
     }
 
     // Two lids that meet in the middle.
@@ -147,35 +190,13 @@ class Screens extends Overlay {
 
     // Tern, turning before its planet.
     private function space(dc as Graphics.Dc, story as Story) as Void {
-        if (mPlanet == null) {
-            mPlanet = WatchUi.loadResource(Rez.Drawables.Planet) as WatchUi.BitmapResource;
-            var picture = WatchUi.loadResource(Rez.Drawables.Station) as WatchUi.BitmapResource;
-            var kept = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
-            kept.getDc().drawBitmap(0, 0, picture);
-            mStation = kept;
-        }
-        var gone = story.spaceMs - story.spaceFor;
-        var part = gone.toFloat() / story.spaceMs;
-        dc.setColor(SPACE, SPACE);
-        dc.clear();
-        dc.setColor(0xC8D0E0, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < STARS; i++) { dc.fillRectangle(i * 137 % 454 * mWidth / 454, i * 211 % 449 * mHeight / 454, 1 + i % 3, 1 + i % 3); }
-        var planet = mPlanet as WatchUi.BitmapResource;
-        var wide = 1.5 * mWidth / planet.getWidth().toFloat();
-        mTurn.setMatrix([wide, 0.0, mWidth * (-0.25 - 0.05 * part), 0.0, wide, mHeight * (0.44 - 0.06 * part)]);
-        dc.drawBitmap2(0, 0, planet, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
-        var station = mStation as Graphics.BufferedBitmap;
-        var scale = 0.55 + 0.45 * part;
-        mTurn.initialize();
-        mTurn.translate(mWidth * (0.6 - 0.06 * part), mHeight * (0.36 + 0.06 * part));
-        mTurn.rotate(0.5 + gone / 5200.0);
-        mTurn.scale(scale, scale);
-        mTurn.translate(-station.getWidth() / 2.0, -station.getHeight() / 2.0);
-        dc.drawBitmap2(0, 0, station, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
-        if (story.spaceFor <= 40) {
-            mPlanet = null;
-            mStation = null;
-        }
+        if (mOutside == null) { mOutside = WatchUi.loadResource(Rez.Drawables.Outside) as WatchUi.BitmapResource; }
+        var picture = mOutside as WatchUi.BitmapResource;
+        var part = 1 - story.spaceFor.toFloat() / story.spaceMs;
+        var grow = mWidth * (OUTSIDE_FROM + (OUTSIDE_TO - OUTSIDE_FROM) * part * part) / picture.getWidth();
+        mTurn.setMatrix([grow, 0.0, NEARS_ACROSS * (mWidth - grow * picture.getWidth()), 0.0, grow, NEARS_DOWN * (mHeight - grow * picture.getHeight())]);
+        dc.drawBitmap2(0, 0, picture, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
+        if (story.spaceFor <= 40) { mOutside = null; }
     }
 
     // The sleepers' lamps: green to amber in the opening, and later one of them that drops for each hole.
@@ -213,11 +234,11 @@ class Screens extends Overlay {
         dc.setPenWidth(1);
         var say = story.words;
         var cut = say.find("\n");
-        text(dc, 0.3, Graphics.FONT_SMALL, cut == null ? say : say.substring(0, cut) as String, AMBER);
-        if (cut != null) { text(dc, 0.42, Graphics.FONT_SMALL, say.substring(cut + 1, null) as String, AMBER); }
+        text(dc, 0.3, mMiddle, cut == null ? say : say.substring(0, cut) as String, AMBER);
+        if (cut != null) { text(dc, 0.42, mMiddle, say.substring(cut + 1, null) as String, AMBER); }
         // It flickers, and never all of it at once.
         var flick = w.ms / 90;
-        if (flick % 7 < 5) { text(dc, 0.58, Graphics.FONT_TINY, story.lost, DIM_AMBER); }
+        if (flick % 7 < 5) { text(dc, 0.58, mSmall, story.lost, DIM_AMBER); }
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < BARS; i++) {
             var x = mWidth * (0.17 + 0.1 * i + 0.012 * (i * 5 % 3));
@@ -229,6 +250,16 @@ class Screens extends Overlay {
         dc.drawLine(mWidth * 0.2, mHeight * 0.72, mWidth * 0.47, mHeight * 0.535);
         dc.drawLine(mWidth * 0.47, mHeight * 0.535, mWidth * 0.86, mHeight * 0.6);
         dc.drawLine(mWidth * 0.47, mHeight * 0.535, mWidth * 0.6, mHeight * 0.73);
+    }
+
+    // The zip line's handle, which the player holds on to.
+    private function grip(dc as Graphics.Dc, kit as Kit) as Void {
+        var picture = kit.sprites[SPRITE_GRIP1];
+        var grow = mWidth * GRIP_WIDE / picture.getWidth();
+        mTurn.initialize();
+        mTurn.translate(mWidth * (1 - GRIP_WIDE) / 2, 0.0);
+        mTurn.scale(grow, grow);
+        dc.drawBitmap2(0, 0, picture, {:transform => mTurn});
     }
 
     // Beside the button that it presses.
@@ -259,13 +290,73 @@ class Screens extends Overlay {
         }
     }
 
-    private function title(dc as Graphics.Dc, view as Stage) as Void {
-        text(dc, 0.09, Graphics.FONT_LARGE, NAME, PALE);
+    // The station under its name, without a level behind them.
+    function title(dc as Graphics.Dc, view as Stage) as Void {
+        if (mLogo == null) { mLogo = WatchUi.loadResource(Rez.Drawables.Logo) as WatchUi.BitmapResource; }
+        if (mOutside == null) { mOutside = WatchUi.loadResource(Rez.Drawables.Outside) as WatchUi.BitmapResource; }
+        var logo = mLogo as WatchUi.BitmapResource;
+        dc.setColor(SPACE, SPACE);
+        dc.clear();
+        mTurn.setMatrix([mWidth / (mOutside as WatchUi.BitmapResource).getWidth().toFloat(), 0.0, 0.0, 0.0, mWidth / (mOutside as WatchUi.BitmapResource).getWidth().toFloat(), mHeight * TITLE_LOWERS]);
+        dc.drawBitmap2(0, 0, mOutside as WatchUi.BitmapResource, {:transform => mTurn});
+        dc.drawBitmap((mWidth - logo.getWidth()) / 2, mHeight * LOGO_DOWN, logo);
+        menu(dc, view as TernView);
+        if (!(view as TernView).menu.lists) { speaker(dc, (view as TernView).loud); }
+    }
+
+    private function speaker(dc as Graphics.Dc, loud as Boolean) as Void {
+        var x = mWidth * 0.895;
+        var y = mHeight * 0.5;
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(0, mHeight * 0.245, mWidth, mHeight * 0.195);
-        text(dc, 0.25, Graphics.FONT_SMALL, view.offer, AMBER);
-        text(dc, 0.355, Graphics.FONT_XTINY, "UP / DOWN  CHOOSE", PALE);
-        text(dc, 0.74, Graphics.FONT_SMALL, "START TO PLAY", PALE);
+        dc.fillCircle(x, y, 27);
+        dc.setColor(loud ? AMBER : PALE, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[x - 15, y - 5], [x - 8, y - 5], [x, y - 13], [x, y + 13], [x - 8, y + 5], [x - 15, y + 5]] as Array<Graphics.Point2D>);
+        dc.setPenWidth(3);
+        if (loud) {
+            dc.drawArc(x, y, 8, Graphics.ARC_COUNTER_CLOCKWISE, 310, 50);
+            dc.drawArc(x, y, 15, Graphics.ARC_COUNTER_CLOCKWISE, 310, 50);
+        } else {
+            dc.drawLine(x + 6, y - 6, x + 17, y + 6);
+            dc.drawLine(x + 6, y + 6, x + 17, y - 6);
+        }
+        dc.setPenWidth(1);
+    }
+
+    // The rows of a menu, over the station or the level.
+    private function menu(dc as Graphics.Dc, view as TernView) as Void {
+        var menu = view.menu;
+        var titled = view.at == AT_TITLE && !menu.lists;
+        var down = menu.down(view.at == AT_TITLE);
+        var top = down - (titled ? 0.02 : 0.15);
+        var foot = titled ? 1.0 : down + ROW_HIGH * ROWS_SHOWN + 0.03;
+        dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(0, mHeight * top, mWidth, mHeight * (foot - top));
+        dc.setColor(COPPER, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(0, mHeight * top, mWidth, 3);
+        if (!titled) {
+            dc.fillRectangle(0, mHeight * foot, mWidth, 3);
+            text(dc, top + 0.02, mLarge, menu.lists ? "LEVELS" : menu.debugs ? "DEBUG" : "PAUSED", PALE);
+        }
+        var first = menu.top();
+        for (var i = 0; i < menu.shown(); i++) {
+            var y = down + ROW_HIGH * i;
+            var picked = first + i == menu.pick;
+            if (picked) {
+                dc.setColor(PICKED, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(0, mHeight * y, mWidth, mHeight * ROW_HIGH - 4);
+            }
+            text(dc, y + 0.006, mMiddle, menu.label(first + i, view), picked ? AMBER : PALE);
+        }
+        // More of the list is above or below.
+        dc.setColor(PALE, Graphics.COLOR_TRANSPARENT);
+        if (first > 0) { arrow(dc, down - 0.012, -1); }
+        if (first + menu.shown() < menu.size()) { arrow(dc, foot - 0.012, 1); }
+    }
+
+    private function arrow(dc as Graphics.Dc, down as Float, way as Number) as Void {
+        var x = mWidth / 2;
+        var y = mHeight * down;
+        dc.fillPolygon([[x - 9, y], [x + 9, y], [x, y + 8 * way]] as Array<Graphics.Point2D>);
     }
 
     private function card(dc as Graphics.Dc, title as String, first as String, second as String, third as String, colour as Number) as Void {
@@ -274,10 +365,10 @@ class Screens extends Overlay {
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(0, mHeight * 0.24, mWidth, 4);
         dc.fillRectangle(0, mHeight * 0.76, mWidth, 4);
-        text(dc, 0.26, Graphics.FONT_MEDIUM, title, colour);
-        text(dc, 0.42, Graphics.FONT_TINY, first, PALE);
-        if (second.length() > 0) { text(dc, 0.52, Graphics.FONT_TINY, second, PALE); }
-        text(dc, 0.63, Graphics.FONT_TINY, third, AMBER);
+        text(dc, 0.26, mLarge, title, colour);
+        text(dc, 0.42, mSmall, first, PALE);
+        if (second.length() > 0) { text(dc, 0.52, mSmall, second, PALE); }
+        text(dc, 0.63, mSmall, third, AMBER);
     }
 
     private function clock(ms as Number) as String {

@@ -4,6 +4,7 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
+const SPEAKER_ZONE = 100;
 const DECK_TINT = 0x5A6270;
 const DECK_RIM = 0xC87840;
 const SWIPE_HINT = "SWIPE UP: CHARGES";
@@ -33,14 +34,21 @@ class TernApp extends Application.AppBase {
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         var view = new TernView();
         mView = view;
-        return [view, new Controls(view)];
+        return [view, new MenuControls(view)];
     }
 }
 
 class TernView extends Stage {
     // In the outer hull in the levels before this one. Each cost the sleepers air.
     var holes as Number = 0;
+    var menu as Menu = new Menu();
+    // Every launch is silent until the player asks for sound.
+    var loud as Boolean = false;
+    var times as Boolean = false;
+    var safe as Boolean = false;
     private var mFreed as Boolean = false;
+    private var mWidth as Number = 0;
+    private var mHeight as Number = 0;
     private var mEndedAt as Number = 0;
 
     function initialize() {
@@ -56,9 +64,131 @@ class TernView extends Stage {
         return levelNames()[n];
     }
 
-    // Behind the title, a level goes without its opening.
+    protected function hear(width as Number, height as Number) as Void {
+        mWidth = width;
+        mHeight = height;
+        listen();
+    }
+
+    // Whether the menu is up.
+    function chooses() as Boolean {
+        return at == AT_TITLE || at == AT_PAUSE;
+    }
+
+    // Lays out the menu's rows for a finger, or what it can do in play.
+    private function listen() as Void {
+        if (mWidth == 0) { return; }
+        if (!chooses()) {
+            Stage.hear(mWidth, mHeight);
+            return;
+        }
+        var rows = [] as Array<WatchUi.Drawable>;
+        var down = menu.down(at == AT_TITLE);
+        for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + ROW_HIGH * i)).toNumber(), mWidth, (mHeight * ROW_HIGH).toNumber())); }
+        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.78).toNumber(), (mHeight * 0.4).toNumber(), (mWidth * 0.22).toNumber(), (mHeight * 0.2).toNumber())); }
+        setLayout(rows);
+    }
+
+    function pause() as Void {
+        Stage.pause();
+        menu.open(true);
+        listen();
+    }
+
+    function resume() as Void {
+        at = AT_PLAY;
+        listen();
+    }
+
+    function unlist() as Void {
+        menu.close();
+        listen();
+    }
+
+    protected function voice() as Sound {
+        var made = Stage.voice();
+        made.on = loud;
+        return made;
+    }
+
+    function turnSound() as Void {
+        loud = !loud;
+        if (sound == null) { sound = Stage.voice(); }
+        (sound as Sound).on = !loud;
+        (sound as Sound).toggle();
+    }
+
+    function tap(row as Number?) as Void {
+        if (row == null) { return; }
+        if (row == SPEAKER_ZONE) {
+            turnSound();
+            return;
+        }
+        menu.pick = menu.top() + row;
+        pick();
+    }
+
+    private function pick() as Void {
+        if (menu.lists) {
+            start(menu.pick);
+            return;
+        }
+        var row = menu.picked();
+        if (row == ROW_PLAY) {
+            start(chosen);
+        } else if (row == ROW_LEVELS) {
+            menu.list(at == AT_TITLE ? chosen : number);
+            listen();
+        } else if (row == ROW_SOUND) {
+            turnSound();
+        } else if (row == ROW_DEBUG) {
+            menu.debug();
+            listen();
+        } else if (row >= ROW_TIMES) {
+            test(row, world as World);
+        } else if (row == ROW_TITLE) {
+            leave();
+        } else {
+            resume();
+            if (row == ROW_AGAIN) { enter(number); }
+        }
+    }
+
+    private function test(row as Number, w as World) as Void {
+        if (row == ROW_TIMES) {
+            times = !times;
+        } else if (row == ROW_SAFE) {
+            safe = !safe;
+        } else if (row == ROW_FILL) {
+            w.health = FULL_HEALTH;
+            w.ammo = FULL_AMMO;
+            w.rockets = FULL_ROCKETS;
+        } else {
+            start((number + 1) % listed());
+        }
+    }
+
+    // From its opening, as a new game.
+    private function start(n as Number) as Void {
+        refill();
+        first = n;
+        chosen = n;
+        resume();
+        enter(n);
+    }
+
+    // Only the station is behind the title, and no level is held.
+    function onUpdate(dc as Graphics.Dc) as Void {
+        if (at != AT_TITLE) {
+            Stage.onUpdate(dc);
+            return;
+        }
+        if (walls != null) { pack(); }
+        (mOverlay as Screens).title(dc, self);
+        WatchUi.requestUpdate();
+    }
+
     protected function enter(n as Number) as Void {
-        if (at == AT_TITLE) { told = n; }
         // The player's own pictures are gone by now, and this time they are to be seen.
         if (mFreed && told != n && number == n) {
             walls = null;
@@ -72,6 +202,7 @@ class TernView extends Stage {
     function begin(n as Number, bot as Boolean) as Void {
         refill();
         Stage.begin(n, bot);
+        listen();
     }
 
     function leave() as Void {
@@ -81,6 +212,8 @@ class TernView extends Stage {
         touch.forget();
         refill();
         enter(chosen);
+        menu.open(false);
+        listen();
     }
 
     private function refill() as Void {
@@ -103,20 +236,13 @@ class TernView extends Stage {
             if (w != null && walls != null) { w.fire(); }
             return;
         }
-        if (System.getTimer() - mEndedAt < ENDED_MS) { return; }
-        if (at == AT_PAUSE) {
-            at = AT_PLAY;
+        if (chooses()) {
+            pick();
             return;
         }
+        if (System.getTimer() - mEndedAt < ENDED_MS) { return; }
         if (at == AT_WON) {
             leave();
-            return;
-        }
-        if (at == AT_TITLE) {
-            refill();
-            first = chosen;
-            at = AT_PLAY;
-            enter(chosen);
             return;
         }
         at = AT_PLAY;
@@ -138,6 +264,7 @@ class TernView extends Stage {
     }
 
     protected function end(w as World) as Void {
+        if (safe && w.over == OVER_NOT) { w.health = FULL_HEALTH; }
         if (at == AT_PLAY && !mFreed && !w.staged) { free(); }
         if (w.over == OVER_NOT || at != AT_TITLE && at != AT_PLAY) { return; }
         if (at == AT_TITLE) {

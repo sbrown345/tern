@@ -6,6 +6,9 @@ const HULL_LAMPS = 12;
 const PRESS_FROM = 0.3;
 const PRESS_TO = 1.7;
 const PRESS_ASIDE = 0.45;
+// How near and how level with it a zip line's handle can be reached.
+const HOLDS_FROM = 1.6;
+const HOLDS_UP = 0.3;
 const AIM_STEP = 0.2;
 const AIM_MOST = 60;
 // The lamps change in steps, as each new brightness costs the watch a new set of tints.
@@ -164,7 +167,10 @@ class Story extends Script {
     }
 
     function waits(world as World) as Boolean {
-        return marked(mOptions[HAS_WIRE] as Number) && Script.waits(world);
+        if (rides || mLong <= 0 || !marked(mOptions[HAS_WIRE] as Number)) { return false; }
+        var dx = wire[0] + 0.5 - world.x;
+        var dy = wire[1] + 0.5 - world.y;
+        return dx * dx + dy * dy < HOLDS_FROM * HOLDS_FROM && (world.z - wire[WIRE_HEAD]).abs() < HOLDS_UP;
     }
 
     // The prop that the player stands before and START would press, or -1.

@@ -21,4 +21,3 @@ kit.loader.exec_module(tools)
 if __name__ == "__main__":
     hand.main()
     tools.main(sys.argv[1:])
-    tools.thing(["station"], 220)

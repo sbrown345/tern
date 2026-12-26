@@ -2,18 +2,19 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram. The gun, the flyers and the planet are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
-| UP and DOWN on the title | Choose a level |
-| START | Play. In a level, fire. When a hand shows, press what is in front of you |
+| UP and DOWN in a menu, or a tap | Choose a row. **LEVELS** goes straight to any level |
+| The speaker on the title | Turn the sound on. Every launch starts silent |
+| START | Pick the row. In a level, fire. When a hand shows, press what is in front of you, or take the zip line |
 | UP, DOWN | Walk, step back, or stop |
 | Hold a finger on the left or right | Turn |
 | Hold a finger in the middle, or in a bottom corner | Walk, or strafe |
 | Swipe up | Change between the gun and charges |
 | Any button in a scene | Skip it |
-| BACK | Pause, then go to the title, then leave |
+| BACK | Pause, or go on. On the title, leave |
 
 Walls with a blue stripe are the hull. A charge opens them too, but each hole costs the sleepers some of their air.
 
@@ -32,6 +33,10 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Changing walls.** A prop is a wall with more than one part, such as a valve that is open or shut.
 - **Straight edges.** A wall right beside you gets its rails drawn again as polygons, as its picture's pixels are coarse from there.
 
+- **The zip line in Waterworks.** Steam from two pipes shuts it off. Close both valves, one on the wall of the ledge and one down by the start. Its handle's lamp then turns green, and START near it takes hold.
+- **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
+- **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
+
 ## A new machine
 
 Replace its function in [`art/machines.py`](art/machines.py): built round 0, 0, 0 with its front towards -y, in the pose it's asked for. Then set its scale and where its lamp is in `MODELS`, render and bake it:
@@ -48,7 +53,8 @@ blender -b --factory-startup --python demos/tern/art/render.py -- walls
 blender -b --factory-startup --python demos/tern/art/render.py -- relief
 blender -b --factory-startup --python demos/tern/art/render.py -- props
 blender -b --factory-startup --python demos/tern/art/star/gun.py -- held charge spent lying
-uv run demos/tern/art/star/planet.py
+blender -b --factory-startup --python demos/tern/art/outside.py
+blender -b --factory-startup --python demos/tern/art/logo.py
 sh demos/tern/art/cast/render_all.sh
 uv run demos/tern/art/cast/sheets.py
 uv run demos/tern/art/bake.py
@@ -66,7 +72,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Waterworks | 52.4 ms | 74.1 ms | 89.2 ms |
 | The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
 
-Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Waterworks takes about 57 ms at p50 and 88 ms at p95, and The Tram 67 and 88 ms. The flights into the player's eyes there run at about 12 fps.
+Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 52 ms at p50 and 64 ms at p95, Waterworks 61 and 88 ms, and The Tram 67 and 85 ms. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 ## Build
 

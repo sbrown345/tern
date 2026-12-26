@@ -329,15 +329,19 @@
     <bitmap id="boom3" filename="kit/boom3.png" dithering="none" automaticPalette="false"/>
     <bitmap id="boom4" filename="kit/boom4.png" dithering="none" automaticPalette="false"/>
     <bitmap id="puff" filename="kit/puff.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="steam0" filename="kit/steam0.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="steam1" filename="kit/steam1.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="steam0" filename="kit/steam0.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="steam1" filename="kit/steam1.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="steam2" filename="kit/steam2.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="steam3" filename="kit/steam3.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="grip0" filename="kit/grip0.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="grip1" filename="kit/grip1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="hand" filename="kit/hand.png" dithering="none" automaticPalette="false"/>
     <bitmap id="spark0" filename="kit/spark0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="spark1" filename="kit/spark1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="eye0" filename="kit/eye0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="eye1" filename="kit/eye1.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="blades" filename="kit/blades.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="shade" filename="kit/shade.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="blades" filename="kit/blades.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="shade" filename="kit/shade.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="brazier0" filename="kit/brazier0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brazier1" filename="kit/brazier1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brazier2" filename="kit/brazier2.png" dithering="none" automaticPalette="false"/>

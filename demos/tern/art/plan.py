@@ -38,13 +38,14 @@ DETAIL.update({p: 4 / 3 for p in ("tall", "tallribs", "tallpipes", "tallcrack")}
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 0), (["rockets"], 8), (["launcher0"], 0), (["launcher1"], 0),
            (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), ([f"boom{n}" for n in range(5)], 96), (["puff"], 32),
-           (["steam0", "steam1"], 128), (["hand"], 40), (["spark0", "spark1"], 32), (["eye0", "eye1"], 20), (["blades"], 0), (["shade"], 0),
+           (["steam0"], 0), (["steam1"], 0), (["steam2"], 0), (["steam3"], 0), (["grip0", "grip1"], 60), (["hand"], 40), (["spark0", "spark1"], 32), (["eye0", "eye1"], 20), (["blades"], 0), (["shade"], 0),
            ([f"brazier{n}" for n in range(3)], 8), (["lamp"], 56)]
 
 # Made by hand.py from the finished art, apart from what cast/sheets.py makes.
 MADE = OUT / "ready"
-READY = {**{n: MADE / f"{n}.png" for n in ("gun", "launcher0", "launcher1")}, "blades": APP / "resources" / "cast" / "rotor.png", "shade": APP / "resources" / "cast" / "flyershadow.png"}
-SOFT = ("blades", "shade")
+STEAM = tuple(f"steam{n}" for n in range(4))
+READY = {**{n: MADE / f"{n}.png" for n in ("gun", "launcher0", "launcher1", *STEAM)}, "blades": APP / "resources" / "cast" / "rotor.png", "shade": APP / "resources" / "cast" / "flyershadow.png"}
+SOFT = ("blades", "shade", *STEAM)
 SHADE_REACH = 0.28
 
 
@@ -60,16 +61,16 @@ def BLADES():
 
 
 MODELS = {
-    "flyer": dict(scale=0.333, poses=3, pictures=lambda: sheets().flyer()),
+    "flyer": dict(scale=0.333, poses=4, round=32, pictures=lambda: sheets().flyer()),
     "heavy": dict(wide=72, scale=0.46, rise=0.5, poses=3, eye=(0.44, 0.4, 0.31)),
     "canister": dict(wide=40, scale=0.55, rise=1.1),
-    "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2),
-    "cells": dict(wide=36, scale=0.36, rise=1.8, fold=2),
-    "charges": dict(wide=40, scale=0.3, rise=1.8, fold=2),
+    "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
+    "cells": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
+    "charges": dict(wide=40, scale=0.3, rise=1.8, fold=2, round=32),
     "cup": dict(wide=20, scale=0.2, rise=1.4),
     "gunlying": dict(wide=72, scale=0.3, rise=1.4),
     # The player, in a level's first seconds.
-    "mechanic": dict(wide=76, scale=0.6, rise=0, first=6),
+    "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
     # It stands against a wall.
     "bench": dict(wide=96, scale=0.68, rise=1.0, views=5),
 }

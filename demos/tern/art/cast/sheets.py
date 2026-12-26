@@ -17,7 +17,9 @@ ROW_BYTES = 64
 HARD, SOFT = 2, 4
 REACH = {"keeper": (0.32, 0.55), "flyer": (0.62, 0.62)}
 HUB, ROTOR = (0, 0, 0.80), 0.74
-TILTS = {"idle": 0, "attack": -10}
+TILTS = {"idle": 0, "aim": -5, "attack": -10}
+# Of the flyer in the game, for half a turn round it, and from the last of which it is still seen to aim.
+SIDES, AIMS_TO = 16, 4
 
 
 def small(name):
@@ -134,37 +136,37 @@ def rotor():
         return np.array([x * k, shot["eye"] + (z - shot["eye"]) * k]) * shot["scale"]
 
     for pose, tilt in TILTS.items():
-        for v in range(9):
+        for v in (k * 8 / SIDES for k in range(SIDES + 1)):
             hub = seen(HUB, tilt, v)
             right = (seen((ROTOR, 0, HUB[2]), tilt, v) - seen((-ROTOR, 0, HUB[2]), tilt, v)) / 2
             front = (seen((0, -ROTOR, HUB[2]), tilt, v) - seen((0, ROTOR, HUB[2]), tilt, v)) / 2
-            out[f"{pose}{v}"] = [round(float(k), 4) for k in (*hub, *right, *front)]
+            out[f"{pose}{v:g}"] = [round(float(k), 4) for k in (*hub, *right, *front)]
     return out
 
 
 def flyer():
-    """The flyer's pictures for `pictures` of a model: idle, attack and asleep from nine sides each, then their lamps. Only one that faces the player attacks, and one asleep has half of the sides."""
+    """The flyer's pictures for `pictures` of a model: idle, aiming, attacking and asleep from `SIDES` and one more each, then their lamps. Only one that faces the player aims or attacks, and one asleep has a quarter of the sides."""
     shot = roles.SHOTS["flyer"]
     taken = {}
 
     def picture(pose, part, view):
-        if pose == "attack" and view > 4:
+        if pose in ("aim", "attack") and view > AIMS_TO:
             pose = "idle"
         if pose == "asleep":
-            view = view // 2 * 2
-        key = f"flyer-{pose}-{part}-{view}"
+            view = view // 4 * 4
+        key = f"flyer-{pose}-{part}-{view * 8 / SIDES:g}"
         if key not in taken:
             taken[key] = small(key) if part != "lamp" or pose != "asleep" else np.zeros((1, 1, 4))
         a = taken[key]
         return a, a.shape[1] / 2, a.shape[0] / 2 + shot["middle"] * shot["grain"]
 
-    return [picture(pose, part, view) for part in ("all", "lamp") for pose in ("idle", "attack", "asleep") for view in range(9)], shot["scale"] / shot["grain"]
+    return [picture(pose, part, view) for part in ("all", "lamp") for pose in (*TILTS, "asleep") for view in range(SIDES + 1)], shot["scale"] / shot["grain"]
 
 
 def flyer_blades():
     """`rotor` for the pictures of `flyer` whose blades turn."""
     known = rotor()
-    return [k for pose in ("idle", "attack") for v in range(9) for k in known[f"{'idle' if v > 4 else pose}{v}"]]
+    return [k for pose in TILTS for v in range(SIDES + 1) for k in known[f"{'idle' if v > AIMS_TO else pose}{v * 8 / SIDES:g}"]]
 
 
 def glow():

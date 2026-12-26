@@ -1,4 +1,4 @@
-"""Tern's machines, tools and props as squat stand-ins, and the station of the opening."""
+"""Tern's machines, tools and props as squat stand-ins."""
 import math
 
 import bpy
@@ -24,7 +24,7 @@ def pupil(angry):
 
 
 def turned(build, view):
-    """A machine as the watch sees it from so many sixteenths of a turn round it, from its front on its left. The light stays with the viewer, so that a mirror image serves the other side."""
+    """A machine as the watch sees it from so many degrees round it, from its front on its left. The light stays with the viewer, so that a mirror image serves the other side."""
     def posed():
         L.materials()
         build()
@@ -32,7 +32,7 @@ def turned(build, view):
         bpy.context.scene.collection.objects.link(hub)
         for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
             o.parent = hub
-        hub.rotation_euler.z = -view * math.pi / 8
+        hub.rotation_euler.z = -math.radians(view)
         bpy.data.objects["sun"].rotation_euler = (math.radians(40), 0, 0)
     return posed
 
@@ -90,12 +90,16 @@ def cup():
     P.rod(0, -0.12, 0.02, 0.35, 0, "copper")
 
 
-def steam(n):
-    for i in range(11):
-        t = i / 10
-        x = -1.0 + 2.0 * t
-        r = 0.1 + 0.2 * t
-        T.ball((x, 0, 0.12 * math.sin(i * 2.1 + n * 1.7) * t), (r * 1.25, r, r * (0.9 + 0.2 * math.sin(i * 3 + n))), "chalk")
+def grip(free):
+    """The handle that hangs from a zip line's cable, with a lamp for whether the way is free."""
+    for s in (-1, 1):
+        P.rod(s * 0.1, 0.74, 0.92, 0.16, -0.05, "steel")
+    L.plate(-0.2, 0.2, 0.5, 0.86, -0.1, -0.04, "enamel", 0.08, 0.02)
+    P.box(-0.05, 0.05, -0.5, 0.55, -0.05, 0.05, "gunmetal", 0.02)
+    T.ball((0, -0.12, 0.66), (0.11, 0.08, 0.11), "greenlamp" if free else "redlamp")
+    P.box(-0.62, 0.62, -0.66, -0.48, -0.09, 0.09, "gunmetal", 0.05)
+    for s in (-1, 1):
+        P.box(s * 0.42 - 0.18, s * 0.42 + 0.18, -0.7, -0.44, -0.12, 0.12, "copper", 0.06)
 
 
 def hand():
@@ -126,24 +130,6 @@ def caged_lamp():
     P.box(-0.25, 0.25, 0.42, 0.62, -0.25, 0.25, "gunmetal", 0.04)
 
 
-def station():
-    """Tern along its axis: a hub, four arms and a ring of cabins, one of them longer."""
-    L.disc(0, 0, 0.2, -0.3, 0.3, "enamel")
-    L.disc(0, 0, 0.1, -0.36, -0.3, "amberlamp")
-    for i in range(4):
-        o = P.box(-0.05, 0.05, 0.15, 0.86, -0.05, 0.05, "gunmetal", 0.01)
-        o.location, o.rotation_euler.y = (math.sin(i * math.pi / 2) * 0.505, 0, math.cos(i * math.pi / 2) * 0.505), i * math.pi / 2
-    L.ring(0, 0, 0.86, 0.05, 0.05, "steel")
-    for i in range(12):
-        a = i * math.pi / 6
-        o = P.box(-0.17, 0.17, -0.1, 0.1 + (i == 4) * 0.12, -0.14, 0.1, "enamel" if i % 3 else "copper", 0.03)
-        o.location, o.rotation_euler.y = (math.sin(a) * 0.88, 0, math.cos(a) * 0.88), a
-        for x in (-0.08, 0.06):
-            w = P.box(x - 0.03, x + 0.03, -0.03, 0.04, -0.17, -0.1, "amberlamp", 0)
-            w.location = (math.sin(a) * 0.88 + math.cos(a) * x, -0.15, math.cos(a) * 0.88 - math.sin(a) * x)
-            w.rotation_euler.y = a
-
-
 def tread():
     """The top of a step."""
     P.box(-1, 1, -1, 1, 0, 0.1, "gunmetal", 0)
@@ -167,16 +153,15 @@ MODELS = {**machines.BUILDS, **{name: (lambda pose, build=build: build()) for na
 JOBS = {
     # Of what the engine knows by one picture but Tern has a model of, or has none of.
     **{name: (made(lambda: spark(0)), ALONG, (0, 0, 0), 2.2, (64, 64)) for name in ("drone0", "drone1", "brute0", "brute1", "brute2", "warden0", "warden1", "health", "ammo", "key", "barrel", "rockets")},
-    **{f"{name}{n}-{v}": (turned(lambda build=build, n=n: build(n), v), (0, -5, K.MODELS[name]["rise"]), (0, 0, 0), 2.1, (512, 512)) for name, build in MODELS.items() for n in range(K.MODELS[name].get("poses", 1)) for v in range(K.MODELS[name].get("first", 0), K.views(K.MODELS[name]))},
+    **{f"{name}{n}-{v}": (turned(lambda build=build, n=n: build(n), v * 360 / K.MODELS[name].get("round", K.VIEWS_ROUND)), (0, -5, K.MODELS[name]["rise"]), (0, 0, 0), 2.1, (512, 512)) for name, build in MODELS.items() for n in range(K.MODELS[name].get("poses", 1)) for v in range(K.MODELS[name].get("first", 0), K.views(K.MODELS[name]))},
     **{f"eye{n}": (made(lambda n=n: pupil(n)), ALONG, (0, 0, 0), 2.2, (128, 128)) for n in (0, 1)},
     **{name: (made(T.JOBS[name][0]) if name[0] in "rt" else T.JOBS[name][0], *T.JOBS[name][1:]) for name in ("rocket0", "rocket1", "turned0", "turned1", *(f"boom{n}" for n in range(5)), "puff")},
-    **{f"steam{n}": (made(lambda n=n: steam(n)), ALONG, (0.1, 0, 0), 1.6, (512, 512)) for n in (0, 1)},
+    **{f"grip{n}": (made(lambda n=n: grip(n)), ALONG, (0, 0, 0), 2.2, (512, 512)) for n in (0, 1)},
     "hand": (made(hand), ALONG, (0, 0, 0), 2.2, (512, 512)),
     **{f"spark{n}": (made(lambda n=n: spark(n)), ALONG, (0, 0, 0), 2.2, (256, 256)) for n in (0, 1)},
     # No level of Tern has a fire, but the engine has a place for its pictures.
     **{f"brazier{n}": (made(lambda n=n: spark(n)), ALONG, (0, 0, 0), 2.2, (64, 64)) for n in range(3)},
     "lamp": (made(caged_lamp), (0, -5, -0.6), (0, 0, 0.05), 3.4, (512, 512)),
-    "station": (made(station), (0, -8, 0), (0, 0, 0), 3.4, (900, 900)),
     "step-tread": (made(tread), ALONG, (0, 0, 0), 2.6, (512, 512)),
     "step-riser": (made(riser), ALONG, (0, 0, 0), 2.6, (512, 512)),
 }
