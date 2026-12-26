@@ -6,27 +6,46 @@ INTO = flight([(0, 1.45, 4.4, 158, 0), (900, 1.55, 4.3, 158, 0)], glide=1400)
 
 LEVEL = dict(
     tag="Stores", name="1  BLACKOUT STORES",
-    dim=(0.30, 0.31, 0.35), plates=(1, 1, 1), facing=180, pixels=30, ceiling=24, coarse=("ribs", "hull", "crate", "door", "crack"),
+    dim=(0.30, 0.31, 0.35), plates=(1, 1, 1), facing=180, pixels=28, ceiling=16, ashlar="panel", coarse=("ribs", "hull", "crate", "door", "crack", "footing", "flight"),
+    # A hall and a loading bay with racks up to the roof. The workshop, the way between them and the lock are as low as a room.
+    roof=3.5, low=[(1, 1, 10, 4), (10, 4, 12, 7), (12, 9, 17, 12), (16, 5, 17, 6)],
+    loft="loft", lofts={"ribs": "loftribs", "shelves": "racks", "arrow": "racks", "W": "loftwin"},
     map="""
 PPPPPPPPPPPPPPPPPP
 PPPB1BPP2PPPPPPPPP
-P.........PP...YPP
-P.....d...PP...GXP
-B..SS.JS..PPBKBPPP
-P..SS.SS..B..o..PP
-Pd.S.a.S.dP.....BP
-B..S.h.S........3P
-P..SSSSS.......oHO
-P...............PP
-B.........B.....BP
-P.@.PPBPPPPPPPPPPP
+P.........BP...YPP
+P.........PP...GXP
+B.........PPBKBPPP
+P..SJ..S..B..o..WP
+Pd.S.a.S.dB.....WP
+B..S...S....B...3P
+P..S.h....B....oHO
+P.........P.....PP
+B...PPB..BPP...BPP
+P.@.PPPPPPPPPPPPPP
 P...PPPPPPPPPPPPPP
 PPPPPPPPPPPPPPPPPP
 """,
-    lamps=[(2, 10, "amber"), (7, 10, "amber"), (1, 6, "amber"), (8, 6, "amber"), (4, 3, "amber"), (12, 5, "amber"), (14, 7, "amber"), (13, 10, "green"), (2, 2, "amber")],
+    zones="""
+                  
+                  
+ ^^^^^^___  ___   
+ ^^^^^^___  _____ 
+ n________    _   
+ n________ _____  
+ _________ _____  
+ ___________ ___  
+ _________ _____  
+ _________ _____  
+ ___   __   ___   
+ ___              
+ ___              
+                  
+""",
+    lamps=[(2, 10, "amber"), (7, 10, "amber"), (1, 6, "amber"), (8, 6, "amber"), (7, 3, "amber"), (12, 5, "amber"), (14, 7, "amber"), (13, 10, "green"), (2, 2, "amber")],
     props={"1": ["fuse1", "fuse0"], "2": ["screen"], "3": ["air1", "panel"]},
     hull={(16, 5): "3"},
-    looks={(6, 10): 90, (1, 7): 0, (9, 7): 200},
+    looks={(1, 7): 0, (9, 7): 200},
     # Over the mechanic's shoulder at the bench, with the way north still ahead.
     flight=INTO,
     things=dict(
@@ -34,7 +53,7 @@ PPPPPPPPPPPPPPPPPP
         yours=dict(at=(2.33, 1.31, 0.45), sprite="cup", facing=300),
         wrens=dict(at=(2.68, 1.14, 0.45), sprite="cup", facing=70),
         gun=dict(at=(8.5, 3.5, 0.24), sprite="gunlying", facing=60, glow=1.5),
-        sparks=dict(at=(4.5, 11.88, 0.86), sprite="spark0", frames=2, size=0.3, glow=1.7),
+        sparks=dict(at=(4.5, 11.88, 1.86), sprite="spark0", frames=2, size=0.3, glow=1.7),
     ),
     light=100, armed=False,
     scenes=dict(

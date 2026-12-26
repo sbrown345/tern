@@ -10,6 +10,7 @@ const LIT_SLANTS = MOST / LIT_EVERY * 2 + 1;
 // The smallest pictures have no steeper slant. Few walls so far off need one, and `Walls.face` cuts those into slices.
 const SMALL = 2;
 const SMALL_MOST = 4;
+const MIDDLE = 1;
 
 // The pictures one level needs, in buffers, which the watch draws several times faster than resources.
 class Kit {
@@ -37,6 +38,9 @@ class Kit {
     // The level it holds, or is loading.
     var wanted as Number = -1;
 
+    // By part, the steepest slant that its middle pictures have. Those are the largest it has unless it is one of the level's `close`.
+    var steepest as Array<Number> = [] as Array<Number>;
+
     function initialize() {
         for (var k = -MOST; k <= MOST; k++) { slants.add(Math.pow(Math.E, k * STEP).toFloat()); }
         for (var size = 0; size < SHEET_WIDE.size(); size++) {
@@ -44,7 +48,10 @@ class Kit {
             for (var p = 0; p < TALLNESS.size(); p++) { parts.add([] as Array<Graphics.BufferedBitmap>); }
             pictures.add(parts);
         }
-        for (var p = 0; p < TALLNESS.size(); p++) { lit.add([] as Array<Graphics.BufferedBitmap>); }
+        for (var p = 0; p < TALLNESS.size(); p++) {
+            lit.add([] as Array<Graphics.BufferedBitmap>);
+            steepest.add(MOST);
+        }
     }
 
     // Lets go of what this level doesn't use, and lists what it still lacks.
@@ -67,6 +74,12 @@ class Kit {
             } else if (models[i] == null) {
                 mWanted.add(mSheets.size() + mLitSheets.size() + i);
             }
+        }
+        for (var p = 0; p < TALLNESS.size(); p++) {
+            // A lantern's light falls along the steepest pictures themselves.
+            var most = level.lantern != 0 || level.close.indexOf(p) >= 0 ? MOST : MIDDLE_MOST;
+            if (most != steepest[p]) { pictures[MIDDLE][p] = [] as Array<Graphics.BufferedBitmap>; }
+            steepest[p] = most;
         }
         for (var size = 0; size < pictures.size(); size++) {
             for (var p = 0; p < TALLNESS.size(); p++) {
@@ -121,11 +134,10 @@ class Kit {
             } else {
                 var first = 0;
                 var last = SHEET_SLANTS - 1;
-                if (size == SMALL) {
-                    var k = i % SHEETS * SHEET_SLANTS - MOST;
-                    if (k < -SMALL_MOST) { first = -SMALL_MOST - k; }
-                    if (k + last > SMALL_MOST) { last = SMALL_MOST - k; }
-                }
+                var most = size == SMALL ? SMALL_MOST : steepest[part];
+                var from = i % SHEETS * SHEET_SLANTS - MOST;
+                if (from < -most) { first = -most - from; }
+                if (from + last > most) { last = most - from; }
                 var made = cut(WatchUi.loadResource(mSheets[i] as ResourceId) as WatchUi.BitmapResource, first, last, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
                 for (var k = 0; k < SHEET_SLANTS; k++) { pictures[size][part].add(made[k < first ? 0 : k > last ? last - first : k - first]); }
             }

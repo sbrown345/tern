@@ -5,6 +5,9 @@ import Toybox.Math;
 // Past these many squares a face is small enough for the next smaller pictures.
 const MIDDLE_FROM = 1.7;
 const FAR_FROM = 4.0;
+// The least numbers of walls whose foot is over the floor, and of those that bring a loft.
+const WALL_RAISED = 1 << 24;
+const WALL_LOFTED = 1 << 27;
 // How far a wall's edge may land from its true row, in pixels.
 const WRONG_ROWS = 3.0;
 const MOST_SLICES = 14;
@@ -125,7 +128,7 @@ class Walls {
         if (glimmer != null && !level.flat) { stairs = new Stairs(kit, level); }
         mTints = level.tints;
         mDims[1.0] = mTints;
-        if (level.cellar && lantern == null) { mMurk = dim(mTints, MURK); }
+        if (level.mirrors.size() > 0 && lantern == null) { mMurk = dim(mTints, MURK); }
         for (var size = 0; size < SHEET_WIDE.size(); size++) {
             for (var i = 0; i < mParts; i++) {
                 var p = level.parts[i];
@@ -140,7 +143,7 @@ class Walls {
             var size = which / mParts;
             var p = level.parts[i % mParts];
             // The top of a hall's walls is too dark to show a step.
-            mSheets.add([mPictures[which], SHEET_TALL[size][p], mUnit[which], mEyeRow[which], focal * (level.tall && TALLNESS[p] > WALL ? WALL : TALLNESS[p]), SHEET_WIDE[size], size == 0]);
+            mSheets.add([mPictures[which], SHEET_TALL[size][p], mUnit[which], mEyeRow[which], focal * (level.tall && TALLNESS[p] > WALL ? WALL : TALLNESS[p]), SHEET_WIDE[size], size == 0, size == 0 ? MOST : size == SMALL ? SMALL_MOST : kit.steepest[p]]);
         }
         for (var i = 0; i < mParts; i++) {
             mShines.add(kit.lit[level.parts[i]]);
@@ -158,7 +161,7 @@ class Walls {
         slices = 0;
         lightPictures = 0;
         var tints = at(bright);
-        if (mTints != tints && glimmer != null && lantern == null) { mMurk = dim(tints, MURK); }
+        if (mTints != tints && level.mirrors.size() > 0 && lantern == null) { mMurk = dim(tints, MURK); }
         mTints = tints;
     }
 
@@ -280,7 +283,12 @@ class Walls {
                 fog = ((z0 < z1 ? z0 : z1) * glowScale).toNumber();
                 tint = glows[fog < 0 ? 0 : fog > glowLast ? glowLast : fog];
             }
-            var lift = below + (f >> 24) * half;
+            var lift = below;
+            if (f < 0 || f >= WALL_RAISED) {
+                lift += (f >= WALL_LOFTED ? f >> 24 & 7 : f >> 24) * half;
+                // Its foot is over the top of the screen.
+                if (f > 0 && flips > 0 && lift - EYE * scale > eyeLevel * (z0 > z1 ? z0 : z1)) { continue; }
+            }
             var lit = false;
             // The wall is `long` squares one way or the other from here.
             if (z < reachesAhead && (f & 31) - long < east && (f & 31) + long > west && (f >> 5 & 31) - long < north && (f >> 5 & 31) + long > south) {
@@ -311,6 +319,8 @@ class Walls {
                     if (to - from < 0.004) { continue; }
                 }
                 cuts += face(dc, f >> 14 & 31, x0, z0, ax, az, from, to, tint, lit, lift, long, flips) - 1;
+                // The loft's foot can be over the top of the screen.
+                if (f >= WALL_LOFTED && (flips < 0 || lift + (WALL - EYE) * scale <= eyeLevel * (z0 > z1 ? z0 : z1))) { cuts += face(dc, level.lofts[(f >> 27) - 1], x0, z0, ax, az, from, to, tint, false, lift + WALL * scale * flips, long, flips); }
                 plains++;
                 continue;
             }
@@ -337,6 +347,15 @@ class Walls {
             matrix.setMatrix([(scale + scale * x1 / z1 - ratio + SLIVER) / wide, 0.0, ratio, lift * (1 / z0 - 1 / z1) / wide, down, eyeLevel - down * eyeRows[which] - lift / z0]);
             dc.drawBitmap2(0, 0, pictures[which][k], plainLook);
             plains++;
+            if (f >= WALL_LOFTED) {
+                down /= units[which];
+                which += level.lofts[(f >> 27) - 1] - (f >> 14 & 31);
+                down *= units[which];
+                lift += WALL * scale * flips;
+                matrix.setMatrix([(scale + scale * x1 / z1 - ratio + SLIVER) / wide, 0.0, ratio, lift * (1 / z0 - 1 / z1) / wide, down, eyeLevel - down * eyeRows[which] - lift / z0]);
+                dc.drawBitmap2(0, 0, pictures[which][k], plainLook);
+                cuts++;
+            }
         }
         while (next > last) {
             next = cast.drawPast(dc, self, last, flips);
@@ -428,9 +447,9 @@ class Walls {
         if (lit && k % 2 != 0) { k += slope > k * STEP && k < MOST ? 1 : -1; }
         var nearest = za < zb ? za : zb;
         var sheet = mSheets[(nearest > FAR_FROM ? 2 : nearest > MIDDLE_FROM ? 1 : 0) * mParts + part];
-        if (nearest > FAR_FROM) {
-            if (k > SMALL_MOST) { k = SMALL_MOST; }
-            if (k < -SMALL_MOST) { k = -SMALL_MOST; }
+        if (k > SMALL_MOST || k < -SMALL_MOST) {
+            if (k > sheet[7] as Number) { k = sheet[7] as Number; }
+            if (k < -(sheet[7] as Number)) { k = -(sheet[7] as Number); }
         }
         var slant = mSlants[k + MOST];
         var bend = 1 - 1 / slant;

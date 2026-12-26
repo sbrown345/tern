@@ -104,6 +104,8 @@ class Stage extends WatchUi.View {
     private var mShone as Float = 0.0;
     private var mTip as Float = 0.0;
     // How high the ceiling is, but for over a raised room.
+    // Whether some rooms under the level's one roof have a low ceiling of their own.
+    private var mSnug as Boolean = false;
     private var mRoof as Float = WALL;
     private var mBright as Float = 1.0;
     private var mSky as Sky?;
@@ -436,16 +438,17 @@ class Stage extends WatchUi.View {
     private function lay(level as Level, kit as Kit, width as Number, height as Number) as Void {
         mRoof = level.roof;
         mHasWater = level.mirrors.size() > 0;
+        mSnug = level.cellar && kit.planes.size() > 3;
         for (var i = 0; i < kit.planes.size(); i++) {
             var up = i % 2 == 1;
             // From the open wagon the ceiling is nearer, and then more of its strips' ends show.
             var drop = up ? WALL - EYE - (level.track.size() > 0 ? DECK : 0.0) : EYE;
             var edges = level.lantern != 0 ? (up ? ROOF_EDGES : CELLAR_EDGES) : up ? CEILING_EDGES : level.flat && !level.slanted ? FLOOR_EDGES : YARD_EDGES;
             if (level.tipped) { edges = up ? TIP_CEILING_EDGES : TIP_FLOOR_EDGES; }
-            if (up && level.cellar && level.lantern == 0) { edges = HIGH_EDGES; }
+            if (up && level.cellar && level.lantern == 0) { edges = i == 3 ? CEILING_EDGES : HIGH_EDGES; }
             if (level.tall) { edges = i == 0 ? HALL_EDGES : up ? UNDER_EDGES : GALLERY_EDGES; }
-            // Nobody sees both the gallery's floor and its underside, nor two ceilings.
-            var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar, i == 3 || i == 2 && level.tall ? mPlans[1].picture : null);
+            // Nobody sees both the gallery's floor and its underside, and under one roof each is on the screen before the next is turned, unless water mirrors the ceiling later.
+            var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar && i != 3, i == 3 && !(mSnug && mHasWater) || i == 2 && (level.tall || level.cellar && !mHasWater) ? mPlans[1].picture : null);
             mPlans.add(plan);
             mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
         }
@@ -558,11 +561,11 @@ class Stage extends WatchUi.View {
         for (var i = doors.size() - 1; i >= 0; i--) {
             if (doors[i].open > 0) { ajar |= 2 << i; }
         }
-        var books = w.level.books[w.y.toNumber() * LEVEL_WIDE + w.x.toNumber() + (mHall != null && w.z + EYE > w.level.raised ? CELLS : 0)];
-        if (books == null) { return; }
+        var square = w.y.toNumber() * LEVEL_WIDE + w.x.toNumber() + (mHall != null && w.z + EYE > w.level.raised ? CELLS : 0);
+        if (w.level.books[square] == null) { return; }
         stand(made, w);
         lights.gather(w, made.sin, made.cos);
-        var book = books[made.sector];
+        var book = w.level.book(square, made.sector) as Array<Number>;
         var flags = book[0];
         cast.gather(w, made, (flags & BOOK_UPPER) != 0);
         // A hall's walls are drawn from `onUpdate`, as from here they would need more stack than there is.
@@ -580,6 +583,11 @@ class Stage extends WatchUi.View {
         var raised = BOOK_HEAD + (flags >> 14 & 1023);
         lights.pools(dc, made, 0.0, sloping > 0 ? LEAST_DROP : RAISED);
         var at = BOOK_HEAD;
+        if (mSnug) {
+            at += flags >> 24;
+            made.draw(dc, book, BOOK_HEAD, at, ajar, cast, HIGHEST_RANK);
+            snug(dc, made, book[3 + (ajar == 1 ? 0 : 1)] >> 12);
+        }
         // On the ramp nothing is nearer than it, and elsewhere the raised floor is.
         if (upper && cast.onRamp) {
             made.draw(dc, book, at, raised, ajar, cast, LOWER - 1);
@@ -598,7 +606,7 @@ class Stage extends WatchUi.View {
             upstairs(dc, made, book, !cast.indoors);
             at = raised;
         }
-        if (flags >> 24 > 0) {
+        if (flags >> 24 > 0 && !mSnug) {
             var roof = BOOK_HEAD + (flags >> 24);
             made.draw(dc, book, at, roof, ajar, cast, OUTSIDE - 1);
             above(dc, made, book, ajar == 1 ? 0 : 1);
@@ -624,8 +632,7 @@ class Stage extends WatchUi.View {
     protected function beyond(dc as Graphics.Dc, w as World, square as Number, x as Float, y as Float, heading as Float, past as Array<Float>, top as Number, foot as Number, clipped as Number, open as Number) as Array<Number>? {
         var made = walls as Walls;
         var lights = mLights as Lights;
-        var books = w.level.books[square];
-        if (books == null) { return null; }
+        if (w.level.books[square] == null) { return null; }
         var cast = through();
         mWas = [made.x, made.y, made.sin, made.cos, lights.reachesAhead] as Array<Float>;
         made.x = x;
@@ -642,7 +649,7 @@ class Stage extends WatchUi.View {
         var key = pastKey(square, past, sector);
         var book = mPasts[key];
         if (book == null) {
-            book = made.before(books[sector], past);
+            book = made.before(w.level.book(square, sector) as Array<Number>, past);
             if (mPasts.size() >= MOST_PASTS) { mPasts = {} as Dictionary<Number, Array<Number> >; }
             mPasts[key] = book;
         }
@@ -684,12 +691,11 @@ class Stage extends WatchUi.View {
     }
 
     protected function lookAhead(w as World, square as Number, past as Array<Float>) as Boolean {
-        var books = w.level.books[square];
-        if (books == null || mPasts.size() >= MOST_PASTS) { return false; }
+        if (w.level.books[square] == null || mPasts.size() >= MOST_PASTS) { return false; }
         for (var sector = 0; sector < SECTORS; sector++) {
             var key = pastKey(square, past, sector);
             if (mPasts.hasKey(key)) { continue; }
-            mPasts[key] = (walls as Walls).before(books[sector], past);
+            mPasts[key] = (walls as Walls).before(w.level.book(square, sector) as Array<Number>, past);
             return true;
         }
         return false;
@@ -796,7 +802,7 @@ class Stage extends WatchUi.View {
         var half = made.horizon;
         var roof = (flags & BOOK_ROOF) != 0 ? 3 : 1;
         var over = (roof == 3 ? RAISED + WALL : mRoof) - eye;
-        var strips = over > 0 ? book[3 + open] : 0;
+        var strips = over > 0 ? book[3 + open] & 4095 : 0;
         var ground = (flags & BOOK_LOW) != 0 ? 0 : 2;
         var foot = floors[ground].gap(eye - (ground == 2 ? RAISED : 0.0)) + 2;
         dc.setColor(GROUND_FOG, GROUND_FOG);
@@ -808,7 +814,7 @@ class Stage extends WatchUi.View {
             if (made.level.shaft.size() > 0) { head = half; }
             dc.fillRectangle(0, half - head, dc.getWidth(), head + foot);
         }
-        if (flags >> 24 == 0) { above(dc, made, book, open); }
+        if (flags >> 24 == 0 || mSnug) { above(dc, made, book, open); }
     }
 
     // The low floor, after the water and pits in its holes, the nearer last and each between its own sides.
@@ -816,12 +822,12 @@ class Stage extends WatchUi.View {
         var level = made.level;
         var wet = false;
         if (!mHasWater || level.pits.size() == 0) {
-            wet = mHasWater ? reflect(dc, made, book[3 + open]) : level.pits.size() > 0 && chasm(dc, made);
+            wet = mHasWater ? reflect(dc, made, book[3 + open] & 4095) : level.pits.size() > 0 && chasm(dc, made);
         } else {
             var pitLast = away(made, level.hole) < away(made, level.pool);
             for (var i = 0; i < 2; i++) {
                 var pit = pitLast == (i == 1);
-                if (clip(dc, made, pit ? level.hole : level.pool) && (pit ? chasm(dc, made) : reflect(dc, made, book[3 + open]))) { wet = true; }
+                if (clip(dc, made, pit ? level.hole : level.pool) && (pit ? chasm(dc, made) : reflect(dc, made, book[3 + open] & 4095))) { wet = true; }
             }
             dc.clearClip();
         }
@@ -1005,7 +1011,7 @@ class Stage extends WatchUi.View {
         var flags = book[0];
         var roof = (flags & BOOK_ROOF) != 0 ? 3 : 1;
         var over = (roof == 3 ? RAISED + WALL : mRoof) - made.eye;
-        var strips = book[3 + open];
+        var strips = book[3 + open] & 4095;
         if (over <= 0 || strips == 0) { return; }
         var end = strips >> 6;
         if (made.level.cellar) {
@@ -1019,6 +1025,14 @@ class Stage extends WatchUi.View {
         }
         mPlans[roof].turn(made, strips & 63, end, (flags & BOOK_SKY) != 0 || shaft.size() > 0);
         mFloors[roof].lay(dc, over, strips & 63, end);
+    }
+
+    // The low ceilings, which hide the tops of what is beyond them.
+    private function snug(dc as Graphics.Dc, made as Walls, strips as Number) as Void {
+        var over = WALL - made.eye;
+        if (strips == 0 || over <= 0) { return; }
+        mPlans[3].turn(made, strips & 63, strips >> 6, true);
+        mFloors[3].lay(dc, over, strips & 63, strips >> 6);
     }
 
     private function slope(dc as Graphics.Dc, made as Walls, strips as Number) as Void {

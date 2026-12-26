@@ -1,26 +1,33 @@
 skip
 wait 200
-to 2.5 4.3
-to 8.3 3.6
+to 2.5 4.4
+to 8.5 4.5
+to 8.4 3.6
 wait 300
-to 9 4.5
-to 11 4.6
-to 12.8 6
-to 10.3 6.3
-to 9.5 9
-to 9.5 10.6
-to 4.5 10.5
-face 0
+to 8.5 4.5
+fight
+to 2.2 4.5
+fight
+to 1.5 7.4
+fight
+to 1.5 10.5
+to 3.6 10.6
+face 25
 press
 wait 9500
 fight
-to 9.5 10.5
-to 9.5 6.5
-to 11 5
+to 7.6 10.5
 fight
-to 12.6 5.6
+to 8.5 9.5
+to 9.5 6.5
+fight
+to 11.5 6.4
+to 11.6 5.5
+to 12.6 4.5
+fight
 to 13.5 7
 face 0
+swipe
 press
 wait 1200
 press

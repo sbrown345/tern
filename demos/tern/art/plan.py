@@ -15,18 +15,22 @@ from kit import *
 
 # Letters that put a part on the sides of a solid square. A level can give one of them another part, and each digit is a prop of the level's own.
 # P panel  B rib  V pipes  S shelves  J Wren's arrow  Y the way on  O the night outside  Z a hole that is mended  A the panel for a wall across a square  c crate
+# W panel with a lit window over it, in a hall
 # D door  G door that a script opens  K cracked wall  H hull with a blue stripe
-PARTS = {"P": "panel", "B": "ribs", "V": "pipes", "S": "shelves", "J": "arrow", "Y": "way", "O": "space", "Z": "mended", "c": "crate", "D": "door", "G": "door", "K": "crack", "H": "hull", "A": "cut"}
-WALLS = "PBVSJYOZA0123456789"
+PARTS = {"P": "panel", "B": "ribs", "V": "pipes", "S": "shelves", "J": "arrow", "Y": "way", "O": "space", "Z": "mended", "c": "crate", "D": "door", "G": "door", "K": "crack", "H": "hull", "W": "panel", "A": "cut"}
+WALLS = "PBVSJYOZAW0123456789"
 PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button1", "button0", "lever1", "lever0"]
 # Under a roof 2.5 squares high: the walls, what goes on over a lower part, and what a difference of heights puts up.
 HIGH = ["tall", "tallribs", "tallpipes", "tallcrack", "tallmended", "talls", "pipeline", "upper", "ashlar", "ashlars", "footing", "flight", "rail"]
+# What goes on over a wall in a hall that is 3.5 squares high, where some rooms have a low ceiling.
+LOFTS = ["loft", "loftribs", "loftwin", "racks", "hallwalls", "hallracks"]
+STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks")}
 TRAIN = ["cabside", "cabnose", "cabback"]
 # What the torch lights, and nothing else can.
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + [*DERIVED]
-SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", "tallmended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS)
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + [*DERIVED]
+SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", "tallmended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS)
 PAIRS = {"tall": ("talls", 3), "ashlar": ("ashlars", 2), "tallpipes": ("pipeline", 3), "drain": ("drains", 2)}
 CLIFFS = {}
 LONG = ("talls", "pipeline")
@@ -34,7 +38,7 @@ DRAWN = ("rail",)
 OPEN = ("rail", "flight")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, **{p: 2.5 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "tallmended", "talls", "pipeline")}, "upper": 1.0, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+HEIGHTS.update({"crate": EYE, **{p: 2.5 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "tallmended", "talls", "pipeline")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 DETAIL.update({p: 4 / 3 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "tallmended")})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
@@ -87,12 +91,13 @@ UNLIT = 0xE0D2BE
 
 LAMP = {"amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "tallcrack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "tallcrack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS)]
 RAIL_COLOUR = 0x40444C
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
 EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
 WOODEN_HATCH = False
 TELLS = True
+PACKED = True
 
 LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "drain", "waterworks", "tram", "workshop", "trial")]
 

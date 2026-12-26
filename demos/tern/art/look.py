@@ -311,6 +311,93 @@ def upper():
     plate(0.02, 0.98, 0.09, h - 0.12, 0.02, 0.11, "enamel", 0.08, 0.012)
 
 
+def beams(h):
+    """What a loft has along its foot and its head."""
+    base(h)
+    P.box(0, 1, h - 0.14, h, -0.02, 0.12, "gunmetal", 0.015)
+    P.box(0, 1, 0, 0.16, -0.05, 0.12, "gunmetal", 0.02)
+    P.box(0, 1, 0.055, 0.105, -0.062, 0.0, "copper", 0.006)
+
+
+def loft():
+    """Over a wall in a hall: a wide duct, then a grille between two plates."""
+    h = K.height("loft")
+    beams(h)
+    P.box(0, 1, 0.24, 0.74, -0.03, 0.1, "steel", 0.05)
+    for x in (0.12, 0.88):
+        P.box(x - 0.05, x + 0.05, 0.19, 0.79, -0.05, 0.1, "gunmetal", 0.012)
+    P.box(0.3, 0.7, 0.86, h - 0.2, 0.07, 0.11, "black", 0)
+    for i in range(5):
+        z = 0.95 + i * 0.19
+        P.box(0.3, 0.7, z, z + 0.07, 0.0, 0.1, "gunmetal", 0.008)
+    for x0, x1 in ((0.02, 0.27), (0.73, 0.98)):
+        plate(x0, x1, 0.86, h - 0.2, 0.0, 0.11, "enamel", 0.06, 0.012)
+
+
+def loftribs():
+    """The rib goes on up to the roof, and gets wider there to carry it."""
+    h = K.height("loftribs")
+    beams(h)
+    for x0, x1 in ((0.0, 0.27), (0.73, 1.0)):
+        P.box(x0 + (0.01 if x0 else 0), x1 - (0.01 if x1 < 1 else 0), 0.2, h - 0.18, 0.04, 0.11, "enamel", 0.012)
+    P.box(0.32, 0.68, 0, h, -0.04, 0.12, "gunmetal", 0.03)
+    P.box(0.40, 0.60, 0, h, -0.055, 0.05, "steel", 0.02)
+    for i, wider in enumerate((0.08, 0.17, 0.28)):
+        P.box(0.32 - wider, 0.68 + wider, h - 0.62 + i * 0.16, h - 0.46 + i * 0.16, -0.05 - i * 0.01, 0.1, "gunmetal", 0.015)
+    for x in (0.29, 0.71):
+        P.rod(x, 0.16, h - 0.6, 0.025, 0.03, "copper")
+
+
+def loftwin():
+    """A window of the office that looks down on the hall. Its light is on."""
+    h = K.height("loftwin")
+    beams(h)
+    plate(0.03, 0.97, 0.22, 0.6, 0.0, 0.11, "enamel", 0.07, 0.012)
+    P.box(0.04, 0.96, 0.7, h - 0.24, -0.02, 0.11, "gunmetal", 0.02)
+    plate(0.1, 0.9, 0.78, h - 0.32, -0.03, 0.0, "amberlamp", 0.08, 0.006)
+    for x in (0.37, 0.63):
+        P.box(x - 0.022, x + 0.022, 0.76, h - 0.3, -0.045, 0.0, "gunmetal", 0.004)
+    for i in range(4):
+        z = h - 0.42 - i * 0.075
+        P.box(0.1, 0.9, z, z + 0.035, -0.04, -0.025, "gunmetal", 0.003)
+
+
+def racks():
+    """The shelves go on up, with fewer and bigger crates."""
+    h = K.height("racks")
+    P.box(0, 1, 0, h, 0.13, 0.14, "black", 0)
+    for z in (0.0, 0.62, 1.24, h - 0.06):
+        P.box(0, 1, z, z + 0.06, 0.0, 0.13, "gunmetal", 0.01)
+    for x0, x1 in ((0, 0.05), (0.95, 1)):
+        P.box(x0, x1, 0, h, -0.0, 0.13, "steel", 0.01)
+    for z, some in ((0.06, ((0.08, 0.6, 0.46, "copper"), (0.66, 0.92, 0.34, "enamel"))), (0.68, ((0.1, 0.44, 0.3, "steel"), (0.5, 0.92, 0.48, "enamel"))), (1.3, ((0.12, 0.74, 0.5, "enamel"),))):
+        for x0, x1, tall, name in some:
+            plate(x0, x1, z, z + tall, 0.03, 0.12, name, 0.05)
+            P.box((x0 + x1) / 2 - 0.06, (x0 + x1) / 2 + 0.06, z + tall * 0.55, z + tall * 0.72, 0.018, 0.05, "gunmetal", 0.004)
+
+
+def raised(build, by):
+    before = {*bpy.context.scene.objects}
+    build()
+    bpy.context.view_layer.update()
+    for o in {*bpy.context.scene.objects} - before:
+        o.location.z += by
+
+
+def hallwalls():
+    def one():
+        panel()
+        raised(loft, 1.5)
+    pair(one)
+
+
+def hallracks():
+    def one():
+        shelves()
+        raised(racks, 1.5)
+    pair(one)
+
+
 def tall():
     panel(2.5)
 
@@ -384,7 +471,9 @@ def flight():
     """The open side of steps up to a raised floor: three squares long, rising to the right."""
     for i in range(K.STEPS):
         x0, x1, top = i * 3 / K.STEPS, (i + 1) * 3 / K.STEPS, (i + 1) / K.STEPS
-        P.box(x0, x1, 0, top, 0.02, 0.1, "steel", 0)
+        # Past the picture's edges, as a rim that is half see-through leaves a crack beside the steps.
+        x0, x1 = x0 - 0.15 * (i == 0), x1 + 0.15 * (i == K.STEPS - 1)
+        P.box(x0, x1, -0.05, top, 0.0, 0.1, "steel", 0)
         P.box(x0, x1, top - 0.04, top, 0.0, 0.1, "copper", 0.004)
     P.squeezed(3)
 

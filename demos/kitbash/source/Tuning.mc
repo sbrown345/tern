@@ -24,3 +24,5 @@ function moreCues() as Array<ResourceId> {
 }
 // From about this many squares off the player's lantern leaves things dark, or 0 if it only fades.
 const LANTERN_DIES = 0.0;
+// The steepest slant that the pictures of a wall without large ones have. Fewer save memory, and what lies steeper is cut into more slices.
+const MIDDLE_MOST = MOST;

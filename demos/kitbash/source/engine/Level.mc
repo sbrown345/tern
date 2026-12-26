@@ -29,6 +29,7 @@ const LAY_DESCENDS = 128;
 const LAY_SKY = 256;
 const LAY_RAISED = 512;
 const LAY_UPPER = 1024;
+const LAY_LOW = 2048;
 // The numbers in front of a book's walls: flags and how many walls come before the ramp and before the raised floor, then which strips to lay.
 const BOOK_SKY = 1;
 const BOOK_LOW = 2;
@@ -51,7 +52,9 @@ class Level {
     var walls as Array<Number>;
     var tints as Array<Number>;
     // For each square and each of SECTORS headings, BOOK_HEAD numbers, then the walls in sight, far to near: number | rank << 10 | doors in front << 20.
-    var books as Array<Array<Array<Number> >?>;
+    var books as Array<Array<Array<Number> or Number>?>;
+    private var mBook as Array<Number> = [] as Array<Number>;
+    private var mBookOf as Number = -1;
     // For each square, a bit for every square in sight of it.
     var sees as Array<Array<Number>?>;
     var cells as Array<Number>;
@@ -110,6 +113,8 @@ class Level {
     var meshes as Dictionary<Number, Mesh> = {} as Dictionary<Number, Mesh>;
     // Under one roof, the squares that are open to the dark above it: from west, south to east, north. Empty without any.
     var shaft as Array<Number> = [] as Array<Number>;
+    // The parts that a wall can have over it.
+    var lofts as Array<Number> = [] as Array<Number>;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
@@ -160,14 +165,15 @@ class Level {
         mirrors = a[20] as Array<Array<Array<Number> >?>;
         pool = a[21] as Array<Number>;
         banks = a[22] as Array<Array<Number> >;
-        books = [] as Array<Array<Array<Number> >?>;
+        books = [] as Array<Array<Array<Number> or Number>?>;
         var shelf = shelves()[n];
-        for (var i = 0; i < shelf.size(); i++) { books.addAll(WatchUi.loadResource(shelf[i]) as Array<Array<Array<Number> >?>); }
+        for (var i = 0; i < shelf.size(); i++) { books.addAll(WatchUi.loadResource(shelf[i]) as Array<Array<Array<Number> or Number>?>); }
         if (a.size() > 28) {
             leaves = a[28] as Array<Number>;
             story = a[29] as Array;
             models = a[30] as Array<Number>;
             shaft = a[31] as Array<Number>;
+            lofts = a[32] as Array<Number>;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;
@@ -178,6 +184,19 @@ class Level {
         }
         for (var i = 0; i < cells.size(); i++) { links.add(walkable(i) || cells[i] < 0 ? leadingTo(i) : null); }
         if (wire.size() > 0) { (links[(wire[3] * LEVEL_WIDE + wire[2]).toNumber()] as Array<Number>).add((wire[1] * LEVEL_WIDE + wire[0]).toNumber()); }
+    }
+
+    // What the watch draws from a square, of `books`, for a heading, or null if nobody can be there.
+    function book(square as Number, sector as Number) as Array<Number>? {
+        var some = books[square];
+        if (some == null) { return null; }
+        if (some[0] instanceof Array) { return some[sector] as Array<Number>; }
+        var which = square * SECTORS + sector;
+        if (which != mBookOf) {
+            mBookOf = which;
+            mBook = some.slice(some[sector] as Number, some[sector + 1] as Number) as Array<Number>;
+        }
+        return mBook;
     }
 
     private function widen(x as Number, y as Number) as Void {

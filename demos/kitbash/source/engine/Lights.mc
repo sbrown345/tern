@@ -191,9 +191,13 @@ class Lights {
         // A pit has nothing for its pool to fall on.
         if (level.tipped && level.cells[y.toNumber() * LEVEL_WIDE + x.toNumber()] == CELL_PIT) { foot = -1.0; }
         var headroom = level.cellar ? level.roof - foot : WALL;
-        if (!level.flat && !level.cellar) {
+        if (!level.flat) {
             var lay = level.lay[y.toNumber() * LEVEL_WIDE + x.toNumber()];
-            if (level.tall || (lay & LAY_SKY) != 0) { headroom = 0.0; }
+            if (level.cellar) {
+                if ((lay & LAY_LOW) != 0) { headroom = WALL; }
+            } else if (level.tall || (lay & LAY_SKY) != 0) {
+                headroom = 0.0;
+            }
             if (level.tall && (foot > 0 || (lay & (LAY_SKY | LAY_RAISED)) == LAY_SKY)) { reachesUp = true; }
         }
         mAll.add([x, y, reach, reach == LIGHT_REACH ? LAST_LIGHT : 1 / ((reach > LIGHT_REACH ? BIG_SOFT : SOFT) + reach * reach), LIGHT_RED[colour] * power, LIGHT_GREEN[colour] * power, LIGHT_BLUE[colour] * power, colour == FLARE_LIGHT ? FLARE_RELIEF_SQUARED : RELIEF_REACH_SQUARED * power, foot, headroom] as Array<Float>);

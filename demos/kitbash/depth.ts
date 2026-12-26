@@ -9,7 +9,7 @@ import { begin, play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", folder = "", job] = process.argv.slice(2);
 const WIDE = 18, WORKERS = 6, HEADINGS = 16, SPOTS = [[0.5, 0.5], [0.22, 0.3], [0.8, 0.72]] as const, OPEN = [0, 0.5, 1];
-const EVERY_PIXELS = 2, SKY_BIT = 256, RAISED_BIT = 512, RAMP = 5, AIR = 7, PIT = 8, STEPS = 6;
+const EVERY_PIXELS = 2, SKY_BIT = 256, RAISED_BIT = 512, LOW_BIT = 2048, WALL = 1.5, RAMP = 5, AIR = 7, PIT = 8, STEPS = 6;
 // In a hall the squares of its gallery come after those of its floor.
 const HIGH = 14, CELLS = WIDE * HIGH;
 // Walls are rounded to pixels and slants, and a thing is flat but stands for something round.
@@ -290,8 +290,8 @@ class Depths {
     const ex = at("x"), ey = at("y"), ez = at("z") + 0.64, sin = Math.sin(at("heading")), cos = Math.cos(at("heading"));
     const open = list("$.OPEN_PARTS"), parts = list("view.world.level.parts"), flight = flightOf(sim), eye = { x: ex, y: ey, z: ez, sin, cos };
     const walls = list("view.world.level.walls").map((f) => {
-      const side = (f >> 10) & 3, long = (f >> 12) & 3, [ax, ay] = (long ? ALONG[side]!.map((by) => by * long) : ALONG_CUTS[side]!) as [number, number], base = (f >> 24) / 2;
-      return { x: f & 31, y: (f >> 5) & 31, ax, ay, base, top: base + tallness[parts[(f >> 14) & 31]!]!, part: parts[(f >> 14) & 31]! };
+      const side = (f >> 10) & 3, long = (f >> 12) & 3, [ax, ay] = (long ? ALONG[side]!.map((by) => by * long) : ALONG_CUTS[side]!) as [number, number], loft = f >> 27, base = (loft > 0 ? (f >> 24) & 7 : f >> 24) / 2;
+      return { x: f & 31, y: (f >> 5) & 31, ax, ay, base, top: base + tallness[parts[(f >> 14) & 31]!]! + (loft > 0 ? tallness[parts[list("view.world.level.lofts")[loft - 1]!]!]! : 0), part: parts[(f >> 14) & 31]! };
     }).filter((f) => !open.includes(f.part));
     const roof = (resolvePath(sim, "view.world.level.roof") as MFloat).v, fires = resolvePath(sim, "view.world.level.flames") as number[][];
     const raised = at("level.raised"), tall = resolvePath(sim, "view.world.level.tall") === true;
@@ -322,6 +322,9 @@ class Depths {
         } else if (tall && ez < raised) {
           const over = (raised - ez) / -v, square = cell(over);
           if (over < near && cells[square]! > 0 && (lay[square]! & (SKY_BIT | RAISED_BIT)) !== SKY_BIT) near = over;
+        } else if (lay.length && ez < WALL) {
+          const over = (WALL - ez) / -v;
+          if (over < near && (lay[cell(over)]! & LOW_BIT) !== 0) near = over;
         }
         for (const [west, east, high] of wagons) {
           const met = meetsBox(west, middle - TRAIN_HALF + 0.02, east, middle + TRAIN_HALF - 0.02, high - 0.06, eye, u, v);

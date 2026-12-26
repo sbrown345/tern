@@ -207,6 +207,24 @@
     <bitmap id="wheel0_10" filename="kit/wheel0-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="wheel0_11" filename="kit/wheel0-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="wheel0_12" filename="kit/wheel0-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loft_10" filename="kit/loft-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loft_11" filename="kit/loft-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loft_12" filename="kit/loft-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftribs_10" filename="kit/loftribs-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftribs_11" filename="kit/loftribs-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftribs_12" filename="kit/loftribs-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftwin_10" filename="kit/loftwin-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftwin_11" filename="kit/loftwin-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftwin_12" filename="kit/loftwin-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="racks_10" filename="kit/racks-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="racks_11" filename="kit/racks-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="racks_12" filename="kit/racks-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwalls_10" filename="kit/hallwalls-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwalls_11" filename="kit/hallwalls-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwalls_12" filename="kit/hallwalls-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallracks_10" filename="kit/hallracks-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallracks_11" filename="kit/hallracks-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallracks_12" filename="kit/hallracks-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -345,6 +363,24 @@
     <bitmap id="wheel0_20" filename="kit/wheel0-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="wheel0_21" filename="kit/wheel0-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="wheel0_22" filename="kit/wheel0-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loft_20" filename="kit/loft-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loft_21" filename="kit/loft-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loft_22" filename="kit/loft-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftribs_20" filename="kit/loftribs-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftribs_21" filename="kit/loftribs-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftribs_22" filename="kit/loftribs-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftwin_20" filename="kit/loftwin-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftwin_21" filename="kit/loftwin-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="loftwin_22" filename="kit/loftwin-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="racks_20" filename="kit/racks-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="racks_21" filename="kit/racks-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="racks_22" filename="kit/racks-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwalls_20" filename="kit/hallwalls-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwalls_21" filename="kit/hallwalls-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwalls_22" filename="kit/hallwalls-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallracks_20" filename="kit/hallracks-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallracks_21" filename="kit/hallracks-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallracks_22" filename="kit/hallracks-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -429,6 +465,8 @@
     <bitmap id="model_hull" filename="kit/model-hull.png" dithering="none" automaticPalette="false"/>
     <bitmap id="floorStores" filename="kit/floorStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingStores" filename="kit/ceilingStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="raisedStores" filename="kit/raisedStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofStores" filename="kit/roofStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorDrain" filename="kit/floorDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingDrain" filename="kit/ceilingDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWaterworks" filename="kit/floorWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>

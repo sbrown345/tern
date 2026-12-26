@@ -75,6 +75,10 @@ STRIPES, RIM_STRIPE = ([0.7, 0.52, 0.1], [0.8, 0.08, 0.06]), [0.95, 0.68, 0.12]
 EXIT_RINGS = [0.05, 0.12, 0.17], [0.35, 0.95, 1.0]
 # Whether the way out of a level with a lantern is a hatch, and not the rings.
 WOODEN_HATCH = True
+# In a hall whose walls have a loft over them, the part that two squares of a wall and its loft are from afar, and that loft.
+STACKS = {}
+# Whether each square's books are one long list, which takes four fifths of the memory and is cut up one at a time.
+PACKED = False
 # Whether its levels have a script, which `story` then turns into what the app reads.
 TELLS = False
 # The parts whose rail along the floor and the ceiling the watch draws anew when it is near, and the colour of that.
