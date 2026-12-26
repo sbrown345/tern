@@ -99,6 +99,13 @@ bun src/cli.ts build demos/tern --release
 bun src/cli.ts web demos/tern out/tern.html --build --debug
 ```
 
+To compare two builds, with the same camera path, link, fights and story routes, and the pixels that differ:
+
+```sh
+bun src/cli.ts build demos/tern --release --out out/new.prg
+bun demos/tern/bench/run.ts out/new.prg out/new out/old
+```
+
 Kitbash's checks take Tern's builds too:
 
 ```sh
