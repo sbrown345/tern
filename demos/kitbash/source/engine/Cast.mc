@@ -68,6 +68,7 @@ const OVER_ANY_MONSTER = 1.5;
 const BODY = 0.36;
 const LAMP_SIZE = 0.8;
 const SPIN = 7.0;
+const BEHIND_ALL = 255;
 const THROWN_UP = 0.35;
 const THROWN_PART = 0.5;
 // Among the pieces of a train, after the two sides of the closed wagon that can show.
@@ -210,6 +211,14 @@ class Cast {
                 }
                 if (what == A_BEAM || what == A_PIECE) {
                     order.add(it);
+                    continue;
+                }
+                if (what == A_PROP && world.props[i].mesh != null) {
+                    // Before whatever stands on it.
+                    order.add((it & 0xFFF00F00) | BEHIND_ALL << 12 | which.size());
+                    which.add(i);
+                    aheads.add(1.0);
+                    asides.add(0.0);
                     continue;
                 }
                 var thing = what == AN_ITEM ? items[i] : what == A_BARREL ? barrels[i] : what == A_PROP ? world.props[i] : world.flames[i];
@@ -561,6 +570,10 @@ class Cast {
     }
 
     private function prop(dc as Graphics.Dc, walls as Walls, i as Number, it as Prop, flip as Float) as Void {
+        if (it.mesh != null) {
+            if (flip > 0) { (it.mesh as Mesh).draw(dc, walls, lit(walls, i, it.x, it.y, mUnlit, 1.0)); }
+            return;
+        }
         if (it.sprite >= MODEL_FROM) {
             model(dc, walls, i, it.sprite - MODEL_FROM, 0, it.x, it.y, it.z, it.facing, mUnlit, -1);
         } else if (it.sprite == STEAM_SPRITE) {

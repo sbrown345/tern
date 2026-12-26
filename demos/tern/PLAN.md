@@ -1,0 +1,179 @@
+# MJ Tern: the plan
+
+Spoilers for the whole game. Levels 1, 4 and 5 are playable. The rest is a proposal.
+
+## The rule for every place
+
+A place is only in the game if it has all five:
+
+1. **A reason on the station.** What the crew use it for.
+2. **A reason to go there now.** What the last place did to send you here.
+3. **One feeling**, different from the place before.
+4. **One or two effects** that you wouldn't expect on a watch.
+5. **One clue** that you are the danger.
+
+## The story in one breath
+
+You are the night mechanic. The lights die, the crew's lamps turn amber, and the station locks you in. You blast your way round the ring to save the sleepers. But the doors were shut to keep their air in, and the machines only chase you to mend the holes you make. You learn it too late, and then you put it right.
+
+**What you want** never changes: reach the twelve sleepers on the far side of the ring. **What it means** turns over in the Cold Store.
+
+**A ship runs through the whole game.** The Petrel is a supply ship without a crew. You see it three times, and each time it means something else:
+
+| Where | What you see | What you feel |
+| --- | --- | --- |
+| Garden | A small light that moves between the stars | Help is coming |
+| Star Deck | It slides past the glass, huge and silent. The dock is dark, so it can't stop | We are on our own |
+| The end | Its lamps find the sleepers' section in the dark | They are safe |
+
+It also answers what the old plan left open: who picks the sleepers up.
+
+## The places
+
+Tension is out of 10. It goes up and down on purpose: a quiet place makes the next loud one louder.
+
+| # | Place | Feeling | Tension | Effects | New here |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Blackout Stores | Shut in, then watched | 6 | Lights die. Your shots light the room | The gun, flyers |
+| 2 | Garden | Relief, with something wrong | 2 | Lamp beams, a false sky that flickers, a lake, the ship far off | Turning lamps |
+| 3 | The Drain | Too quiet | 8 | Your torch, drips and rings in puddles | The torch, the heavy |
+| 4 | Waterworks | Small, then flying | 5 | Reflections, steam, the endless drop | Charges, the zip line |
+| 5 | The Tram | Thrill | 9 | A train through a wall, a fight from a moving wagon | The ride |
+| 6 | The Loop | Doubting your own eyes | 6 | Rooms that change, flickering lamps, consoles that blink | The helmet |
+| 7 | Star Deck | Awe, then dread | 4 | The planet, the ship passing close, things float | Weight goes |
+| 8 | The Breach | Triumph, then guilt | 10 | The hull tears open | The hardest fight |
+| 9 | Outside | Tiny and alone | 5 | The planet under your feet, only your breath | No walls |
+| 10 | Cold Store | Shame, then tenderness | 1 | A mirror floor, frost you wipe away | The gun won't fire |
+| 11 | Reactor | Urgent, then forgiven | 9 | One huge beating light | The Keeper |
+
+### 1. Blackout Stores
+
+- **Why it's there:** spare parts, and your bench. You work nights, alone.
+- **How it goes:** a bang. Your cup slides against Wren's. The lights die and twelve lamps turn amber. You find the gun by its glow and shoot the fuse box.
+- **Moment:** the lamps come back one by one, and the machines were in here with you all along.
+- **Clue:** STAY WHERE YOU ARE. The rest of the screen is broken.
+- **Sends you on:** the main door is dead, but the garden's green lamp shines through the cracked wall.
+
+### 2. Garden
+
+- **Why it's there:** food and air for thirteen. It has a lake and a ceiling painted like a summer sky, because people go strange without one.
+- **How it goes:** warm light, leaves, water. Flyers are watering the beds and ignore you. One square of the sky flickers, goes out, and is only steel. Turn two lamps so their beams meet on the vines over the gate.
+- **Moment:** the vines pull back. Through the round window behind them, a light moves between the stars. A ship.
+- **Clue:** if you blew a wall to get in, the petals on the lake all drift towards the hole.
+- **Sends you on:** the Keeper shuts the gate in your face. DO NOT OPEN. The only other way is the drain under the lake.
+
+### 3. The Drain
+
+- **Why it's there:** the lake's water goes down here to be cleaned.
+- **How it goes:** no lamps at all, only the torch on your shoulder. No music, no hum. A drip, then a ring in a puddle. Halfway along, the torch finds a huge machine with its lamp out. You have to walk past it. Nothing happens.
+- **Moment:** the way on is shut, so you come back past the same spot. The machine isn't there any more.
+- **Then:** a red lamp comes on behind you. This is the first heavy, one alone, so you learn its swing.
+- **Clue:** where it stood there is a fresh patch on the wall, still warm. It was working.
+- **Sends you on:** you follow the sound of falling water.
+
+### 4. Waterworks
+
+- **Why it's there:** cleans and pumps the station's water, over a pit that cools the pipes.
+- **How it goes:** shut two valves to clear the steam from the zip line.
+- **Moment:** the ride over the pit. A lamp falls beside you, shrinks, and goes out. You never hear it land.
+- **Clue:** a machine mends a crack as you watch. The sparks stop, the plate is whole, and it takes no notice of you.
+- **Sends you on:** the dry bank leads to the railway round the ring.
+
+### 5. The Tram
+
+- **Why it's there:** carries food and parts round the ring.
+- **How it goes:** switch on the power, call the train. It goes through the end wall. Call it back and ride it, firing out of the open side.
+- **Moment:** pillars flash past, then a flyer keeps pace with you over a black gulf.
+- **Clue:** LINE CLOSED. There is no hull where the line used to go.
+- **Sends you on:** the track ends in torn rails. You go on foot, through the crew's rooms.
+
+### 6. The Loop
+
+- **Why it's there:** crew rooms on turning rings, so that the station can move them. The Keeper turns them to send you back.
+- **How it goes:** lamps flicker, consoles blink. You walk straight on and arrive where you began. Each time round, one thing is different: a chair, a screen, a lamp. The only way out is to turn back on purpose.
+- **Moment:** you step out into the **watch room**, eight walls of screens. They show every hole you made, and a machine at each, mending it. One screen shows you from behind, now.
+- **Clue:** TWELVE LEFT. You think it means victims. It means who it is still looking after.
+- **Sends you on:** you take the helmet. One screen shows the way to the sleepers: across the Star Deck.
+
+### 7. Star Deck
+
+- **Why it's there:** the one place the crew can look out.
+- **How it goes:** press two switches. The shutters rise, and sunlight powers the door.
+- **Moment:** the planet fills the glass. The Petrel comes in, blots out the light as it passes, and goes on. The dock is dark. Then the ring shudders and stops, and cups and crates lift off the floor.
+- **Fight:** flyers as black shapes against the planet.
+- **Clue:** the dock lost its power when you blew out the fuse line in the Stores.
+- **Sends you on:** the door opens on the torn part of the ring. The sleepers are behind it.
+
+### 8. The Breach
+
+- **Why it's there:** the hall in front of the sleepers' rooms. This is where the rock hit.
+- **How it goes:** the machines stand together in front of the last wall. It has a blue stripe, and its air lamp is the only green one left. Win, then set the charge.
+- **Moment:** the wall goes. Crates, sparks and machines fly out past you. All twelve lamps drop. Then you go out too.
+- **Clue:** they never came after you here. They only stood in the way.
+- **Sends you on:** you are outside, holding on to the hull.
+
+### 9. Outside
+
+- **Why it's there:** masts and sun panels.
+- **How it goes:** no fight and no sound but your breath, which gets quicker as you near the edge. Turn a panel to shade your way across.
+- **Moment:** the view tips down to the planet under your feet. From here you see the whole ring, the rock's one hole, and all of yours beside it.
+- **Clue:** this is the clue. Every one of your holes has a patch.
+- **Sends you on:** in through the rock's hole, to the sleepers.
+
+### 10. Cold Store
+
+- **Why it's there:** the crew sleep through the long dark here.
+- **How it goes:** white, still, a floor like a mirror. The machines step aside. Your gun won't fire. One screen is whole, and it finishes every message you have only seen half of.
+- **Moment:** you wipe the frost from one capsule. It's Wren.
+- **Sends you on:** the air is nearly gone. The sleepers' section can be thrown clear to the Petrel, but only with power. The Reactor is right below.
+
+### 11. Reactor
+
+- **Why it's there:** it lights everything, and the rock's jolt put it out.
+- **How it goes:** three breakers on two floors, steam sweeping the gallery. The Keeper blocks you. It only knows that the one who keeps breaking its station has come with a gun.
+- **Moment:** after the third breaker, your gun lowers by itself. The Keeper looks at the lever, then at you, and steps aside.
+- **Ending:** one free capsule has your name on it. Tern falls away, dark, with one amber lamp still lit. The Petrel's lamps come out of the dark. The crew's lamps turn green one by one, Wren's last. GOOD NIGHT, MECHANIC.
+
+Each blue wall you broke without needing to leaves one lamp amber.
+
+## What changed from the last plan
+
+- **Upside Down is out.** An old canteen bolted on the wrong way up looks good, but nothing in the story needs it. The Drain takes its place.
+- **The Drain is new.** It gives us the torch, the quiet and a proper entrance for the heavy.
+- **The Loop and the Watch Room are one level,** so the maze has an answer.
+- **The blast throws you outside.** Before, you just walked there.
+- **The Petrel is new.**
+
+## Things that belong everywhere
+
+- **Consoles** blink with one or two lit keys, and more of them die as the air goes.
+- **Lamps** flicker only near something broken. A flicker always means something.
+- **Sound** drops out before a scare, never during one.
+- **A hit** shows which way it came from.
+
+## What it costs
+
+A level can afford one dear effect. The goal is 60 ms a frame in play, 100 ms at worst, and under 6.8 MB of graphics memory. No number here is from the watch.
+
+| Effect | Cost | Where the number comes from |
+| --- | --- | --- |
+| Lights that die or flicker | Almost nothing | Used in level 1 |
+| Torch in the dark | 41 / 58 ms for a whole level | mj, Kitbash's Cellar, which is lit by a lantern |
+| Stars, and a turning planet | 2.5 ms, and 2 to 3 ms | mj, test rooms |
+| A console's screen | 0.9 ms each | mj, test rooms |
+| A drip | 5 to 14 ms once, when its sound starts | mj |
+| Rings in a puddle | 0.5 ms | Guess |
+| The ship far off, and close | 1 ms, and 3 ms | Guess |
+| Lamp beams | 2 to 3 ms | Guess |
+| Mirror floor, rooms that change | Not known | Need a test room first |
+
+The Star Deck's art is over the memory limit (7.7 MB), so the ship only fits once that is cut down.
+
+## Order of work
+
+1. **Mend the three levels we have.** The Stores can be left without turning on the power, so a player can miss its best moment. Turn the tram ride to face the fight. Show the mender finish its work. Give hits a direction and the heavy a warning before it swings.
+2. **The Drain.** Mostly things the engine has already, and the biggest change of mood.
+3. **Garden,** with the ship far off.
+4. **Star Deck,** at finished quality, with the ship close.
+5. **Test rooms** for the mirror floor and the changing rooms.
+6. **The Loop, the Breach, Outside, Cold Store, Reactor, the end.**

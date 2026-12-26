@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -27,6 +27,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Scenes.** `film` moves the camera between places at set times and does things on the way. A scene that has been seen isn't shown again when you retry.
 - **Into the player's eyes.** Each level starts behind the mechanic, and the camera flies into the back of their head. A level names its `flight`: where the camera is first, and how long it takes. The mechanic's picture is let go of afterwards.
 - **Things seen from every side.** `MODELS` in `art/plan.py` lists the machines and loose things. Each is rendered from up to nine sides, whose mirror images make sixteen, and `Cast.model` picks the one that fits how it stands. They are packed tightly into one sheet, and `MODEL_CELLS` says where each is and where in it the thing's own middle is. A machine turns round in 1.1 s, through the sides between.
+- **Things of flat faces.** The workbench where you start is real geometry. [`art/mesh.py`](art/mesh.py) builds it and bakes its light, and works out for every half square which faces show there and in what order. `Mesh.mc` only turns their corners and fills them. Small flat things, such as the tools on the wall, are pictures. After three slow frames in a row it draws a plainer stand-in, until the bench has been out of sight.
 - **Lamps.** A machine's amber lamp is a picture of its own, so it stays bright in the dark and shows which way the machine faces. It turns red when it strikes.
 - **The gun.** [`art/star/gun.py`](art/star/gun.py) models it, and [`art/hand.py`](art/hand.py) makes the watch's pictures. For charges only the drum is drawn anew, in violet or dark.
 - **The flyer.** [`art/cast`](art/cast) has it. Its blades are one picture that turns, and it lies on the floor with its lamp out until its level lets the machines hear.
@@ -68,11 +69,11 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 
 | Level | p50 | p95 | Most |
 | --- | --- | --- | --- |
-| Blackout Stores | 43.1 ms | 52.6 ms | 60.0 ms |
+| Blackout Stores | 43.9 ms | 54.4 ms | 67.1 ms |
 | Waterworks | 52.4 ms | 74.1 ms | 89.2 ms |
 | The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
 
-Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 52 ms at p50 and 64 ms at p95, Waterworks 61 and 88 ms, and The Tram 67 and 85 ms. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 55 ms at p50 and 70 ms at p95, Waterworks 57 and 85 ms, and The Tram 67 and 85 ms. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 ## Build
 

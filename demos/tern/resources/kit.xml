@@ -355,7 +355,6 @@
     <bitmap id="model_cup" filename="kit/model-cup.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_gunlying" filename="kit/model-gunlying.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="model_bench" filename="kit/model-bench.png" dithering="none" automaticPalette="false"/>
     <bitmap id="floorStores" filename="kit/floorStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingStores" filename="kit/ceilingStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWaterworks" filename="kit/floorWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>

@@ -183,6 +183,8 @@ class Prop {
     var glow as Float;
     var shown as Boolean;
     var facing as Float = 0.0;
+    // What is drawn in place of a picture.
+    var mesh as Mesh?;
 
     function initialize(x_ as Float, y_ as Float, z_ as Float, sprite_ as Number, frames_ as Number, size_ as Float, glow_ as Float, shown_ as Boolean) {
         x = x_;

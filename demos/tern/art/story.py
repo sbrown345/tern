@@ -173,8 +173,8 @@ def story(level, props, doors):
     where = [(x, y) for y, row in enumerate(K.rows(level)) for x, c in enumerate(row) if c in K.MONSTERS]
     assert all(q in where for q in groups), f"{level['name']}: a group with no machine at {[q for q in groups if q not in where]}"
     rules = [[*event(e), sum(1 << marked(n) for n in needs), [acted(a) for a in acts]] for e, acts, needs in ([when(start, scene("opening"))] if flies and not any(e == start for e, *_ in level["script"]) else []) + level["script"]]
-    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way and which way they face. A model's number is 100 more than its place.
-    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180)] for t in things_here.values()]
+    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way and which way they face. A model's number is 100 more than its place, a mesh's 200.
+    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else 200 + K.MESHES.index(t["sprite"]) if t.get("sprite") in K.MESHES else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180)] for t in things_here.values()]
     made = [filmed(s) for s in scenes.values()]
     assert len(marks) < 31, "too many marks"
     gives = level.get("gives", {})

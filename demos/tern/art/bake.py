@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import hand
+import mesh
 import plan
 
 # Outside of the guard, as on a Mac each of the tools' own processes starts by running this file.
@@ -21,3 +22,4 @@ kit.loader.exec_module(tools)
 if __name__ == "__main__":
     hand.main()
     tools.main(sys.argv[1:])
+    mesh.main()

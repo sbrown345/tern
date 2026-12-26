@@ -67,13 +67,13 @@ MODELS = {
     "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
     "cells": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
     "charges": dict(wide=40, scale=0.3, rise=1.8, fold=2, round=32),
-    "cup": dict(wide=20, scale=0.2, rise=1.4),
+    "cup": dict(wide=64, scale=0.2, rise=1.4),
     "gunlying": dict(wide=72, scale=0.3, rise=1.4),
     # The player, in a level's first seconds.
     "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
-    # It stands against a wall.
-    "bench": dict(wide=96, scale=0.68, rise=1.0, views=5),
 }
+# Real geometry, from mesh.py.
+MESHES = ["bench"]
 MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "cells", "r": "charges"}
 EYES = "eye0"
 UNLIT = 0xE0D2BE

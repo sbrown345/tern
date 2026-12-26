@@ -30,9 +30,9 @@ PPPPPPPPPPPPPPPPPP
     # Over the mechanic's shoulder at the bench, with the way north still ahead.
     flight=INTO,
     things=dict(
-        bench=dict(at=(2.5, 1.3, 0.42), sprite="bench", facing=0, solid=True),
-        yours=dict(at=(2.3, 1.42, 0.705), sprite="cup", facing=300),
-        wrens=dict(at=(2.58, 1.45, 0.705), sprite="cup", facing=70),
+        bench=dict(at=(2.5, 1.2, 0.0), sprite="bench", solid=True),
+        yours=dict(at=(2.33, 1.31, 0.45), sprite="cup", facing=300),
+        wrens=dict(at=(2.68, 1.14, 0.45), sprite="cup", facing=70),
         gun=dict(at=(8.5, 3.5, 0.24), sprite="gunlying", facing=60, glow=1.5),
         sparks=dict(at=(4.5, 11.88, 0.86), sprite="spark0", frames=2, size=0.3, glow=1.7),
     ),
@@ -41,7 +41,7 @@ PPPPPPPPPPPPPPPPPP
         opening=film(
             15000,
             eyes=[(0, 1.45, 4.4, 158, 0), (5600, INTO), (15000, HERE)],
-            cues=[(0, space(5600)), (9000, shake()), (9000, sound("BOOM")), (9100, slide("yours", 0.78, 0.0, 800)), (9600, lamps(55, 60)), (9800, lamps(100, 60)), (10000, sound("POWER")), (10000, lamps(30, 500)), (10600, crew(4400)), (13000, caption("NIGHT 61", 2000))],
+            cues=[(0, space(5600)), (9000, shake()), (9000, sound("BOOM")), (9100, slide("yours", 0.2, 0.0, 800)), (9600, lamps(55, 60)), (9800, lamps(100, 60)), (10000, sound("POWER")), (10000, lamps(30, 500)), (10600, crew(4400)), (13000, caption("NIGHT 61", 2000))],
         ),
         lamps=film(
             7600,

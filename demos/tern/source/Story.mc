@@ -1,7 +1,14 @@
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.WatchUi;
+
+// In the order of MESHES in art/plan.py, each with its pictures.
+function meshes() as Array<ResourceId> {
+    return [Rez.JsonData.MeshBench, Rez.Drawables.MeshBench] as Array<ResourceId>;
+}
 
 const HULL_LAMPS = 12;
+const MESH_FROM = 200;
 // How near and how far to the side a prop's square is that a hand can press.
 const PRESS_FROM = 0.3;
 const PRESS_TO = 1.7;
@@ -105,6 +112,7 @@ class Story extends Script {
             var t = things[i];
             world.props.add(new Prop(t[0] as Float, t[1] as Float, t[2] as Float, t[3] as Number, t[4] as Number, t[5] as Float, t[6] as Float, (t[7] as Number) == 1));
             world.props[i].facing = Math.toRadians(t[9] as Number).toFloat();
+            if (t[3] as Number >= MESH_FROM) { world.props[i].mesh = new Mesh(WatchUi.loadResource(meshes()[2 * ((t[3] as Number) - MESH_FROM)]) as Array, WatchUi.loadResource(meshes()[2 * ((t[3] as Number) - MESH_FROM) + 1]) as WatchUi.BitmapResource); }
             if (t[8] == 1) { world.level.cells[(t[1] as Float).toNumber() * LEVEL_WIDE + (t[0] as Float).toNumber()] = CELL_BARREL; }
         }
         world.propsVersion++;
