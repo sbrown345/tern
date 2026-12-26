@@ -115,7 +115,7 @@ def began(level):
 def things(level):
     """Those of the level's own, then the player, if it has a flight into their eyes."""
     x, y, facing = began(level)
-    return {**level.get("things", {}), **feeds(level), **({"body": dict(at=(x, y, K.EYE), sprite="mechanic", facing=facing, shown=False)} if "flight" in level else {})}
+    return {**level.get("things", {}), **feeds(level), **({"body": dict(at=(x, y, K.EYE), sprite="mechanic" if level["tag"] == "Stores" else "armed", facing=facing, shown=False)} if "flight" in level else {})}
 
 
 def feeds(level):

@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Five levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The other walls, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Six levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram and The Loop, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The mechanic is a real rigged body. The other walls and things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -27,7 +27,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Scenes.** `film` moves the camera between places at set times and does things on the way. A scene that has been seen isn't shown again when you retry.
 - **Into the player's eyes.** Each level starts behind the mechanic, and the camera flies into the back of their head. A level names its `flight`: where the camera is first, and how long it takes. The mechanic's picture is let go of afterwards.
 - **Things seen from every side.** `MODELS` in `art/plan.py` lists the machines and loose things. Each is rendered from up to nine sides, whose mirror images make sixteen, and `Cast.model` picks the one that fits how it stands. They are packed tightly into one sheet, and `MODEL_CELLS` says where each is and where in it the thing's own middle is. A machine turns round in 1.1 s, through the sides between.
-- **People.** [`art/mechanic.glb`](art/mechanic.glb) is the mechanic: a textured body with a skeleton and six clips (`walk`, `run`, `idle`, `kneel`, `rise`, `pick`). AI models made it from the character sheets: Nano Banana 3 drew the four views, Tripo H3.5 built the body and Meshy added the skeleton and the clips. `body` in `art/machines.py` poses it for a render, so a new pose is a clip and a frame.
+- **People.** [`art/mechanic.glb`](art/mechanic.glb) is the mechanic: a textured body with a skeleton and six clips (`walk`, `run`, `idle`, `kneel`, `rise`, `pick`). AI models made it from the character sheets: Nano Banana 3 drew the four views, Tripo H3.5 built the body and Meshy added the skeleton and the clips. `body` in `art/machines.py` poses it for a render, so a new pose is a clip and a frame. It bends both arms to the gun, which `star/gun.py -- solid` has to write to `out/tern/raw` first.
 - **Light on whoever stands there.** The bake works out the lamps' colour for every square, and the watch tints a figure with that of the four squares round it. The shading on a figure doesn't turn with the lamps, and it throws no shadow.
 - **Things of flat faces.** The workbench where you start is real geometry. [`art/mesh.py`](art/mesh.py) builds it and bakes its light, and works out for every half square which faces show there and in what order. `Mesh.mc` only turns their corners and fills them. Small flat things, such as the tools on the wall, are pictures. After three slow frames in a row it draws a plainer stand-in, until the bench has been out of sight.
 - **The machine in The Drain.** It is four squares high and walks. `source/Giant.mc` moves a skeleton of joints: four feet that step in pairs, knees that bend to reach them, and the hull above. Each foot, shin, thigh and the hull is a picture, chosen by the side you see it from and stretched between its joints. Shins and thighs have 32 sides. `art/cast/limbs.py` renders them, and a level's `models` names those it needs. The head and claw are pictures from all round, bent to fit the view, as in MJ Vitrine II: `art/cast/orbit.py` renders them, `around_sheets.py` packs them and `Impostor.mc` draws them. A level's `shaft` names the squares with no roof, so that it has room to stand.
@@ -115,7 +115,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | The Drain | 55.0 ms | 78.8 ms | 96.0 ms |
 | Waterworks | 65.8 ms | 98.2 ms | 122.9 ms |
 | The Tram | 62.7 ms | 86.7 ms | 101.2 ms |
-| The Loop | 62.0 ms | 98.0 ms | 117.8 ms |
+| The Loop | 61.8 ms | 100.8 ms | 122.7 ms |
 
 Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 

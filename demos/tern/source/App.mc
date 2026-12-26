@@ -326,7 +326,7 @@ class TernView extends Stage {
         for (var i = 0; i < cameras.size(); i++) {
             if (cameras[i].empty != null) { continue; }
             cameras[i].develop(still(w, cameras[i].at, mWidth, mHeight));
-            cameras[i].survey(w, through(), (walls as Walls).focal * FEED_SCALE);
+            cameras[i].survey(w.level.cells, (walls as Walls).focal * FEED_SCALE);
             return true;
         }
         return false;

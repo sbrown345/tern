@@ -59,62 +59,59 @@ class Camera {
     }
 
     // Finds what in the empty room can hide someone, column by column.
-    function survey(w as World, cast as Cast, focal as Float) as Void {
-        var x = at[0];
-        var y = at[1];
-        var square = y.toNumber() * LEVEL_WIDE + x.toNumber();
-        cast.lookFrom(w, square);
-        var level = FEED_TALL / 2 - at[4] * focal;
-        var over = at[2] * focal;
+    function survey(cells as Array<Number>, focal as Float) as Void {
         var sin = Math.sin(at[3]);
         var cos = Math.cos(at[3]);
-        // The squares that the column before this one met, each with the place of its front.
+        // The fronts that the column before this one met, by their square and which way they face.
         var last = {} as Dictionary<Number, Number>;
         for (var column = 0; column < FEED_WIDE; column++) {
             var aside = (column + 0.5 - FEED_WIDE / 2) / focal;
-            var met = {} as Dictionary<Number, Number>;
-            trace(w.level.cells, cast, square, column, [x, y, sin + aside * cos, cos - aside * sin, level, over], last, met);
-            last = met;
+            last = trace(cells, column, [sin + aside * cos, cos - aside * sin, FEED_TALL / 2 - at[4] * focal, at[2] * focal], last);
         }
-        fronts.sort(null);
     }
 
     // Follows one column's line of sight to the first thing that is as high as the room.
-    private function trace(cells as Array<Number>, cast as Cast, square as Number, column as Number, ray as Array<Numeric>, last as Dictionary<Number, Number>, met as Dictionary<Number, Number>) as Void {
-        var dx = ray[2];
-        var dy = ray[3];
-        var stepX = dx < 0 ? -1 : 1;
-        var stepY = dy < 0 ? -1 : 1;
+    private function trace(cells as Array<Number>, column as Number, ray as Array<Numeric>, last as Dictionary<Number, Number>) as Dictionary<Number, Number> {
+        var met = {} as Dictionary<Number, Number>;
+        var dx = ray[0];
+        var dy = ray[1];
         var perX = dx.abs() < FEED_STRAIGHT ? 1 / FEED_STRAIGHT : 1 / dx.abs();
         var perY = dy.abs() < FEED_STRAIGHT ? 1 / FEED_STRAIGHT : 1 / dy.abs();
-        var partX = ray[0] - ray[0].toNumber();
-        var partY = ray[1] - ray[1].toNumber();
+        var partX = at[0] - at[0].toNumber();
+        var partY = at[1] - at[1].toNumber();
         var nextX = (dx < 0 ? partX : 1 - partX) * perX;
         var nextY = (dy < 0 ? partY : 1 - partY) * perY;
-        var cell = square;
+        var cell = at[1].toNumber() * LEVEL_WIDE + at[0].toNumber();
         while (true) {
-            if (nextX < nextY) {
-                cell += stepX;
+            var across = nextX < nextY;
+            var ahead = across ? nextX : nextY;
+            if (across) {
+                cell += dx < 0 ? -1 : 1;
                 nextX += perX;
             } else {
-                cell += stepY * LEVEL_WIDE;
+                cell += dy < 0 ? -LEVEL_WIDE : LEVEL_WIDE;
                 nextY += perY;
             }
             var what = cells[cell];
             var whole = what == CELL_SOLID || what >= CELL_DOOR;
             if (!whole && what != CELL_CRATE) { continue; }
             // Of what is as high as a crate, the far edge of its top is the highest that shows.
-            var top = whole ? 0 : (ray[4] + ray[5] / (nextX < nextY ? nextX : nextY)).toNumber();
-            var front = last[cell];
+            var top = whole ? 0 : (ray[2] + ray[3] / (nextX < nextY ? nextX : nextY)).toNumber();
+            var near = (FRONT_NEAR / ahead).toNumber();
+            var key = 2 * cell + (across ? 1 : 0);
+            var front = last[key];
             if (front != null && ((fronts[front] & 255) - top).abs() <= FEED_LEVEL) {
                 fronts[front] += 1 << 8;
+                fronts[front + 1] = fronts[front + 1] & ~0xFFFF | near;
             } else {
                 front = fronts.size();
-                fronts.add(cast.rank(cell) << 24 | column << 16 | 1 << 8 | top);
+                fronts.add(column << 16 | 1 << 8 | top);
+                fronts.add(near << 16 | near);
             }
-            met[cell] = front;
-            if (whole) { return; }
+            met[key] = front;
+            if (whole) { return met; }
         }
+        return met;
     }
 
     private function fresh() as Graphics.BufferedBitmap {

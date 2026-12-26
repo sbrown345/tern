@@ -81,11 +81,12 @@ MODELS = {
     "bush": dict(wide=80, scale=0.5, rise=0.6, round=32, fold=32),
     "tree": dict(wide=96, scale=0.62, rise=0.4, round=32, fold=32),
     # The player, in a level's first seconds, and on the screens of its cameras.
-    "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
+    "mechanic": dict(wide=64, scale=0.6, rise=0, first=12, round=32),
+    "armed": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
     "helmet": dict(wide=56, scale=0.17, rise=1.4),
     "chair": dict(wide=60, scale=0.26, rise=1.8, round=48),
     "chairdown": dict(wide=64, scale=0.26, rise=1.8, round=48),
-    "you": dict(wide=36, scale=0.35, rise=1.2, poses=7, round=16),
+    "you": dict(wide=50, scale=0.35, rise=1.2, poses=7, round=16),
 }
 # What the big machine is made of, for a level's `models`.
 LIMBS = ("shin", "thigh", "foot", "arm", "hull")

@@ -528,6 +528,7 @@
     <bitmap id="model_bush" filename="kit/model-bush.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_tree" filename="kit/model-tree.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_armed" filename="kit/model-armed.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_helmet" filename="kit/model-helmet.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_chair" filename="kit/model-chair.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_chairdown" filename="kit/model-chairdown.png" dithering="none" automaticPalette="false"/>

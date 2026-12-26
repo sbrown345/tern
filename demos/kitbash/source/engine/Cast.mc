@@ -70,6 +70,9 @@ const ANGRY_LAMP = 0xFF4828;
 const LAMP_MURK = 0x9E9E9E;
 const ANGRY_MURK = 0x9E2D19;
 const NO_STOREY = 99.0;
+// Of what a camera sees: how near a front is one square ahead, and how much nearer than its middle someone counts.
+const FRONT_NEAR = 2000.0;
+const FRONT_BODY = 0.08;
 const OVER_ANY_MONSTER = 1.5;
 // How near to a square's edge a monster is over it.
 const BODY = 0.36;
@@ -387,46 +390,54 @@ class Cast {
         return false;
     }
 
-    // Leaves out whoever is wholly hidden by `fronts`, as `Stage.shoot` takes them, and returns those that hide a part of the others.
-    function sift(walls as Walls, fronts as Array<Number>, wide as Number) as Array<Number> {
-        var many = fronts.size();
+    // For a camera's picture: ranks all by how far ahead they are, as squares would let someone who comes round a corner jump in front of it. Leaves out whoever `fronts`, as `Stage.shoot` takes them, hide whole. Returns by rank which pieces of the empty picture go over them, as left edge << 16 | width << 8 | top.
+    function sift(walls as Walls, fronts as Array<Number>, wide as Number) as Dictionary<Number, Array<Number> > {
         var order = [] as Array<Number>;
-        var met = {} as Dictionary<Number, Boolean>;
+        var over = {} as Dictionary<Number, Array<Number> >;
         for (var n = 0; n < mOrder.size(); n++) {
             var it = mOrder[n];
             var what = it >> 8 & 15;
+            var ahead = (it >> 12 & 255) / 8.0;
             var from = 0;
             var to = wide;
             if (what == A_MONSTER || what == A_BARREL || what == A_PROP) {
-                var scale = walls.focal / mAheads[it & 255];
+                ahead = mAheads[it & 255];
+                var scale = walls.focal / ahead;
                 var x = walls.middle + mAsides[it & 255] * scale;
                 from = (x - MONSTER_WIDEST * scale).toNumber();
                 to = (x + MONSTER_WIDEST * scale).toNumber() + 1;
                 if (from < 0) { from = 0; }
                 if (to > wide) { to = wide; }
             }
+            var near = ahead <= FRONT_BODY ? FRONT_NEAR : FRONT_NEAR / (ahead - FRONT_BODY);
             var shown = to - from;
-            var some = [] as Array<Number>;
-            for (var i = 0; i < many; i++) {
+            var pieces = [] as Array<Number>;
+            for (var i = 0; i < fronts.size(); i += 2) {
                 var front = fronts[i];
-                if (front >> 24 >= it >> 20) { break; }
-                var left = front >> 16 & 255;
+                var left = front >> 16;
                 var right = left + (front >> 8 & 255);
+                if (left >= to || right <= from) { continue; }
+                var ends = fronts[i + 1];
+                var a = (ends >> 16) - near;
+                var b = (ends & 0xFFFF) - near;
+                if (a <= 0 && b <= 0) { continue; }
+                if (a < 0) { left += ((right - left) * a / (a - b)).toNumber(); } else if (b < 0) { right = left + ((right - left) * a / (a - b)).toNumber(); }
                 if (left < from) { left = from; }
                 if (right > to) { right = to; }
                 if (left >= right) { continue; }
-                some.add(front);
+                pieces.add(left << 16 | (right - left) << 8 | (front & 255));
                 if ((front & 255) == 0) { shown -= right - left; }
             }
             if (shown <= 0) { continue; }
-            order.add(it);
-            for (var i = 0; i < some.size(); i++) { met[some[i]] = true; }
+            var rank = (ahead * 64).toNumber();
+            order.add(rank << 20 | (it & 0xFFFFF));
+            if (over.hasKey(rank)) { pieces.addAll(over[rank] as Array<Number>); }
+            over[rank] = pieces;
         }
+        order.sort(null);
         mOrder = order;
         rewind();
-        var out = met.keys() as Array<Number>;
-        out.sort(null);
-        return out;
+        return over;
     }
 
     // To be drawn once more, from the farthest on.
