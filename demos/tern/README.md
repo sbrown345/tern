@@ -90,7 +90,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 
 Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 55 ms at p50 and 70 ms at p95, Waterworks 57 and 85 ms, and The Tram 67 and 85 ms. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
-The workshop is slower. A link in view adds 30 to 80 ms to a frame, so near one it takes 95 to 135 ms. A burning flare adds about 15 ms. Wild play there, with every drum and a link open, takes about 95 ms at p50 and 155 ms at p95.
+The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 
 ## Build
 

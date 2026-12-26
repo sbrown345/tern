@@ -109,6 +109,7 @@
     "demos/tern/bench/links.ts": 1,
     "demos/tern/bench/run.ts": 7,
     "demos/tern/bench/trace.ts": 2,
+    "demos/tern/bench/walk.ts": 1,
     "demos/tern/bench/why.ts": 1,
     "demos/tern/source/App.mc": 27,
     "demos/tern/source/Arms.mc": 28,
