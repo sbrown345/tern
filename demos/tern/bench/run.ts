@@ -15,6 +15,7 @@ const STANDS = ["still", "stirs", "turns"];
 const SCENES = ["closed", "open", ...STANDS, "crossing", "combat", ...STORY];
 const STAND = [1.6, 5.2, 310] as const;
 const STAND_FRAMES = 60;
+const MACHINES = 4;
 const STIRRER = 3;
 // Where the camera goes in the workshop: x, y and degrees, with STEPS views from each to the next.
 const PATH = [[4.5, 7.5, 200], [2.8, 5.6, 262], [2.0, 5.5, 270], [1.6, 5.3, 300], [3.5, 5.5, 275], [5.5, 5.2, 360], [6.5, 6.4, 300], [8.5, 8.5, 250], [8.7, 3.6, 101], [5.5, 4.4, 10]];
@@ -103,6 +104,11 @@ function run(name: string): Scene {
     setPath(sim, "view.world.y", y.toFixed(3));
     setPath(sim, "view.world.heading", ((((degrees % 360) + 360) % 360) * Math.PI / 180).toFixed(4));
   };
+  // A machine's hovering and its blades go by how long frames take, so each frame gets the longest step there is.
+  const settle = () => {
+    setPath(sim, "view.mLast", "-1000");
+    for (let m = 0; m < MACHINES; m++) setPath(sim, `view.world.monsters[${m}].age`, "3000");
+  };
   if (name !== "closed") {
     go(`set view.world.weapon ${LINKER}`);
     at(2.6, 5.5, 270);
@@ -130,8 +136,7 @@ function run(name: string): Scene {
       if (name === "turns") at(STAND[0], STAND[1], STAND[2] + 25 * Math.sin(i * 2 * Math.PI / STAND_FRAMES));
       setPath(sim, "view.world.ms", "6000");
       setPath(sim, "view.world.saysFor", "0");
-      // What a machine shows hangs on its age, and so on how long frames take.
-      for (let m = 0; m < 4; m++) setPath(sim, `view.world.monsters[${m}].age`, "3000");
+      settle();
       if (name === "stirs") {
         setPath(sim, `view.world.monsters[${STIRRER}].x`, (4.5 + 2 * Math.sin(i / 6)).toFixed(3));
         setPath(sim, `view.world.monsters[${STIRRER}].age`, String(3000 + 50 * i));
@@ -161,6 +166,7 @@ function run(name: string): Scene {
         // Time stands still, so that each view is the same whatever a frame takes.
         setPath(sim, "view.world.ms", "6000");
         setPath(sim, "view.world.saysFor", "0");
+        settle();
         go("frames 1");
         scene.pictures.push(new Uint32Array(sim.screen.px));
       }
