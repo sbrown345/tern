@@ -1,6 +1,6 @@
 """The breaching gun: two ivory jaws round a glowing drum, a ribbed neck, a boxy body and a copper handle on top. It points north, and its drum is about 1.5 long lengths ahead of 0.
 
-blender -b --factory-startup --python demos/tern/art/star/gun.py -- [look | held | charge | spent | lying]
+blender -b --factory-startup --python demos/tern/art/star/gun.py -- [look | body | a head of HEADS | lying]
 """
 import math
 import sys
@@ -95,9 +95,6 @@ def body():
     neck(1.02, 0.120, 0.38, "dark")
     for i in range(3):
         neck(1.085 + i * 0.075, 0.150 - i * 0.004, 0.045, "gunmetal", 0.010)
-    for s in (-1, 1):
-        pipe([(s * 0.318, 1.45, 0.175), (s * 0.180, 1.07, 0.02)], 0.017, "gunmetal")
-        pipe([(s * 0.300, 1.45, 0.02), (s * 0.170, 1.07, -0.07)], 0.017, "gunmetal")
     neck(1.045, 0.178, 0.034, "copper", 0.010)
     for i in range(10):
         a = i * math.pi / 5
@@ -145,14 +142,136 @@ def glowing(name, base, colour, strength):
     MADE[name] = n.material
 
 
-def gun(drum_="held"):
-    for name, glow in DRUMS[drum_].items():
-        glowing(name, *glow)
-    body()
-    before = set(bpy.context.scene.objects)
+def forward(o):
+    """Puts what was modelled round 0 to where the gun's head is."""
+    bpy.context.view_layer.update()
+    o.matrix_world = Matrix.Translation((0, 1.42, 0)) @ o.matrix_world
+    return o
+
+
+def bolts():
     for side in (-1, 1):
         jaw(side)
     drum()
+
+
+def charges():
+    """A fat revolver with six lit chambers, under a cream strap."""
+    parts = [disc(0, 0, 0.300, -0.10, 0.30, "gunmetal", 0.022, 72), S.ring(0, 0, 0.292, 0.016, -0.088, "copper"), disc(0, 0, 0.060, -0.150, 0.0, "steel", 0.010, 6)]
+    for i in range(6):
+        a = (i + 0.5) * math.pi / 3
+        x, z = 0.182 * math.sin(a), 0.182 * math.cos(a)
+        parts += [disc(x, z, 0.082, -0.122, 0.0, "dark", 0.008, 40), disc(x, z, 0.064, -0.130, 0.0, "ember", 0.006, 40), S.ring(x, z, 0.074, 0.008, -0.124, "copper"), disc(x, z, 0.030, -0.140, 0.0, "hot", 0.006, 32)]
+    for i in range(12):
+        a = i * math.pi / 6
+        o = box(-0.030, 0.030, 0.285, 0.318, 0.02, 0.27, "dark", 0.010)
+        o.matrix_world = Matrix.Rotation(a, 4, "Y") @ o.matrix_world
+        parts.append(o)
+    parts += [box(-0.075, 0.075, 0.292, 0.350, -0.16, 0.30, "cream", 0.018), box(-0.075, 0.075, 0.19, 0.350, -0.185, -0.140, "cream", 0.014), disc(0, 0.268, 0.026, -0.200, -0.17, "steel", 0.005, 6)]
+    for o in parts:
+        forward(o)
+
+
+def arc():
+    """Three horns wound with copper round a ball of light."""
+    parts = [ball((0, 0.02, 0.02), (0.105, 0.105, 0.105), "hot"), disc(0, 0, 0.150, 0.06, 0.20, "gunmetal", 0.014, 56), S.ring(0, 0, 0.150, 0.018, 0.06, "copper"), S.ring(0, 0.02, 0.128, 0.008, 0.0, "ember")]
+    for turn in (-68, 0, 68):
+        way = Matrix.Rotation(math.radians(turn), 4, "Y")
+        horn = [pipe([(0, 0.12, 0.10), (0, 0.10, 0.27), (0, 0.03, 0.36), (0, -0.05, 0.41)], 0.030, "steel", 0.10, 12), ball((0, -0.055, 0.418), (0.050, 0.050, 0.050), "ember"), round_((0, 0.0, 0.375), (0, -0.7, 0.55), 0.046, 0.046, 0.030, "copper", 32, 0.008)]
+        for i in range(4):
+            o = round_((0, 0.108 - i * 0.004, 0.150 + i * 0.038), (0, -0.15, 1), 0.070 - i * 0.004, 0.070 - i * 0.004, 0.024, "copper", 32, 0.008)
+            horn.append(o)
+        horn.append(round_((0, 0.11, 0.09), (0, 0, 1), 0.078, 0.072, 0.045, "cream", 32, 0.010))
+        bpy.context.view_layer.update()
+        for o in horn:
+            o.matrix_world = way @ o.matrix_world
+        parts += horn
+    for o in parts:
+        forward(o)
+
+
+def rivets():
+    """Five barrels in a row, and the belt that feeds them."""
+    parts = [plate(-0.43, 0.43, -0.105, 0.085, -0.04, 0.10, "cream", 0.05, 0.016), plate(-0.36, 0.36, 0.080, 0.130, -0.02, 0.08, "gunmetal", 0.015, 0.008)]
+    for i in range(5):
+        x = (i - 2) * 0.165
+        parts += [disc(x, 0, 0.068, -0.17, 0.42, "gunmetal", 0.010, 40), S.ring(x, 0, 0.069, 0.011, -0.12, "copper"), disc(x, 0, 0.050, -0.185, 0.0, "ember", 0.006, 32), disc(x, 0, 0.022, -0.197, 0.0, "hot", 0.005, 24), S.ring(x, 0, 0.072, 0.012, 0.22, "copper")]
+        parts += [disc(x, 0.105, 0.017, -0.030, 0.0, "steel", 0.004, 6)]
+    for i in range(15):
+        a = i / 14
+        x, y, z = -0.42 - 0.17 * math.sin(a * math.pi) + 0.22 * a, 0.02 - 0.74 * a, 0.0 - 0.10 * a - 0.05 * math.sin(a * math.pi)
+        parts += [round_((x - 0.060, y, z), (1, 0, 0), 0.019, 0.019, 0.120, "copper", 20, 0.004), ball((x - 0.064, y, z), (0.022, 0.024, 0.026), "steel")]
+    for o in parts:
+        forward(o)
+
+
+def flares():
+    """A short wide bell in signal red, with three spare flares standing on it."""
+    parts = [round_((0, -0.14, 0), (0, 1, 0), 0.150, 0.330, 0.46, "signal", 64, 0.014), S.ring(0, 0, 0.330, 0.022, 0.32, "steel"), S.ring(0, 0, 0.176, 0.014, -0.08, "copper"), disc(0, 0, 0.135, -0.170, 0.0, "gunmetal", 0.012, 48), disc(0, 0, 0.105, -0.180, 0.0, "ember", 0.006, 48), S.ring(0, 0, 0.080, 0.009, -0.182, "hot")]
+    parts.append(box(-0.215, 0.215, 0.185, 0.235, -0.09, 0.09, "gunmetal", 0.012))
+    for x in (-0.140, 0, 0.140):
+        parts += [round_((x, 0, 0.20), (0, 0, 1), 0.052, 0.052, 0.170, "signal", 32, 0.008), round_((x, 0, 0.245), (0, 0, 1), 0.055, 0.055, 0.028, "cream", 32, 0.004), round_((x, 0, 0.365), (0, 0, 1), 0.044, 0.030, 0.060, "hot", 32, 0.010)]
+    for o in parts:
+        forward(o)
+
+
+def linker(lit):
+    """An open ring to look through, blue on one side and amber on the other. The end that is next is bright."""
+    parts = []
+    for side, name in ((-1, "blue"), (1, "orange")):
+        bright = name if lit == name else f"{name}dim"
+        arc_ = [(side * 0.335 * math.sin(math.radians(a)), -0.02, 0.10 + 0.335 * math.cos(math.radians(a))) for a in range(14, 167, 6)]
+        parts.append(pipe(arc_, 0.026, bright, 0.01, 12))
+        case = [(side * 0.392 * math.sin(math.radians(a)), 0.03, 0.10 + 0.392 * math.cos(math.radians(a))) for a in range(8, 173, 6)]
+        parts.append(pipe(case, 0.044, "gunmetal", 0.01, 12))
+        for a in (45, 100, 150):
+            t = math.radians(a)
+            o = box(-0.050, 0.050, 0.345, 0.455, -0.030, 0.085, "cream", 0.016)
+            o.matrix_world = Matrix.Translation((0, 0, 0.10)) @ Matrix.Rotation(side * t, 4, "Y") @ o.matrix_world
+            parts.append(o)
+    parts += [box(-0.062, 0.062, 0.430, 0.545, -0.045, 0.095, "cream", 0.018), disc(0, 0.488, 0.030, -0.058, 0.0, "steel", 0.006, 6)]
+    parts += [box(-0.120, 0.120, -0.335, -0.200, -0.060, 0.12, "cream", 0.022)]
+    for o in parts:
+        o.matrix_world = Matrix.Translation((0, 0, -0.045)) @ o.matrix_world
+        forward(o)
+
+
+# The gun's heads: what is modelled, then the colour, the glow and how strong that is of what is lit.
+HEADS = {
+    "bolts": (bolts, dict(ember=((0.36, 0.17, 0.06), (1.0, 0.50, 0.08), 0.30))),
+    "charges": (charges, dict(ember=((0.20, 0.08, 0.36), (0.62, 0.20, 1.0), 0.70), hot=((0.8, 0.6, 1.0), (0.86, 0.66, 1.0), 2.4))),
+    "spent": (charges, dict(ember=((0.05, 0.04, 0.06), (0.62, 0.20, 1.0), 0.01), hot=((0.14, 0.12, 0.16), (0.86, 0.66, 1.0), 0.03))),
+    "arc": (arc, dict(ember=((0.05, 0.20, 0.36), (0.12, 0.62, 1.0), 1.6), hot=((0.6, 0.85, 1.0), (0.45, 0.82, 1.0), 2.6))),
+    "rivets": (rivets, dict(ember=((0.36, 0.26, 0.05), (1.0, 0.72, 0.12), 0.45), hot=((1.0, 0.9, 0.6), (1.0, 0.86, 0.45), 2.4))),
+    "flares": (flares, dict(ember=((0.04, 0.26, 0.10), (0.12, 1.0, 0.36), 0.55), hot=((0.6, 1.0, 0.7), (0.35, 1.0, 0.50), 2.2))),
+    "linkblue": (lambda: linker("blue"), {}),
+    "linkorange": (lambda: linker("orange"), {}),
+}
+RING = dict(blue=((0.05, 0.20, 0.50), (0.10, 0.42, 1.0), 3.2), bluedim=((0.03, 0.10, 0.24), (0.10, 0.42, 1.0), 0.22), orange=((0.50, 0.20, 0.03), (1.0, 0.36, 0.05), 3.0), orangedim=((0.24, 0.09, 0.02), (1.0, 0.36, 0.05), 0.22))
+
+
+def struts():
+    for s in (-1, 1):
+        pipe([(s * 0.318, 1.45, 0.175), (s * 0.180, 1.07, 0.02)], 0.017, "gunmetal")
+        pipe([(s * 0.300, 1.45, 0.02), (s * 0.170, 1.07, -0.07)], 0.017, "gunmetal")
+
+
+def gun(head="bolts"):
+    """The whole of it, or without a head."""
+    body()
+    if head is None:
+        return
+    make, lit_ = HEADS[head]
+    for name, glow in {**HEADS["bolts"][1], **lit_, **RING}.items():
+        glowing(name, *glow)
+    n = S.Nodes("signal")
+    n.put(n.shader, "Base Color", S.linear((0.62, 0.10, 0.05)))
+    n.put(n.shader, "Roughness", 0.42)
+    MADE["signal"] = n.material
+    if head == "bolts":
+        struts()
+    before = set(bpy.context.scene.objects)
+    make()
     bpy.context.view_layer.update()
     lift = Matrix.Translation((0, 0.02, 0.085)) @ Matrix.Translation((0, 1.42, 0)) @ Matrix.Rotation(math.radians(-14), 4, "X") @ Matrix.Scale(1.16, 4) @ Matrix.Translation((0, -1.42, 0))
     for o in set(bpy.context.scene.objects) - before:
@@ -166,19 +285,19 @@ EYE, AT, LENS, SIZE = (0.0, -0.74, 0.86), (0.0, 1.0, 0.02), 1.60, (320, 300)
 # As it is held in the game: low on the right, pointing at the middle.
 HELD = (-0.34, -0.95, 0.80), (-0.16, 1.0, 0.06)
 HELD_SIZE = 1360, 960
-# What its drum is made of: the colour, the glow and how strong that is.
-DRUMS = {
-    "held": dict(ember=((0.36, 0.17, 0.06), (1.0, 0.50, 0.08), 0.30)),
-    "charge": dict(ember=((0.20, 0.08, 0.36), (0.62, 0.20, 1.0), 0.40), hot=((0.8, 0.6, 1.0), (0.86, 0.66, 1.0), 2.4)),
-    # Takes on the colour of any weapon as the watch tints it.
-    "white": dict(ember=((0.24, 0.24, 0.24), (1.0, 1.0, 1.0), 0.34), hot=((0.95, 0.95, 0.95), (1.0, 1.0, 1.0), 2.4)),
-    "spent": dict(ember=((0.05, 0.04, 0.06), (0.62, 0.20, 1.0), 0.01), hot=((0.14, 0.12, 0.16), (0.86, 0.66, 1.0), 0.03)),
-}
 
 
 def aim(cam, eye=EYE, at=AT):
     cam.matrix_world = Matrix.Translation(eye) @ (Vector(at) - Vector(eye)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     cam.data.lens = LENS * S.K.SENSOR
+
+
+def hold(scene):
+    aim(scene.camera, *HELD)
+    scene.render.film_transparent = True
+    # Room on the right for all that the round screen shows, at the same size.
+    scene.camera.data.lens *= 960 / HELD_SIZE[0]
+    scene.camera.data.shift_x = (HELD_SIZE[0] - 960) / 2 / HELD_SIZE[0]
 
 
 LOOKS = {
@@ -224,15 +343,24 @@ if __name__ == "__main__":
     asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if not asked or "lying" in asked:
         lying()
-    for look in [a for a in asked if a != "lying"] if asked else [*LOOKS, *DRUMS]:
-        in_hand = look in DRUMS
-        scene = S.fresh(160)
-        gun(look if in_hand else "held")
+    quick = "quick" in asked
+    asked = [a for a in asked if a not in ("lying", "quick")]
+    for look in [a for a in HEADS if a in asked or not asked and not quick]:
+        # What shines by itself, for hand.py to tell it from what a room lights.
+        scene = S.fresh(24)
+        gun(look)
+        S.backdrop((0, 0, 0), 0)
+        hold(scene)
+        S.shoot(K.RAW / f"gun-{look}-lit.png", *HELD_SIZE)
+    for look in asked if asked or quick else [*LOOKS, "body", *HEADS]:
+        in_hand = look not in LOOKS
+        scene = S.fresh(24 if quick else 160)
+        gun(None if look == "body" else look if in_hand else "bolts")
         lit("amber" if in_hand else look)
-        aim(scene.camera, *(HELD if in_hand else ()))
-        scene.render.film_transparent = True
         if in_hand:
-            # Room on the right for all that the round screen shows, at the same size.
-            scene.camera.data.lens *= 960 / HELD_SIZE[0]
-            scene.camera.data.shift_x = (HELD_SIZE[0] - 960) / 2 / HELD_SIZE[0]
-        S.shoot(K.RAW / f"gun-{look}.png", *(HELD_SIZE if in_hand else (SIZE[0] * 4, SIZE[1] * 4)))
+            hold(scene)
+        else:
+            aim(scene.camera)
+            scene.render.film_transparent = True
+        part = 2 if quick else 1
+        S.shoot((K.RAW.parent / "quick" if quick else K.RAW) / f"gun-{look}.png", *(k // part for k in (HELD_SIZE if in_hand else (SIZE[0] * 4, SIZE[1] * 4))))

@@ -81,7 +81,8 @@ class Arms {
     var gates as Array<Gate?> = [null, null] as Array<Gate?>;
     var burners as Array<Burner> = [] as Array<Burner>;
     private var mStory as Story;
-    private var mNext as Number = 0;
+    // Which end the next shot puts up.
+    var end as Number = 0;
     // What a shot went through or hit, each x, y and height, and for how much longer it shows. Of `mBolt` each is joined to the one before it and the first to the gun, of `mSparks` each to the gun.
     private var mBolt as Array<Array<Float> > = [] as Array<Array<Float> >;
     private var mBoltFor as Number = 0;
@@ -273,9 +274,9 @@ class Arms {
             world.sound(CUE_LOCKED);
             return;
         }
-        leave(gates[mNext], world);
-        gates[mNext] = made;
-        mNext = 1 - mNext;
+        leave(gates[end], world);
+        gates[end] = made;
+        end = 1 - end;
         world.flashes = ARC_LIGHT;
         world.lightFor = LIGHT_MS;
         world.sound(CUE_DOOR);
@@ -292,7 +293,7 @@ class Arms {
 
     // On one side of a solid square, or null where nothing holds it: on glass, on what a hand can press or where the other end is.
     private function gate(level as Level, column as Number, row as Number, side as Number) as Gate? {
-        var held = gates[1 - mNext];
+        var held = gates[1 - end];
         if (held != null && held.inside == row * LEVEL_WIDE + column && held.side == side || mStory.isProp(column, row)) { return null; }
         for (var i = 0; i < level.walls.size(); i++) {
             var f = level.walls[i];
@@ -301,7 +302,7 @@ class Arms {
             var x = f & 31;
             var y = f >> 5 & 31;
             var fits = side == 0 ? y == row && x <= column && column < x + long : side == 1 ? y == row + 1 && x - long <= column && column < x : side == 2 ? x == column && y - long <= row && row < y : x == column + 1 && y <= row && row < y + long;
-            if (fits) { return level.parts[f >> 14 & 31] == SPACE_PART ? null : new Gate(mNext, column, row, side, i, level); }
+            if (fits) { return level.parts[f >> 14 & 31] == SPACE_PART ? null : new Gate(end, column, row, side, i, level); }
         }
         return null;
     }
@@ -537,8 +538,8 @@ class Arms {
                     lightning(dc, from, to, i == 0 ? 11.0 : 40 / to[2], 40 / to[2], ms / ARC_FLICKER_MS + 7 * i);
                     lights.gleam(dc, to[0], to[1], walls.focal * 1.1 / to[2], lights.hue(ARC_LIGHT, 0.9 * mBoltFor / ARC_MS));
                 } else {
-                    streak(dc, from, to, 13.0, 3.0, GATE_COLOURS[1 - mNext]);
-                    streak(dc, from, to, 5.0, 1.0, GATE_CORES[1 - mNext]);
+                    streak(dc, from, to, 13.0, 3.0, GATE_COLOURS[1 - end]);
+                    streak(dc, from, to, 5.0, 1.0, GATE_CORES[1 - end]);
                 }
                 from = to;
             }

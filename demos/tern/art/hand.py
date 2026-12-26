@@ -1,4 +1,4 @@
-"""Makes the watch's pictures of the finished gun, of its drum lit in white and dark, of the opening, from its renders and Star Deck's, of the name and of steam, and its fonts. `bake.py` runs this first."""
+"""Makes the watch's pictures of the finished gun with each of its heads, of the opening, from its renders and Star Deck's, of the name and of steam, and its fonts. `bake.py` runs this first."""
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -8,8 +8,14 @@ import plan as K
 STAR = K.OUT.parent / "star" / "raw"
 # Of the watch's pixels in one of the render's.
 GRAIN = 0.228
-# How far a pixel has to change with the drum to be of it, of 255.
-CHANGED = 24
+# Each of the gun's heads, and where its shots leave it, of the render.
+HEADS = {"bolts": (0.41, 0.36), "charges": (0.41, 0.38), "spent": (0.41, 0.38), "arc": (0.404, 0.352), "rivets": (0.419, 0.386), "flares": (0.419, 0.367), "linkblue": (0.40, 0.32), "linkorange": (0.40, 0.32)}
+# What the watch puts at the gun's place on its screen, of the render.
+MIDDLE = 0.40, 0.42
+# The row of the watch's pixels from which every head's gun is the same, and shares one picture.
+SAME = 140
+# How bright a pixel is without a lamp on the gun, when it shines by itself, and how much stronger its colour gets.
+SHINES, STRONGER = 0.40, 1.35
 SPACE = np.array([4, 5, 10]) / 255
 # The opening's picture. Of its side: how wide the planet is, and where that starts.
 OUTSIDE, STARS = 466, 260
@@ -42,26 +48,47 @@ def box(solid):
 
 
 def gun():
-    held, white, spent = (opened(f"gun-{name}") for name in ("held", "white", "spent"))
-    size = round(held.shape[1] * GRAIN), round(held.shape[0] * GRAIN)
-    drum = np.max([abs(white - held).max(2), abs(spent - held).max(2)], 0) > CHANGED / 255
-    held, white, spent = (small(a, size) for a in (held, white, spent))
-    drum = np.asarray(Image.fromarray(drum).resize(size, Image.BOX)) & (held[..., 3] > 0)
-    left, top, right, foot = box(held[..., 3])
-    save(held[top:foot, left:right], K.MADE / "gun.png")
-    x0, y0, x1, y1 = box(drum)
-    for a, name in ((spent, "launcher0"), (white, "launcher1")):
-        save((a * drum[..., None])[y0:y1, x0:x1], K.MADE / f"{name}.png")
+    out = K.APP / "resources" / "held"
+    out.mkdir(exist_ok=True)
+    pictures, muzzles = {}, []
+    for name, muzzle in HEADS.items():
+        a, alone = opened(f"gun-{name}"), opened(f"gun-{name}-lit")
+        tall, wide = (round(k * GRAIN) for k in a.shape[:2])
+        a, alone = small(a, (wide, tall)), small(alone, (wide, tall))
+        a[SAME:] = 0
+        shines = (alone[..., :3].max(2) > SHINES) & (a[..., 3] > 0)
+        grey = alone[..., :3].mean(2, keepdims=True)
+        a[shines, :3] = np.clip(grey + (alone[..., :3] - grey) * STRONGER, 0, 1)[shines]
+        pictures[name], pictures[f"{name}-lit"] = a, a * shines[..., None]
+        muzzles.append([round((muzzle[0] - MIDDLE[0]) * wide), round((muzzle[1] - MIDDLE[1]) * tall)])
+    body = small(opened("gun-body"), (wide, tall))
+    body[:SAME] = 0
+    names = [*HEADS, *(f"{name}-lit" for name in HEADS), "body"]
+    places = {name: [0, 0] for name in names}
+    pictures = {name: a for name, a in {**pictures, "body": body}.items() if a[..., 3].any()}
+    for name, a in pictures.items():
+        left, top, right, foot = box(a[..., 3])
+        save(a[top:foot, left:right], out / f"{name}.png")
+        places[name] = [round(left - MIDDLE[0] * wide), round(top - MIDDLE[1] * tall)]
+    ids = {name: "Held" + name.replace("-lit", "Lit") for name in pictures}
+    rows = "\n".join(f'    <bitmap id="{id}" filename="{name}.png" dithering="none" automaticPalette="false"/>' for name, id in ids.items())
+    (out / "held.xml").write_text(f"<resources>\n<drawables>\n{rows}\n</drawables>\n</resources>\n")
     (K.APP / "source" / "Held.mc").write_text(f"""// Written by art/hand.py.
 import Toybox.Lang;
 
-// Where the drum's own pictures go in the gun's.
-const DRUM_LEFT = {x0 - left};
-const DRUM_TOP = {y0 - top};
-const DRUM_WIDE = {x1 - x0};
-const DRUM_TALL = {y1 - y0};
+enum {{ {", ".join(f"HEAD_{name.upper()}" for name in HEADS)} }}
+// The pictures: each head, what shines on each, and the rest of the gun.
+const HELD_LIT = {len(HEADS)};
+const HELD_BODY = {2 * len(HEADS)};
+// From the gun's place on the screen to the left and top of each picture, and to where each head's shots leave it.
+const HELD_AT = {[places[name] for name in names]} as Array<Array<Number> >;
+const MUZZLES = {muzzles} as Array<Array<Number> >;
 // The night outside, among the parts of a wall.
 const SPACE_PART = {K.NAMES.index('space')};
+
+function heldPictures() as Array<ResourceId?> {{
+    return [{", ".join(f"Rez.Drawables.{ids[name]}" if name in ids else "null" for name in names)}] as Array<ResourceId?>;
+}}
 """)
 
 

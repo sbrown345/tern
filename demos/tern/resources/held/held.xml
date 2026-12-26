@@ -1,0 +1,20 @@
+<resources>
+<drawables>
+    <bitmap id="Heldbolts" filename="bolts.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldboltsLit" filename="bolts-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldcharges" filename="charges.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldchargesLit" filename="charges-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldspent" filename="spent.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldarc" filename="arc.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldarcLit" filename="arc-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldrivets" filename="rivets.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldrivetsLit" filename="rivets-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldflares" filename="flares.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldflaresLit" filename="flares-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldlinkblue" filename="linkblue.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldlinkblueLit" filename="linkblue-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldlinkorange" filename="linkorange.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeldlinkorangeLit" filename="linkorange-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Heldbody" filename="body.png" dithering="none" automaticPalette="false"/>
+</drawables>
+</resources>

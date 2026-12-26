@@ -36,9 +36,11 @@ const PICKED = 0x40240F;
 const TITLE_LOWERS = 0.1;
 const LOGO_DOWN = 0.05;
 const SPACE_FADES_MS = 500;
-// Where the middle of the gun's drum is, of the screen, so that the gun leaves by the lower right.
+// Where the gun's head is, of the screen, so that the gun leaves by the lower right.
 const DRUM_ACROSS = 0.53;
 const DRUM_DOWN = 0.755;
+// The pictures that each weapon needs.
+const HEADS_OF = [[HEAD_BOLTS], [HEAD_CHARGES, HEAD_SPENT], [HEAD_ARC], [HEAD_RIVETS], [HEAD_FLARES], [HEAD_LINKBLUE, HEAD_LINKORANGE]] as Array<Array<Number> >;
 const SHOT_KICK = 14;
 const GUN_IN_DARK = 0.35;
 // Both numbers are on the gun's left.
@@ -66,6 +68,8 @@ class Screens extends Overlay {
     private var mTurn as Graphics.AffineTransform = new Graphics.AffineTransform();
     // Of the gun, which is darker in a dark room.
     private var mTint as Number = 0xFFFFFF;
+    // Those of the gun's pictures that may soon be seen, as all of them would take a level's room.
+    private var mHeld as Dictionary<Number, Graphics.BufferedBitmap> = {} as Dictionary<Number, Graphics.BufferedBitmap>;
     private var mStrafed as Number = 0;
     private var mWas as Number = 0;
 
@@ -88,6 +92,7 @@ class Screens extends Overlay {
         // The whole of it is there once the first frame is drawn, which may have needed the picture.
         if (part < 1) { mOutside = null; }
         mLogo = null;
+        fetched([HEAD_BOLTS] as Array<Number>);
         text(dc, 0.44, mMiddle, levelNames()[view.number], PALE);
         dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(mWidth * 0.3, mHeight * 0.62, mWidth * 0.4 * part, 6);
@@ -96,6 +101,7 @@ class Screens extends Overlay {
     function ready(dc as Graphics.Dc, w as World) as Boolean {
         var drums = w.carries;
         var next = drums[(drums.indexOf(w.weapon) + 1) % drums.size()];
+        if (fetched(HEADS_OF[w.weapon].slice(0, null).addAll(HEADS_OF[next]))) { return true; }
         if (made(DRUM_NAMES[next], PALE)) {
             if (next == LINKER || made(loadsOf(w, next).toString(), countColour(loadsOf(w, next), next))) { return false; }
             count(dc, loadsOf(w, next), next);
@@ -103,6 +109,33 @@ class Screens extends Overlay {
         }
         words(dc, mBanners, DRUM_NAMES[next], PALE);
         return true;
+    }
+
+    // Lets go of the heads that aren't `wanted` and gets one picture that is, or returns false when all are there.
+    private function fetched(wanted as Array<Number>) as Boolean {
+        var held = mHeld.keys() as Array<Number>;
+        for (var i = 0; i < held.size(); i++) {
+            if (held[i] != HELD_BODY && wanted.indexOf(held[i] % HELD_LIT) < 0) { mHeld.remove(held[i]); }
+        }
+        for (var i = 0; i < wanted.size(); i++) {
+            for (var k = wanted[i]; k < HELD_BODY; k += HELD_LIT) {
+                if (!mHeld.hasKey(k) && picture(k) != null) { return true; }
+            }
+        }
+        return !mHeld.hasKey(HELD_BODY) && picture(HELD_BODY) != null;
+    }
+
+    // Null for what shines on a head on which nothing does.
+    private function picture(which as Number) as Graphics.BufferedBitmap? {
+        var made = mHeld[which];
+        if (made != null) { return made; }
+        var id = heldPictures()[which];
+        if (id == null) { return null; }
+        var from = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+        made = Graphics.createBufferedBitmap({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        made.getDc().drawBitmap(0, 0, from);
+        mHeld[which] = made;
+        return made;
     }
 
     private function loadsOf(w as World, drum as Number) as Number {
@@ -163,7 +196,8 @@ class Screens extends Overlay {
         if (at != AT_DEAD && w.armed && !story.rides) {
             var bright = (view.walls as Walls).bright;
             mTint = bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
-            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, mWidth * DRUM_ACROSS, mHeight * DRUM_DOWN);
+            var from = MUZZLES[HEADS_OF[w.weapon][0]];
+            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
             weapon(dc, w, kit, lights);
         }
         if (at == AT_PLAY) {
@@ -209,30 +243,38 @@ class Screens extends Overlay {
     protected function drawGun(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
         var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
         var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + (w.flash > 0 ? SHOT_KICK : 0) + drop;
-        if (w.flash > 0) { lights.flash(dc, x, y - DRUM_TALL / 2); }
-        held(dc, kit, x, y);
-        if (mInHand != GUN) { drum(dc, kit, x, y, SPRITE_LAUNCHER1); }
+        var which = mInHand == LINKER ? HEAD_LINKBLUE + ((w.script as Story).arms as Arms).end : HEADS_OF[mInHand][0];
+        if (w.flash > 0) { lights.flash(dc, x + MUZZLES[which][0], y + MUZZLES[which][1]); }
+        held(dc, which, x, y);
     }
 
-    // Lights the drum up in its weapon's colour, or puts it out.
-    private function drum(dc as Graphics.Dc, kit as Kit, x as Float, y as Float, picture as Number) as Void {
-        dc.drawBitmap2(x - DRUM_WIDE / 2, y - DRUM_TALL / 2, kit.sprites[picture], {:tintColor => picture == SPRITE_LAUNCHER0 ? 0xFFFFFF : DRUM_COLOURS[mInHand]});
-    }
-
-    // The same gun, whose drum turns violet with a charge in it and dark without one.
+    // Its chambers are dark until it has loaded again.
     protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float) as Void {
         var since = w.sinceLaunch;
         var kick = since < KICK_MS ? 1 - since / KICK_MS : 0.0;
         var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
         var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + drop + KICK * kick;
-        held(dc, kit, x, y);
-        drum(dc, kit, x, y, w.rockets > 0 && since >= ROCKET_RELOAD_MS ? SPRITE_LAUNCHER1 : SPRITE_LAUNCHER0);
+        held(dc, w.rockets > 0 && since >= ROCKET_RELOAD_MS ? HEAD_CHARGES : HEAD_SPENT, x, y);
     }
 
-    private function held(dc as Graphics.Dc, kit as Kit, x as Float, y as Float) as Void {
-        mTurn.initialize();
-        mTurn.translate(x - DRUM_WIDE / 2 - DRUM_LEFT, y - DRUM_TALL / 2 - DRUM_TOP);
-        dc.drawBitmap2(0, 0, kit.sprites[SPRITE_GUN], {:transform => mTurn, :tintColor => mTint});
+    private function held(dc as Graphics.Dc, which as Number, x as Float, y as Float) as Void {
+        x = Math.round(x).toFloat();
+        y = Math.round(y).toFloat();
+        lay(dc, HELD_BODY, x, y, mTint);
+        lay(dc, which, x, y, mTint);
+        if (mTint != 0xFFFFFF) { lay(dc, which + HELD_LIT, x, y, 0xFFFFFF); }
+    }
+
+    private function lay(dc as Graphics.Dc, which as Number, x as Float, y as Float, tint as Number) as Void {
+        var made = picture(which);
+        if (made == null) { return; }
+        x += HELD_AT[which][0];
+        y += HELD_AT[which][1];
+        if (tint == 0xFFFFFF) {
+            dc.drawBitmap(x, y, made);
+        } else {
+            dc.drawBitmap2(x, y, made, {:tintColor => tint});
+        }
     }
 
     // What a scene shows over the view, some of which goes on after it.
