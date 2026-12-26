@@ -65,6 +65,11 @@ class Script {
     // Something has happened: the group of what was killed, the number of a broken door or the kind of what was picked up.
     function notice(what as Number, which as Number, world as World) as Void {}
 
+    // How bright the lamps may come to be, for the view to get ready for.
+    function brights() as Array<Float> {
+        return [] as Array<Float>;
+    }
+
     // What an app's own weapons, those after LAUNCHER, do. Returns how many ms the one in hand takes to be ready again.
     function shoot(world as World) as Number {
         return 0;

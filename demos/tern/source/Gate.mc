@@ -92,6 +92,10 @@ class Gate {
         return out;
     }
 
+    function past() as Array<Float> {
+        return [x, y, facesX.toFloat(), facesY.toFloat()] as Array<Float>;
+    }
+
     // How far out from its wall a place is, and how far to its right as the wall runs.
     function out(atX as Float, atY as Float) as Float {
         return (atX - x) * facesX + (atY - y) * facesY;

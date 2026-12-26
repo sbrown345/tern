@@ -9,6 +9,9 @@ const SPEAKER_ZONE = 100;
 const SKIRT_PIECES = 4;
 const DECK_TINT = 0x5A6270;
 const DECK_RIM = 0xC87840;
+// Leaves room for a piece of a link before the frame gets too long for play.
+const LINK_UNTIL_MS = 80;
+const QUIET_MS = 50;
 const SWIPE_HINT = "SWIPE UP: NEXT DRUM";
 const NO_ROCKETS = "NO CHARGES";
 const MORE_ROCKETS = "CHARGES";
@@ -242,6 +245,23 @@ class TernView extends Stage {
         var before = w == null ? GUN : w.weapon;
         Stage.swipe();
         if (w != null && w.weapon != before) { w.say(DRUM_NAMES[w.weapon]); }
+    }
+
+    // For a link, as soon as its drum is in hand and then an end of it is there. Else the words of the next drum.
+    protected function spare(dc as Graphics.Dc, w as World, spentMs as Number) as Boolean {
+        if (at != AT_PLAY || w.staged) { return false; }
+        if (spentMs > LINK_UNTIL_MS) { return true; }
+        var gates = ((w.script as Story).arms as Arms).gates;
+        if (mThrough == null && w.weapon == LINKER) {
+            through();
+            return true;
+        }
+        for (var i = 0; i < 2; i++) {
+            var g = gates[i];
+            if (g != null && lookAhead(w, g.cell, g.past())) { return true; }
+        }
+        if (gates[0] != null && gates[1] == null && through().lookFrom(w, (gates[0] as Gate).cell)) { return true; }
+        return spentMs < QUIET_MS && w.calm() && (mOverlay as Screens).ready(dc, w);
     }
 
     protected function shuts(w as World) as Boolean {

@@ -349,6 +349,12 @@ class Cast {
         next = mAt < 0 ? -1 : mOrder[mAt] >> 20;
     }
 
+    function lookFrom(world as World, square as Number) as Boolean {
+        if (square == mHere && world.items.size() == mItems && world.barrels.size() == mBarrels && world.propsVersion == mVersion) { return false; }
+        findStill(world, square, false);
+        return true;
+    }
+
     private function findStill(world as World, here as Number, upper as Boolean) as Void {
         var level = world.level;
         mHere = here;

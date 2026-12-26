@@ -85,11 +85,28 @@ class Screens extends Overlay {
     function loading(dc as Graphics.Dc, view as Stage, part as Float) as Void {
         dc.setColor(0x000000, 0x000000);
         dc.clear();
-        mOutside = null;
+        // The whole of it is there once the first frame is drawn, which may have needed the picture.
+        if (part < 1) { mOutside = null; }
         mLogo = null;
         text(dc, 0.44, mMiddle, levelNames()[view.number], PALE);
         dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(mWidth * 0.3, mHeight * 0.62, mWidth * 0.4 * part, 6);
+    }
+
+    function ready(dc as Graphics.Dc, w as World) as Boolean {
+        var drums = w.carries;
+        var next = drums[(drums.indexOf(w.weapon) + 1) % drums.size()];
+        if (made(DRUM_NAMES[next], PALE)) {
+            if (next == LINKER || made(loadsOf(w, next).toString(), countColour(loadsOf(w, next), next))) { return false; }
+            count(dc, loadsOf(w, next), next);
+            return true;
+        }
+        words(dc, mBanners, DRUM_NAMES[next], PALE);
+        return true;
+    }
+
+    private function loadsOf(w as World, drum as Number) as Number {
+        return drum == LAUNCHER ? w.rockets : w.ammo;
     }
 
     // How long frames take from one to the next: the usual of the last TIMED and the longest.
@@ -130,6 +147,7 @@ class Screens extends Overlay {
     }
 
     function over(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
+        if ((w.script as Story).spaceFor <= 0) { mOutside = null; }
         cover(dc, view, w, kit, lights);
         if ((view as TernView).times) { clocked(dc); }
         if (DEBUGS && view.at == AT_PLAY) { log(view.number, w); }

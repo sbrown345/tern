@@ -107,6 +107,7 @@ class Level {
     var story as Array?;
     // What of it is seen from every side, by its place in MODELS.
     var models as Array<Number> = [] as Array<Number>;
+    var meshes as Dictionary<Number, Mesh> = {} as Dictionary<Number, Mesh>;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.

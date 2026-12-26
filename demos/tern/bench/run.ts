@@ -13,7 +13,6 @@ const LINKER = 5;
 const STORY = ["stores", "waterworks", "tram"];
 // Before an open link with the camera still, still while a machine moves in the room beyond, and only turning.
 const STANDS = ["still", "stirs", "turns"];
-// Each level's start, the first hole in a wall, and the first use of each drum and of a link, silent and with the sound on.
 const STARTS = ["start0", "start1", "start2", "start3"];
 const FIRSTS = [...STARTS, "hole", "firsts", "loud"];
 const DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"];

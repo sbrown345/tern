@@ -14,6 +14,9 @@ const LOW_PART = 0.78;
 // Long enough that a glance at a notification doesn't cost a reload.
 const COVERED_MS = 1500;
 const RETRY_MS = 700;
+// Even asking whether there is something to make ready would weigh on every frame.
+const ASK_AGAIN_MS = 300;
+const MOST_PASTS = 2 * SECTORS;
 const ENDED_MS = 900;
 // How far the water rises and falls, in squares.
 const SWELL = 0.012;
@@ -70,6 +73,7 @@ class Stage extends WatchUi.View {
     var offer as String = "";
     var touch as Touch = new Touch();
     protected var mKnowsSwipe as Boolean;
+    private var mUnsaved as Boolean = false;
     private var mBot as Bot?;
     private var mHall as Hall?;
     protected var mKit as Kit?;
@@ -78,9 +82,9 @@ class Stage extends WatchUi.View {
     // For what shows through a hole in a wall, made when there first is one.
     protected var mThrough as Cast?;
     private var mWas as Array<Float> = [] as Array<Float>;
-    // By heading, the walls that show through the hole of which `mPastOf` tells the square and the side.
     private var mPasts as Dictionary<Number, Array<Number> > = {} as Dictionary<Number, Array<Number> >;
-    private var mPastOf as Number = -1;
+    private var mWallsBehindCard as Walls?;
+    private var mAskAt as Number = 0;
     // One for each of the level's floors and ceilings, in Kit's order.
     private var mHasWater as Boolean = false;
     private var mDrops as Number = 0;
@@ -186,6 +190,7 @@ class Stage extends WatchUi.View {
     // Gives back the graphics memory, which an app under another one keeps otherwise. The game itself stays.
     function pack() as Void {
         mCovered.stop();
+        save();
         walls = null;
         strike();
         mKit = null;
@@ -204,10 +209,20 @@ class Stage extends WatchUi.View {
         mTip = 0.0;
         mSky = null;
         mHall = null;
+        mWallsBehindCard = null;
+        mPasts = {} as Dictionary<Number, Array<Number> >;
+    }
+
+    // Waits until no play is held up, as `Application.Storage.setValue` is slow.
+    private function save() as Void {
+        if (!mUnsaved) { return; }
+        mUnsaved = false;
+        Application.Storage.setValue(SWIPED_KEY, true);
     }
 
     function pause() as Void {
         at = AT_PAUSE;
+        save();
         touch.forget();
         var w = world;
         if (w != null) {
@@ -249,7 +264,7 @@ class Stage extends WatchUi.View {
         if (!mKnowsSwipe && w.weapon != GUN) {
             mKnowsSwipe = true;
             w.knowsSwipe = true;
-            Application.Storage.setValue(SWIPED_KEY, true);
+            mUnsaved = true;
         }
     }
 
@@ -325,6 +340,11 @@ class Stage extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         try {
             if (at == AT_TITLE) { settle(); }
+            var unseen = mWallsBehindCard;
+            if (unseen != null) {
+                walls = unseen;
+                mWallsBehindCard = null;
+            }
             if (walls == null) {
                 prepare(dc);
             } else {
@@ -333,13 +353,24 @@ class Stage extends WatchUi.View {
                 rest(dc, world as World);
                 if (mHall != null) { (mHall as Hall).draw(dc, walls as Walls, mCast as Cast, mLights as Lights); }
                 (mOverlay as Overlay).over(dc, self, world as World, mKit as Kit, mLights as Lights);
-                end(world as World);
+                if (unseen == null) {
+                    end(world as World);
+                    if (mLast >= mAskAt && walls != null && !spare(dc, world as World, System.getTimer() - mLast)) { mAskAt = System.getTimer() + ASK_AGAIN_MS; }
+                } else {
+                    (mOverlay as Overlay).loading(dc, self, 1.0);
+                    mLast = System.getTimer();
+                }
             }
         } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
             pack();
             mRetryAt = System.getTimer() + RETRY_MS;
         }
         WatchUi.requestUpdate();
+    }
+
+    // Comes at the end of a frame that has taken so long, for one step of what later ones will need. Returns whether there may be more to do.
+    protected function spare(dc as Graphics.Dc, w as World, spentMs as Number) as Boolean {
+        return false;
     }
 
     // Lets go of the level behind the title once another has been chosen.
@@ -372,6 +403,7 @@ class Stage extends WatchUi.View {
         if (kit == null) { kit = new Kit(); }
         if (kit.wanted != number) { kit.want(number, w.level); }
         mKit = kit;
+        save();
         kit.load();
         screens.loading(dc, self, kit.done.toFloat() / kit.many());
         if (sound == null) { sound = voice(); }
@@ -387,7 +419,9 @@ class Stage extends WatchUi.View {
         mCast = new Cast(lights, mHall, kit);
         mThrough = null;
         var made = new Walls(kit, w.level, lights, width, height);
-        walls = made;
+        var brights = w.script == null ? [] as Array<Float> : (w.script as Script).brights();
+        for (var i = 0; i < brights.size(); i++) { made.at(brights[i]); }
+        mWallsBehindCard = made;
         for (var i = 0; i < mFloors.size(); i++) { mFloors[i].lantern = made.lantern; }
         if (mSunk != null) { (mSunk as Strips).lantern = made.lantern; }
         mLast = System.getTimer();
@@ -580,8 +614,7 @@ class Stage extends WatchUi.View {
         var lights = mLights as Lights;
         var books = w.level.books[square];
         if (books == null) { return null; }
-        if (mThrough == null) { mThrough = new Cast(lights, null, mKit as Kit); }
-        var cast = mThrough as Cast;
+        var cast = through();
         mWas = [made.x, made.y, made.sin, made.cos, lights.reachesAhead] as Array<Float>;
         made.x = x;
         made.y = y;
@@ -594,14 +627,12 @@ class Stage extends WatchUi.View {
         dc.setColor(GROUND_FOG, GROUND_FOG);
         dc.fillRectangle(0, 0, dc.getWidth(), dc.getHeight());
         var sector = (heading / (TURN / SECTORS)).toNumber() % SECTORS;
-        if (mPastOf != square * 4 + past[2] + 2 * past[3]) {
-            mPastOf = (square * 4 + past[2] + 2 * past[3]).toNumber();
-            mPasts = {} as Dictionary<Number, Array<Number> >;
-        }
-        var book = mPasts[sector];
+        var key = pastKey(square, past, sector);
+        var book = mPasts[key];
         if (book == null) {
             book = made.before(books[sector], past);
-            mPasts[sector] = book;
+            if (mPasts.size() >= MOST_PASTS) { mPasts = {} as Dictionary<Number, Array<Number> >; }
+            mPasts[key] = book;
         }
         // The book's own strips are for a camera in that square.
         var gap = 1 - (x - past[0]) * past[2] - (y - past[1]) * past[3];
@@ -625,6 +656,31 @@ class Stage extends WatchUi.View {
         cast.hole = past;
         cast.gather(w, made, false);
         return book;
+    }
+
+    private function pastKey(square as Number, past as Array<Float>, sector as Number) as Number {
+        return (square * 5 + past[2].toNumber() + 2 * past[3].toNumber() + 2) * SECTORS + sector;
+    }
+
+    protected function through() as Cast {
+        var cast = mThrough;
+        if (cast == null) {
+            cast = new Cast(mLights as Lights, null, mKit as Kit);
+            mThrough = cast;
+        }
+        return cast;
+    }
+
+    protected function lookAhead(w as World, square as Number, past as Array<Float>) as Boolean {
+        var books = w.level.books[square];
+        if (books == null || mPasts.size() >= MOST_PASTS) { return false; }
+        for (var sector = 0; sector < SECTORS; sector++) {
+            var key = pastKey(square, past, sector);
+            if (mPasts.hasKey(key)) { continue; }
+            mPasts[key] = (walls as Walls).before(books[sector], past);
+            return true;
+        }
+        return false;
     }
 
     protected function back() as Void {

@@ -106,7 +106,11 @@ class Overlay {
     }
 
     protected function count(dc as Graphics.Dc, loads as Number, weapon as Number) as Graphics.BufferedBitmap {
-        return words(dc, mFigures, loads.toString(), loads == 0 ? 0xFF4030 : colourOf(weapon));
+        return words(dc, mFigures, loads.toString(), countColour(loads, weapon));
+    }
+
+    protected function countColour(loads as Number, weapon as Number) as Number {
+        return loads == 0 ? 0xFF4030 : colourOf(weapon);
     }
 
     protected function colourOf(weapon as Number) as Number {
@@ -132,6 +136,10 @@ class Overlay {
 
     protected function show(dc as Graphics.Dc, across as Float, down as Float, picture as Graphics.BufferedBitmap) as Void {
         dc.drawBitmap(mWidth * across - picture.getWidth() / 2, mHeight * down, picture);
+    }
+
+    protected function made(say as String, colour as Number) as Boolean {
+        return mWords.hasKey(say + colour);
     }
 
     // Words with a shadow, kept as a picture: text takes the watch 2 ms a line.

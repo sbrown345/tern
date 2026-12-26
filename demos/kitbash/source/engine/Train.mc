@@ -75,7 +75,7 @@ class Train {
         mWay = hasLeft() ? -1 : 1;
         world.saysFor = 0;
         world.sound(CUE_POWER);
-        world.survey();
+        world.unlock();
     }
 
     // Whether some of it is over a square.
@@ -145,7 +145,7 @@ class Train {
         if (by == left) {
             mWay = 0;
             speed = 0.0;
-            world.survey();
+            world.unlock();
             (world.script as Script).notice(AN_ARRIVAL, hasLeft() ? 1 : 0, world);
         }
     }

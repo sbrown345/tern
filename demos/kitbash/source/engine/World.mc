@@ -258,6 +258,9 @@ class World {
     var field as Field;
     // Which squares anyone could walk to. A red door isn't one before the player has the key.
     var ways as Array<Boolean> = [] as Array<Boolean>;
+    // The same without doors, and each door's square, then which door it is.
+    private var mOpen as Array<Boolean> = [] as Array<Boolean>;
+    private var mDoorways as Array<Number> = [] as Array<Number>;
     var script as Script?;
     var props as Array<Prop> = [] as Array<Prop>;
     // Goes up when one appears, goes or moves to another square.
@@ -310,6 +313,10 @@ class World {
         lamp.z = at[2];
         lamp.cell += CELLS;
         return lamp;
+    }
+
+    function calm() as Boolean {
+        return !busy && lightFor <= 0 && swapFor <= 0 && flying.size() + blasts.size() + shots.size() == 0;
     }
 
     function sound(want as Number) as Void {
@@ -601,7 +608,7 @@ class World {
 
     private function crumble(d as Door) as Void {
         d.open = 1.0;
-        survey();
+        unlock();
         if (script != null) { (script as Script).notice(A_BREAK, doors.indexOf(d), self); }
         for (var k = 0; k < 3; k++) { puffs.add(new Remains(d.x + 0.25 + 0.25 * k, d.y + 0.25 + 0.2 * k, d.z + 0.4 + 0.3 * k, true)); }
     }
@@ -626,7 +633,8 @@ class World {
         if (gone == null) { return; }
         barrels.remove(gone);
         level.cells[gone.cell] = CELL_FLOOR;
-        survey();
+        mOpen[gone.cell] = true;
+        unlock();
         explode(gone.x, gone.y, gone.z + CHEST, 0.0, 1.0, null);
     }
 
@@ -667,11 +675,20 @@ class World {
 
     function survey() as Void {
         var cells = level.cells;
-        ways = [] as Array<Boolean>;
+        var open = [] as Array<Boolean>;
+        mOpen = open;
+        mDoorways = [] as Array<Number>;
         for (var i = 0, end = cells.size(); i < end; i++) {
             var what = cells[i];
-            ways.add(what > CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && what != CELL_PIT && (what < CELL_DOOR || passes(doors[what - CELL_DOOR])));
+            open.add(what > CELL_SOLID && what < CELL_DOOR && what != CELL_CRATE && what != CELL_BARREL && what != CELL_AIR && what != CELL_PIT);
+            if (what >= CELL_DOOR) { mDoorways.add(i).add(what - CELL_DOOR); }
         }
+        unlock();
+    }
+
+    function unlock() as Void {
+        ways = mOpen.slice(0, null);
+        for (var i = 0; i < mDoorways.size(); i += 2) { ways[mDoorways[i]] = passes(doors[mDoorways[i + 1]]); }
         var train = level.train;
         // Only what stands still is worth a way round, and the open wagon can be walked over.
         for (var i = 0; train != null && !train.moves() && i < LEVEL_WIDE; i++) {
@@ -713,7 +730,7 @@ class World {
         mLeft = 1;
         say("LIGHTS OUT");
         sound(CUE_POWER);
-        survey();
+        unlock();
         for (var i = 0; i < monsters.size(); i++) {
             if (monsters[i].trapped) { monsters[i].awake = true; }
         }
@@ -937,7 +954,7 @@ class World {
                 sound(CUE_ROCKETS);
             } else {
                 hasKey = true;
-                survey();
+                unlock();
                 say("RED KEY");
                 sound(CUE_KEY);
             }

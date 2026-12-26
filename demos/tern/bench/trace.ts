@@ -2,8 +2,7 @@ import { codeRows } from "../../../src/sim/prof.ts";
 import { resolvePath } from "../../../src/sim/debug.ts";
 import type { Simulator } from "../../../src/sim/sim.ts";
 
-// What is done once and kept, by the functions that do it.
-const ONCE: Record<string, string[]> = {
+const ONCE_AND_KEPT: Record<string, string[]> = {
   "hole cut": ["Hole.cut", "Hole.place"],
   "walls beyond": ["Walls.before"],
   "things in sight": ["Cast.findStill", "Cast.ranked"],
@@ -12,7 +11,7 @@ const ONCE: Record<string, string[]> = {
   "words": ["Overlay.words"],
   "tints": ["Walls.dim", "dimmed", "Strips.shade"],
   "script": ["Story.begin", "Story.run", "Story.act", "Story.more", "Story.happen", "Story.findPresses"],
-  "ways": ["World.survey"],
+  "ways": ["World.survey", "World.unlock"],
   "mesh": ["Mesh.initialize"],
 };
 const CALLS = /^(Resource\.|Graphics\.createBufferedBitmap|WatchUi\.loadResource|Audio\.|Attention\.|Application\.Storage)/;
@@ -33,7 +32,7 @@ export function trace(sim: Simulator): Step[] {
     const natives = Object.entries(rec.nativeUs).map(([k, us]) => [k, us / 1000] as const).sort((a, b) => b[1] - a[1]);
     steps.push({
       at: end / 1e6, stepMs: (end - last) / 1000, frameMs: (end - start) / 1000, bytecodeMs: rec.bytecodeUs / 1000, place: place(sim),
-      once: Object.fromEntries(Object.entries(ONCE).map(([k, names]) => [k, rows.filter((r) => names.includes(r.key)).reduce((sum, r) => sum + r.ms, 0)] as const).filter(([, ms]) => ms >= 0.5)),
+      once: Object.fromEntries(Object.entries(ONCE_AND_KEPT).map(([k, names]) => [k, rows.filter((r) => names.includes(r.key)).reduce((sum, r) => sum + r.ms, 0)] as const).filter(([, ms]) => ms >= 0.5)),
       calls: Object.fromEntries(natives.filter(([k, ms]) => CALLS.test(k) && ms >= 0.5)),
       functions: Object.fromEntries(rows.slice(0, LISTED).map((r) => [r.key, r.ms])),
       native: Object.fromEntries(natives.slice(0, LISTED)),

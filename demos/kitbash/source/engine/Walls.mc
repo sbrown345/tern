@@ -23,7 +23,7 @@ const CLOSE_LIT_PIXELS = 60;
 // How wide a slice may be of a wall that runs past the player with a lantern, and how many it may take.
 const FADE_PIXELS = 100;
 const MOST_FADES = 3;
-const MOST_DIMS = 4;
+const MOST_DIMS = 16;
 const HALL_GLIMMER = 0xC89078;
 // How near a wall gets crisp rails, and how high those are, in squares.
 const EDGES_TO = 0.9;
@@ -153,15 +153,19 @@ class Walls {
         faces = 0;
         slices = 0;
         lightPictures = 0;
-        var tints = mDims[bright];
-        if (tints == null) {
-            tints = dim(level.tints, bright);
-            // So that lamps that come on bit by bit don't leave a table for each.
-            if (mDims.size() >= MOST_DIMS) { mDims = {1.0 => level.tints} as Dictionary<Float, Array<Number> >; }
-            mDims[bright] = tints;
-        }
+        var tints = at(bright);
         if (mTints != tints && glimmer != null && lantern == null) { mMurk = dim(tints, MURK); }
         mTints = tints;
+    }
+
+    function at(part as Float) as Array<Number> {
+        var tints = mDims[part];
+        if (tints == null) {
+            tints = dim(level.tints, part);
+            if (mDims.size() >= MOST_DIMS) { mDims = {1.0 => level.tints} as Dictionary<Float, Array<Number> >; }
+            mDims[part] = tints;
+        }
+        return tints;
     }
 
     private function dim(tints as Array<Number>, part as Float) as Array<Number> {
@@ -484,7 +488,7 @@ class Walls {
         // The largest pictures lie seven to a sheet.
         var column = sheet[6] as Boolean ? (k + MOST) % SHEET_SLANTS * wide : 0;
         if (mHole != null) {
-            picture = (mHole as Hole).cut(picture, column, wide, sheet[1] as Number, sheet[3] as Float, mTallness[part], slant);
+            picture = (mHole as Hole).cut((k + MOST) * SHEET_WIDE[0] + wide, picture, column, wide, sheet[1] as Number, sheet[3] as Float, mTallness[part], slant);
             column = 0;
         }
         var lights = null as Lights?;

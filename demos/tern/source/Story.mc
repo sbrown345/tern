@@ -124,7 +124,7 @@ class Story extends Script {
             var t = things[i];
             world.props.add(new Prop(t[0] as Float, t[1] as Float, t[2] as Float, t[3] as Number, t[4] as Number, t[5] as Float, t[6] as Float, (t[7] as Number) == 1));
             world.props[i].facing = Math.toRadians(t[9] as Number).toFloat();
-            if (t[3] as Number >= MESH_FROM) { world.props[i].mesh = new Mesh(WatchUi.loadResource(meshes()[2 * ((t[3] as Number) - MESH_FROM)]) as Array, WatchUi.loadResource(meshes()[2 * ((t[3] as Number) - MESH_FROM) + 1]) as WatchUi.BitmapResource); }
+            if (t[3] as Number >= MESH_FROM) { world.props[i].mesh = mesh(world.level, (t[3] as Number) - MESH_FROM); }
             if (t[8] == 1) { world.level.cells[(t[1] as Float).toNumber() * LEVEL_WIDE + (t[0] as Float).toNumber()] = CELL_BARREL; }
         }
         world.propsVersion++;
@@ -146,6 +146,40 @@ class Story extends Script {
         happen(ON_START, 0, world);
         if (told == world.level.number) { cut(world); }
         told = world.level.number;
+    }
+
+    private function mesh(level as Level, which as Number) as Mesh {
+        var made = level.meshes[which];
+        if (made == null) {
+            made = new Mesh(WatchUi.loadResource(meshes()[2 * which]) as Array, WatchUi.loadResource(meshes()[2 * which + 1]) as WatchUi.BitmapResource);
+            level.meshes[which] = made;
+        }
+        return made;
+    }
+
+    // How bright the lamps are on the way from any of the levels that the story sets them to, to any other. Empty if it never does.
+    function brights() as Array<Float> {
+        var acts = [] as Array<Array>;
+        for (var i = 0; i < mRules.size(); i++) { acts.addAll(mRules[i][6] as Array<Array>); }
+        var ends = [] as Array<Float>;
+        for (var i = 0; i < acts.size(); i++) {
+            if (acts[i][0] == DO_LAMPS) { ends.add((acts[i][1] as Number) / 100.0); }
+        }
+        for (var i = 0; i < mScenes.size(); i++) {
+            var cues = mScenes[i][2] as Array<Array>;
+            for (var k = 0; k < cues.size(); k++) {
+                if (cues[k][1] == DO_LAMPS) { ends.add((cues[k][2] as Number) / 100.0); }
+            }
+        }
+        if (ends.size() == 0) { return ends; }
+        var least = (mOptions[HAS_LIGHT] as Number) / 100.0;
+        var most = least;
+        for (var i = 0; i < ends.size(); i++) {
+            if (ends[i] < least) { least = ends[i]; }
+            if (ends[i] > most) { most = ends[i]; }
+        }
+        for (var n = Math.round(least / LAMP_STEP).toNumber(); n <= Math.round(most / LAMP_STEP).toNumber(); n++) { ends.add(n.toFloat() * LAMP_STEP); }
+        return ends;
     }
 
     function advance(step as Number, world as World) as Void {
@@ -361,7 +395,7 @@ class Story extends Script {
             }
         } else if (what == DO_OPEN) {
             world.doors[one as Number].released = true;
-            world.survey();
+            world.unlock();
         } else {
             more(a, at, world);
         }
