@@ -146,8 +146,14 @@ def is_track(x, y):
     return y == row and first <= x <= last
 
 
+def is_shaft(x, y):
+    """Whether a square is open to the dark above, in a level under one roof."""
+    x0, y0, x1, y1 = LEVEL.get("shaft", (0, 0, 0, 0))
+    return x0 <= x < x1 and y0 <= y < y1
+
+
 def is_sky(x, y):
-    return ZONES[y][x] in "_^n"
+    return ZONES[y][x] in "_^n" or is_shaft(x, y)
 
 
 def is_raised(x, y):
@@ -179,6 +185,8 @@ def is_fenced(x, y, dx):
 
 
 def ceiling(x, y):
+    if is_shaft(x, y):
+        return None
     if ROOF:
         return ROOF
     return None if is_sky(x, y) else height(x, y) + K.WALL
@@ -556,7 +564,7 @@ def follow(seen, cell, ox, oy, eye, look, index):
         hidden = max(hidden, start, last)
         over = ceiling(x, y)
         if over is None:
-            seen.sky |= headings if roofed > 0 else 0
+            seen.sky |= headings if roofed > 0 and not ROOF else 0
         elif over > eye:
             first, last = (over - eye) / max(t, 0.01), (over - eye) / end
             if last < roofed and first > hidden:
@@ -756,7 +764,7 @@ def shows(plane, x, y):
     if STOREY:
         return plane == LOW or has_gallery(x, y) or plane == CEILING and not is_lofty(x, y)
     if ROOF and plane == CEILING:
-        return True
+        return not is_shaft(x, y)
     if plane in (CEILING, HIGH_CEILING):
         return not is_sky(x, y) and is_raised(x, y) == (plane == HIGH_CEILING)
     return is_raised(x, y) if plane == UP else not is_raised(x, y) or at(x, y) == "="
@@ -955,12 +963,16 @@ def ground(p, plane):
     holes = np.pad(holes, RIM)[crop]
     # What lies past the squares shows where a wall's foot is rounded the other way, so it goes on in their colours.
     away, near = distance_transform_edt(picture[..., 3] == 0, return_indices=True)
-    over = plane == UP or top and bool(RAMP_SQUARES) and not ROOF
+    over = plane == UP or top and (bool(RAMP_SQUARES) and not ROOF or "shaft" in LEVEL)
     solid = solid_rim(p, left, foot, picture.shape)
     if RAMP_SQUARES and (ROOF or TIPS):
         # The walls beside the way up are drawn before the floor at its head, so its rim must not run into them.
         first, last = (int(RIM + (j - foot) * p) for j in (RAMP_SQUARES[0][1], RAMP_SQUARES[-1][1] + 1))
         solid[max(first, 0):last] = False
+    if top and "shaft" in LEVEL:
+        # Nor may it be seen from below in the shaft, which its walls are drawn before.
+        x0, y0, x1, y1 = LEVEL["shaft"]
+        solid[max((y0 - foot) * p, 0):(y1 - foot) * p + 2 * RIM, max((x0 - left) * p, 0):(x1 - left) * p + 2 * RIM] = False
     wide = away <= (RIM if not over else np.where(solid, RIM, 1))
     picture = np.where(wide[..., None], picture[near[0], near[1]], 0)
     if holes.any():
@@ -1575,7 +1587,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models)]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ()))]
 
 
 def has(part, size):

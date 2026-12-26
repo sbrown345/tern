@@ -53,6 +53,8 @@ const KERB = 0x2C2A34;
 const UNDER_RAMP = 0x4A414C;
 const KERB_WIDE = 0.1;
 const KERB_NEAREST = 0.2;
+// Ceilings to the east and west of a shaft are too dark to see from this many squares inside it.
+const SHAFT_DARK = 3.0;
 
 enum { AT_TITLE, AT_PLAY, AT_PAUSE, AT_DEAD, AT_CLEAR, AT_WON }
 
@@ -801,6 +803,7 @@ class Stage extends WatchUi.View {
             dc.fillRectangle(0, half, dc.getWidth(), foot);
         } else {
             var head = strips > 0 ? floors[roof].gap(over) + 1 : 1;
+            if (made.level.shaft.size() > 0) { head = half; }
             dc.fillRectangle(0, half - head, dc.getWidth(), head + foot);
         }
         if (flags >> 24 == 0) { above(dc, made, book, open); }
@@ -998,7 +1001,12 @@ class Stage extends WatchUi.View {
             var shown = mFloors[roof].shown(over);
             if (end > shown) { end = shown; }
         }
-        mPlans[roof].turn(made, strips & 63, end, (flags & BOOK_SKY) != 0);
+        var shaft = made.level.shaft;
+        if (shaft.size() > 0) {
+            if (made.x > shaft[0] && made.sin > ROOT_HALF && shaft[2] - made.x > SHAFT_DARK || made.x < shaft[2] && made.sin < -ROOT_HALF && made.x - shaft[0] > SHAFT_DARK) { return; }
+            mPlans[roof].beside(shaft, made.x);
+        }
+        mPlans[roof].turn(made, strips & 63, end, (flags & BOOK_SKY) != 0 || shaft.size() > 0);
         mFloors[roof].lay(dc, over, strips & 63, end);
     }
 

@@ -108,6 +108,8 @@ class Level {
     // What of it is seen from every side, by its place in MODELS.
     var models as Array<Number> = [] as Array<Number>;
     var meshes as Dictionary<Number, Mesh> = {} as Dictionary<Number, Mesh>;
+    // Under one roof, the squares that are open to the dark above it: from west, south to east, north. Empty without any.
+    var shaft as Array<Number> = [] as Array<Number>;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
@@ -165,6 +167,7 @@ class Level {
             leaves = a[28] as Array<Number>;
             story = a[29] as Array;
             models = a[30] as Array<Number>;
+            shaft = a[31] as Array<Number>;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;
@@ -182,6 +185,12 @@ class Level {
         if (y < hole[1]) { hole[1] = y; }
         if (x >= hole[2]) { hole[2] = x + 1; }
         if (y >= hole[3]) { hole[3] = y + 1; }
+    }
+
+    function inShaft(cell as Number) as Boolean {
+        var x = cell % LEVEL_WIDE;
+        var y = cell / LEVEL_WIDE;
+        return shaft.size() > 0 && x >= shaft[0] && y >= shaft[1] && x < shaft[2] && y < shaft[3];
     }
 
     private function walkable(cell as Number) as Boolean {

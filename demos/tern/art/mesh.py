@@ -14,9 +14,10 @@ EYE = K.EYE
 FOCAL = 233
 # A face that covers fewer pixels of the watch than this is left out, and one that is far off needs more.
 LEAST = 48
+LEAST_TALL = 260
 RASTER = 220
 WIDE = 18
-METAL = {"steel": (.50, .53, .58), "dark": (.17, .18, .21), "gunmetal": (.29, .31, .36), "copper": (.80, .44, .22), "enamel": (.84, .81, .72), "board": (.24, .29, .33), "red": (.74, .20, .14), "amber": (.95, .70, .28), "blue": (.30, .45, .62), "rubber": (.10, .10, .12), "pale": (.93, .92, .86), "green": (.30, .62, .45)}
+METAL = {"steel": (.50, .53, .58), "dark": (.17, .18, .21), "gunmetal": (.29, .31, .36), "iron": (.33, .31, .29), "copper": (.80, .44, .22), "enamel": (.84, .81, .72), "board": (.24, .29, .33), "red": (.74, .20, .14), "amber": (.95, .70, .28), "blue": (.30, .45, .62), "rubber": (.10, .10, .12), "pale": (.93, .92, .86), "green": (.30, .62, .45)}
 GLOWS = {"lens": (1.0, .87, .50)}
 
 
@@ -27,10 +28,13 @@ class Mesh:
         self.solids = []
         # The faces that are left of it in its stand-in.
         self.plain = set()
+        # What the next faces belong to, which the watch skips as a whole if it is out of view, and those of a part that is drawn as a picture instead: which one, by the first of its faces.
+        self.part = 0
+        self.pictured = {}
 
     def face(self, points, paint, over=None, shade=1.0):
         """Seen from the side its corners run anticlockwise on. `over` is the face it is painted on."""
-        self.faces.append(dict(points=[tuple(round(float(v), 4) for v in p) for p in points], paint=paint, over=over, shade=shade))
+        self.faces.append(dict(part=self.part, points=[tuple(round(float(v), 4) for v in p) for p in points], paint=paint, over=over, shade=shade))
         return len(self.faces) - 1
 
     def box(self, x0, x1, y0, y1, z0, z1, paint, top=None, front=None, skip=""):
@@ -209,6 +213,20 @@ def pictures():
     return out
 
 
+# How many pixels wide a side has to be on the watch before what is bolted to it shows: what is dark on dark only close up.
+SHOWS_FROM = {"shin": 14, "thigh": 14, "knee": 20, "foot": 90}
+
+
+def limbs():
+    """What is bolted to the machine's legs, as art/cast/limbs.py renders it at twice the size."""
+    from PIL import Image
+    out = {}
+    for path in sorted((K.APP / "art" / "cast" / "limbs").glob("*.png")):
+        image = Image.open(path)
+        out[path.stem] = image.resize((image.width // 2, image.height // 2), Image.LANCZOS)
+    return out
+
+
 def shade(m, at):
     """The lamp's head, whose open end looks down to the front and a little to the right."""
     way = np.array([.30, .62, -.42])
@@ -225,7 +243,13 @@ def shade(m, at):
     m.face(facing(rim, way), "lens")
 
 
-MESHES = {"bench": (bench, "Stores", (2, 1))}
+def giant():
+    import giant
+    return giant.giant()
+
+
+# What builds it, its level, the square it is in, the place that a viewer's heading is taken to, how far to each side of that shows in halves of a view, and whether the player's torch lights it, face by face as the watch draws it.
+MESHES = {"bench": (bench, "Stores", (2, 1), (2.5, 1.2), None, False), "giant": (giant, "Drain", (9, 8), (9.5, 8.5), 2.2, True)}
 
 
 def normal(points):
@@ -283,16 +307,16 @@ def light(m):
 
 def seen_from(job):
     """The faces that show from anywhere in a half square, far to near."""
-    m, order_of, (hx, hy), aim = job
+    m, order_of, (hx, hy), aim, tall = job
     faces, before, area = m.faces, {}, {}
     for ox, oy in ((.06, .06), (.44, .06), (.06, .44), (.44, .44), (.25, .25)):
         ex, ey = hx / 2 + ox, hy / 2 + oy
         far = math.hypot(aim[0] - ex, aim[1] - ey)
         heading = math.atan2(aim[0] - ex, aim[1] - ey)
         # Close by, it is wider than one view.
-        for turn in ((-.9, 0, .9) if far < 1.4 else (0,)):
+        for turn in ((-1.6, -.8, 0, .8, 1.6) if tall and far < 2.2 else (-.9, 0, .9) if far < 1.4 else (0,)):
             s, c = math.sin(heading + turn), math.cos(heading + turn)
-            reach = 1.05 if far < 1.4 else min(1.0, .8 / far)
+            reach = min(tall, 4.2 / far) if tall else 1.05 if far < 1.4 else min(1.0, .8 / far)
             layers = []
             for f in faces:
                 depth = np.full((RASTER, RASTER), np.inf)
@@ -304,6 +328,10 @@ def seen_from(job):
                         fill(depth, [(x / z / reach, h / z / reach) for x, z, h in cut], (p[0] - (ex, ey, EYE)) @ n, n, s, c, reach)
                 layers.append(depth)
             stack = np.array(layers)
+            for first, _ in m.pictured.items():
+                own = [i for i, f in enumerate(faces) if f["part"] == faces[first]["part"]]
+                stack[first] = stack[own].min(0)
+                stack[[i for i in own if i != first]] = np.inf
             # What is painted on a face lies over it at the same depth.
             for i, f in enumerate(faces):
                 stack[i] -= order_of[i] * 2e-4
@@ -323,7 +351,7 @@ def seen_from(job):
                 for q, count in zip(*np.unique(a * 1000 + b, return_counts=True)):
                     before[divmod(int(q), 1000)] = before.get(divmod(int(q), 1000), 0) + int(count)
     far = max(0, math.hypot(aim[0] - hx / 2 - .25, aim[1] - hy / 2 - .25) - 1.5)
-    return (hx, hy), [sort({i for i, a in area.items() if i in only and a >= LEAST * (1 + far)}, before) for only in (range(len(faces)), m.plain)]
+    return (hx, hy), [sort({i for i, a in area.items() if i in only and a >= (LEAST_TALL if tall else LEAST) * (1 + far)}, before) for only in (range(len(faces)), m.plain)]
 
 
 def sort(keep, before):
@@ -375,7 +403,7 @@ def fill(depth, points, off, n, s, c, reach):
 
 
 def bake(name):
-    build, level, (cx, cy) = MESHES[name]
+    build, level, (cx, cy), aim, tall, torch = MESHES[name]
     m = build()
     sees = json.loads((K.APP / "resources" / f"level{level}.json").read_text())[4]
     cell = cy * WIDE + cx
@@ -388,18 +416,19 @@ def bake(name):
     over = [o * 3 + (i * .01 if o else 0) for i, o in enumerate(over)]
     halves = [(2 * x + i, 2 * y + j) for x, y in eyes for i in (0, 1) for j in (0, 1)]
     with Pool() as pool:
-        lists = dict(pool.map(seen_from, [(m, over, h, (cx + .5, cy + .2)) for h in halves], chunksize=2))
+        lists = dict(pool.map(seen_from, [(m, over, h, aim, tall) for h in halves], chunksize=2))
     # Corners one over the other share their place on the ground, which is what takes time to turn.
     used = sorted({i for both in lists.values() for faces in both for i in faces})
     renumber = {i: k for k, i in enumerate(used)}
-    posts, corners, faces = {}, {}, []
+    posts, corners, faces, post_parts = {}, {}, [], {}
     for i in used:
         one = []
-        for x, y, z in m.faces[i]["points"]:
+        for x, y, z in () if i in m.pictured else m.faces[i]["points"]:
             post = posts.setdefault((round(x, 3), round(y, 3)), len(posts))
+            post_parts[post] = m.faces[i]["part"]
             one.append(corners.setdefault((post, round(z, 3)), len(corners)))
         faces.append(one)
-    colours = light(m)
+    colours = [[round(255 * v) for v in {**METAL, **GLOWS}[f["paint"]]] for f in m.faces] if torch else light(m)
     rows, books, where = {}, [], {}
     post_of = {k: post for (post, _), k in corners.items()}
 
@@ -407,7 +436,8 @@ def bake(name):
         order = tuple(renumber[i] for i in order)
         if order not in rows:
             rows[order] = len(books)
-            books.append([order, sorted({post_of[q] for f in order for q in faces[f]})])
+            stood = sorted({post_of[q] for f in order for q in faces[f]})
+            books.append([order, *([part, [q for q in stood if post_parts[q] == part]] for part in sorted({post_parts[q] for q in stood}))])
         return rows[order]
 
     for (hx, hy), both in sorted(lists.items()):
@@ -415,19 +445,30 @@ def bake(name):
     stacks = [[float(x), float(y)] for x, y in posts]
     for (post, z), k in corners.items():
         stacks[post] += [k, float(z)]
-    drawn = pictures()
-    names = [n for n in drawn if any(m.faces[i]["paint"] == n for i in used)]
-    wide, high = sum(drawn[n].width + 2 for n in names), max(drawn[n].height for n in names) + 2
+    drawn = {**pictures(), **limbs()}
+    names = [n for n in drawn if any(n in (m.faces[i]["paint"], m.faces[i].get("bolted")) for i in used)]
+    wide, high = max(2, sum(drawn[n].width + 2 for n in names)), max([0, *(drawn[n].height for n in names)]) + 2
     from PIL import Image
-    sheet, x, places = Image.new("RGB", (wide, high)), 0, {}
+    sheet, x, places = Image.new("RGBA" if torch else "RGB", (wide, high)), 0, {}
     for n in names:
         # Its edge is there twice, as the watch blends in what is beside it.
         sheet.paste(drawn[n].resize((drawn[n].width + 2, drawn[n].height + 2), Image.NEAREST), (x, 0))
         sheet.paste(drawn[n], (x + 1, 1))
-        places[n] = [x + 1, 1, *drawn[n].size]
+        places[n] = [x + 1, 1, *drawn[n].size, SHOWS_FROM.get(n, 0)]
         x += drawn[n].width + 2
     sheet.save(K.APP / "resources" / "kit" / f"mesh-{name}.png")
     out = [stacks, faces, [r << 16 | g << 8 | b for r, g, b in (colours[i] for i in used)], [int(m.faces[i]["paint"] in GLOWS) for i in used], [places.get(m.faces[i]["paint"]) for i in used], [v for k, b in where.items() for v in (k, *b)], books, len(corners)]
+    if torch:
+        for i, which in m.pictured.items():
+            out[2][used.index(i)] = -2 - which
+        # The box round each part, and which part each face is of.
+        points = {k: np.concatenate([f["points"] for f in m.faces if f["part"] == k]) for k in range(m.part + 1)}
+        middles = {k: (p.min(0) + p.max(0)) / 2 for k, p in points.items()}
+        bounds = [[*map(float, np.round(middles[k][:2], 3)), round(float(np.hypot(*(p - middles[k])[:, :2].T).max()), 3), round(float(p[:, 2].min()), 3)] for k, p in points.items()]
+        parts = [bounds, [m.faces[i]["part"] for i in used]]
+        out.append([[round(float(v), 3) for v in (*normal(m.faces[i]["points"]), *np.mean(m.faces[i]["points"], 0))] for i in used])
+        out.append(parts)
+        out.append([places.get(m.faces[i].get("bolted")) for i in used])
     (K.APP / "resources" / f"mesh{name.capitalize()}.json").write_text(json.dumps(out, separators=(",", ":")))
     sizes = [len(b[0]) for b in books]
     print(f"{name}: {len(m.faces)} faces, {len(used)} ever seen, {len(corners)} corners on {len(posts)} posts, {len(books)} lists of {min(sizes)} to {max(sizes)}", flush=True)

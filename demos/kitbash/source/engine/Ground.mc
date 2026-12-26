@@ -36,7 +36,7 @@ class Plan {
     private var mPixels as Number;
     private var mDc as Graphics.Dc;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
-    private var mLook as { :transform as Graphics.AffineTransform };
+    private var mLook as { :transform as Graphics.AffineTransform, :bitmapX as Number, :bitmapY as Number, :bitmapWidth as Number, :bitmapHeight as Number };
 
     // Two that never show at once can share the picture they're turned into.
     function initialize(map as Graphics.BufferedBitmap, box as Array<Number>, edges_ as Array<Float>, high as Boolean, shared as Graphics.BufferedBitmap?) {
@@ -62,6 +62,16 @@ class Plan {
         nearAlong = NEAR_ROWS / (middle - edges[strips] + PLAN_SPARE);
         farAlong = FAR_ROWS / (farthest - middle);
         for (var i = 0; i <= strips; i++) { mRows.add(i < farStrips ? ((farthest - edges[i]) * farAlong).toNumber() : FAR_ROWS + ((middle - edges[i]) * nearAlong).toNumber()); }
+    }
+
+    // Keeps only what lies on the viewer's side of a shaft, as its walls are drawn before a ceiling, or all of it from inside.
+    function beside(shaft as Array<Number>, x as Float) as Void {
+        var from = x < shaft[2] ? 0 : ((shaft[2] - mLeft) * mPixels).toNumber();
+        var to = x >= shaft[0] ? mMap.getWidth() : ((shaft[0] - mLeft) * mPixels).toNumber();
+        mLook[:bitmapX] = from;
+        mLook[:bitmapY] = 0;
+        mLook[:bitmapHeight] = mMap.getHeight();
+        mLook[:bitmapWidth] = to - from;
     }
 
     // Turns the halves that the strips from `first` to `end` take from. A picture with see-through squares needs last frame's wiped off.

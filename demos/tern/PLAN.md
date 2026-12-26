@@ -102,7 +102,7 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 3. The Drain
 
 - **Why it's there:** the lake's water goes down here to be cleaned.
-- **How it goes:** no lamps at all, only the torch on your shoulder. No music, no hum. A drip, then a ring in a puddle. Halfway along, the torch finds a huge machine with its lamp out. You have to walk past it. Nothing happens.
+- **How it goes:** no lamps at all, only the torch on your shoulder. No music, no hum. A drip, then a ring in a puddle. Halfway along, the roof opens into a shaft, and the torch finds a machine four squares high with its lamp out. The lamp comes on. You have to walk past it. It never moves while you look, but each time you look back, it faces you.
 - **Moment:** the way on is shut, so you come back past the same spot. The machine isn't there any more.
 - **Then:** a red lamp comes on behind you. This is the first heavy, one alone, so you learn its swing.
 - **Clue:** where it stood there is a fresh patch on the wall, still warm. It was working.

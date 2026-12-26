@@ -121,6 +121,8 @@ class Cast {
     // How high the gallery of a hall is, or more than anything is anywhere else.
     private var mStorey as Float = NO_STOREY;
     var indoors as Boolean = false;
+    // Whether the level has a shaft and the player is under the roof beside it.
+    private var mShaft as Boolean = false;
     private var mRoom as Number = 0;
     var onRamp as Boolean = false;
     private var mX as Float = 0.0;
@@ -382,6 +384,7 @@ class Cast {
             mRampHead = level.ramp[3];
         }
         mRoom = mRampEast > 0 ? mLay[here] & (LAY_SKY | LAY_RAISED) : LAY_SKY;
+        mShaft = level.shaft.size() > 0 && !level.inShaft(here);
         indoors = (mRoom & LAY_SKY) == 0;
         onRamp = mCells[here] == CELL_RAMP;
         mRanks = new Array<Number?>[level.cells.size()];
@@ -406,7 +409,9 @@ class Cast {
         for (var i = 0; i < world.props.size(); i++) {
             var prop = world.props[i];
             var cell = prop.y.toNumber() * LEVEL_WIDE + prop.x.toNumber();
-            if (prop.shown && (sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | A_PROP << 8 | i); }
+            // What fills a shaft comes after all of its walls.
+            var far = prop.mesh != null && level.inShaft(cell) ? (mShaft ? OUTSIDE : 0) : rank(cell);
+            if (prop.shown && (sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(far << 20 | A_PROP << 8 | i); }
         }
         if (level.tall) {
             for (var i = 0; i < world.flames.size(); i++) {
@@ -490,7 +495,7 @@ class Cast {
             var row = cell / LEVEL_WIDE;
             return row == mTrack ? (mRow == mTrack ? away : away + ACROSS) : mRow == mTrack ? away + ACROSS : (row > mTrack) == (mRow > mTrack) ? away : away + BEYOND;
         }
-        if (mRampEast == 0) { return away; }
+        if (mRampEast == 0) { return mShaft && (mWorld as World).level.inShaft(cell) ? away + OUTSIDE : away; }
         if (mStorey < NO_STOREY) {
             away = 2 * ((cell % LEVEL_WIDE - mColumn).abs() + (cell / LEVEL_WIDE % LEVEL_HIGH - mRow).abs());
             if (cell >= CELLS) { return mUpper ? away : away + LOWER; }

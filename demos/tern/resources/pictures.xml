@@ -3,6 +3,8 @@
     <bitmap id="Outside" filename="kit/outside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Logo" filename="kit/logo.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="MeshBench" filename="kit/mesh-bench.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="MeshGiant" filename="kit/mesh-giant.png" dithering="none" automaticPalette="false"/>
 </drawables>
 <jsonData id="MeshBench" filename="meshBench.json"/>
+<jsonData id="MeshGiant" filename="meshGiant.json"/>
 </resources>

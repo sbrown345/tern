@@ -77,7 +77,7 @@ MODELS = {
 # For a level that has it in its `small`, what a model is drawn with there, to save memory.
 SMALLER = {"heavy": "heavysmall"}
 # Real geometry, from mesh.py.
-MESHES = ["bench"]
+MESHES = ["bench", "giant"]
 MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "cells", "r": "charges"}
 EYES = "eye0"
 UNLIT = 0xE0D2BE

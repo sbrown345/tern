@@ -28,6 +28,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Into the player's eyes.** Each level starts behind the mechanic, and the camera flies into the back of their head. A level names its `flight`: where the camera is first, and how long it takes. The mechanic's picture is let go of afterwards.
 - **Things seen from every side.** `MODELS` in `art/plan.py` lists the machines and loose things. Each is rendered from up to nine sides, whose mirror images make sixteen, and `Cast.model` picks the one that fits how it stands. They are packed tightly into one sheet, and `MODEL_CELLS` says where each is and where in it the thing's own middle is. A machine turns round in 1.1 s, through the sides between.
 - **Things of flat faces.** The workbench where you start is real geometry. [`art/mesh.py`](art/mesh.py) builds it and bakes its light, and works out for every half square which faces show there and in what order. `Mesh.mc` only turns their corners and fills them. Small flat things, such as the tools on the wall, are pictures. After three slow frames in a row it draws a plainer stand-in, until the bench has been out of sight.
+- **The machine over the pool.** [`art/giant.py`](art/giant.py) builds it, four squares high. Its legs, body, neck and arm are flat faces like the bench's, but the torch lights them as you walk. The plates and pipes on its legs are pictures laid on those faces, which `art/cast/limbs.py` renders and `Sticker.mc` draws. Its head and its claw are pictures from all round, bent to fit the view, as in MJ Vitrine II: `art/cast/orbit.py` renders them, `around_sheets.py` packs them and `Impostor.mc` draws them. A level's `shaft` names the squares with no roof, so that it has room to stand.
 - **Lamps.** A machine's amber lamp is a picture of its own, so it stays bright in the dark and shows which way the machine faces. It turns red when it strikes.
 - **The gun.** [`art/star/gun.py`](art/star/gun.py) models it, and [`art/hand.py`](art/hand.py) makes the watch's pictures. For charges only the drum is drawn anew, in violet or dark.
 - **The flyer.** [`art/cast`](art/cast) has it. Its blades are one picture that turns, and it lies on the floor with its lamp out until its level lets the machines hear.
@@ -36,7 +37,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Straight edges.** A wall right beside you gets its rails drawn again as polygons, as its picture's pixels are coarse from there.
 
 - **The zip line in Waterworks.** Steam from two pipes shuts it off. Close both valves, one on the wall of the ledge and one down by the start. Its handle's lamp then turns green, and START near it takes hold.
-- **The dark in The Drain.** The level has a `lantern` and no lamps, so all its light is the torch on your shoulder. Only parts in `CELLAR` can be used there. `LANTERN_DIES` in `source/Tuning.mc` says how far it reaches. The machine you pass is a thing, not an enemy. The real one waits in a sealed square until `stand` puts it behind you.
+- **The dark in The Drain.** The level has a `lantern` and no lamps, so all its light is the torch on your shoulder. Only parts in `CELLAR` can be used there. `LANTERN_DIES` in `source/Tuning.mc` says how far it reaches. The machine you pass is a thing, not an enemy. After `gaze`, its lamp is on and its head turns to you, but only while you can't see it. The real one waits in a sealed square until `stand` puts it behind you.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
 
@@ -93,7 +94,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Waterworks | 52.4 ms | 74.1 ms | 89.2 ms |
 | The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
 
-The Drain hasn't had this check. Played from start to exit it takes about 43 ms at p50 and 67 ms at p95, with 4.45 of the 6.8 MB for pictures.
+The Drain hasn't had this check. Played from start to exit it takes about 46 ms at p50 and 98 ms at p95, with 6.07 of the 6.8 MB for pictures. The room with the big machine takes 80 to 100 ms a frame, and 66 of the level's 1,632 frames take longer, up to 120 ms.
 
 Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 55 ms at p50 and 70 ms at p95, Waterworks 57 and 85 ms, and The Tram 67 and 85 ms. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
