@@ -326,6 +326,7 @@ class TernView extends Stage {
         for (var i = 0; i < cameras.size(); i++) {
             if (cameras[i].empty != null) { continue; }
             cameras[i].develop(still(w, cameras[i].at, mWidth, mHeight));
+            cameras[i].survey(w, through(), (walls as Walls).focal * FEED_SCALE);
             return true;
         }
         return false;
@@ -344,7 +345,7 @@ class TernView extends Stage {
         var dc = next.clear();
         var solid = w.monsters;
         if (story.ghosts.size() > 0) { w.monsters = solid.slice(0, null).addAll(story.ghosts) as Array<Monster>; }
-        shoot(dc, w, next.at, FEED_SCALE, FEED_WIDE / 2.0, FEED_TALL / 2.0, story.pictured(w));
+        shoot(dc, w, next.at, FEED_SCALE, FEED_WIDE / 2.0, FEED_TALL / 2.0, story.pictured(w), next.empty as Graphics.BufferedBitmap, next.fronts);
         w.monsters = solid;
         next.roll(dc, now);
     }

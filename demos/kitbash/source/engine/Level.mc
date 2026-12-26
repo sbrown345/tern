@@ -235,9 +235,27 @@ class Level {
         var which = square * SECTORS + sector;
         if (which != mBookOf) {
             mBookOf = which;
-            mBook = some.slice(some[sector] as Number, some[sector + 1] as Number) as Array<Number>;
+            mBook = opened(some as Array<Number>, sector);
         }
         return mBook;
+    }
+
+    // As `bound` in art/bake.py packs them.
+    private function opened(some as Array<Number>, sector as Number) as Array<Number> {
+        var many = some[0];
+        var words = (many + 31) / 32;
+        var at = 1 + many + sector * (BOOK_HEAD + words);
+        var out = some.slice(at, at + BOOK_HEAD) as Array<Number>;
+        at += BOOK_HEAD;
+        for (var first = 1; first <= many; first += 32) {
+            var bits = some[at];
+            at++;
+            for (var i = first; bits != 0; i++) {
+                if ((bits & 1) != 0) { out.add(some[i]); }
+                bits = bits >> 1 & 0x7FFFFFFF;
+            }
+        }
+        return out;
     }
 
     private function widen(x as Number, y as Number) as Void {

@@ -21,6 +21,9 @@ const FEED_RIM = 0.035;
 const FEED_RIM_TO = 3.6;
 const FEED_NEAREST = 0.08;
 const FEED_SLICES = 6;
+// Less than this of a line of sight's way is none, and a top may slant by so many pixels before it is cut in two.
+const FEED_STRAIGHT = 0.0001;
+const FEED_LEVEL = 1;
 
 // What one camera sees: a picture of the room without anyone, taken once, and one with them.
 class Camera {
@@ -30,6 +33,8 @@ class Camera {
     var picture as Graphics.BufferedBitmap?;
     var seenAt as Number = -FEED_KEPT_MS;
     var takenAt as Number = 0;
+    // As `Stage.shoot` takes them.
+    var fronts as Array<Number> = [] as Array<Number>;
 
     function initialize(at_ as Array<Float>) {
         at = at_;
@@ -51,6 +56,65 @@ class Camera {
         empty = made;
         if (picture == null) { picture = fresh(); }
         (picture as Graphics.BufferedBitmap).getDc().drawBitmap(0, 0, made);
+    }
+
+    // Finds what in the empty room can hide someone, column by column.
+    function survey(w as World, cast as Cast, focal as Float) as Void {
+        var x = at[0];
+        var y = at[1];
+        var square = y.toNumber() * LEVEL_WIDE + x.toNumber();
+        cast.lookFrom(w, square);
+        var level = FEED_TALL / 2 - at[4] * focal;
+        var over = at[2] * focal;
+        var sin = Math.sin(at[3]);
+        var cos = Math.cos(at[3]);
+        // The squares that the column before this one met, each with the place of its front.
+        var last = {} as Dictionary<Number, Number>;
+        for (var column = 0; column < FEED_WIDE; column++) {
+            var aside = (column + 0.5 - FEED_WIDE / 2) / focal;
+            var met = {} as Dictionary<Number, Number>;
+            trace(w.level.cells, cast, square, column, [x, y, sin + aside * cos, cos - aside * sin, level, over], last, met);
+            last = met;
+        }
+        fronts.sort(null);
+    }
+
+    // Follows one column's line of sight to the first thing that is as high as the room.
+    private function trace(cells as Array<Number>, cast as Cast, square as Number, column as Number, ray as Array<Numeric>, last as Dictionary<Number, Number>, met as Dictionary<Number, Number>) as Void {
+        var dx = ray[2];
+        var dy = ray[3];
+        var stepX = dx < 0 ? -1 : 1;
+        var stepY = dy < 0 ? -1 : 1;
+        var perX = dx.abs() < FEED_STRAIGHT ? 1 / FEED_STRAIGHT : 1 / dx.abs();
+        var perY = dy.abs() < FEED_STRAIGHT ? 1 / FEED_STRAIGHT : 1 / dy.abs();
+        var partX = ray[0] - ray[0].toNumber();
+        var partY = ray[1] - ray[1].toNumber();
+        var nextX = (dx < 0 ? partX : 1 - partX) * perX;
+        var nextY = (dy < 0 ? partY : 1 - partY) * perY;
+        var cell = square;
+        while (true) {
+            if (nextX < nextY) {
+                cell += stepX;
+                nextX += perX;
+            } else {
+                cell += stepY * LEVEL_WIDE;
+                nextY += perY;
+            }
+            var what = cells[cell];
+            var whole = what == CELL_SOLID || what >= CELL_DOOR;
+            if (!whole && what != CELL_CRATE) { continue; }
+            // Of what is as high as a crate, the far edge of its top is the highest that shows.
+            var top = whole ? 0 : (ray[4] + ray[5] / (nextX < nextY ? nextX : nextY)).toNumber();
+            var front = last[cell];
+            if (front != null && ((fronts[front] & 255) - top).abs() <= FEED_LEVEL) {
+                fronts[front] += 1 << 8;
+            } else {
+                front = fronts.size();
+                fronts.add(cast.rank(cell) << 24 | column << 16 | 1 << 8 | top);
+            }
+            met[cell] = front;
+            if (whole) { return; }
+        }
     }
 
     private function fresh() as Graphics.BufferedBitmap {

@@ -115,7 +115,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | The Drain | 55.0 ms | 78.8 ms | 96.0 ms |
 | Waterworks | 65.8 ms | 98.2 ms | 122.9 ms |
 | The Tram | 62.7 ms | 86.7 ms | 101.2 ms |
-| The Loop | 61.8 ms | 105.1 ms | 125.5 ms |
+| The Loop | 62.0 ms | 98.0 ms | 117.8 ms |
 
 Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 

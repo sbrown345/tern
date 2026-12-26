@@ -177,7 +177,7 @@ def chairdown():
     """On its back."""
     before = {*bpy.context.scene.objects}
     chair()
-    turn = Matrix.Translation((0, 0, -0.5)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+    turn = Matrix.Rotation(-math.pi / 2, 4, "X")
     bpy.context.view_layer.update()
     for o in {*bpy.context.scene.objects} - before:
         o.matrix_world = turn @ o.matrix_world

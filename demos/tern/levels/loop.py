@@ -35,7 +35,7 @@ PPPJJJJJPJJJJJPPPP
     looks={(9, 8): 90},
     # The one at (9, 8) is moved to the crew rooms.
     groups={(9, 8): "behind", (13, 12): "north", (12, 6): "south", (9, 9): "wing"},
-    patrols={"north": [(9.5, 12.5), (14.5, 12.5)], "south": [(14.5, 6.5), (9.5, 6.5)], "wing": [(9.5, 10.5), (13.5, 9.5), (9.5, 8.5)]},
+    patrols={"north": [(12.5, 12.5), (12.5, 9.8)], "south": [(12.5, 6.5), (12.5, 9.2)], "wing": [(9.5, 10.5), (13.5, 9.5), (9.5, 8.5)]},
     cameras=dict(
         crew=(3.2, 1.3, 1.25, 50, 0.2),
         north=(10.3, 12.7, 1.35, 140, 0.32), south=(10.3, 6.3, 1.35, 40, 0.32),
@@ -46,8 +46,8 @@ PPPJJJJJPJJJJJPPPP
         one=dict(at=(6, 11), wall="E", camera="north"), two=dict(at=(6, 7), wall="E", camera="south"), you3=dict(at=(3, 12), wall="N", camera="watch"),
     ),
     things=dict(
-        chair1=dict(at=(6.4, 4.4, 0.26), sprite="chair", facing=200), down2=dict(at=(11.4, 4.2, 0.2), sprite="chairdown", facing=120),
-        down1=dict(at=(5.4, 4.2, 0.2), sprite="chairdown", facing=120, shown=False), odd1=dict(at=(4.5, 1.6, 0.26), sprite="chair", facing=0, shown=False), odd2=dict(at=(10.5, 1.6, 0.26), sprite="chair", facing=0, shown=False),
+        chair1=dict(at=(6.4, 4.4, 0.26), sprite="chair", facing=200), down2=dict(at=(11.4, 4.2, 0.13), sprite="chairdown", facing=120),
+        down1=dict(at=(5.4, 4.2, 0.13), sprite="chairdown", facing=120, shown=False), odd1=dict(at=(4.5, 1.6, 0.26), sprite="chair", facing=0, shown=False), odd2=dict(at=(10.5, 1.6, 0.26), sprite="chair", facing=0, shown=False),
         helmet=dict(at=(3.9, 9.0, 0.77), sprite="helmet", facing=200),
     ),
     flight=flight([(0, 1.25, 1.2, 8, 0), (700, 1.3, 1.45, 6, 0)], glide=1500),

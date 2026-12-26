@@ -722,8 +722,8 @@ class Stage extends WatchUi.View {
         script.tip = at[4];
     }
 
-    // Draws what can move on a picture that `still` has made and that is now `scale` of its size, whose middle is at `middle` and `half`.
-    protected function shoot(dc as Graphics.Dc, w as World, at as Array<Float>, scale as Float, middle as Float, half as Float, actor as Number) as Void {
+    // Draws what can move on a picture that `still` has made and that is now `scale` of its size, whose middle is at `middle` and `half`. What hides any of it is put back from `empty`: each of `fronts` is rank << 24 | left edge << 16 | width << 8 | top, the lowest first.
+    protected function shoot(dc as Graphics.Dc, w as World, at as Array<Float>, scale as Float, middle as Float, half as Float, actor as Number, empty as Graphics.BufferedBitmap, fronts as Array<Number>) as Void {
         var made = walls as Walls;
         var was = [made.x, made.y, made.sin, made.cos, made.eye, made.focal, made.middle, made.horizon] as Array<Float>;
         made.x = at[0];
@@ -739,6 +739,13 @@ class Stage extends WatchUi.View {
         cast.movers = true;
         cast.actor = actor;
         cast.gather(w, made, false);
+        fronts = cast.sift(made, fronts, dc.getWidth());
+        for (var i = fronts.size() - 1; i >= 0; i--) {
+            var front = fronts[i];
+            cast.drawPast(dc, made, front >> 24, 1.0);
+            var top = front & 255;
+            dc.drawBitmap2(0, 0, empty, {:bitmapX => front >> 16 & 255, :bitmapY => top, :bitmapWidth => front >> 8 & 255, :bitmapHeight => dc.getHeight() - top});
+        }
         cast.drawPast(dc, made, -1, 1.0);
         cast.movers = false;
         made.x = was[0];

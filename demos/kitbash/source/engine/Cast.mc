@@ -387,6 +387,48 @@ class Cast {
         return false;
     }
 
+    // Leaves out whoever is wholly hidden by `fronts`, as `Stage.shoot` takes them, and returns those that hide a part of the others.
+    function sift(walls as Walls, fronts as Array<Number>, wide as Number) as Array<Number> {
+        var many = fronts.size();
+        var order = [] as Array<Number>;
+        var met = {} as Dictionary<Number, Boolean>;
+        for (var n = 0; n < mOrder.size(); n++) {
+            var it = mOrder[n];
+            var what = it >> 8 & 15;
+            var from = 0;
+            var to = wide;
+            if (what == A_MONSTER || what == A_BARREL || what == A_PROP) {
+                var scale = walls.focal / mAheads[it & 255];
+                var x = walls.middle + mAsides[it & 255] * scale;
+                from = (x - MONSTER_WIDEST * scale).toNumber();
+                to = (x + MONSTER_WIDEST * scale).toNumber() + 1;
+                if (from < 0) { from = 0; }
+                if (to > wide) { to = wide; }
+            }
+            var shown = to - from;
+            var some = [] as Array<Number>;
+            for (var i = 0; i < many; i++) {
+                var front = fronts[i];
+                if (front >> 24 >= it >> 20) { break; }
+                var left = front >> 16 & 255;
+                var right = left + (front >> 8 & 255);
+                if (left < from) { left = from; }
+                if (right > to) { right = to; }
+                if (left >= right) { continue; }
+                some.add(front);
+                if ((front & 255) == 0) { shown -= right - left; }
+            }
+            if (shown <= 0) { continue; }
+            order.add(it);
+            for (var i = 0; i < some.size(); i++) { met[some[i]] = true; }
+        }
+        mOrder = order;
+        rewind();
+        var out = met.keys() as Array<Number>;
+        out.sort(null);
+        return out;
+    }
+
     // To be drawn once more, from the farthest on.
     function rewind() as Void {
         mAt = mOrder.size() - 1;

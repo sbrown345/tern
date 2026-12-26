@@ -103,13 +103,13 @@ It takes about 100 ms a frame there, up to 112, and the volley up to 125. The gu
 
 The Loop's crew rooms repeat until you turn back. A screen by the door shows you from behind, and on the third round a machine that you can't see in the room. In the watch room, buttons under two live screens set off the canisters beside the machines in the next hall.
 
-- **Each camera takes one picture of its empty room** while the level loads. After that the watch draws only whoever moves, over a copy of it, every 180 ms and for one camera a frame.
+- **Each camera takes one picture of its empty room** while the level loads. After that the watch draws only whoever moves, over a copy of it, every 180 ms and for one camera a frame. It leaves out whoever a wall hides, and puts back the strips of the empty picture that hide a part of someone.
 - **The screens hang on their walls.** Each is drawn in up to six upright pieces, so it leans as the wall does.
 - **The person on them is you,** in seven poses from sixteen sides.
 
 | Cost | p50 | p95 | Longest |
 | --- | --- | --- | --- |
-| The level, camera held | 62 ms | 105 ms | 126 ms |
+| The level, camera held | 62 ms | 98 ms | 118 ms |
 | The level, played, debug build | 82 ms | 119 ms | 210 of 1,137 frames over 100 ms |
 
 It misses the goal of 100 ms. The slow views look across the watch room at both live screens, with the hall's machines behind them. Its pictures take 6.11 of the 6.8 MB at most.

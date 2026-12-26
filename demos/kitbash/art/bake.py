@@ -6,6 +6,7 @@
 uv run demos/kitbash/art/bake.py [part or level number ...]
 """
 import functools
+import graphlib
 import json
 import math
 import sys
@@ -1648,8 +1649,19 @@ def bake(n, pool):
 
 
 def bound(books):
-    """One square's books as one list: where each starts in it, where the last one ends, then all of them."""
-    return [int(n) for n in np.cumsum([len(books) + 1] + [len(b) for b in books])] + sum(books, [])
+    """One square's books as one list: how many walls any of them has, those walls in an order that suits all, then for each book its six numbers and a bit for each of its walls."""
+    before = {}
+    for book in books:
+        for i, wall in enumerate(book[6:]):
+            before.setdefault(wall, set()).update(book[6:][i - 1:i])
+    walls = [*graphlib.TopologicalSorter(before).static_order()]
+    out = [len(walls), *walls]
+    for book in books:
+        shown = {*book[6:]}
+        assert [w for w in walls if w in shown] == book[6:]
+        words = [sum(1 << k for k, w in enumerate(walls[at:at + 32]) if w in shown) for at in range(0, len(walls), 32)]
+        out += book[:6] + [w - (1 << 32) if w >> 31 else w for w in words]
+    return out
 
 
 def extras(level, pits):
