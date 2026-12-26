@@ -489,7 +489,7 @@ class Stage extends WatchUi.View {
         if (!frozen && (at == AT_PLAY || at == AT_TITLE)) {
             if (at == AT_PLAY) { touch.step(w, now); }
             if (at == AT_TITLE || botPlays) { (mBot as Bot).advance(w, ms); }
-            w.advance(ms, real);
+            if (real > 0) { w.advance(ms, real); }
             var heard = sound;
             if (heard != null && at == AT_PLAY) { heard.step(w.cue); }
             w.busy = w.cue != CUE_NONE;

@@ -249,6 +249,8 @@ class World {
     var stride as Float = 0.0;
     var says as String = "";
     var saysFor as Number = 0;
+    // How long a heavy raises its arms before it swings.
+    var warns as Number = WARNS_MS;
     var cue as Number = CUE_NONE;
     // Whether a sound starts in this frame, which holds the watch up (`Audio.play` in the profile), so that what can wait does.
     var busy as Boolean = false;

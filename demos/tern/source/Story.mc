@@ -33,6 +33,8 @@ const PACE_APART = 1.5;
 // Once the rider is out of the tunnel, they are turned to what flies along.
 const FACES_FROM = 9.4;
 const FACES_MS = 700;
+const STANDS_BACK = 3.3;
+const STANDS_ASIDE = 0.2;
 const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
@@ -40,6 +42,8 @@ enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_L
 enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE }
 enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT }
 
+// Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
+var dodged as Boolean = false;
 // The level whose opening has been seen, so that a second try starts at once.
 var told as Number = -1;
 // The gun's drums that the player has, from one level to the next.
@@ -68,6 +72,8 @@ class Story extends Script {
     var scene as Array?;
     var arms as Arms?;
     var rush as Adrenaline?;
+    private var mSwings as Monster?;
+    private var mHealth as Number = 0;
     var giant as Giant?;
     private var mAt as Number = 0;
     private var mCue as Number = 0;
@@ -224,12 +230,33 @@ class Story extends Script {
             return;
         }
         if (mPaces >= 0) { pace(step, world); }
+        if (!dodged) { teach(world); }
         var cell = world.level.cellAt(world.x, world.y, world.z);
         if (cell != mCell) {
             mCell = cell;
             enter(world);
         }
         if (!hand && !rides) { hand = within(world) >= 0; }
+    }
+
+    // The first claw to come at the player opens slowly, and again until they have stepped back from one.
+    private function teach(world as World) as Void {
+        world.warns = LESSON_MS;
+        for (var i = 0; i < world.monsters.size(); i++) {
+            var m = world.monsters[i];
+            if (m.kind != BRUTE || m.dyingFor >= 0) { continue; }
+            if (m.aims) {
+                mSwings = m;
+                mHealth = world.health;
+                if (world.saysFor <= 0 || !world.says.equals("STEP BACK")) { world.say("STEP BACK"); }
+            } else if (m == mSwings) {
+                mSwings = null;
+                if (m.poseFor <= 0 || world.health < mHealth) { continue; }
+                dodged = true;
+                world.warns = WARNS_MS;
+                world.say("NOW SHOOT");
+            }
+        }
     }
 
     // Whether a machine is after the player. START then fires, wherever the player stands on the train.
@@ -488,7 +515,8 @@ class Story extends Script {
         } else if (what == DO_STAND) {
             stand(one as Number, a[at + 2] as Float, a[at + 3] as Float, a[at + 4] as Number, world);
         } else if (what == DO_RUSH) {
-            (rush as Adrenaline).launch(one as Number, a[at + 2] as Number, world);
+            var x = a[at + 3] as Float;
+            (rush as Adrenaline).launch(one as Number, a[at + 2] as Number, x > 0 ? [x, a[at + 4] as Float] as Array<Float> : null, world);
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }
@@ -663,6 +691,10 @@ class Story extends Script {
             left = left > Math.PI ? left - TURN : left < -Math.PI ? left + TURN : left;
             world.heading += left * (step < mFaces ? step.toFloat() / mFaces : 1.0);
             world.heading = world.heading < 0 ? world.heading + TURN : world.heading >= TURN ? world.heading - TURN : world.heading;
+            // Away from the cab, which would hide half of what comes.
+            var part = step < mFaces ? step.toFloat() / mFaces : 1.0;
+            world.x += (on.nose - STANDS_BACK - world.x) * part;
+            world.y += (on.row + 0.5 - STANDS_ASIDE - world.y) * part;
             mFaces -= step;
         }
         var by = PACE_SPEED * step / 1000;

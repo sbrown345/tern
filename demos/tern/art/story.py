@@ -164,7 +164,9 @@ def story(level, props, doors):
             args = [number(thing_names, args[0], "thing"), *args[1:]]
         elif name == "scene":
             args = [number(scene_names, args[0], "scene")]
-        elif name in ("wake", "pace", "rush"):
+        elif name == "rush":
+            args = [number(group_names, args[0], "group"), args[1], *map(float, args[2:] or (0, 0))]
+        elif name in ("wake", "pace"):
             args = [number(group_names, args[0], "group"), *args[1:]]
         elif name == "stand":
             args = [number(group_names, args[0], "group"), float(args[1]), float(args[2]), args[3]]

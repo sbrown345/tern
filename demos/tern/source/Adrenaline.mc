@@ -17,7 +17,9 @@ const RUSH_WIDE = 0.18;
 const RUSH_POWER = 5.0;
 const RUSH_MS = 6000;
 const SLOW = 0.035;
+const SLOW_STEP_MS = 10;
 const TURNS_TO_MS = 260;
+const GUN_DROPS_MS = 240;
 // A finger that was walking when time slowed lifts without leaving a mark.
 const DEAF_MS = 300;
 const FULL_MS = 420;
@@ -54,6 +56,8 @@ class Charge {
     var dy as Float;
     var age as Number = 0;
     var puffIn as Float = 0.0;
+    // The place it is meant to mend, or null for one that is sent at the player.
+    var mends as Array<Float>?;
 
     function initialize(x_ as Float, y_ as Float, z_ as Float, dx_ as Float, dy_ as Float) {
         x = x_;
@@ -110,17 +114,19 @@ class Adrenaline {
         return phase != RUSH_IDLE;
     }
 
-    // One machine of a group sends a charge at the player, who will have so many marks.
-    function launch(group as Number, many as Number, world as World) as Void {
+    // One machine of a group sends a charge at a place, or at the player, who will have so many marks.
+    function launch(group as Number, many as Number, mends as Array<Float>?, world as World) as Void {
         for (var i = 0; i < world.monsters.size() && charge == null; i++) {
             var m = world.monsters[i];
             if (m.group != group || m.dyingFor >= 0) { continue; }
-            var dx = world.x - m.x;
-            var dy = world.y - m.y;
+            var dx = (mends == null ? world.x : mends[0]) - m.x;
+            var dy = (mends == null ? world.y : mends[1]) - m.y;
             var far = Math.sqrt(dx * dx + dy * dy).toFloat() + 0.01;
             dx /= far;
             dy /= far;
             charge = new Charge(m.x + RUSH_FROM * dx, m.y + RUSH_FROM * dy, m.z + CHEST, dx, dy);
+            (charge as Charge).mends = mends;
+            m.poseFor = SWUNG_MS;
             most = many;
             world.sound(CUE_LAUNCH);
         }
@@ -131,8 +137,9 @@ class Adrenaline {
         var c = charge;
         if (c == null) { return; }
         c.age += step;
-        var dx = world.x - c.x;
-        var dy = world.y - c.y;
+        var mends = c.mends;
+        var dx = (mends == null ? world.x : mends[0]) - c.x;
+        var dy = (mends == null ? world.y : mends[1]) - c.y;
         var far = Math.sqrt(dx * dx + dy * dy).toFloat() + 0.001;
         // From the side it is on, no more than it can turn.
         var off = (dx * c.dy - dy * c.dx) / far;
@@ -152,13 +159,14 @@ class Adrenaline {
             c.puffIn = PUFF_EVERY / 2;
             world.puffs.add(new Remains(c.x - 0.2 * c.dx, c.y - 0.2 * c.dy, c.z, true));
         }
-        dx = world.x - c.x;
-        dy = world.y - c.y;
+        dx = (mends == null ? world.x : mends[0]) - c.x;
+        dy = (mends == null ? world.y : mends[1]) - c.y;
         if (dx * dx + dy * dy < RUSH_HITS * RUSH_HITS) {
             burst(world);
+            if (mends != null) { return; }
             world.hurt(world.health, c.x - c.dx, c.y - c.dy);
             phase = RUSH_IDLE;
-        } else if (c.age > RUSH_MS || !world.level.clear(c.x, c.y, c.z, c.x + 0.1 * c.dx, c.y + 0.1 * c.dy, c.z, world.doors) || !world.floorAt(c.x, c.y)) {
+        } else if (c.age > RUSH_MS || !world.level.clear(c.x, c.y, c.z, c.x + 0.1 * c.dx, c.y + 0.1 * c.dy, c.z, world.doors) || !world.floorAt(c.x, c.y) && world.level.cells[c.y.toNumber() * LEVEL_WIDE + c.x.toNumber()] != CELL_PIT) {
             burst(world);
         }
     }
@@ -174,7 +182,7 @@ class Adrenaline {
     // Whether nothing but this moment can save the player.
     private function dooms(world as World) as Boolean {
         var c = charge;
-        if (c == null || world.staged || world.over != OVER_NOT) { return false; }
+        if (c == null || c.mends != null || world.staged || world.over != OVER_NOT) { return false; }
         var dx = world.x - c.x;
         var dy = world.y - c.y;
         var ahead = dx * c.dx + dy * c.dy;
@@ -213,6 +221,8 @@ class Adrenaline {
         mFullFor = marks.size() < most ? 0 : mFullFor + ms;
         if (mFullFor > FULL_MS || charge == null || left(world) <= 0) { release(); }
         mOwed += ms * SLOW;
+        // The machines take so long to think that they do it in one frame of three.
+        if (mOwed < SLOW_STEP_MS) { return 0; }
         var whole = mOwed.toNumber();
         mOwed -= whole;
         return whole;
@@ -250,6 +260,11 @@ class Adrenaline {
     // How far the heart is into a beat, from 1 to 0.
     function throb() as Float {
         return mBeatIn <= 0 ? 0.0 : mBeatIn.toFloat() / HEART_SLOW_MS;
+    }
+
+    // How far the gun is down out of the way of what there is to tap, of 1.
+    function lowered() as Float {
+        return phase != RUSH_THINK ? 0.0 : since < GUN_DROPS_MS ? since.toFloat() / GUN_DROPS_MS : 1.0;
     }
 
     function release() as Void {
@@ -353,7 +368,8 @@ class Adrenaline {
 
     function shine(lights as Lights, world as World) as Void {
         var c = charge;
-        if (c != null) { lights.add(c.x, c.y, 0.0, RUSH_POWER, FIRE_LIGHT, LIGHT_REACH, world); }
+        // Its glow stays, but time that stands still can't spare what its light on the walls takes.
+        if (c != null && phase != RUSH_THINK) { lights.add(c.x, c.y, 0.0, RUSH_POWER, FIRE_LIGHT, LIGHT_REACH, world); }
     }
 
     // The charge among the walls, seen from the front, as it only ever comes at the player.

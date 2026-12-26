@@ -12,6 +12,8 @@ const STRIKE_HURTS = 10;
 // A flyer raises its hoses so long before it fires, and a heavy its arms before it swings.
 const AIM_MS = 450;
 const WARNS_MS = 400;
+// And before the first swings that the player meets.
+const LESSON_MS = 1100;
 const PAIN_MS = 230;
 // How long its claw stays out after that.
 const SWUNG_MS = 280;

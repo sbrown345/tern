@@ -208,7 +208,7 @@ class Monster {
             if (near && mCool <= 0 || aims) {
                 if (!aims) { world.sound(CUE_SWAP); }
                 mWarned += ms;
-                aims = mWarned < WARNS_MS;
+                aims = mWarned < world.warns;
                 if (aims) { return true; }
                 mWarned = 0;
                 mCool = MONSTER_COOLS_MS[kind];

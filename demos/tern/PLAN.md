@@ -41,9 +41,9 @@ A rocket is about to hit you. Time nearly stops. You can see everything that is 
 - **Your choices decide if you live.** Waste the marks, or leave out the rocket, and it hits you.
 - **It is rare.** Only chosen moments set it off, never every deadly hit.
 
-**First time: a proposal**
+**First time**
 
-The Tram, as you ride back. A heavy on the track sends a rocket at the open side of the wagon while two flyers close in. You get two marks, and the rocket needs one of them. Machines here mend things, so the rocket has to be a tool: the charge that welds a plate over a hole in the hull. That also makes it a clue.
+The Tram, as you ride out of the hole that the train has made. A heavy sends welding charges at that hole to mend it, and you are in the way. Two flyers close in. You get two marks, and the charge needs one of them. A drum by the heavy is worth more than either flyer.
 
 **To try out**
 
@@ -122,7 +122,8 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 - **Why it's there:** carries food and parts round the ring.
 - **How it goes:** switch on the power, call the train. It goes through the end wall. Call it back and ride it, firing out of the open side.
 - **Moment:** pillars flash past, then a flyer keeps pace with you over a black gulf.
-- **Clue:** LINE CLOSED. There is no hull where the line used to go.
+- **Clue:** LINE CLOSED. There is no hull where the line used to go. A heavy fires a charge at what the train broke, to weld a plate over it. It isn't a weapon.
+- **Adrenaline:** its next charge comes as you ride out of that hole.
 - **Sends you on:** the track ends in torn rails. You go on foot, through the crew's rooms.
 
 ### 6. The Loop
@@ -225,8 +226,8 @@ A trick for speed goes in where a place needs it.
 [FEATURES.md](FEATURES.md) has the ten big features and what became of each. They go into these places as those are built.
 
 1. **Mend the three levels we had. Done.** The Stores' door now needs the power, the tram ride faces the fight, the mender finishes its work in view, hits show their side, and the heavy warns before it swings.
-2. **The Drain. Playable,** with the hunt. Still to come: falling water in the last room, and a place that teaches the heavy's swing, which is now first met in Waterworks or The Tram.
-3. **Adrenaline. Playable in the Trial Room.** Next its first real moment in The Tram.
+2. **The Drain. Playable,** with the hunt. Still to come: falling water in the last room.
+3. **Adrenaline. In The Tram,** and in the Trial Room.
 4. **Garden,** with the ship far off.
 5. **Star Deck,** at finished quality, with the ship close.
 6. **Test rooms** for the mirror floor and the changing rooms.

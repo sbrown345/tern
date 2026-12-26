@@ -32,7 +32,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Lamps.** A machine's amber lamp is a picture of its own, so it stays bright in the dark and shows which way the machine faces. It turns red when it strikes.
 - **The gun.** [`art/star/gun.py`](art/star/gun.py) models it, and [`art/hand.py`](art/hand.py) makes the watch's pictures. For charges only the drum is drawn anew, in violet or dark.
 - **The flyer.** [`art/cast`](art/cast) has it. Its blades are one picture that turns, and it lies on the floor with its lamp out until its level lets the machines hear.
-- **The heavy.** A gantry with a claw, also in `art/cast`. It opens the claw to warn you, then snaps it shut. Those two poses are photographed from as near as you see them. Waterworks and The Tram have little graphics memory left, so their `small` names it and they get its smaller pictures.
+- **The heavy.** A gantry with a claw, also in `art/cast`. It opens the claw to warn you, then snaps it shut. Those two poses are photographed from as near as you see them. The first claw that comes at you opens slowly, under the words STEP BACK, and so does each one until you have got out of the way of one (`teach` in `Story.mc`). Waterworks and The Tram have little graphics memory left, so their `small` names it and they get its smaller pictures.
 - **Changing walls.** A prop is a wall with more than one part, such as a valve that is open or shut.
 - **Straight edges.** A wall right beside you gets its rails drawn again as polygons, as its picture's pixels are coarse from there.
 
@@ -95,9 +95,9 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Waterworks | 52.4 ms | 74.1 ms | 89.2 ms |
 | The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
 
-The Drain hasn't had this check. Played from start to exit it takes about 62 ms at p50 and 86 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,396 frames, 10 take longer than 100 ms, up to 113 ms, all with the machine in view.
+The Drain hasn't had this check. Played from start to exit it takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
-Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 55 ms at p50 and 68 ms at p95, Waterworks 62 and 86 ms, and The Tram 71 and 85 ms. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 56 ms at p50 and 68 ms at p95, Waterworks 62 and 84 ms, and The Tram 70 and 90 ms. Frames up to 125 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 
@@ -113,6 +113,7 @@ To compare two builds, with the same camera path, link, fights and story routes,
 ```sh
 bun src/cli.ts build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/old
+bun demos/tern/bench/route.ts out/new.prg tram out/steps.txt   # plays a level to its exit, and writes its steps for `mj record`
 bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody may end up in a wall
 ```
 

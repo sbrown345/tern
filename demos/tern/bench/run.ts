@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { resolvePath, setPath } from "../../../src/sim/debug.ts";
 import { play } from "../../kitbash/state.ts";
 import { LEVELS, WORKSHOP } from "./levels.ts";
+import { Player, routeOf } from "./route.ts";
 import { told, trace, type Step } from "./trace.ts";
 
 // bun demos/tern/bench/run.ts Tern.prg out-dir [old-out-dir]
@@ -25,7 +26,8 @@ const STIRRER = 3;
 const PATH = [[4.5, 7.5, 200], [2.8, 5.6, 262], [2.0, 5.5, 270], [1.6, 5.3, 300], [3.5, 5.5, 275], [5.5, 5.2, 360], [6.5, 6.4, 300], [8.5, 8.5, 250], [8.7, 3.6, 101], [5.5, 4.4, 10]];
 const STEPS = 14;
 const WORST = 10;
-const WON = 2;
+// Each takes about half a gigabyte.
+const AT_ONCE = 5;
 
 // How long the longest frame of something new took, with the button's own work, and the usual one round it.
 type First = { what: string; worst: number; usual: number; made: string };
@@ -46,8 +48,12 @@ if (only) {
   const part = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
   writeFileSync(join(out, `${only}.json`), JSON.stringify({ frames: ms.length, views: scene.pictures.length, mean: ms.reduce((a, b) => a + b, 0) / ms.length, p50: part(0.5), p95: part(0.95), max: sorted.at(-1), over100: ms.filter((q) => q > 100).length, pool: scene.pool, crash: scene.crash, firsts: scene.firsts, loadMs: scene.loadMs, heap: scene.heap, ms }));
 } else {
-  const children = SCENES.map((name) => Bun.spawn(["bun", import.meta.path, prg, out, old ?? "", name], { stdout: "inherit", stderr: "inherit" }));
-  if ((await Promise.all(children.map((c) => c.exited))).some((code) => code !== 0)) process.exit(1);
+  const waiting = SCENES.toSorted((a, b) => Number(STORY.includes(b)) - Number(STORY.includes(a)));
+  let failed = false;
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let name = waiting.shift(); name; name = waiting.shift()) failed = (await Bun.spawn(["bun", import.meta.path, prg, out, old ?? "", name], { stdout: "inherit", stderr: "inherit" }).exited) !== 0 || failed;
+  }));
+  if (failed) process.exit(1);
   console.log("scene       frames   mean    p50    p95    max  >100  pool MB  views that differ (most pixels)");
   const read = (dir: string, name: string) => JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8"));
   for (const name of SCENES) {
@@ -79,11 +85,6 @@ function differ(name: string): string {
   return `${views} of ${a!.length / each} (${most})`;
 }
 
-function finished(sim: Parameters<typeof resolvePath>[0], level: number): boolean {
-  if (resolvePath(sim, "view.number") !== level) return true;
-  return resolvePath(sim, "view.world.over") === WON;
-}
-
 function run(name: string): Scene {
   const { session } = play(prg!, 77);
   const sim = session.sim;
@@ -102,14 +103,13 @@ function run(name: string): Scene {
     }
   };
   if (STORY.includes(name)) {
-    const route = readFileSync(join(import.meta.dir, `${name}.txt`), "utf8").split("; ");
-    let from = -1;
-    for (const step of route) {
-      if (sim.crash) break;
-      go(step);
-      if (from < 0 && step.startsWith("set view.world")) from = steps.length;
-    }
-    if (!sim.crash && !finished(sim, LEVELS.indexOf(name))) scene.crash = "stops short of the exit, so record the route again";
+    const player = new Player(session, LEVELS.indexOf(name));
+    player.begin();
+    const from = steps.length;
+    player.play(routeOf(name));
+    if (!player.won) scene.crash = sim.crash ? JSON.stringify(sim.crash).slice(0, 600) : "did not reach the exit";
+    // The next level loads in the last one.
+    if (player.read("view.number") !== player.level) steps.pop();
     keep(from);
     scene.pool = sim.graphicsPoolPeak / 2 ** 20;
     return scene;

@@ -1,15 +1,15 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { resolvePath, setPath } from "../../../src/sim/debug.ts";
 import type { Session } from "../../../src/session.ts";
 import { play } from "../../kitbash/state.ts";
+import { LEVELS } from "./levels.ts";
+import { Player, routeOf } from "./route.ts";
 import { told, trace } from "./trace.ts";
 
 // bun demos/tern/bench/why.ts Tern.prg PLAY [how many]
-// The slowest frames of a play and what each was made of. PLAY is a recorded route (stores, waterworks, tram), the bot in a level (bot0 to bot2), or shop. A debug or a release build will do.
+// The slowest frames of a play and what each was made of. PLAY is a level's route (stores, drain, waterworks, tram), the bot in a level (bot0 to bot2), or shop. A debug or a release build will do.
 
 const [prg, what, many = "10"] = process.argv.slice(2);
-if (!prg || !what) throw new Error("bun demos/tern/bench/why.ts Tern.prg stores|waterworks|tram|bot0|bot1|bot2|shop [how many]");
+if (!prg || !what) throw new Error("bun demos/tern/bench/why.ts Tern.prg stores|drain|waterworks|tram|bot0|bot1|bot2|shop [how many]");
 const { session, number } = play(prg, 77);
 const steps = trace(session.sim);
 let from = 0;
@@ -43,10 +43,8 @@ function drive(s: Session, name: string) {
     for (let i = 0; i < 3; i++) s.run("set view.world.walk 1.0; wait 1600ms; set view.world.walk 0.0; set view.world.turn 1.0; wait 1200ms; set view.world.turn 0.0; wait 300ms");
     return;
   }
-  let started = false;
-  for (const step of readFileSync(join(import.meta.dir, `${name}.txt`), "utf8").split("; ")) {
-    if (s.sim.crash) return;
-    s.run(step);
-    if (!started && resolvePath(s.sim, "view.walls") !== null) { started = true; from = steps.length; }
-  }
+  const player = new Player(s, LEVELS.indexOf(name));
+  player.begin();
+  from = steps.length;
+  player.play(routeOf(name));
 }

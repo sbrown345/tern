@@ -41,6 +41,7 @@ const DRUM_ACROSS = 0.53;
 const DRUM_DOWN = 0.755;
 // The pictures that each weapon needs.
 const HEADS_OF = [[HEAD_BOLTS], [HEAD_CHARGES, HEAD_SPENT], [HEAD_ARC], [HEAD_RIVETS], [HEAD_FLARES], [HEAD_LINKBLUE, HEAD_LINKORANGE]] as Array<Array<Number> >;
+const LOWERED = 0.35;
 const SHOT_KICK = 14;
 const GUN_IN_DARK = 0.35;
 const GUN_BY_LANTERN = 0.6;
@@ -202,7 +203,8 @@ class Screens extends Overlay {
             mTint = lantern != null ? dimmed(lantern.at(IN_HAND), GUN_BY_LANTERN) : bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
             var from = MUZZLES[HEADS_OF[w.weapon][0]];
             (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, gunAcross(w), gunDown(w) + (w.flash > 0 ? SHOT_KICK : 0));
-            weapon(dc, w, kit, lights);
+            var rush = story.rush as Adrenaline;
+            if (rush.lowered() < 1) { weapon(dc, w, kit, lights); }
             if (at == AT_PLAY && (story.rush as Adrenaline).phase != RUSH_IDLE) {
                 (story.rush as Adrenaline).over(dc, view.walls as Walls, lights, self, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
                 return;

@@ -4,7 +4,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 
 | | Feature | Place | State |
 | --- | --- | --- | --- |
-| B | [Adrenaline](#b-adrenaline) | Throughout, first in The Tram | **Playable** in the Trial Room |
+| B | [Adrenaline](#b-adrenaline) | First in The Tram, then rarely | **In the story.** Also playable in the Trial Room |
 | H | A machine that only moves when you don't see it | The Drain | **Playable.** Four squares high. On your way back it walks only while its lamp is out of your sight. Once the gate is open it hunts you in plain sight |
 | A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | Open. The fuse box and the lamps are there |
 | E | Cut holes you can walk through. Machines mend them | The Breach | Open. Cracked walls and the linker's hole are there |
@@ -49,8 +49,21 @@ Played by a script in the Trial Room, with three marks:
 
 Of the 91 ms the room itself takes 77. The dark rim takes most of the rest. It needs no more graphics memory.
 
+**In The Tram**
+
+The train breaks the hull. A heavy on the far side sends a charge at the hole to mend it, and you see that happen. Then you ride out of the same hole, and its next charge is on the way. You get two marks:
+
+| Marks | Ends |
+| --- | --- |
+| Charge, drum | Alive. The drum takes the heavy with it |
+| Flyer, charge | Alive, one flyer down |
+| Flyer, flyer | Dead |
+| None | Dead |
+
+It takes about 100 ms a frame there, up to 112, and the volley up to 125. The gun drops out of the way of what there is to tap. The charge doesn't light the walls while time is slow, and the machines think in one frame of three, which together saved about 20 ms. The ride steps you back from the cab first, which would hide half of what comes.
+
 **Still open**
 
 - Keep one picture of the frozen room and draw only what changes. It would take 0.41 MB, more than The Tram has free.
-- Its first place in the story. The Tram needs a heavy, for which there may not be room.
+- Its other places in the story.
 - Whether a hurried tap on a watch counts as a tap. If the finger slides, the watch may call it a drag, which now does nothing.
