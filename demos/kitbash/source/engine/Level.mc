@@ -116,6 +116,10 @@ class Level {
     var lofts as Array<Number> = [] as Array<Number>;
     // Boxes round the squares with a room's ceiling, under a higher roof.
     var lows as Array<Array<Number> > = [] as Array<Array<Number> >;
+    // Whether only the emergency lamps burn.
+    var alarmed as Boolean = false;
+    // The tints, and which row of them each wall has, by the lamps that don't burn now. Empty if there are no others.
+    private var mOther as Array<Array<Number> > = [] as Array<Array<Number> >;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
@@ -176,6 +180,7 @@ class Level {
             shaft = a[31] as Array<Number>;
             lofts = a[32] as Array<Number>;
             lows = a[33] as Array<Array<Number> >;
+            mOther = a[34] as Array<Array<Number> >;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;
@@ -206,6 +211,21 @@ class Level {
         if (y < hole[1]) { hole[1] = y; }
         if (x >= hole[2]) { hole[2] = x + 1; }
         if (y >= hole[3]) { hole[3] = y + 1; }
+    }
+
+    // Lights the walls by the emergency lamps, or by the others again.
+    function alarm(on as Boolean) as Void {
+        if (on == alarmed || mOther.size() == 0) { return; }
+        alarmed = on;
+        var rows = mOther[1];
+        for (var i = 0; i < walls.size(); i++) {
+            var wall = walls[i];
+            walls[i] = wall & ~(31 << 19) | rows[i] << 19;
+            rows[i] = wall >> 19 & 31;
+        }
+        var last = tints;
+        tints = mOther[0];
+        mOther[0] = last;
     }
 
     function isLow(x as Float, y as Float) as Boolean {

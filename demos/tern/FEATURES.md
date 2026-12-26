@@ -6,7 +6,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | --- | --- | --- | --- |
 | B | [Adrenaline](#b-adrenaline) | First in The Tram, then rarely | **In the story.** Also playable in the Trial Room |
 | H | A machine that only moves when you don't see it | The Drain | **Playable.** Four squares high. On your way back it walks only while its lamp is out of your sight. Once the gate is open it hunts you in plain sight |
-| A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | Open. The fuse box and the lamps are there |
+| A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | **In the story.** [How it works](#a-the-blackout) |
 | E | Cut holes you can walk through. Machines mend them | The Breach | Open. Cracked walls and the linker's hole are there |
 | F | Thick clouds of drifting specks, a few of which react | Garden, Outside, Reactor | Open |
 | G | Cameras that open doors and set traps far away | The Loop | Open. The linker already draws a second view |
@@ -21,6 +21,21 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 2. It is measured there: how long frames take, and how much memory it needs.
 3. It gets one place in the story, for a reason that the story gives.
 4. This page says what landed, what didn't and why.
+
+## A. The blackout
+
+You shoot the fuse box and the station goes black. One red lamp comes on at the far end of the hall, then the next one nearer, then all of them. Two flyers stand between the racks that weren't there before. You walk back through the red dark, and at the loading bay somebody puts the power back.
+
+- **The lamps are baked.** They never move, so the bake works out a second set of wall colours for them, with their shadows. The watch swaps to it, which costs nothing. As live lights, two lamps took 14 ms and the other four stayed dark.
+- **Still live:** their light on the machines and the floor, and the lamps while they come on one by one.
+- **The hall's roof isn't drawn** while the lamps are so low. It was black anyway, and that saves about 4 ms.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The dark hall, camera held, with every lamp on | 69 ms | 83 ms | 108 ms |
+| The whole level, played | 78 ms | 109 ms | 131 ms |
+
+Before the blackout the level took 66 and 94 ms. 77 of its 780 frames now take over 100 ms, most of them in the fight on the walkway, which overlooks the whole hall.
 
 ## B. Adrenaline
 

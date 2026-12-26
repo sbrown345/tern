@@ -40,6 +40,8 @@ const SETTLES_MS = 500;
 const SWIPED_KEY = "swiped";
 // How much of the light is left once the lamps are out.
 const DARK_PART = 0.2;
+// With less of the lamps' light, a high roof is as good as black.
+const ROOF_SHOWS_FROM = 0.25;
 // What a rank has more for being below the floor that the eye is above, for being outside the rooms that the viewer is in, and for being across the line of the ramp's east side.
 const LOWER = 512;
 const OUTSIDE = 256;
@@ -1013,7 +1015,7 @@ class Stage extends WatchUi.View {
         var roof = (flags & BOOK_ROOF) != 0 ? 3 : 1;
         var over = (roof == 3 ? RAISED + WALL : mRoof) - made.eye;
         var strips = book[3 + open] & 4095;
-        if (over <= 0 || strips == 0) { return; }
+        if (over <= 0 || strips == 0 || mSnug && made.bright < ROOF_SHOWS_FROM) { return; }
         var end = strips >> 6;
         if (made.level.cellar) {
             var shown = mFloors[roof].shown(over);

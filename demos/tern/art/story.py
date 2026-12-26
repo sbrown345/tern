@@ -8,7 +8,7 @@ import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -60,7 +60,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm"))
 
 
 def screen(words, ms, hint=""):
@@ -191,8 +191,8 @@ def story(level, props, doors):
     where = [(x, y) for y, row in enumerate(K.rows(level)) for x, c in enumerate(row) if c in K.MONSTERS]
     assert all(q in where for q in groups), f"{level['name']}: a group with no machine at {[q for q in groups if q not in where]}"
     rules = [[*event(e), sum(1 << marked(n) for n in needs), [acted(a) for a in acts], sum(1 << marked(n) for n in unless)] for e, acts, needs, unless in ([when(start, scene("opening"))] if flies and not any(e == start for e, *_ in level["script"]) else []) + level["script"]]
-    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way and which way they face. A model's number is 100 more than its place, a mesh's 200.
-    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else 200 + K.MESHES.index(t["sprite"]) if t.get("sprite") in K.MESHES else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180)] for t in things_here.values()]
+    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way, which way they face and how strongly they light the walls red. A model's number is 100 more than its place, a mesh's 200.
+    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else 200 + K.MESHES.index(t["sprite"]) if t.get("sprite") in K.MESHES else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180), float(t.get("burns", 0))] for t in things_here.values()]
     made = [filmed(s) for s in scenes.values()]
     assert len(marks) < 31, "too many marks"
     gives = level.get("gives", {})

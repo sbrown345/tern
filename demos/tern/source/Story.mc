@@ -22,6 +22,10 @@ const AIM_MOST = 60;
 // The lamps change in steps, as each new brightness costs the watch a new set of tints.
 const LAMP_STEP = 0.1;
 const LAMP_DROPS_MS = 2600;
+const BURNS_LEAST = 0.45;
+const BURNS_BEAT_MS = 260.0;
+const MOST_BURNS = 2;
+const BURNS_ASIDE = LIGHT_REACH * 1.42;
 // Machines keep pace with a train so far ahead of its rider and to its south, and no farther west than the pit.
 const PACE_AHEAD = -0.8;
 const PACE_ASIDE = 2.1;
@@ -39,7 +43,7 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM }
 enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
@@ -97,6 +101,8 @@ class Story extends Script {
     private var mDims as Float = 1.0;
     private var mDimTo as Float = 1.0;
     private var mDimMs as Number = 0;
+    // Things that light the walls around them: which, and how strongly.
+    private var mBurns as Array<Array> = [] as Array<Array>;
     // Things on their way: which, how much farther, and for how long.
     private var mSlides as Array<Array> = [] as Array<Array>;
     private var mPresses as Array<Number> = [] as Array<Number>;
@@ -113,6 +119,7 @@ class Story extends Script {
         Script.initialize(level);
         launchAside = DRUM_ASIDE;
         // The level may have been played before.
+        level.alarm(false);
         for (var i = 0; i < mProps.size(); i++) { turn(i, 0); }
         findPresses();
         arms = new Arms(self);
@@ -152,6 +159,7 @@ class Story extends Script {
             world.props.add(new Prop(t[0] as Float, t[1] as Float, t[2] as Float, t[3] as Number, t[4] as Number, t[5] as Float, t[6] as Float, (t[7] as Number) == 1));
             world.props[i].facing = Math.toRadians(t[9] as Number).toFloat();
             if (t[3] as Number >= MESH_FROM) { world.props[i].mesh = mesh(world.level, (t[3] as Number) - MESH_FROM); }
+            if (t[10] as Float > 0) { mBurns.add([world.props[i], t[10]]); }
             if (t[8] == 1) { world.level.cells[(t[1] as Float).toNumber() * LEVEL_WIDE + (t[0] as Float).toNumber()] = CELL_BARREL; }
         }
         world.propsVersion++;
@@ -357,6 +365,36 @@ class Story extends Script {
     function shine(lights as Lights, world as World) as Void {
         (arms as Arms).shine(lights, world);
         (rush as Adrenaline).shine(lights, world);
+        if (mBurns.size() > 0) { warn(lights, world); }
+    }
+
+    // The emergency lamps beat. Only the nearest few light the walls, as each takes several ms of a frame.
+    private function warn(lights as Lights, world as World) as Void {
+        var beat = BURNS_LEAST + (1 - BURNS_LEAST) * (0.5 + 0.5 * Math.sin(System.getTimer() / BURNS_BEAT_MS).toFloat());
+        var sin = Math.sin(world.heading).toFloat();
+        var cos = Math.cos(world.heading).toFloat();
+        var past = -1.0;
+        for (var n = 0; n < MOST_BURNS; n++) {
+            var best = null as Array?;
+            var least = 99.0;
+            for (var i = 0; i < mBurns.size(); i++) {
+                var it = mBurns[i][0] as Prop;
+                var dx = it.x - world.x;
+                var dy = it.y - world.y;
+                var ahead = dx * sin + dy * cos;
+                // Whether its light can fall between the sides of the view, 45 degrees out.
+                if (!it.shown || ahead < -LIGHT_REACH || (dx * cos - dy * sin).abs() - ahead > BURNS_ASIDE) { continue; }
+                var off = dx.abs() + dy.abs();
+                if (off > past && off < least) {
+                    least = off;
+                    best = mBurns[i];
+                }
+            }
+            if (best == null) { return; }
+            var lamp = best[0] as Prop;
+            lights.add(lamp.x, lamp.y, 0.0, (best[1] as Float) * beat, ALARM_LIGHT, world.level.alarmed ? 0.0 : LIGHT_REACH, world);
+            past = least;
+        }
     }
 
     function extras() as Array<Array<Float> > {
@@ -520,6 +558,8 @@ class Story extends Script {
         } else if (what == DO_RUSH) {
             var x = a[at + 3] as Float;
             (rush as Adrenaline).launch(one as Number, a[at + 2] as Number, x > 0 ? [x, a[at + 4] as Float] as Array<Float> : null, world);
+        } else if (what == DO_ALARM) {
+            world.level.alarm(one as Number == 1);
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }

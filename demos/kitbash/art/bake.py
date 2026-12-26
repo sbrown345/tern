@@ -203,6 +203,10 @@ def lies_across(x, y):
     return not is_open(x - 1, y) and not is_open(x + 1, y)
 
 
+# How much of what comes from nowhere in particular is left when the lamps are out.
+ALARM_DIM = 0.2
+
+
 def light_at(x, y, moon=1.0):
     """Colour of the light at a point, from the lamps it can see and the nukage."""
     if LANTERN:
@@ -1456,6 +1460,27 @@ def indexed(walls):
     return walls, index
 
 
+def tinted(walls):
+    """A row of tints for each of a few colours of light, ever darker for the distance, and which row each wall has."""
+    colours, nearest = quantised(np.array([f["light"] for f in walls]), 2 * LEVELS if "zones" in LEVEL else LEVELS)
+    fog = [max(0.28, 1.12 - (0.07 if STOREY else 0.105) * b) for b in range(FOGS)]
+    return [int("".join(f"{int(min(255, max(0, v * f * 1.05) * 255)):02x}" for v in c), 16) for c in colours for f in fog], nearest
+
+
+def alarmed():
+    """The tints and rows of the walls when only the emergency lamps burn, or nothing if the level has none."""
+    global LAMPS, DIM
+    if "alarm" not in LEVEL:
+        return []
+    kept = LAMPS, DIM
+    LAMPS, DIM = [(x, y, "alarm") for x, y in LEVEL["alarm"]], DIM * ALARM_DIM
+    walls = faces()
+    paired(walls)
+    LAMPS, DIM = kept
+    tints, rows = tinted(walls)
+    return [tints, [int(r) for r in rows]]
+
+
 def books(cell, walls, index, pairs):
     """For each heading, what the watch draws from a square: six numbers that say which strips, and how many walls come before the ramp, the raised floor and the ceiling, then the walls.
 
@@ -1583,10 +1608,7 @@ def bake(n, pool):
     walls = hall_faces() if STOREY else faces()
     paired(walls)
     hilly = "zones" in level
-    # Each colour of light has a row of ever darker steps for the distance.
-    colours, nearest = quantised(np.array([f["light"] for f in walls]), 2 * LEVELS if hilly else LEVELS)
-    fog = [max(0.28, 1.12 - (0.07 if STOREY else 0.105) * b) for b in range(FOGS)]
-    tints = [int("".join(f"{int(min(255, max(0, v * f * 1.05) * 255)):02x}" for v in c), 16) for c in colours for f in fog]
+    tints, nearest = tinted(walls)
     places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv" and not is_water(x, y) or (x, y) in WIRE or is_track(x, y)]
     squares = [(x, y) for y in range(HIGH) for x in range(WIDE)]
     if STOREY:
@@ -1644,7 +1666,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())]]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed()]
 
 
 def has(part, size):

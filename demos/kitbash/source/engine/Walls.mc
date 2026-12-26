@@ -160,7 +160,8 @@ class Walls {
         faces = 0;
         slices = 0;
         lightPictures = 0;
-        var tints = at(bright);
+        // Those of the emergency lamps are dark already.
+        var tints = level.alarmed ? level.tints : at(bright);
         if (mTints != tints && level.mirrors.size() > 0 && lantern == null) { mMurk = dim(tints, MURK); }
         mTints = tints;
     }

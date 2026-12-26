@@ -87,7 +87,7 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 
 - **Why it's there:** spare parts, and your bench. You work nights, alone.
 - **How it goes:** a bang. Your cup slides against Wren's. The lights die and twelve lamps turn amber. You find the gun by its glow and shoot the fuse box.
-- **Moment:** the lamps come back one by one, and the machines were in here with you all along.
+- **Moment:** it goes black. Red lamps come on one by one up the hall, and show the machines that came in meanwhile. The power is back once you reach the loading bay.
 - **Clue:** STAY WHERE YOU ARE. The rest of the screen is broken.
 - **Sends you on:** the main door is dead, but the garden's green lamp shines through the cracked wall.
 

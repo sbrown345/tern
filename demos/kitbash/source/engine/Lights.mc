@@ -33,10 +33,10 @@ const GLOW_RINGS = 14;
 const GLOW_WIDE = [320, 160, 64] as Array<Number>;
 const GLOW_TALL = [104, 50, 20] as Array<Number>;
 
-enum { MUZZLE_LIGHT, FIRE_LIGHT, COLD_LIGHT, ROCKET_LIGHT, ARC_LIGHT, FLARE_LIGHT }
-const LIGHT_RED = [255, 255, 40, 225, 90, 50] as Array<Number>;
-const LIGHT_GREEN = [140, 70, 110, 60, 200, 255] as Array<Number>;
-const LIGHT_BLUE = [35, 10, 255, 255, 255, 110] as Array<Number>;
+enum { MUZZLE_LIGHT, FIRE_LIGHT, COLD_LIGHT, ROCKET_LIGHT, ARC_LIGHT, FLARE_LIGHT, ALARM_LIGHT }
+const LIGHT_RED = [255, 255, 40, 225, 90, 50, 255] as Array<Number>;
+const LIGHT_GREEN = [140, 70, 110, 60, 200, 255, 48] as Array<Number>;
+const LIGHT_BLUE = [35, 10, 255, 255, 255, 110, 14] as Array<Number>;
 const HALO_WIDE = [128, 96, 64] as Array<Number>;
 const FLASH_WIDE = 128;
 const FLASH_RINGS = 24;
@@ -49,6 +49,7 @@ const RELIEF_REACH_SQUARED = 3.2;
 const CLOSE_SQUARED = 0.6;
 // A flare burns for long, so that it shows less relief.
 const FLARE_RELIEF_SQUARED = 2.0;
+const ALARM_RELIEF_SQUARED = 0.8;
 // What `Lights` keeps of each: its place, how far it reaches and what is taken away there, its colour by its power, how near a wall shows its relief, squared, the floor under it, and how high a ceiling is over that, or 0.
 enum { L_X, L_Y, L_REACH, L_LAST, L_RED, L_GREEN, L_BLUE, L_RELIEF, L_FOOT, L_HEADROOM }
 // And of one that falls on the wall in hand: how far along that, how far out from it, squared, whether it is a rocket's, and the rest as above.
@@ -196,16 +197,18 @@ class Lights {
             if (level.tall || (lay & LAY_SKY) != 0) { headroom = 0.0; }
             if (level.tall && (foot > 0 || (lay & (LAY_SKY | LAY_RAISED)) == LAY_SKY)) { reachesUp = true; }
         }
-        mAll.add([x, y, reach, reach == LIGHT_REACH ? LAST_LIGHT : 1 / ((reach > LIGHT_REACH ? BIG_SOFT : SOFT) + reach * reach), LIGHT_RED[colour] * power, LIGHT_GREEN[colour] * power, LIGHT_BLUE[colour] * power, colour == FLARE_LIGHT ? FLARE_RELIEF_SQUARED : RELIEF_REACH_SQUARED * power, foot, headroom] as Array<Float>);
+        mAll.add([x, y, reach, reach == LIGHT_REACH || reach == 0 ? LAST_LIGHT : 1 / ((reach > LIGHT_REACH ? BIG_SOFT : SOFT) + reach * reach), LIGHT_RED[colour] * power, LIGHT_GREEN[colour] * power, LIGHT_BLUE[colour] * power, colour == FLARE_LIGHT ? FLARE_RELIEF_SQUARED : colour == ALARM_LIGHT ? ALARM_RELIEF_SQUARED : RELIEF_REACH_SQUARED * power, foot, headroom] as Array<Float>);
         mPower.add(power);
         mColour.add(colour);
+        many++;
+        // The walls have it in their own tints.
+        if (reach == 0) { return; }
         var ahead = dx * mSin + dy * mCos + reach;
         if (ahead > reachesAhead) { reachesAhead = ahead; }
         if (x - reach < west) { west = x - reach; }
         if (x + reach > east) { east = x + reach; }
         if (y - reach < south) { south = y - reach; }
         if (y + reach > north) { north = y + reach; }
-        many++;
     }
 
     // For what is seen from somewhere else. How far they reach ahead there isn't known.

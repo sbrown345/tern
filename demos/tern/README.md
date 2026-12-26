@@ -96,6 +96,10 @@ A level with a `roof` can have squares with a low ceiling of their own. `low` li
 - A sight line from the eye passes the low ceiling's height only once. So the watch draws the high ceiling, then what is above the low ones and partly hidden by them, then the low ceilings, then the rest.
 - Long straight views cost most, as every wall has two parts. Bend the ways between halls.
 
+## Emergency lamps
+
+`alarm` in a level lists where they are. The bake makes the walls' colours by them alone, and `alarm(1)` in the script switches to those. A thing with `burns` lights the machines and the floor around it red, and the walls too until then.
+
 ## Speed
 
 On firmware 8.26, as mj predicts it. None of it has been checked on the watch. The camera is held in every open square at twelve headings, without lights from shots:
@@ -108,7 +112,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 
 The Drain hasn't had this check. Played from start to exit it takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
-The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 66 ms at p50 and 94 ms at p95, with 17 of 771 frames over 100 ms, up to 109 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 
