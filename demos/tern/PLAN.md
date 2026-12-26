@@ -1,6 +1,6 @@
 # MJ Tern: the plan
 
-Spoilers for the whole game. Levels 1, 4 and 5 are playable. The rest is a proposal.
+Spoilers for the whole game. Levels 1, 3, 4 and 5 are playable. The rest is a proposal.
 
 ## The rule for every place
 
@@ -27,6 +27,43 @@ You are the night mechanic. The lights die, the crew's lamps turn amber, and the
 | The end | Its lamps find the sleepers' section in the dark | They are safe |
 
 It also answers what the old plan left open: who picks the sleepers up.
+
+## Adrenaline, the signature
+
+A rocket is about to hit you. Time nearly stops. You can see everything that is coming, and you have a moment to think.
+
+**Decided**
+
+- **It starts by itself,** just before certain hits that would kill you.
+- **You tap up to five places** on the screen. Each tap leaves a number there.
+- **Time comes back** and the gun fires at the marks, fast, in the order you tapped.
+- **The same target can take several marks.** Things in the room count too: a barrel, a cable, a lamp.
+- **Your choices decide if you live.** Waste the marks, or leave out the rocket, and it hits you.
+- **It is rare.** Only chosen moments set it off, never every deadly hit.
+
+**First time: a proposal**
+
+The Tram, as you ride back. A heavy on the track sends a rocket at the open side of the wagon while two flyers close in. You get two marks, and the rocket needs one of them. Machines here mend things, so the rocket has to be a tool: the charge that welds a plate over a hole in the hull. That also makes it a clue.
+
+**To try out**
+
+| Idea | Question it answers |
+| --- | --- |
+| The rocket still creeps closer while you think | Is there pressure without a clock on the screen? |
+| Five lit pieces round the edge, one for each mark | Can you see what you have left without looking away? |
+| A heartbeat, felt and heard, that quickens. The sound is off until you turn it on | Does it work by touch alone? |
+| START fires early | Does it feel quicker, or do you hit it by mistake? |
+| BACK takes away the last mark, and pauses if there is none | Is it clear? BACK pauses the game everywhere else |
+| A tap near a target jumps to it | How near, with a finger that hides the target? |
+| Two marks at first, five by The Breach | Does it grow at the right speed? |
+
+**What to find out first**
+
+- Where a tap lands. In play, a touch now works as a zone or a drag, not as a point.
+- How fast the frozen picture draws. Keeping the floor and ceiling while the camera stands still took one view from 134 to 87 ms, for 0.41 MB. That is mj's number, and Waterworks and The Tram have less than that free.
+- How fast five shots draw one after the other. A fight in the workshop already goes over 100 ms.
+
+In the Cold Store the gun won't fire, so time never stops there.
 
 ## The places
 
@@ -186,7 +223,8 @@ A trick for speed goes in where a place needs it.
 
 1. **Mend the three levels we had. Done.** The Stores' door now needs the power, the tram ride faces the fight, the mender finishes its work in view, hits show their side, and the heavy warns before it swings.
 2. **The Drain. Playable.** Still to come: a finished heavy, and falling water in the last room.
-3. **Garden,** with the ship far off.
-4. **Star Deck,** at finished quality, with the ship close.
-5. **Test rooms** for the mirror floor and the changing rooms.
-6. **The Loop, the Breach, Outside, Cold Store, Reactor, the end.**
+3. **Adrenaline,** tried in Wren's Workshop first: one rocket, two flyers, a barrel. Then its first real moment in The Tram.
+4. **Garden,** with the ship far off.
+5. **Star Deck,** at finished quality, with the ship close.
+6. **Test rooms** for the mirror floor and the changing rooms.
+7. **The Loop, the Breach, Outside, Cold Store, Reactor, the end.**
