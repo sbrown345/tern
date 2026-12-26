@@ -1,6 +1,6 @@
 """Models Tern's walls, props and the pictures of its opening, with the tools of MJ Kitbash.
 
-blender -b --factory-startup --python demos/tern/art/render.py -- walls|relief|props [name ...]
+blender -b --factory-startup --python demos/tern/art/render.py -- walls|relief|props|tiles [name ...]
 """
 import sys
 from pathlib import Path
@@ -14,6 +14,10 @@ if what == "props":
     import props
     import things
     things.main(props.JOBS, names)
+elif what == "tiles":
+    import lining
+    import parts
+    lining.tiles(parts.RAW)
 else:
     import look
     import parts

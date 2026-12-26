@@ -54,6 +54,7 @@ The names of its pictures are the machine, its pose and which of its sides. With
 blender -b --factory-startup --python demos/tern/art/render.py -- walls
 blender -b --factory-startup --python demos/tern/art/render.py -- relief
 blender -b --factory-startup --python demos/tern/art/render.py -- props
+blender -b --factory-startup --python demos/tern/art/render.py -- tiles
 blender -b --factory-startup --python demos/tern/art/star/gun.py -- held charge spent lying
 blender -b --factory-startup --python demos/tern/art/outside.py
 blender -b --factory-startup --python demos/tern/art/logo.py

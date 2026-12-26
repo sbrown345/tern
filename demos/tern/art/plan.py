@@ -96,18 +96,16 @@ def tag(n):
 
 
 def paving(kind, p, xx, yy, noise):
-    """Checker plate on the floors, panels with cut-off corners on the ceilings."""
+    """Checker plate on the floors, panels with cut-off corners on the ceilings. Those of The Drain are renders."""
+    if kind in ("flags", "vaulting"):
+        from PIL import Image
+        names = [OUT / "raw" / f"drain{'floor' if kind == 'flags' else 'ceiling'}-{i}.png" for i in range(3)]
+        return [np.asarray(Image.open(n).convert("RGB").resize((p, p), Image.LANCZOS)) / 255 * 1.25 for n in names]
     out = []
     edge = np.minimum.reduce([xx, yy, 1 - xx, 1 - yy])
     for _ in range(3):
         n = noise(p, 0.7, 0.03) + noise(p, 5, 0.03)
-        if kind == "vaulting":
-            shade = (0.42 + 1.3 * n - 0.2 * (edge < 0.05))[..., None] * np.array([0.92, 1.0, 1.0])
-        elif kind == "flags":
-            slab = np.minimum(np.minimum(xx, 1 - xx), abs(yy - 0.5)) < 0.034
-            slime = np.clip(noise(p, 1.4, 0.5) - 0.1, 0, 0.5)[..., None]
-            shade = (0.5 + 1.8 * n - 0.2 * slab)[..., None] * (np.array([0.9, 1.0, 1.02]) - slime * np.array([0.5, 0.0, 0.55]))
-        elif kind == "ceiling":
+        if kind == "ceiling":
             corner = np.minimum(xx, 1 - xx) + np.minimum(yy, 1 - yy)
             shade = 0.52 + n - 0.24 * ((edge < 0.04) | (corner < 0.2)) + 0.05 * ((edge > 0.04) & (edge < 0.08))
             shade = shade[..., None] * np.array([1.0, 0.98, 0.93])
