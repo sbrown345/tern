@@ -19,31 +19,7 @@ POSES = {
 def track(s):
     x = s * 0.232
     circles = ((-0.375, 0.150, 0.118), (0.36, 0.163, 0.131), (0.05, 0.215, 0.080))
-    points = [(y + r * math.cos(a), z + r * math.sin(a)) for y, z, r in circles for a in (i * math.tau / 90 for i in range(90))]
-    points = sorted(points)
-    rim = []
-    for run in (points, points[::-1]):
-        half = []
-        for p in run:
-            while len(half) > 1 and (half[-1][0] - half[-2][0]) * (p[1] - half[-2][1]) - (half[-1][1] - half[-2][1]) * (p[0] - half[-2][0]) <= 0:
-                half.pop()
-            half.append(p)
-        rim += half[:-1]
-    loop = [Vector((0, *p)) for p in [*rim, rim[0]]]
-    F.slab([(p.y, p.z) for p in loop[:-1]], x - 0.062, x + 0.062, "steel", 0.004)
-    whole = sum((b - a).length for a, b in zip(loop, loop[1:]))
-    many = 30
-    for i in range(many):
-        to = whole * i / many
-        for a, b in zip(loop, loop[1:]):
-            step = (b - a).length
-            if to <= step:
-                break
-            to -= step
-        way = (b - a).normalized()
-        with at(shift(x, 0, 0) @ shift(*(a + way * to)) @ turn(math.degrees(math.atan2(way.z, way.y)), "X")):
-            for side in (-1, 1):
-                F.box((side * 0.0445, 0, -0.012), (0.085, whole / many * 0.93, 0.040), "tread", 0.007)
+    F.belt(x, circles, 0.062, 30)
     out = x + s * 0.064
     for y, z, r in ((-0.375, 0.150, 0.088), (0.36, 0.163, 0.103)):
         F.disc((out, y, z), (s, 0, 0), r, 0.05, "iron")

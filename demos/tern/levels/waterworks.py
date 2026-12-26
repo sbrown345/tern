@@ -5,6 +5,7 @@ LEVEL = dict(
     tag="Waterworks", name="4  WATERWORKS",
     dim=(0.27, 0.30, 0.36), plates=(1, 1, 1), roof=2.5, facing=45, pixels=30, ceiling=24,
     parts={"P": "tall", "B": "tallribs", "V": "tallpipes", "K": "tallcrack", "Z": "tallcrack"}, coarse=("ashlar", "tallcrack", "tallribs", "tallpipes", "flight", "footing", "hull"),
+    small=("heavy",),
     map="""
 PPPPPPPPPPPPPPPPPP
 PP1VPPPPPPPBPPPPPP

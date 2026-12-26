@@ -259,3 +259,31 @@ def pipe(points, r, name="copper", corner=0.05, sides=14):
 def collar(a, b, r, thick, name="steel"):
     """A band round a pipe at `a`, whose way is towards `b`."""
     disc(a, Vector(b) - Vector(a), r, thick, name, 0.005, 20)
+
+
+def belt(x, circles, half, links, on=0.0):
+    """A track round wheels given as (y, z, r), each as wide as `half` to both sides of `x`. `on` is how much of a link it has moved."""
+    points = sorted((y + r * math.cos(a), z + r * math.sin(a)) for y, z, r in circles for a in (i * math.tau / 90 for i in range(90)))
+    rim = []
+    for run in (points, points[::-1]):
+        side = []
+        for p in run:
+            while len(side) > 1 and (side[-1][0] - side[-2][0]) * (p[1] - side[-2][1]) - (side[-1][1] - side[-2][1]) * (p[0] - side[-2][0]) <= 0:
+                side.pop()
+            side.append(p)
+        rim += side[:-1]
+    loop = [Vector((0, *p)) for p in [*rim, rim[0]]]
+    slab([(p.y, p.z) for p in loop[:-1]], x - half, x + half, "steel", 0.004)
+    whole = sum((b - a).length for a, b in zip(loop, loop[1:]))
+    k = half / 0.062
+    for i in range(links):
+        to = whole * (i + on) / links
+        for a, b in zip(loop, loop[1:]):
+            step = (b - a).length
+            if to <= step:
+                break
+            to -= step
+        way = (b - a).normalized()
+        with at(shift(x, 0, 0) @ shift(*(a + way * to)) @ turn(math.degrees(math.atan2(way.z, way.y)), "X")):
+            for side in (-1, 1):
+                box((side * 0.0445 * k, 0, -0.012), (0.085 * k, whole / links * 0.93, 0.040), "tread", 0.007)

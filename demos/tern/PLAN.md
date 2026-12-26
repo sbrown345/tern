@@ -224,7 +224,7 @@ A trick for speed goes in where a place needs it.
 [FEATURES.md](FEATURES.md) has the ten big features and what became of each. They go into these places as those are built.
 
 1. **Mend the three levels we had. Done.** The Stores' door now needs the power, the tram ride faces the fight, the mender finishes its work in view, hits show their side, and the heavy warns before it swings.
-2. **The Drain. Playable.** Still to come: a finished heavy, and falling water in the last room.
+2. **The Drain. Playable.** The heavy is finished. Still to come: falling water in the last room.
 3. **Adrenaline. Playable in the Trial Room.** Next its first real moment in The Tram.
 4. **Garden,** with the ship far off.
 5. **Star Deck,** at finished quality, with the ship close.

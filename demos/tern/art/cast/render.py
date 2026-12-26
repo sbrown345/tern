@@ -13,10 +13,11 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flyer
 import forge
+import heavy
 import keeper
 import roles
 
-BUILDS = {"keeper": keeper, "flyer": flyer}
+BUILDS = {"keeper": keeper, "flyer": flyer, "heavy": heavy}
 # What each part shows, then what is cut out of it.
 PARTS = {
     "body": ({"body"}, set()),
@@ -93,6 +94,7 @@ def studio():
 def main(name, pose, views, parts, enlarged):
     shot = roles.SHOTS[name]
     frame = shot.get("wider", {}).get(pose, shot["frame"])
+    away = shot.get("nearer", {}).get(pose, shot["away"])
     scene, cam = studio()
     forge.materials()
     BUILDS[name].build(pose)
@@ -101,9 +103,10 @@ def main(name, pose, views, parts, enlarged):
     pieces = [o for o in scene.objects if o.type == "MESH"]
     for o in pieces:
         o.parent = hub
-    cam.location = (0, -shot["away"], shot["eye"])
+    cam.location = (0, -away, shot["eye"])
     cam.rotation_euler = (math.pi / 2, 0, 0)
-    cam.data.sensor_width, cam.data.lens, cam.data.shift_y = 1, shot["away"] / frame, (shot["middle"] - shot["eye"]) / frame
+    # Blender has no lens shorter than 1.
+    cam.data.sensor_width, cam.data.lens, cam.data.shift_y = 36, 36 * away / frame, (shot["middle"] - shot["eye"]) / frame
     scene.render.resolution_x = scene.render.resolution_y = round(frame * shot["taken"] * enlarged)
     lights = [o for o in scene.objects if o.type == "LIGHT"]
     for part in parts:

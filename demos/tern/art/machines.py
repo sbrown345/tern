@@ -1,31 +1,7 @@
-"""Tern's machines as squat stand-ins. Each is built at 0, 0, 0 with its front towards -y, in the pose it is asked for. What `MODELS` in plan.py says of it has to fit."""
+"""The mechanic as a squat stand-in, built at 0, 0, 0 with its front towards -y. What `MODELS` in plan.py says of it has to fit."""
 import look as L
 import parts as P
 import things as T
-
-
-def socket(y, z, r):
-    """Where a machine's lamp goes, which the watch draws by itself so that it stays bright in the dark."""
-    T.ball((0, y, z), (r * 1.3, r * 0.7, r * 1.3), "gunmetal")
-    T.ball((0, y - r * 0.5, z), (r, r * 0.6, r), "black")
-
-
-def heavy(pose):
-    """On two tracks, low and wide."""
-    lift = {0: 0.05, 1: -0.05, 2: 0.0}[pose]
-    for s in (-1, 1):
-        L.plate(s * 0.42 - 0.17, s * 0.42 + 0.17, -0.82, -0.36, -0.5, 0.5, "gunmetal", 0.12, 0.02)
-        for i in range(4):
-            P.box(s * 0.42 - 0.18, s * 0.42 + 0.18, -0.8 + i * 0.13 + lift * s, -0.75 + i * 0.13 + lift * s, -0.52, -0.4, "steel", 0.01)
-    L.plate(-0.48, 0.48, -0.4, 0.34, -0.38, 0.4, "enamel", 0.17, 0.03)
-    P.box(-0.5, 0.5, -0.2, -0.1, -0.4, 0.42, "copper", 0.02)
-    L.plate(-0.24, 0.24, 0.3, 0.6, -0.3, 0.2, "gunmetal", 0.1, 0.02)
-    socket(-0.32, 0.44, 0.13)
-    L.plate(-0.3, 0.3, -0.34, 0.24, 0.38, 0.46, "steel", 0.1, 0.01)
-    for s in (-1, 1):
-        up = 0.34 if pose == 2 else 0.0
-        P.box(s * 0.62 - 0.1, s * 0.62 + 0.1, -0.12 + up, 0.24 + up, -0.45, 0.1, "steel", 0.04)
-        P.box(s * 0.62 - 0.13, s * 0.62 + 0.13, -0.4 + up * 2.2, -0.1 + up * 1.4, -0.62, -0.3, "gunmetal", 0.04)
 
 
 def mechanic(pose):
@@ -49,4 +25,4 @@ def mechanic(pose):
         T.ball((s * 0.2, 0, 0.02), (0.04, 0.08, 0.08), "gunmetal")
 
 
-BUILDS = {"heavy": heavy, "mechanic": mechanic}
+BUILDS = {"mechanic": mechanic}

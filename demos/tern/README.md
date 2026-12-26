@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Four levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, The Drain, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Four levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, The Drain, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The other walls, the mechanic and the other things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -31,6 +31,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Lamps.** A machine's amber lamp is a picture of its own, so it stays bright in the dark and shows which way the machine faces. It turns red when it strikes.
 - **The gun.** [`art/star/gun.py`](art/star/gun.py) models it, and [`art/hand.py`](art/hand.py) makes the watch's pictures. For charges only the drum is drawn anew, in violet or dark.
 - **The flyer.** [`art/cast`](art/cast) has it. Its blades are one picture that turns, and it lies on the floor with its lamp out until its level lets the machines hear.
+- **The heavy.** A gantry with a claw, also in `art/cast`. It opens the claw to warn you, then snaps it shut. Those two poses are photographed from as near as you see them. Waterworks and The Tram have little graphics memory left, so their `small` names it and they get its smaller pictures.
 - **Changing walls.** A prop is a wall with more than one part, such as a valve that is open or shut.
 - **Straight edges.** A wall right beside you gets its rails drawn again as polygons, as its picture's pixels are coarse from there.
 
@@ -41,14 +42,14 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 
 ## A new machine
 
-Replace its function in [`art/machines.py`](art/machines.py): built round 0, 0, 0 with its front towards -y, in the pose it's asked for. Then set its scale and where its lamp is in `MODELS`, render and bake it:
+Build it in [`art/cast`](art/cast) from what `forge.py` has, as [`heavy.py`](art/cast/heavy.py) does: its front towards -y, in the pose it's asked for. Say in `roles.py` how it is photographed, in `sheets.py` which pictures the game needs, and in `MODELS` how many poses it has. Then render and bake it:
 
 ```sh
-blender -b --factory-startup --python demos/tern/art/render.py -- props heavy0-0 heavy0-1
-uv run demos/tern/art/bake.py heavy
+blender -b --factory-startup --python demos/tern/art/cast/render.py -- heavy warn,strike 0,1,2 all,lamp
+uv run demos/tern/art/bake.py Drain
 ```
 
-The names of its pictures are the machine, its pose and which of its sides. Without any, `render.py` renders everything, which needs Blender 5.3 and [uv](https://docs.astral.sh/uv/). It renders on an NVIDIA card or a Mac's own graphics, else slowly on the processor:
+The numbers are its sides, from its front at 0 to its back at 8. `art/render.py` renders the rest, which needs Blender 5.3 and [uv](https://docs.astral.sh/uv/). It renders on an NVIDIA card or a Mac's own graphics, else slowly on the processor:
 
 ```sh
 blender -b --factory-startup --python demos/tern/art/render.py -- walls

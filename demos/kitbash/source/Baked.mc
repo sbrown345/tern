@@ -65,6 +65,8 @@ enum { SPRITE_DRONE0, SPRITE_DRONE1, SPRITE_BRUTE0, SPRITE_BRUTE1, SPRITE_BRUTE2
 const MODELS = [] as Array<Array<Float> >;
 // Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
 const MODEL_CELLS = [] as Array<Array<Numeric> >;
+// For each of MODELS, the one that a level without its own pictures draws it with, or -1.
+const MODEL_SMALLER = [] as Array<Number>;
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
 const BLADES = [] as Array<Float>;
 const BLADES_SPRITE = -1;

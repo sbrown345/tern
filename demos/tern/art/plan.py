@@ -63,7 +63,8 @@ def BLADES():
 
 MODELS = {
     "flyer": dict(scale=0.333, poses=4, round=32, pictures=lambda: sheets().flyer()),
-    "heavy": dict(wide=72, scale=0.8, rise=0.5, poses=3, eye=(0.44, 0.4, 0.31)),
+    "heavy": dict(scale=1.0, poses=4, round=32, pictures=lambda: sheets().heavy(96, 16)),
+    "heavysmall": dict(scale=1.0, poses=4, pictures=lambda: sheets().heavy(47, 8)),
     "canister": dict(wide=40, scale=0.55, rise=1.1),
     "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
     "cells": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
@@ -73,6 +74,8 @@ MODELS = {
     # The player, in a level's first seconds.
     "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
 }
+# For a level that has it in its `small`, what a model is drawn with there, to save memory.
+SMALLER = {"heavy": "heavysmall"}
 # Real geometry, from mesh.py.
 MESHES = ["bench"]
 MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "cells", "r": "charges"}

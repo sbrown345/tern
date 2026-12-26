@@ -17,3 +17,7 @@ shoot flyer idle 0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5 all,lamp
 shoot flyer aim 0,0.5,1,1.5,2 all,lamp
 shoot flyer attack 0.5,1.5 all,lamp
 shoot flyer asleep,down 0,2,4,6,8 all
+HALVES=0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8
+shoot heavy roll $HALVES all,lamp
+shoot heavy rolled $HALVES all
+shoot heavy warn,strike 0,0.5,1,1.5,2 all,lamp

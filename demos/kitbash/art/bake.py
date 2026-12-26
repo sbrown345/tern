@@ -1574,6 +1574,7 @@ def more(level, walls, used, leaves):
     unseen = [c for c, (own, *_) in props.items() if not own]
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS}
+    models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
     return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models)]
 
 
@@ -1710,6 +1711,8 @@ enum {{ {", ".join(f"SPRITE_{n.upper()}" for n in sprites)} }}
 const MODELS = {json.dumps([[*map(float, m)] for m, _ in models])} as Array<Array<Float> >;
 // Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
 const MODEL_CELLS = {json.dumps([cells for _, cells in models])} as Array<Array<Numeric> >;
+// For each of MODELS, the one that a level without its own pictures draws it with, or -1.
+const MODEL_SMALLER = {json.dumps([[*K.MODELS].index(K.SMALLER[m]) if m in K.SMALLER else -1 for m in K.MODELS])} as Array<Number>;
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
 const BLADES = {json.dumps(K.BLADES())} as Array<Float>;
 const BLADES_SPRITE = {sprites.index("blades") if "blades" in sprites else -1};

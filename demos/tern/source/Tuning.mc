@@ -13,8 +13,8 @@ const STRIKE_HURTS = 10;
 const AIM_MS = 450;
 const WARNS_MS = 400;
 const PAIN_MS = 230;
-// How long its arms stay up after that.
-const SWUNG_MS = 0;
+// How long its claw stays out after that.
+const SWUNG_MS = 280;
 // What is heard when a ring starts in water that a lantern lights.
 const DRIP = CUE_MORE;
 

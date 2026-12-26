@@ -49,6 +49,10 @@ const EYE_HIDES = -0.12;
 const EYE_NARROWEST = 0.35;
 // How often its tracks change for each square.
 const TREADS = 7;
+// Of a heavy's poses, the one after it warns, and how far it rocks as it rolls.
+const STRIKES = 3;
+const ROCKS = 0.022;
+const ROCKS_EVERY = 8.0;
 // Of a flyer's poses, the one after it aims and attacks, and how much lower that lies.
 const ASLEEP = 3;
 const LOWERS_MS = 110;
@@ -62,6 +66,7 @@ const BLADES_TURN_MS = 380;
 const ANGRY_LAMP = 0xFF4828;
 // White, by MURK.
 const LAMP_MURK = 0x9E9E9E;
+const ANGRY_MURK = 0x9E2D19;
 const NO_STOREY = 99.0;
 const OVER_ANY_MONSTER = 1.5;
 // How near to a square's edge a monster is over it.
@@ -156,7 +161,10 @@ class Cast {
 
     function initialize(lights as Lights, hall_ as Hall?, kit as Kit) {
         for (var i = 0; i < kit.sprites.size(); i++) { mSprites.add([kit.sprites[i], SPRITE_WIDE[i], SPRITE_TALL[i]]); }
-        for (var i = 0; i < kit.models.size(); i++) { mKnown.add(known(i, kit.models[i])); }
+        for (var i = 0; i < kit.models.size(); i++) {
+            var from = kit.models[i] == null && MODEL_SMALLER[i] >= 0 ? MODEL_SMALLER[i] : i;
+            mKnown.add(known(from, kit.models[from]));
+        }
         mLights = lights;
         hall = hall_;
         mLook = {:transform => mMatrix, :tintColor => 0xFFFFFF};
@@ -701,7 +709,8 @@ class Cast {
                 lean((m.driftX * mCos - m.driftY * mSin) * LEANS + m.risen * SWAYS * Math.sin(m.age / 470.0).toFloat() + (m.painFor > 0 ? REELS * Math.sin(m.painFor / 30.0).toFloat() : 0));
                 height += 0.05 * m.risen * Math.sin(m.age / 330.0).toFloat() - SLEEPS_LOWER * (1 - m.risen);
             } else {
-                pose = m.aims || m.poseFor > 0 ? 2 : (m.gone * TREADS).toNumber() % 2;
+                pose = m.aims ? 2 : m.poseFor > 0 ? STRIKES : (m.gone * TREADS).toNumber() % 2;
+                lean(m.painFor > 0 ? REELS * 0.3 * Math.sin(m.painFor / 30.0).toFloat() : ROCKS * Math.sin(m.gone * ROCKS_EVERY).toFloat());
             }
             model(dc, walls, i, which, pose, m.x, m.y, height, m.turned, m.painFor > 0 ? PAIN_LIGHT : mUnlit, m.poseFor > 0 || m.aims ? 1 : 0);
             lean(0.0);
@@ -897,7 +906,7 @@ class Cast {
             look[:bitmapWidth] = cells[at + 2] as Number;
             look[:bitmapHeight] = cells[at + 3] as Number;
             leaned(matrix, round, up ? grow : -grow, middle, level, cells[at + 4] as Float, cells[at + 5] as Float);
-            look[:tintColor] = !up ? LAMP_MURK : eye == 1 ? ANGRY_LAMP : 0xFFFFFF;
+            look[:tintColor] = eye == 1 ? (up ? ANGRY_LAMP : ANGRY_MURK) : up ? 0xFFFFFF : LAMP_MURK;
             dc.drawBitmap2(0, 0, from[0] as Graphics.BufferedBitmap, look);
             return;
         }

@@ -498,8 +498,8 @@ class Story extends Script {
             m.goal = y.toNumber() * LEVEL_WIDE + x.toNumber();
             m.facing = Math.toRadians(facing).toFloat();
             m.turned = m.facing;
-            // Until it wakes, its lamp is red and its arms are up.
-            m.poseFor = 1;
+            // Until it wakes, its lamp is red and its claw is open.
+            m.aims = true;
         }
     }
 

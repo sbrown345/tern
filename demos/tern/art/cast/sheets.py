@@ -20,14 +20,16 @@ HUB, ROTOR = (0, 0, 0.80), 0.74
 TILTS = {"idle": 0, "aim": -5, "attack": -10}
 # Of the flyer in the game, for half a turn round it, and from the last of which it is still seen to aim.
 SIDES, AIMS_TO = 16, 4
+# Where the game has the middle of a heavy above its floor, as MONSTER_HEIGHT in Tuning.mc.
+HEAVY_MIDDLE = 0.77
 
 
-def small(name):
-    """A render at the watch's size, its colour kept apart from how solid it is so that no rim gets dark."""
+def small(name, grain=None):
+    """A render at the watch's size, or with `grain` pixels to a unit, its colour kept apart from how solid it is so that no rim gets dark."""
     shot = roles.SHOTS[name.split("-")[0]]
     a = np.asarray(Image.open(roles.RAW / f"{name}.png")).astype(np.float32) / 255
     a = np.dstack([a[..., :3] * a[..., 3:], a[..., 3]])
-    n = round(a.shape[0] * shot["grain"] / shot["taken"])
+    n = round(a.shape[0] * (grain or shot["grain"]) / shot["taken"])
     a = np.dstack([np.asarray(Image.fromarray(a[..., k]).resize((n, n), Image.BOX)) for k in range(4)])
     a[..., :3] /= np.maximum(a[..., 3:], 1e-3)
     solid = a[..., 3:] > 0.5
@@ -161,6 +163,25 @@ def flyer():
         return a, a.shape[1] / 2, a.shape[0] / 2 + shot["middle"] * shot["grain"]
 
     return [picture(pose, part, view) for part in ("all", "lamp") for pose in (*TILTS, "asleep") for view in range(SIDES + 1)], shot["scale"] / shot["grain"]
+
+
+def heavy(grain, sides):
+    """The heavy's pictures for `pictures` of a model, from `sides` and one more: rolling, half a link on, about to strike and striking, then their lamps. It only strikes at who it faces."""
+    shot = roles.SHOTS["heavy"]
+    taken = {}
+
+    def picture(pose, part, view):
+        if pose in ("warn", "strike") and view * 4 > sides:
+            pose = "roll"
+        if pose == "rolled" and part == "lamp":
+            pose = "roll"
+        key = f"heavy-{pose}-{part}-{view * 8 / sides:g}"
+        if key not in taken:
+            taken[key] = small(key, grain)
+        a = taken[key]
+        return a, a.shape[1] / 2, a.shape[0] / 2 + (shot["middle"] - HEAVY_MIDDLE) * grain
+
+    return [picture(pose, part, view) for part in ("all", "lamp") for pose in ("roll", "rolled", "warn", "strike") for view in range(sides + 1)], 1 / grain
 
 
 def flyer_blades():

@@ -4,6 +4,7 @@ from story import *
 LEVEL = dict(
     tag="Tram", name="5  THE TRAM",
     dim=(0.26, 0.28, 0.34), plates=(1, 1, 1), facing=90, pixels=32, ceiling=24, coarse=("ribs", "door", "cabnose", "cabback", "shelves", "crack"),
+    small=("heavy",),
     map="""
 PPPPPPPPPPPPPPPPPP
 PPP1PPPPPPPPPPPPPP

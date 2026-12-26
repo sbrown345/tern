@@ -414,6 +414,7 @@
     <bitmap id="lamp" filename="kit/lamp.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_flyer" filename="kit/model-flyer.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_heavy" filename="kit/model-heavy.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_heavysmall" filename="kit/model-heavysmall.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_canister" filename="kit/model-canister.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_medkit" filename="kit/model-medkit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_cells" filename="kit/model-cells.png" dithering="none" automaticPalette="false"/>
