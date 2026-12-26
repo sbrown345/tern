@@ -1,6 +1,6 @@
 """The breaching gun: two ivory jaws round a glowing drum, a ribbed neck, a boxy body and a copper handle on top. It points north, and its drum is about 1.5 long lengths ahead of 0.
 
-blender -b --factory-startup --python demos/tern/art/star/gun.py -- [look]
+blender -b --factory-startup --python demos/tern/art/star/gun.py -- [look | held | charge | spent | lying]
 """
 import math
 import sys
@@ -136,13 +136,18 @@ def body():
         collar(at, way, 0.040, 0.030, "gunmetal")
 
 
-def gun():
-    n = S.Nodes("ember")
-    n.put(n.shader, "Base Color", S.linear((0.36, 0.17, 0.06)))
+def glowing(name, base, colour, strength):
+    n = S.Nodes(name)
+    n.put(n.shader, "Base Color", S.linear(base))
     n.put(n.shader, "Roughness", 0.4)
-    n.put(n.shader, "Emission Color", S.linear((1.0, 0.50, 0.08)))
-    n.put(n.shader, "Emission Strength", 0.30)
-    MADE["ember"] = n.material
+    n.put(n.shader, "Emission Color", S.linear(colour))
+    n.put(n.shader, "Emission Strength", strength)
+    MADE[name] = n.material
+
+
+def gun(drum_="held"):
+    for name, glow in DRUMS[drum_].items():
+        glowing(name, *glow)
     body()
     before = set(bpy.context.scene.objects)
     for side in (-1, 1):
@@ -156,6 +161,17 @@ def gun():
 
 # Where the eye is over the gun, what it looks at, and the lens, for the picture that lies on the screen's lower edge.
 EYE, AT, LENS, SIZE = (0.0, -0.74, 0.86), (0.0, 1.0, 0.02), 1.60, (320, 300)
+
+
+# As it is held in the game: low on the right, pointing at the middle.
+HELD = (-0.34, -0.95, 0.80), (-0.16, 1.0, 0.06)
+HELD_SIZE = 1360, 960
+# What its drum is made of: the colour, the glow and how strong that is.
+DRUMS = {
+    "held": dict(ember=((0.36, 0.17, 0.06), (1.0, 0.50, 0.08), 0.30)),
+    "charge": dict(ember=((0.20, 0.08, 0.36), (0.62, 0.20, 1.0), 0.40), hot=((0.8, 0.6, 1.0), (0.86, 0.66, 1.0), 2.4)),
+    "spent": dict(ember=((0.05, 0.04, 0.06), (0.62, 0.20, 1.0), 0.01), hot=((0.14, 0.12, 0.16), (0.86, 0.66, 1.0), 0.03)),
+}
 
 
 def aim(cam, eye=EYE, at=AT):
@@ -179,14 +195,42 @@ def lit(look):
     S.backdrop(colour, strength)
 
 
+def lying():
+    """On the floor, from the sides that `MODELS` in ../plan.py asks of it."""
+    folder = S.K.OUT.parent / "tern" / "raw"
+    for view in range(9):
+        scene = S.fresh(64)
+        gun()
+        hub = bpy.data.objects.new("hub", None)
+        scene.collection.objects.link(hub)
+        for o in [o for o in scene.objects if o.type in ("MESH", "CURVE")]:
+            o.matrix_world = Matrix.Translation((0, -0.6, 0)) @ o.matrix_world
+            o.parent = hub
+        hub.rotation_euler.z = -view * math.pi / 8
+        for x in (-1, 1):
+            S.area((x * 2.2, -2.4, 3.0), (0, 0, 0), 1.4, (1.0, 0.88, 0.74), 120)
+        S.backdrop((0.5, 0.5, 0.54), 0.5)
+        aim(scene.camera, (0, -5, 1.4), (0, 0, 0))
+        scene.camera.data.lens = 2.1 * S.K.SENSOR
+        scene.render.film_transparent = True
+        S.shoot(folder / f"gunlying0-{view}.png", 512, 512)
+
+
 if __name__ == "__main__":
     import plan as K
     K.RAW.mkdir(parents=True, exist_ok=True)
     asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for look in asked or LOOKS:
+    if not asked or "lying" in asked:
+        lying()
+    for look in [a for a in asked if a != "lying"] if asked else [*LOOKS, *DRUMS]:
+        in_hand = look in DRUMS
         scene = S.fresh(160)
-        gun()
-        lit(look)
-        aim(scene.camera)
+        gun(look if in_hand else "held")
+        lit("amber" if in_hand else look)
+        aim(scene.camera, *(HELD if in_hand else ()))
         scene.render.film_transparent = True
-        S.shoot(K.RAW / f"gun-{look}.png", SIZE[0] * 4, SIZE[1] * 4)
+        if in_hand:
+            # Room on the right for all that the round screen shows, at the same size.
+            scene.camera.data.lens *= 960 / HELD_SIZE[0]
+            scene.camera.data.shift_x = (HELD_SIZE[0] - 960) / 2 / HELD_SIZE[0]
+        S.shoot(K.RAW / f"gun-{look}.png", *(HELD_SIZE if in_hand else (SIZE[0] * 4, SIZE[1] * 4)))

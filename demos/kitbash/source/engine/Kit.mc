@@ -121,7 +121,7 @@ class Kit {
         } else {
             var ids = $.sprites();
             if (mSteps && steps.size() == 0) { steps = [whole(Rez.Drawables.tread), whole(Rez.Drawables.riser), whole(Rez.Drawables.risers)] as Array<Graphics.BufferedBitmap>; }
-            while (sprites.size() < mSprites) { sprites.add(whole(ids[sprites.size()])); }
+            while (sprites.size() < mSprites) { sprites.add(copied(ids[sprites.size()], SOFT_SPRITES.indexOf(sprites.size()) < 0 ? Graphics.ALPHA_BLENDING_PARTIAL : Graphics.ALPHA_BLENDING_FULL)); }
         }
         done++;
     }
@@ -145,8 +145,12 @@ class Kit {
     }
 
     private function whole(id as ResourceId) as Graphics.BufferedBitmap {
+        return copied(id, Graphics.ALPHA_BLENDING_PARTIAL);
+    }
+
+    private function copied(id as ResourceId, edges as Graphics.AlphaBlending) as Graphics.BufferedBitmap {
         var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
-        var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => edges}).get() as Graphics.BufferedBitmap;
         out.getDc().drawBitmap(0, 0, picture);
         return out;
     }

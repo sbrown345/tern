@@ -3,7 +3,7 @@
 # ///
 """Makes the cast's sheets for the watch from the renders, and says what they take of its graphics memory.
 
-uv run demos/tern/art/cast/bake.py
+uv run demos/tern/art/cast/sheets.py
 """
 import json
 import math
@@ -11,7 +11,7 @@ import math
 import numpy as np
 from PIL import Image
 
-import plan
+import roles
 
 ROW_BYTES = 64
 HARD, SOFT = 2, 4
@@ -22,8 +22,8 @@ TILTS = {"idle": 0, "attack": -10}
 
 def small(name):
     """A render at the watch's size, its colour kept apart from how solid it is so that no rim gets dark."""
-    shot = plan.SHOTS[name.split("-")[0]]
-    a = np.asarray(Image.open(plan.RAW / f"{name}.png")).astype(np.float32) / 255
+    shot = roles.SHOTS[name.split("-")[0]]
+    a = np.asarray(Image.open(roles.RAW / f"{name}.png")).astype(np.float32) / 255
     a = np.dstack([a[..., :3] * a[..., 3:], a[..., 3]])
     n = round(a.shape[0] * shot["grain"] / shot["taken"])
     a = np.dstack([np.asarray(Image.fromarray(a[..., k]).resize((n, n), Image.BOX)) for k in range(4)])
@@ -33,7 +33,7 @@ def small(name):
 
 
 def save(a, name):
-    Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).save(plan.PICTURES / f"{name}.png", optimize=True)
+    Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).save(roles.PICTURES / f"{name}.png", optimize=True)
 
 
 def room(a, bytes_a_pixel):
@@ -47,7 +47,7 @@ def bounds(c):
 
 def packed(name, who, cells):
     """Fits pictures of different sizes into one buffer, tallest first. For each: where it is in there, its size, and where its middle is from the machine's own, right and up in squares."""
-    shot = plan.SHOTS[who]
+    shot = roles.SHOTS[who]
     unit = shot["scale"] / shot["grain"]
     cut = {}
     for key, c in cells.items():
@@ -80,7 +80,7 @@ def packed(name, who, cells):
 
 
 def sheet(name, s):
-    views = plan.views(s)
+    views = roles.views(s)
     cells = {f"{p}{i}": small(f"{s['of']}-{p}-{s['part']}-{v}") for p in s["poses"] for i, v in enumerate(views)}
     known, used = packed(name, s["of"], cells)
     return dict(known, turns=s.get("turns", 16), views=len(views)), used
@@ -123,7 +123,7 @@ def blades():
 
 def rotor():
     """For each view, the hub's place from the flyer's middle, then where the rotor's own right and front point: right and up, in squares."""
-    shot, out = plan.SHOTS["flyer"], {}
+    shot, out = roles.SHOTS["flyer"], {}
 
     def seen(p, tilt, view):
         x, y, z = p
@@ -140,6 +140,31 @@ def rotor():
             front = (seen((0, -ROTOR, HUB[2]), tilt, v) - seen((0, ROTOR, HUB[2]), tilt, v)) / 2
             out[f"{pose}{v}"] = [round(float(k), 4) for k in (*hub, *right, *front)]
     return out
+
+
+def flyer():
+    """The flyer's pictures for `pictures` of a model: idle, attack and asleep from nine sides each, then their lamps. Only one that faces the player attacks, and one asleep has half of the sides."""
+    shot = roles.SHOTS["flyer"]
+    taken = {}
+
+    def picture(pose, part, view):
+        if pose == "attack" and view > 4:
+            pose = "idle"
+        if pose == "asleep":
+            view = view // 2 * 2
+        key = f"flyer-{pose}-{part}-{view}"
+        if key not in taken:
+            taken[key] = small(key) if part != "lamp" or pose != "asleep" else np.zeros((1, 1, 4))
+        a = taken[key]
+        return a, a.shape[1] / 2, a.shape[0] / 2 + shot["middle"] * shot["grain"]
+
+    return [picture(pose, part, view) for part in ("all", "lamp") for pose in ("idle", "attack", "asleep") for view in range(9)], shot["scale"] / shot["grain"]
+
+
+def flyer_blades():
+    """`rotor` for the pictures of `flyer` whose blades turn."""
+    known = rotor()
+    return [k for pose in ("idle", "attack") for v in range(9) for k in known[f"{'idle' if v > 4 else pose}{v}"]]
 
 
 def glow():
@@ -168,17 +193,17 @@ def drops():
 
 
 def main():
-    plan.PICTURES.mkdir(parents=True, exist_ok=True)
+    roles.PICTURES.mkdir(parents=True, exist_ok=True)
     known, used = {}, {}
-    for name, s in plan.SHEETS.items():
+    for name, s in roles.SHEETS.items():
         known[name], used[name] = sheet(name, s)
     keeper, used["keeperlamp"] = lamps("keeper", ["bowed", "up", "block", "lever"], {"lever": 5})
     flyer, used["flyerlamp"] = lamps("flyer", ["idle", "attack"], {})
     for name in REACH:
         used[f"{name}shadow"] = shadow(name)
     used["rotor"], used["glow"], used["drops"] = blades(), glow(), drops()
-    data = dict(sheets=known, lamps=dict(keeper=keeper, flyer=flyer), rotor=rotor(), reach={n: round(1.35 * max(r) * plan.SHOTS[n]["scale"], 4) for n, r in REACH.items()})
-    (plan.PICTURES / "cast.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    data = dict(sheets=known, lamps=dict(keeper=keeper, flyer=flyer), rotor=rotor(), reach={n: round(1.35 * max(r) * roles.SHOTS[n]["scale"], 4) for n, r in REACH.items()})
+    (roles.PICTURES / "cast.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     for name, size in used.items():
         print(f"{name:14} {len(known[name]['cells']) if name in known else '':3} {size / 1024:7.0f} KB")
     for who in ("keeper", "flyer"):

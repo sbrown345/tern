@@ -1093,29 +1093,76 @@ def thing(names, wide):
     return size
 
 
+def ready(name):
+    a = Image.open(K.READY[name])
+    a.save(PICTURES / f"{name}.png", optimize=True)
+    return a.size
+
+
 LENS, DISTANCE, RENDERED = 2.1, 5, 512
 
 
-def model(name):
-    """All views of a thing side by side, a row for each pose. Returns what the watch needs to know of it."""
+def photographed(name):
+    """A model's pictures from render.py, which has its middle in theirs: each with where that middle is in it, and how many squares a pixel is."""
     m = K.MODELS[name]
-    poses, views = m.get("poses", 1), K.views(m)
-    first = m.get("first", 0)
-    raw = [[Image.open(RAW / f"{name}{p}-{v}.png") for v in range(first, views)] for p in range(poses)]
-    solid = np.max([np.asarray(a)[..., 3] > 100 for row in raw for a in row], 0)
+    raw = [Image.open(RAW / f"{name}{p}-{v}.png") for p in range(m.get("poses", 1)) for v in range(m.get("first", 0), K.views(m))]
+    solid = np.max([np.asarray(a)[..., 3] > 100 for a in raw], 0)
     y, x = np.nonzero(solid)
     half = max(RENDERED / 2 - x.min(), x.max() + 1 - RENDERED / 2)
     box = RENDERED / 2 - half, int(y.min()), RENDERED / 2 + half, int(y.max()) + 1
     wide, tall = m["wide"], round(m["wide"] * (box[3] - box[1]) / (2 * half))
-    small = np.concatenate([np.concatenate([np.asarray(a.crop(box).resize((wide, tall), Image.BOX)).astype(float) / 255 for a in row], 1) for row in raw])
-    solid = small[..., 3] > 0.5
-    save(np.dstack([small[..., :3] * solid[..., None], solid]), f"model-{name}.png")
-    unit = m["scale"] * DISTANCE / LENS / RENDERED
-    # From the middle of its picture up to where the model's own middle is.
-    rise = ((box[1] + box[3]) / 2 - RENDERED / 2) * unit
-    up, front, size = m.get("eye", (0, 0, 0))
+    grain = tall / (box[3] - box[1])
+    return [(np.asarray(a.crop(box).resize((wide, tall), Image.BOX)).astype(float) / 255, wide / 2, (RENDERED / 2 - box[1]) * grain) for a in raw], m["scale"] * DISTANCE / LENS / RENDERED * 2 * half / wide
+
+
+def pack(pictures):
+    """Fits pictures into one sheet, the tallest first, each cut to what of it is solid. Returns the sheet and for each where it is in there, its size, and where in the sheet the model's middle is. One that is listed twice is in it once, and one with nothing in it has no size."""
+    cuts = {}
+    for a, x, y in pictures:
+        solid = a[..., 3] > 0.5
+        if id(a) not in cuts and solid.any():
+            rows, columns = np.nonzero(solid)
+            top, left = rows.min(), columns.min()
+            cuts[id(a)] = (a[..., :3] * solid[..., None], solid, left, top, columns.max() + 1 - left, rows.max() + 1 - top)
+    order = sorted(cuts, key=lambda k: -cuts[k][5])
+    best = None
+    # The watch pads each row to 64 bytes, which is 32 pixels.
+    for wide in range(int(max(c[4] for c in cuts.values())) + 31 & ~31, 513, 32):
+        places, x, y, tall = {}, 0, 0, 0
+        for k in order:
+            w, h = cuts[k][4:]
+            if x + w > wide:
+                x, y, tall = 0, y + tall + 1, 0
+            places[k] = int(x), int(y)
+            x, tall = x + w + 1, max(tall, h)
+        if best is None or wide * (y + tall) < best[0] * best[1]:
+            best = wide, int(y + tall), places
+    wide, tall, places = best
+    sheet, cells = np.zeros((tall, wide, 4)), []
+    for a, x, y in pictures:
+        if id(a) not in cuts:
+            cells.append([0] * 6)
+            continue
+        colour, solid, left, top, w, h = cuts[id(a)]
+        column, row = places[id(a)]
+        sheet[row:row + h, column:column + w] = np.dstack([colour, solid])[top:top + h, left:left + w]
+        cells.append([column, row, int(w), int(h), round(float(column + x - left), 2), round(float(row + y - top), 2)])
+    return sheet, cells
+
+
+def model(name):
+    """Packs all views of a thing, pose by pose, then those of its lamp. Returns what the watch needs to know of it, and its cells."""
+    m = K.MODELS[name]
+    pictures, unit = m["pictures"]() if "pictures" in m else photographed(name)
+    sheet, cells = pack(pictures)
+    save(sheet, f"model-{name}.png")
+    first, views = m.get("first", 0), K.views(m)
+    bodies = m.get("poses", 1) * (views - first)
+    foot = max(y + h - middle for x, y, w, h, _, middle in cells[:bodies]) * unit
+    up, front, size = (k * m["scale"] for k in m.get("eye", (0, 0, 0)))
     turns = K.VIEWS_ROUND
-    return [wide, tall, round(2 * half * unit / wide, 6), turns / 2 / math.pi, turns / m.get("fold", 1), views, poses, round(rise, 4), round(up * m["scale"] + rise, 4), round(front * m["scale"], 4), round(size * m["scale"], 4), first]
+    known = [unit, turns / 2 / math.pi, turns / m.get("fold", 1), views, first, bodies if len(cells) > bodies else -1, foot, up, front, size]
+    return [round(k, 6) for k in known], [k for c in cells for k in c]
 
 
 STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -1564,7 +1611,7 @@ def number(part):
 def main(asked):
     """Makes the parts and the levels that are asked for, or all of them, and lists all there are."""
     PICTURES.mkdir(parents=True, exist_ok=True)
-    sizes = [size for names, wide in K.SPRITES for size in [thing(names, wide)] * len(names)]
+    sizes = [size for names, wide in K.SPRITES for size in [ready(names[0]) if names[0] in K.READY else thing(names, wide)] * len(names)]
     models = [model(name) for name in K.MODELS]
     with ProcessPoolExecutor(6) as pool:
         shaped = pool.map(shape, [p for p in NAMES if p not in K.DRAWN and (not asked or p in asked)])
@@ -1658,12 +1705,22 @@ const SPRITE_TALL = {json.dumps([h for _, h in sizes])} as Array<Number>;
 
 enum {{ {", ".join(f"SPRITE_{n.upper()}" for n in sprites)} }}
 
-// Of each thing that is seen from every side: how wide and tall a view of it is, how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its poses, how far the middle of its picture is below its own, its lamp's height over that, how far to the front it is and how wide, and its first view.
-const MODELS = {json.dumps([[*map(float, m)] for m in models])} as Array<Array<Float> >;
+// Of each thing that is seen from every side: how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its first view, where the pictures of its lamp start or -1, how far its lowest point is below its middle, and its lamp if that has none: how high, how far to the front and how wide.
+const MODELS = {json.dumps([[*map(float, m)] for m, _ in models])} as Array<Array<Float> >;
+// Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
+const MODEL_CELLS = {json.dumps([cells for _, cells in models])} as Array<Array<Numeric> >;
+// For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
+const BLADES = {json.dumps(K.BLADES())} as Array<Float>;
+const BLADES_SPRITE = {sprites.index("blades") if "blades" in sprites else -1};
+const SHADE_SPRITE = {sprites.index("shade") if "shade" in sprites else -1};
+// How many squares the shade reaches from its middle.
+const SHADE_REACH = {K.SHADE_REACH};
+const SOFT_SPRITES = {json.dumps([sprites.index(n) for n in K.SOFT])} as Array<Number>;
 // The models of the kinds of monster, item and barrel, or -1.
 const MONSTER_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.MONSTERS])} as Array<Number>;
 const ITEM_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.ITEMS])} as Array<Number>;
 const BARREL_MODEL = {[*K.MODELS].index(K.MODEL_OF["o"]) if "o" in K.MODEL_OF else -1};
+const UNLIT = 0x{K.UNLIT:06X};
 const EYE_SPRITE = {sprites.index(K.EYES) if K.EYES else -1};
 const EYE_PIXELS = {sizes[sprites.index(K.EYES)][0] if K.EYES else 1};
 

@@ -61,12 +61,22 @@ const SPRITE_TALL = [55, 55, 69, 69, 69, 75, 75, 32, 31, 36, 72, 220, 56, 186, 1
 
 enum { SPRITE_DRONE0, SPRITE_DRONE1, SPRITE_BRUTE0, SPRITE_BRUTE1, SPRITE_BRUTE2, SPRITE_WARDEN0, SPRITE_WARDEN1, SPRITE_HEALTH, SPRITE_AMMO, SPRITE_KEY, SPRITE_BARREL, SPRITE_GUN, SPRITE_ROCKETS, SPRITE_LAUNCHER0, SPRITE_LAUNCHER1, SPRITE_ROCKET0, SPRITE_ROCKET1, SPRITE_TURNED0, SPRITE_TURNED1, SPRITE_BOOM0, SPRITE_BOOM1, SPRITE_BOOM2, SPRITE_BOOM3, SPRITE_BOOM4, SPRITE_PUFF, SPRITE_BRAZIER0, SPRITE_BRAZIER1, SPRITE_BRAZIER2, SPRITE_LAMP }
 
-// Of each thing that is seen from every side: how wide and tall a view of it is, how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its poses, how far the middle of its picture is below its own, its lamp's height over that, how far to the front it is and how wide, and its first view.
+// Of each thing that is seen from every side: how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its first view, where the pictures of its lamp start or -1, how far its lowest point is below its middle, and its lamp if that has none: how high, how far to the front and how wide.
 const MODELS = [] as Array<Array<Float> >;
+// Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
+const MODEL_CELLS = [] as Array<Array<Numeric> >;
+// For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
+const BLADES = [] as Array<Float>;
+const BLADES_SPRITE = -1;
+const SHADE_SPRITE = -1;
+// How many squares the shade reaches from its middle.
+const SHADE_REACH = 0.0;
+const SOFT_SPRITES = [] as Array<Number>;
 // The models of the kinds of monster, item and barrel, or -1.
 const MONSTER_MODELS = [-1, -1, -1] as Array<Number>;
 const ITEM_MODELS = [-1, -1, -1, -1] as Array<Number>;
 const BARREL_MODEL = -1;
+const UNLIT = 0xB0B0B8;
 const EYE_SPRITE = -1;
 const EYE_PIXELS = 1;
 

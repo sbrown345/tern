@@ -1,4 +1,4 @@
-"""Tern's machines, tools and props as squat stand-ins, and the planet and the station of the opening."""
+"""Tern's machines, tools and props as squat stand-ins, and the station of the opening."""
 import math
 
 import bpy
@@ -70,34 +70,6 @@ def charges():
         P.rod(x, 0.42, 0.56, 0.11, 0, "amberlamp")
 
 
-def gun(raised=0.0):
-    """The breaching gun: one square barrel, a copper coil round it, a green lamp on top."""
-    L.plate(-0.17, 0.17, -0.42, -0.06, -0.3, 1.5, "gunmetal", 0.07, 0.02)
-    for i in range(5):
-        L.plate(-0.2, 0.2, -0.45, -0.03, 0.5 + i * 0.2, 0.58 + i * 0.2, "copper", 0.08, 0.012)
-    L.plate(-0.24, 0.24, -0.5, 0.02, -0.4, 0.35, "enamel", 0.1, 0.02)
-    P.box(-0.11, 0.11, -0.7, -0.4, -0.35, 0.1, "gunmetal", 0.03)
-    L.plate(-0.13, 0.13, -0.37, -0.11, 1.5, 1.85, "steel", 0.05, 0.02)
-    P.box(-0.05, 0.05, 0.02, 0.07, -0.05, 0.25, "greenlamp", 0.01)
-
-
-def charger(loaded):
-    """The same gun turned to its other side, with a tube for charges on top."""
-    gun()
-    T.tube(-0.5, 1.75, 0.15, 0.15, "steel", 0, 0.16)
-    for y in (-0.3, 0.6, 1.3):
-        T.tube(y, y + 0.12, 0.19, 0.19, "enamel", 0, 0.16, 10)
-    if loaded:
-        T.tube(1.7, 1.95, 0.13, 0.13, "enamel", 0, 0.16)
-        T.tube(1.95, 2.03, 0.14, 0.14, "violet", 0, 0.16)
-
-
-def gunlying():
-    gun()
-    for o in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
-        o.location.y -= 0.6
-
-
 def bench():
     P.box(-1.0, 1.0, 0.02, 0.14, -0.3, 0.3, "steel", 0.02)
     P.box(-1.0, 1.0, -0.02, 0.03, -0.32, -0.28, "copper", 0.01)
@@ -154,31 +126,6 @@ def caged_lamp():
     P.box(-0.25, 0.25, 0.42, 0.62, -0.25, 0.25, "gunmetal", 0.04)
 
 
-def planet():
-    """An amber giant with bands, lit from the left."""
-    m = bpy.data.materials.new("planet")
-    m.use_nodes = True
-    n, l = m.node_tree.nodes, m.node_tree.links
-    b = n["Principled BSDF"]
-    wave, ramp, where, noise = (n.new(f"ShaderNode{t}") for t in ("TexWave", "ValToRGB", "TexCoord", "TexNoise"))
-    wave.bands_direction = "Z"
-    wave.inputs["Scale"].default_value, wave.inputs["Distortion"].default_value, wave.inputs["Detail"].default_value = 1.1, 2.2, 3
-    r = ramp.color_ramp
-    r.elements[0].color, r.elements[1].color = (0.32, 0.10, 0.03, 1), (0.95, 0.58, 0.24, 1)
-    r.elements.new(0.5).color = (0.72, 0.30, 0.08, 1)
-    l.new(where.outputs["Object"], wave.inputs["Vector"])
-    l.new(wave.outputs["Color"], ramp.inputs["Fac"])
-    l.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 1
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=128, ring_count=64, rotation=(0.3, 0.35, 0))
-    bpy.ops.object.shade_smooth()
-    bpy.context.object.data.materials.append(m)
-    sun = bpy.data.objects["sun"]
-    sun.rotation_euler = Vector((1, 0.55, -0.5)).to_track_quat("-Z", "Y").to_euler()
-    sun.data.energy = 4.5
-    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.02
-
-
 def station():
     """Tern along its axis: a hub, four arms and a ring of cabins, one of them longer."""
     L.disc(0, 0, 0.2, -0.3, 0.3, "enamel")
@@ -216,14 +163,12 @@ def riser():
 
 FRONT, MIDDLE, ASIDE = (0, -5, 0.2), (0, 0, 0.05), (0.9, -4, 1.5)
 ALONG = (0, -5, 0)
-MODELS = {**machines.BUILDS, **{name: (lambda pose, build=build: build()) for name, build in (("canister", canister), ("medkit", medkit), ("cells", cells), ("charges", charges), ("cup", cup), ("gunlying", gunlying), ("bench", bench))}}
+MODELS = {**machines.BUILDS, **{name: (lambda pose, build=build: build()) for name, build in (("canister", canister), ("medkit", medkit), ("cells", cells), ("charges", charges), ("cup", cup), ("bench", bench))}}
 JOBS = {
     # Of what the engine knows by one picture but Tern has a model of, or has none of.
     **{name: (made(lambda: spark(0)), ALONG, (0, 0, 0), 2.2, (64, 64)) for name in ("drone0", "drone1", "brute0", "brute1", "brute2", "warden0", "warden1", "health", "ammo", "key", "barrel", "rockets")},
     **{f"{name}{n}-{v}": (turned(lambda build=build, n=n: build(n), v), (0, -5, K.MODELS[name]["rise"]), (0, 0, 0), 2.1, (512, 512)) for name, build in MODELS.items() for n in range(K.MODELS[name].get("poses", 1)) for v in range(K.MODELS[name].get("first", 0), K.views(K.MODELS[name]))},
     **{f"eye{n}": (made(lambda n=n: pupil(n)), ALONG, (0, 0, 0), 2.2, (128, 128)) for n in (0, 1)},
-    "gun": (made(gun), (0, -1.5, 0.75), (0, 1.2, -0.25), 1.7, (640, 640)),
-    **{f"launcher{n}": (made(lambda n=n: charger(n)), (-0.42, -2.0, 1.15), (0.0, 1.0, -0.12), 1.7, (640, 640)) for n in (0, 1)},
     **{name: (made(T.JOBS[name][0]) if name[0] in "rt" else T.JOBS[name][0], *T.JOBS[name][1:]) for name in ("rocket0", "rocket1", "turned0", "turned1", *(f"boom{n}" for n in range(5)), "puff")},
     **{f"steam{n}": (made(lambda n=n: steam(n)), ALONG, (0.1, 0, 0), 1.6, (512, 512)) for n in (0, 1)},
     "hand": (made(hand), ALONG, (0, 0, 0), 2.2, (512, 512)),
@@ -231,7 +176,6 @@ JOBS = {
     # No level of Tern has a fire, but the engine has a place for its pictures.
     **{f"brazier{n}": (made(lambda n=n: spark(n)), ALONG, (0, 0, 0), 2.2, (64, 64)) for n in range(3)},
     "lamp": (made(caged_lamp), (0, -5, -0.6), (0, 0, 0.05), 3.4, (512, 512)),
-    "planet": (planet, (0, -8, 0), (0, 0, 0), 3.7, (1200, 1200)),
     "station": (made(station), (0, -8, 0), (0, 0, 0), 3.4, (900, 900)),
     "step-tread": (made(tread), ALONG, (0, 0, 0), 2.6, (512, 512)),
     "step-riser": (made(riser), ALONG, (0, 0, 0), 2.6, (512, 512)),

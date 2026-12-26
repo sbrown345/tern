@@ -128,7 +128,7 @@ class TernView extends Stage {
         var kit = mKit as Kit;
         for (var i = 0; i < MODELS.size(); i++) {
             // They are what has no view from the front.
-            if (MODELS[i][11] > 0) {
+            if (MODELS[i][4] > 0) {
                 kit.models[i] = null;
                 (mCast as Cast).drop(i);
             }

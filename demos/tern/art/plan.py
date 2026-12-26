@@ -36,13 +36,31 @@ HEIGHTS.update({"crate": EYE, **{p: 2.5 for p in ("tall", "tallribs", "tallpipes
 DETAIL.update({p: 4 / 3 for p in ("tall", "tallribs", "tallpipes", "tallcrack")})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
-SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 110), (["rockets"], 8), (["launcher0", "launcher1"], 128),
+SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 0), (["rockets"], 8), (["launcher0"], 0), (["launcher1"], 0),
            (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), ([f"boom{n}" for n in range(5)], 96), (["puff"], 32),
-           (["steam0", "steam1"], 128), (["hand"], 40), (["spark0", "spark1"], 32), (["eye0", "eye1"], 20),
+           (["steam0", "steam1"], 128), (["hand"], 40), (["spark0", "spark1"], 32), (["eye0", "eye1"], 20), (["blades"], 0), (["shade"], 0),
            ([f"brazier{n}" for n in range(3)], 8), (["lamp"], 56)]
 
+# Made by hand.py from the finished art, apart from what cast/sheets.py makes.
+MADE = OUT / "ready"
+READY = {**{n: MADE / f"{n}.png" for n in ("gun", "launcher0", "launcher1")}, "blades": APP / "resources" / "cast" / "rotor.png", "shade": APP / "resources" / "cast" / "flyershadow.png"}
+SOFT = ("blades", "shade")
+SHADE_REACH = 0.28
+
+
+def sheets():
+    """The finished machines. Blender's own Python, which reads this file too, can't load it."""
+    sys.path.append(str(HERE / "cast"))
+    import sheets
+    return sheets
+
+
+def BLADES():
+    return sheets().flyer_blades()
+
+
 MODELS = {
-    "flyer": dict(wide=72, scale=0.333, rise=0.5, eye=(0.02, 0.5, 0.36)),
+    "flyer": dict(scale=0.333, poses=3, pictures=lambda: sheets().flyer()),
     "heavy": dict(wide=72, scale=0.46, rise=0.5, poses=3, eye=(0.44, 0.4, 0.31)),
     "canister": dict(wide=40, scale=0.55, rise=1.1),
     "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2),
@@ -57,6 +75,7 @@ MODELS = {
 }
 MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "cells", "r": "charges"}
 EYES = "eye0"
+UNLIT = 0xE0D2BE
 
 LAMP = {"amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
 ROUND_LAMPS = True

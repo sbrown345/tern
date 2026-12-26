@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flyer
 import forge
 import keeper
-import plan
+import roles
 
 BUILDS = {"keeper": keeper, "flyer": flyer}
 # What each part shows, then what is cut out of it.
@@ -91,7 +91,7 @@ def studio():
 
 
 def main(name, pose, views, parts, enlarged):
-    shot = plan.SHOTS[name]
+    shot = roles.SHOTS[name]
     frame = shot.get("wider", {}).get(pose, shot["frame"])
     scene, cam = studio()
     forge.materials()
@@ -116,12 +116,12 @@ def main(name, pose, views, parts, enlarged):
         scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.10 if part == "lamp" else 0.8
         for v in views:
             hub.rotation_euler.z = -v * math.pi / 8
-            scene.render.filepath = str(plan.RAW / f"{name}-{pose}-{part}-{v:g}.png")
+            scene.render.filepath = str(roles.RAW / f"{name}-{pose}-{part}-{v:g}.png")
             bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
-    plan.RAW.mkdir(parents=True, exist_ok=True)
+    roles.RAW.mkdir(parents=True, exist_ok=True)
     for pose in args[1].split(","):
         main(args[0], pose, [float(v) for v in args[2].split(",")] if len(args) > 2 else range(9), args[3].split(",") if len(args) > 3 else ["all"], float(args[4]) if len(args) > 4 else 1)

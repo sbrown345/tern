@@ -5,8 +5,6 @@ import Toybox.Math;
 const DOOR_LIGHT = 0xD8C8B8;
 const RED_DOOR_LIGHT = 0xFF5040;
 const PAIN_LIGHT = 0xFF7060;
-// Dim enough that a flash shows on them.
-const UNLIT = 0xB0B0B8;
 // In the dark a thing still shows a little more than the walls, or nobody could tell what is coming.
 const DIM_THING = 0.34;
 const NEAREST_THING = 0.3;
@@ -46,6 +44,11 @@ const EYE_HIDES = -0.12;
 const EYE_NARROWEST = 0.35;
 // How often its tracks change for each square.
 const TREADS = 7;
+// Of a flyer's poses, the one after its attack, and how much lower that lies.
+const ASLEEP = 2;
+const SLEEPS_LOWER = 0.45;
+const BLADES_TURN_MS = 380;
+const ANGRY_LAMP = 0xFF4828;
 // White, by MURK.
 const LAMP_MURK = 0x9E9E9E;
 const NO_STOREY = 99.0;
@@ -118,6 +121,8 @@ class Cast {
     private var mSprites as Array<Array> = [] as Array<Array>;
     private var mItemModels as Array<Number> = ITEM_MODELS;
     private var mModelsOf as Array<Number> = MONSTER_MODELS;
+    // Which of MODELS has blades, or -1.
+    private var mFlyer as Number = BLADES_SPRITE < 0 ? -1 : MONSTER_MODELS[DRONE];
     private var mKnown as Array<Array> = [] as Array<Array>;
     private var mIsLit as Boolean = false;
     // Of each square, once it was asked for from this one.
@@ -128,7 +133,7 @@ class Cast {
 
     function initialize(lights as Lights, hall_ as Hall?, kit as Kit) {
         for (var i = 0; i < kit.sprites.size(); i++) { mSprites.add([kit.sprites[i], SPRITE_WIDE[i], SPRITE_TALL[i]]); }
-        for (var i = 0; i < kit.models.size(); i++) { mKnown.add(known(MODELS[i], kit.models[i])); }
+        for (var i = 0; i < kit.models.size(); i++) { mKnown.add(known(i, kit.models[i])); }
         mLights = lights;
         hall = hall_;
         mLook = {:transform => mMatrix, :tintColor => 0xFFFFFF};
@@ -538,7 +543,7 @@ class Cast {
 
     // What lies or stands on the floor, turned a way that its square gives.
     private function loose(dc as Graphics.Dc, walls as Walls, i as Number, which as Number, x as Float, y as Float, foot as Float, tint as Number) as Void {
-        model(dc, walls, i, which, 0, x, y, foot + (mKnown[which][13] as Float), (x * 2.3 + y * 1.7).toFloat(), tint, -1);
+        model(dc, walls, i, which, 0, x, y, foot + (mKnown[which][11] as Float), (x * 2.3 + y * 1.7).toFloat(), tint, -1);
     }
 
     private function prop(dc as Graphics.Dc, walls as Walls, i as Number, it as Prop, flip as Float) as Void {
@@ -593,8 +598,15 @@ class Cast {
         }
         var which = mModelsOf[m.kind];
         if (which >= 0) {
-            if (m.kind == DRONE) { height += 0.05 * Math.sin(m.age / 330.0).toFloat(); }
-            model(dc, walls, i, which, m.kind != BRUTE ? 0 : m.poseFor > 0 ? 2 : (m.gone * TREADS).toNumber() % 2, m.x, m.y, height, m.turned, m.painFor > 0 ? PAIN_LIGHT : mUnlit, m.poseFor > 0 ? 1 : 0);
+            var pose = m.poseFor > 0 ? 1 : 0;
+            if (m.kind == DRONE) {
+                if (flip > 0 && SHADE_SPRITE >= 0) { shade(dc, walls, i, m.z); }
+                if (m.risen <= 0) { pose = ASLEEP; }
+                height += 0.05 * m.risen * Math.sin(m.age / 330.0).toFloat() - SLEEPS_LOWER * (1 - m.risen);
+            } else {
+                pose = m.poseFor > 0 ? 2 : (m.gone * TREADS).toNumber() % 2;
+            }
+            model(dc, walls, i, which, pose, m.x, m.y, height, m.turned, m.painFor > 0 ? PAIN_LIGHT : mUnlit, m.poseFor > 0 ? 1 : 0);
             return;
         }
         var picture = m.poseFor > 0 ? SPRITE_DRONE1 : SPRITE_DRONE0;
@@ -713,78 +725,115 @@ class Cast {
         mKnown[which][0] = null;
     }
 
-    // Of one of MODELS, all that `model` reads, in the order in which it does.
-    private function known(from as Array<Float>, sheet as Graphics.BufferedBitmap?) as Array {
-        return [sheet, from[3], from[4], from[5].toNumber() - 1, from[11].toNumber(), from[0].toNumber(), from[1].toNumber(), from[2], from[7], from[10] > 0, from[9], from[8], from[10], from[1] * from[2] / 2 + from[7]];
+    // Of one of MODELS, all that `model` reads.
+    private function known(which as Number, sheet as Graphics.BufferedBitmap?) as Array {
+        var from = MODELS[which];
+        return [sheet, MODEL_CELLS[which], from[0], from[1], from[2], from[3].toNumber() - 1, from[4].toNumber(), 6 * from[5].toNumber(), from[7], from[8], from[9], from[6]];
     }
 
-    // The view of a thing that is the nearest to how it stands, whose front is `turned` from north. `eye` is the picture of its lamp, or -1. That is drawn by itself, so that it stays bright in the dark.
+    // The view of a thing that is the nearest to how it stands, whose front is `turned` from north. `eye` is 0 or 1 for its lamp, calm or angry, or -1. That is drawn by itself, so that it stays bright in the dark.
     private function model(dc as Graphics.Dc, walls as Walls, i as Number, which as Number, pose as Number, x as Float, y as Float, height as Float, turned as Float, tint as Number, eye as Number) as Void {
         var from = mKnown[which];
         var ahead = mAheads[i];
         var aside = mAsides[i];
         var c = Math.cos(turned).toFloat();
         var frontZ = Math.sin(turned).toFloat();
-        var cos = walls.cos;
         // Its front, to the right and away.
-        var frontX = frontZ * cos - c * mSin;
-        frontZ = frontZ * mSin + c * cos;
+        var frontX = frontZ * mCos - c * mSin;
+        frontZ = frontZ * mSin + c * mCos;
         c = frontX * ahead - frontZ * aside;
         var toward = -frontX * aside - frontZ * ahead;
         // The views go from its front, which is on their left, round to its back.
-        var round = from[2] as Float;
-        var apart = Math.atan2(c < 0 ? -c : c, toward).toFloat() * (from[1] as Float);
+        var round = from[4] as Float;
+        var apart = Math.atan2(c < 0 ? -c : c, toward).toFloat() * (from[3] as Float);
         while (apart > round) { apart -= round; }
         var mirror = c > 0;
         if (apart + apart > round) {
             apart = round - apart;
             mirror = !mirror;
         }
-        var column = (apart + 0.5).toNumber();
-        round = from[3] as Number;
-        if (column > round) { column = round; }
-        column -= from[4] as Number;
-        if (column < 0) { column = 0; }
-        var wide = from[5] as Number;
-        var tall = from[6] as Number;
-        column *= wide;
-        pose *= tall;
+        var at = (apart + 0.5).toNumber();
+        round = from[5] as Number;
+        if (at > round) { at = round; }
+        var first = from[6] as Number;
+        at = at < first ? 0 : at - first;
+        at = 6 * (pose * ((round as Number) + 1 - first) + at);
+        var cells = from[1] as Array<Numeric>;
         var scale = walls.focal / ahead;
-        var grow = scale * (from[7] as Float);
-        height -= from[8] as Float;
-        var middle = walls.middle;
-        var level = walls.horizon;
-        var over = walls.eye - height;
+        var grow = scale * (from[2] as Float);
+        var middle = walls.middle + aside * scale;
+        var level = walls.horizon + (walls.eye - walls.flip * height) * scale;
         round = mirror ? -grow : grow;
         var matrix = mMatrix;
         var look = mView;
-        look[:bitmapX] = column;
-        look[:bitmapY] = pose;
-        look[:bitmapWidth] = wide;
-        look[:bitmapHeight] = tall;
         var up = walls.flip > 0;
         if (up) {
-            matrix.setMatrix([round, 0.0, middle + aside * scale - round * (column + wide / 2), 0.0, grow, level + over * scale - grow * (pose + tall / 2)]);
-            look[:tintColor] = mIsLit || tint == BY_LANTERN ? lit(walls, i, x, y, tint, 1.0) : tint;
+            tint = mIsLit || tint == BY_LANTERN ? lit(walls, i, x, y, tint, 1.0) : tint;
+            if (which == mFlyer && at < BLADES.size()) { blades(dc, at, middle, level, scale, mirror, tint); }
         } else {
-            over += height + height;
-            matrix.setMatrix([round, 0.0, middle + aside * scale - round * (column + wide / 2), 0.0, -grow, level + over * scale + grow * (pose + tall / 2)]);
             // Without the level's lamps, as this is as deep as the watch's stack goes.
-            look[:tintColor] = tint == BY_LANTERN ? (walls.lantern as Lantern).inWater(mAheads[i] * THING_AWAY) : dimmed(tint, MURK);
+            tint = tint == BY_LANTERN ? (walls.lantern as Lantern).inWater(ahead * THING_AWAY) : dimmed(tint, MURK);
         }
+        look[:bitmapX] = cells[at] as Number;
+        look[:bitmapY] = cells[at + 1] as Number;
+        look[:bitmapWidth] = cells[at + 2] as Number;
+        look[:bitmapHeight] = cells[at + 3] as Number;
+        matrix.setMatrix([round, 0.0, middle - round * (cells[at + 4] as Float), 0.0, up ? grow : -grow, level - (up ? grow : -grow) * (cells[at + 5] as Float)]);
+        look[:tintColor] = tint;
         dc.drawBitmap2(0, 0, from[0] as Graphics.BufferedBitmap, look);
+        if (eye < 0) { return; }
+        at += from[7] as Number;
+        if (from[7] as Number >= 0) {
+            if (cells[at + 2] == 0) { return; }
+            look[:bitmapX] = cells[at] as Number;
+            look[:bitmapY] = cells[at + 1] as Number;
+            look[:bitmapWidth] = cells[at + 2] as Number;
+            look[:bitmapHeight] = cells[at + 3] as Number;
+            matrix.setMatrix([round, 0.0, middle - round * (cells[at + 4] as Float), 0.0, up ? grow : -grow, level - (up ? grow : -grow) * (cells[at + 5] as Float)]);
+            look[:tintColor] = !up ? LAMP_MURK : eye == 1 ? ANGRY_LAMP : 0xFFFFFF;
+            dc.drawBitmap2(0, 0, from[0] as Graphics.BufferedBitmap, look);
+            return;
+        }
         toward /= ahead;
-        if (eye < 0 || toward < EYE_HIDES || !(from[9] as Boolean)) { return; }
-        round = from[10] as Float;
+        if (toward < EYE_HIDES || (from[10] as Float) <= 0) { return; }
+        round = from[9] as Float;
         scale = walls.focal / (ahead + round * frontZ);
-        aside = middle + (aside + round * frontX) * scale;
-        grow = scale * (from[12] as Float) / EYE_PIXELS;
+        aside = walls.middle + (aside + round * frontX) * scale;
+        grow = scale * (from[10] as Float) / EYE_PIXELS;
         // From aside it is seen as a narrow one.
         round = toward >= 1 ? grow : grow * (toward < 0 ? EYE_NARROWEST : EYE_NARROWEST + (1 - EYE_NARROWEST) * toward);
-        over = level + (up ? over - (from[11] as Float) : over + (from[11] as Float)) * scale;
-        matrix.setMatrix([round, 0.0, aside - round * EYE_PIXELS / 2, 0.0, grow, over - grow * EYE_PIXELS / 2]);
+        level = walls.horizon + (walls.eye - walls.flip * (height + (from[8] as Float))) * scale;
+        matrix.setMatrix([round, 0.0, aside - round * EYE_PIXELS / 2, 0.0, grow, level - grow * EYE_PIXELS / 2]);
         mLook[:tintColor] = up ? 0xFFFFFF : LAMP_MURK;
         dc.drawBitmap2(0, 0, mSprites[EYE_SPRITE + eye][0] as Graphics.BufferedBitmap, mLook);
+    }
+
+    // A flyer's blades, which are behind its ring. Its picture says how they are tilted.
+    private function blades(dc as Graphics.Dc, at as Number, middle as Float, level as Float, scale as Float, mirror as Boolean, tint as Number) as Void {
+        var turned = (mWorld as World).ms % BLADES_TURN_MS * TURN / BLADES_TURN_MS;
+        var s = Math.sin(turned).toFloat() * scale;
+        var c = Math.cos(turned).toFloat() * scale;
+        var half = (mSprites[BLADES_SPRITE][1] as Number) / 2;
+        var side = mirror ? -1 : 1;
+        var rightX = (BLADES[at + 2] * c + BLADES[at + 4] * s) * side / half;
+        var rightY = -(BLADES[at + 3] * c + BLADES[at + 5] * s) / half;
+        var frontX = (BLADES[at + 2] * s - BLADES[at + 4] * c) * side / half;
+        var frontY = -(BLADES[at + 3] * s - BLADES[at + 5] * c) / half;
+        mMatrix.setMatrix([rightX, frontX, middle + BLADES[at] * side * scale - (rightX + frontX) * half, rightY, frontY, level - BLADES[at + 1] * scale - (rightY + frontY) * half]);
+        mLook[:tintColor] = tint;
+        dc.drawBitmap2(0, 0, mSprites[BLADES_SPRITE][0] as Graphics.BufferedBitmap, mLook);
+    }
+
+    // What a flyer throws on the floor under it.
+    private function shade(dc as Graphics.Dc, walls as Walls, i as Number, foot as Float) as Void {
+        var scale = walls.focal / mAheads[i];
+        var wide = mSprites[SHADE_SPRITE][1] as Number;
+        var across = 2 * SHADE_REACH * scale / wide;
+        var down = across * (walls.eye - foot) / mAheads[i];
+        if (down <= 0) { return; }
+        mMatrix.setMatrix([across, 0.0, walls.middle + mAsides[i] * scale - across * wide / 2, 0.0, down, walls.horizon + (walls.eye - foot) * scale - down * wide / 2]);
+        mLook[:tintColor] = 0xFFFFFF;
+        dc.drawBitmap2(0, 0, mSprites[SHADE_SPRITE][0] as Graphics.BufferedBitmap, mLook);
     }
 
     private function burst(dc as Graphics.Dc, walls as Walls, x as Float, y as Float, height as Float, size as Float, part as Float, cold as Boolean) as Void {

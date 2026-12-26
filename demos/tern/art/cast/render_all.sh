@@ -1,5 +1,5 @@
 #!/bin/sh
-# Takes every picture that bake.py needs. CAST_CPU=1 leaves the graphics card alone, as does a card that is out of memory.
+# Takes every picture that sheets.py needs. CAST_CPU=1 leaves the graphics card alone, as does a card that is out of memory.
 set -e
 cd "$(dirname "$0")"
 BLENDER="${BLENDER:-blender}"

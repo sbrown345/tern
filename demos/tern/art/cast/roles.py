@@ -9,7 +9,7 @@ PICTURES = APP / "resources" / "cast"
 # From how far and how high each is photographed, how big a frame it needs and where the middle of that is, how many pixels make a unit in the render (`taken`) and on the watch (`grain`). `wider` is for a pose that needs a bigger frame.
 SHOTS = {
     "keeper": dict(away=4.0, eye=0.89, frame=2.7, middle=0.80, taken=300, grain=91, scale=0.72, wider=dict(block=3.3)),
-    "flyer": dict(away=5.0, eye=-0.30, frame=3.0, middle=-0.15, taken=138, grain=44, scale=0.333),
+    "flyer": dict(away=5.0, eye=-0.30, frame=3.0, middle=-0.15, taken=138, grain=38, scale=0.333),
 }
 # Sheets, a row for each pose and a column for each view, from the front on the machine's left to its back. `turns` views make a whole turn.
 SHEETS = {

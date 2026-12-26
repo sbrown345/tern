@@ -336,6 +336,8 @@
     <bitmap id="spark1" filename="kit/spark1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="eye0" filename="kit/eye0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="eye1" filename="kit/eye1.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="blades" filename="kit/blades.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="shade" filename="kit/shade.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brazier0" filename="kit/brazier0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brazier1" filename="kit/brazier1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brazier2" filename="kit/brazier2.png" dithering="none" automaticPalette="false"/>

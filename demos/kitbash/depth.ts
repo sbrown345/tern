@@ -189,9 +189,8 @@ class Depths {
       return v instanceof MFloat ? v.v : Number(v);
     };
     const eye = { x: number("view.world.x"), y: number("view.world.y"), z: number("view.world.z") + 0.64, sin: Math.sin(number("view.world.heading")), cos: Math.cos(number("view.world.heading")) };
-    // Stairs.plate draws for the step of whoever called it.
-    const callersI = () => {
-      const caller = vm.frames[vm.frames.length - 2]!, local = prg.locals.find((l) => l.name === "i" && l.start <= caller.pc && caller.pc <= l.end)!;
+    const callers = (name: string) => {
+      const caller = vm.frames[vm.frames.length - 2]!, local = prg.locals.find((l) => l.name === name && l.start <= caller.pc && caller.pc <= l.end)!;
       return caller.locals[local.slot];
     };
     const fn = frame.fn.name.replace(/^<.*<>|>$/g, ""), of = frame.fn.owner?.name ?? "";
@@ -199,7 +198,7 @@ class Depths {
       const flight = flightOf(this.sim)!;
       if (fn === "post") return ["the rail", () => number("z")];
       if (fn === "rail") return ["the rail", (u) => Math.max(0, (flight.east - eye.x) / (eye.sin + u * eye.cos))];
-      const i = scope.has("i") ? number("i") : Number(callersI()), front = flight.foot + ((i + 0.5) * (flight.head - flight.foot)) / STEPS;
+      const i = scope.has("i") ? number("i") : Number(callers("i")), front = flight.foot + ((i + 0.5) * (flight.head - flight.foot)) / STEPS;
       return ["the steps", (u, v) => {
         const z = meets(flight, eye, u, v, fn === "far" ? i - 1 : i, i + 1);
         return z < Infinity ? z : Math.max(0, (front - eye.y) / (eye.cos - u * eye.sin));
@@ -230,6 +229,14 @@ class Depths {
       const x0 = number("x0"), z0 = number("z0"), ax = number("ax"), az = number("az"), { fn: caller } = vm.frames[vm.frames.length - 2]!;
       const name = fn === "face" && caller.name.endsWith("leaf>") ? "a door" : "a wall";
       return [name, (u) => z0 + az * Math.min(1, Math.max(0, (u * z0 - x0) / (ax - u * az || 1e-9)))];
+    }
+    if (of === "Cast" && fn === "shade") {
+      const drop = eye.z - number("foot");
+      return ["a shade", (_, v) => (v > 0 ? drop / v : Infinity)];
+    }
+    if (of === "Cast" && fn === "blades") {
+      const ahead = (callers("ahead") as MFloat).v;
+      return ["a thing", () => ahead];
     }
     if (of === "Cast") {
       const ahead = (number("x") - eye.x) * eye.sin + (number("y") - eye.y) * eye.cos;

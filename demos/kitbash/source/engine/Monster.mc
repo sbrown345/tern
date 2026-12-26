@@ -33,6 +33,7 @@ const THROWN_MS = 640;
 const PUSH_MS = 260;
 const PUSH_SPEED = 7.0;
 const TURNS_ROUND_MS = 1100.0;
+const RISES_MS = 900.0;
 const ELBOW_ROOM = 0.25;
 const TIGHT = 0.06;
 
@@ -105,6 +106,8 @@ class Monster {
     // Which way it means to face and which way it does, as `World.heading`. Only for those that are seen from every side.
     var facing as Float = 0.0;
     var turned as Float = 0.0;
+    // How far a flyer has risen from where it sleeps, of 1.
+    var risen as Float = 1.0;
     // How many squares it has walked.
     var gone as Float = 0.0;
     private var mTurns as Boolean;
@@ -161,6 +164,14 @@ class Monster {
     // Returns false once it has gone.
     function advance(ms as Number, world as World) as Boolean {
         age += ms;
+        if (kind == DRONE) {
+            if (!awake && !world.listens) {
+                risen = 0.0;
+            } else if (risen < 1) {
+                risen += ms / RISES_MS;
+                if (risen > 1) { risen = 1.0; }
+            }
+        }
         if (mPushFor > 0) { slide(ms, world); }
         var level = world.level;
         if (awake && !level.flat) {

@@ -33,6 +33,11 @@ class Overlay {
     private var mHealthPicture as Graphics.BufferedBitmap?;
     private var mLoads as Number = -1;
     private var mLaunches as Boolean = false;
+    // Where the numbers are, of the screen: health, then shots.
+    protected var mHealthAcross as Float = 0.24;
+    protected var mHealthDown as Float = 0.74;
+    protected var mLoadsAcross as Float = 0.76;
+    protected var mLoadsDown as Float = 0.74;
     // How many there were when the picture of one fewer was made.
     private var mReadyFor as Number = -1;
     private var mLoadsPicture as Graphics.BufferedBitmap?;
@@ -60,7 +65,7 @@ class Overlay {
             mHealthPicture = words(dc, Graphics.FONT_SMALL, health.toString(), health <= WEAK ? 0xFF4030 : HEALTH_COLOUR);
             mHealthShown = health;
         }
-        show(dc, 0.24, 0.74, mHealthPicture as Graphics.BufferedBitmap);
+        show(dc, mHealthAcross, mHealthDown, mHealthPicture as Graphics.BufferedBitmap);
         if (w.armed) { loads(dc, w); }
         if (w.hasKey) { dc.drawBitmap(mWidth * 0.82, mHeight * 0.65, kit.sprites[SPRITE_KEY]); }
         if (w.saysFor > 0) { banner(dc, w.says); }
@@ -94,7 +99,7 @@ class Overlay {
             count(dc, left - 1, launches);
             mReadyFor = left;
         }
-        show(dc, 0.76, 0.74, mLoadsPicture as Graphics.BufferedBitmap);
+        show(dc, mLoadsAcross, mLoadsDown, mLoadsPicture as Graphics.BufferedBitmap);
     }
 
     protected function count(dc as Graphics.Dc, loads as Number, launches as Boolean) as Graphics.BufferedBitmap {

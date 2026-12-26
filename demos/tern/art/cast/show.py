@@ -15,10 +15,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-import plan
+import roles
 
 REFERENCES, TO = Path(sys.argv[1]), Path(sys.argv[2])
-CAST = json.loads((plan.PICTURES / "cast.json").read_text())
+CAST = json.loads((roles.PICTURES / "cast.json").read_text())
 SCREEN, FOCAL, EYE = 466, 233, 0.64
 HEIGHT = {"keeper": 0.0, "flyer": 0.72, "asleep": 0.80 * 0.333, "down": 0.62 * 0.333}
 GREY = (0.40, 0.40, 0.41)
@@ -28,13 +28,13 @@ FLYER = {"idle": "flyer", "attack": "flyer", "asleep": "flyerasleep", "down": "f
 
 
 def picture(name):
-    a = np.asarray(Image.open(plan.PICTURES / f"{name}.png").convert("RGBA")).astype(float) / 255
+    a = np.asarray(Image.open(roles.PICTURES / f"{name}.png").convert("RGBA")).astype(float) / 255
     a = a.copy()
     a[..., :3] *= a[..., 3:]
     return a
 
 
-ART = {p.stem: picture(p.stem) for p in plan.PICTURES.glob("*.png")}
+ART = {p.stem: picture(p.stem) for p in roles.PICTURES.glob("*.png")}
 
 
 def put(screen, art, at, way, tint=(1, 1, 1), add=False):
@@ -167,7 +167,7 @@ def frame(job):
 
 
 def turntable(pool, who, poses, ahead):
-    folder = plan.OUT / f"frames-{who}"
+    folder = roles.OUT / f"frames-{who}"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.png"):
         old.unlink()

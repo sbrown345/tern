@@ -27,17 +27,32 @@ const STRAFED_MS = 1200;
 const SPACE = 0x04050A;
 const STARS = 40;
 const SPACE_FADES_MS = 500;
+// Where the middle of the gun's drum is, of the screen, so that the gun leaves by the lower right.
+const DRUM_ACROSS = 0.53;
+const DRUM_DOWN = 0.755;
+const SHOT_KICK = 14;
+const GUN_IN_DARK = 0.35;
+// Both numbers are on the gun's left.
+const NUMBERS_ACROSS = 0.2;
+const HEALTH_DOWN = 0.64;
+const LOADS_DOWN = 0.72;
 
 // The title, the cards and what a story lays over the view.
 class Screens extends Overlay {
     private var mPlanet as WatchUi.BitmapResource?;
     private var mStation as Graphics.BufferedBitmap?;
     private var mTurn as Graphics.AffineTransform = new Graphics.AffineTransform();
+    // Of the gun, which is darker in a dark room.
+    private var mTint as Number = 0xFFFFFF;
     private var mStrafed as Number = 0;
     private var mWas as Number = 0;
 
     function initialize(width as Number, height as Number) {
         Overlay.initialize(width, height);
+        mHealthAcross = NUMBERS_ACROSS;
+        mHealthDown = HEALTH_DOWN;
+        mLoadsAcross = NUMBERS_ACROSS;
+        mLoadsDown = LOADS_DOWN;
     }
 
     function forget() as Void {
@@ -65,7 +80,11 @@ class Screens extends Overlay {
             tell(dc, w, story, (view as TernView).holes);
             return;
         }
-        if (at != AT_DEAD && at != AT_TITLE && w.armed && !story.rides) { weapon(dc, w, kit, lights); }
+        if (at != AT_DEAD && at != AT_TITLE && w.armed && !story.rides) {
+            var bright = (view.walls as Walls).bright;
+            mTint = bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
+            weapon(dc, w, kit, lights);
+        }
         if (at == AT_PLAY) {
             if (!story.rides) { hud(dc, w, kit); }
             tell(dc, w, story, (view as TernView).holes);
@@ -81,6 +100,29 @@ class Screens extends Overlay {
         } else {
             card(dc, "END OF THE LINE", "TIME " + clock(view.pastMs), (view as TernView).holes == 0 ? "NO HOLES IN THE HULL" : (view as TernView).holes + ((view as TernView).holes == 1 ? " HOLE" : " HOLES") + " IN THE HULL", "START  TITLE", AMBER);
         }
+    }
+
+    protected function drawGun(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
+        var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
+        var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + (w.flash > 0 ? SHOT_KICK : 0) + drop;
+        if (w.flash > 0) { lights.flash(dc, x, y - DRUM_TALL / 2); }
+        held(dc, kit, x, y);
+    }
+
+    // The same gun, whose drum turns violet with a charge in it and dark without one.
+    protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float) as Void {
+        var since = w.sinceLaunch;
+        var kick = since < KICK_MS ? 1 - since / KICK_MS : 0.0;
+        var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
+        var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + drop + KICK * kick;
+        held(dc, kit, x, y);
+        dc.drawBitmap(x - DRUM_WIDE / 2, y - DRUM_TALL / 2, kit.sprites[w.rockets > 0 && since >= ROCKET_RELOAD_MS ? SPRITE_LAUNCHER1 : SPRITE_LAUNCHER0]);
+    }
+
+    private function held(dc as Graphics.Dc, kit as Kit, x as Float, y as Float) as Void {
+        mTurn.initialize();
+        mTurn.translate(x - DRUM_WIDE / 2 - DRUM_LEFT, y - DRUM_TALL / 2 - DRUM_TOP);
+        dc.drawBitmap2(0, 0, kit.sprites[SPRITE_GUN], {:transform => mTurn, :tintColor => mTint});
     }
 
     // What a scene shows over the view, some of which goes on after it.
@@ -120,7 +162,7 @@ class Screens extends Overlay {
         for (var i = 0; i < STARS; i++) { dc.fillRectangle(i * 137 % 454 * mWidth / 454, i * 211 % 449 * mHeight / 454, 1 + i % 3, 1 + i % 3); }
         var planet = mPlanet as WatchUi.BitmapResource;
         var wide = 1.5 * mWidth / planet.getWidth().toFloat();
-        mTurn.setMatrix([wide, 0.0, mWidth * (-0.12 - 0.05 * part), 0.0, wide, mHeight * (0.5 - 0.06 * part)]);
+        mTurn.setMatrix([wide, 0.0, mWidth * (-0.25 - 0.05 * part), 0.0, wide, mHeight * (0.44 - 0.06 * part)]);
         dc.drawBitmap2(0, 0, planet, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
         var station = mStation as Graphics.BufferedBitmap;
         var scale = 0.55 + 0.45 * part;
