@@ -10,7 +10,12 @@ const STACK_SLOTS = 226;
 const WORKSHOP = 3;
 const LINKER = 5;
 const STORY = ["stores", "waterworks", "tram"];
-const SCENES = ["closed", "open", "crossing", "combat", ...STORY];
+// Before an open link with the camera still, still while a machine moves in the room beyond, and only turning.
+const STANDS = ["still", "stirs", "turns"];
+const SCENES = ["closed", "open", ...STANDS, "crossing", "combat", ...STORY];
+const STAND = [1.6, 5.2, 310] as const;
+const STAND_FRAMES = 60;
+const STIRRER = 3;
 // Where the camera goes in the workshop: x, y and degrees, with STEPS views from each to the next.
 const PATH = [[4.5, 7.5, 200], [2.8, 5.6, 262], [2.0, 5.5, 270], [1.6, 5.3, 300], [3.5, 5.5, 275], [5.5, 5.2, 360], [6.5, 6.4, 300], [8.5, 8.5, 250], [8.7, 3.6, 101], [5.5, 4.4, 10]];
 const STEPS = 14;
@@ -114,6 +119,27 @@ function run(name: string): Scene {
       go("set view.world.walk 1.0; wait 1600ms; set view.world.walk 0.0; set view.world.turn 1.0; wait 1200ms; set view.world.turn 0.0; wait 200ms");
       keep(from);
       if (!sim.crash && Number(resolvePath(sim, "view.world.y")) < 10) scene.crash ??= "didn't come out of the other end";
+    }
+    scene.pool = sim.graphicsPoolPeak / 2 ** 20;
+    return scene;
+  }
+  if (STANDS.includes(name)) {
+    at(...STAND);
+    go("frames 2");
+    for (let i = 0; i < STAND_FRAMES && !sim.crash; i++) {
+      if (name === "turns") at(STAND[0], STAND[1], STAND[2] + 25 * Math.sin(i * 2 * Math.PI / STAND_FRAMES));
+      setPath(sim, "view.world.ms", "6000");
+      setPath(sim, "view.world.saysFor", "0");
+      // What a machine shows hangs on its age, and so on how long frames take.
+      for (let m = 0; m < 4; m++) setPath(sim, `view.world.monsters[${m}].age`, "3000");
+      if (name === "stirs") {
+        setPath(sim, `view.world.monsters[${STIRRER}].x`, (4.5 + 2 * Math.sin(i / 6)).toFixed(3));
+        setPath(sim, `view.world.monsters[${STIRRER}].age`, String(3000 + 50 * i));
+      }
+      const from = sim.frames.length;
+      go("frames 1");
+      scene.pictures.push(new Uint32Array(sim.screen.px));
+      keep(from);
     }
     scene.pool = sim.graphicsPoolPeak / 2 ** 20;
     return scene;
