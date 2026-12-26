@@ -338,6 +338,11 @@ class Story extends Script {
         }
     }
 
+    function rocket(dc as Graphics.Dc, walls as Walls, lights as Lights, r as Rocket) as Boolean {
+        (arms as Arms).flight(dc, walls, lights, r);
+        return true;
+    }
+
     function hit(world as World) as Void {
         (arms as Arms).through(world, GUN);
     }

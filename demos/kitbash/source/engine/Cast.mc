@@ -598,7 +598,7 @@ class Cast {
                     shot(dc, walls, world.shots[i]);
                 }
             } else if (what == A_ROCKET) {
-                rocket(dc, walls, world.flying[i]);
+                if (world.script == null || !(world.script as Script).rocket(dc, walls, mLights, world.flying[i])) { rocket(dc, walls, world.flying[i]); }
             } else {
                 remains(dc, walls, what == A_BLAST ? world.blasts[i] : world.puffs[i]);
             }

@@ -50,6 +50,11 @@ const BETWEEN = 0.49 - RADIUS;
 const LINK_DEEPEST = 0.21;
 const LINK_LEADS = 1.6;
 
+// Of a charge in flight: from its middle to either end, and half as wide as it is.
+const CHARGE_HALF = 0.17;
+const CHARGE_WIDE = 0.11;
+const CHARGE_ROLLS = 5.0;
+
 // A flare, in the air or where it stuck.
 class Burner {
     var x as Float;
@@ -517,6 +522,65 @@ class Arms {
         }
     }
 
+    // A charge on its way, from its nose to its burner as they really lie, so that it points where it goes.
+    function flight(dc as Graphics.Dc, walls as Walls, lights as Lights, r as Rocket) as Void {
+        var nose = tip(walls, r, CHARGE_HALF);
+        var tail = tip(walls, r, -CHARGE_HALF);
+        if (nose == null || tail == null) { return; }
+        var wide = walls.focal * CHARGE_WIDE;
+        // How squarely its flat end is seen: 1 from right behind it, 0 from the side, and less than that from ahead.
+        var faces = (nose[2] - tail[2]) / (2 * CHARGE_HALF);
+        lights.halo(dc, tail[0], tail[1], tail[2]);
+        if (faces <= 0) { burner(dc, tail, wide / tail[2], faces, nose, r); }
+        if (faces > 0) { dome(dc, nose, wide / nose[2]); }
+        streak(dc, nose, tail, wide / nose[2], wide / tail[2], 0x59626E);
+        // Lit from above.
+        streak(dc, [nose[0], nose[1] - 0.35 * wide / nose[2]] as Array<Float>, [tail[0], tail[1] - 0.35 * wide / tail[2]] as Array<Float>, 0.4 * wide / nose[2], 0.4 * wide / tail[2], 0x98A4B2);
+        if (faces <= 0) {
+            dome(dc, nose, wide / nose[2]);
+            return;
+        }
+        var half = wide / tail[2];
+        disc(dc, tail, half, faces, 0x23262C);
+        disc(dc, tail, half * 0.9, faces, 0x7C8794);
+        disc(dc, tail, half * 0.64, faces, 0x9A5426);
+        dc.setColor(0xD8DEE6, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < 4; i++) {
+            var way = r.gone * CHARGE_ROLLS + i * Math.PI / 2;
+            dc.fillCircle(tail[0] + 0.77 * half * faces * Math.sin(way), tail[1] - 0.77 * half * Math.cos(way), 0.08 * half + 0.6);
+        }
+        burner(dc, tail, half, faces, nose, r);
+    }
+
+    private function disc(dc as Graphics.Dc, at as Array<Float>, half as Float, faces as Float, colour as Number) as Void {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        dc.fillEllipse(at[0], at[1], half * faces.abs() + 1, half);
+    }
+
+    private function dome(dc as Graphics.Dc, at as Array<Float>, half as Float) as Void {
+        dc.setColor(0x9A5426, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(at[0], at[1], half);
+        dc.setColor(0xD08048, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(at[0], at[1] - 0.3 * half, half * 0.5);
+    }
+
+    // The flame goes out behind it, away from the nose.
+    private function burner(dc as Graphics.Dc, at as Array<Float>, half as Float, faces as Float, nose as Array<Float>, r as Rocket) as Void {
+        var flicker = 1 + 0.2 * Math.sin(r.gone * 40).toFloat();
+        var end = [at[0] + (at[0] - nose[0]) * 0.8 * flicker, at[1] + (at[1] - nose[1]) * 0.8 * flicker] as Array<Float>;
+        streak(dc, at, end, half * 0.6, 0.5, 0xFF70FF);
+        disc(dc, at, half * 0.58 * flicker, faces, 0xFF70FF);
+        streak(dc, at, [(at[0] + end[0]) / 2, (at[1] + end[1]) / 2] as Array<Float>, half * 0.3, 0.5, 0xFFF4FF);
+        disc(dc, at, half * 0.34, faces, 0xFFF4FF);
+    }
+
+    // Where a part of a charge shows that is so far ahead of its middle, on its way from the gun to the middle of the view.
+    private function tip(walls as Walls, r as Rocket, ahead as Float) as Array<Float>? {
+        var gone = r.gone + ahead;
+        var off = gone < SETTLES_IN ? 1 - gone / SETTLES_IN : 0.0;
+        return place(walls, r.x + ahead * r.dx + r.dy * off * LAUNCH_ASIDE, r.y + ahead * r.dy - r.dx * off * LAUNCH_ASIDE, r.z + off * (LAUNCH_HEIGHT - FLIGHT_HEIGHT));
+    }
+
     // Where a place shows on the screen and how far ahead that is, or null behind the player.
     function place(walls as Walls, x as Float, y as Float, z as Float) as Array<Float>? {
         var dx = x - walls.x;
@@ -524,7 +588,7 @@ class Arms {
         var ahead = dx * walls.sin + dy * walls.cos;
         if (ahead < NEAREST_THING) { return null; }
         var scale = walls.focal / ahead;
-        return [walls.middle + (dx * walls.cos - dy * walls.sin) * scale, walls.horizon + (walls.eye - z) * scale, ahead] as Array<Float>;
+        return [walls.middle + (dx * walls.cos - dy * walls.sin) * scale, walls.horizon + (walls.eye - walls.flip * z) * scale, ahead] as Array<Float>;
     }
 
     // What the last shot leaves in the air, over the view and under the gun, whose drum is at x, y.

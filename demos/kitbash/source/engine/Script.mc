@@ -92,6 +92,11 @@ class Script {
     function shine(lights as Lights, world as World) as Void {}
 
     // Where whatever it draws by itself among the walls is, each its x, y and height.
+    // Draws a rocket the app's own way, or returns false for the engine's picture of one.
+    function rocket(dc as Graphics.Dc, walls as Walls, lights as Lights, r as Rocket) as Boolean {
+        return false;
+    }
+
     function extras() as Array<Array<Float> > {
         return [] as Array<Array<Float> >;
     }
