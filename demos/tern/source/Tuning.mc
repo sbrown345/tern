@@ -2,6 +2,8 @@ import Toybox.Lang;
 
 // How hard the machines are to fight. The engine asks each app for its own.
 const MONSTER_HEALTH = [2, 3, 18] as Array<Number>;
+// Of the middle of its picture, above the floor.
+const MONSTER_HEIGHT = [0.72, 0.77, 0.72] as Array<Float>;
 // In squares a second.
 const MONSTER_SPEED = [1.1, 1.45, 1.2] as Array<Float>;
 const MONSTER_COOLS_MS = [2300, 1250, 1700] as Array<Number>;
@@ -13,3 +15,12 @@ const WARNS_MS = 400;
 const PAIN_MS = 230;
 // How long its arms stay up after that.
 const SWUNG_MS = 0;
+// What is heard when a ring starts in water that a lantern lights.
+const DRIP = CUE_MORE;
+
+// The app's own sounds, from CUE_MORE on.
+function moreCues() as Array<ResourceId> {
+    return [Rez.Audios.Drip, Rez.Audios.Falls] as Array<ResourceId>;
+}
+// From about this many squares off the player's lantern leaves things dark, or 0 if it only fades.
+const LANTERN_DIES = 4.6;

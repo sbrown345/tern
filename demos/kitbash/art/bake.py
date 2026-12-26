@@ -933,7 +933,7 @@ def ground(p, plane):
                 stripe = ((xx + yy) * 5 % 1) < 0.5
                 base[rim & stripe] = np.array(K.RIM_STRIPE) * fine[rim & stripe].clip(0.45, 1)
                 base[rim & ~stripe] = 0.1
-            if not top and c == "X" and LANTERN:
+            if not top and c == "X" and LANTERN and K.WOODEN_HATCH:
                 plank = np.minimum(xx % 0.2, 0.2 - xx % 0.2)
                 hatch = np.maximum(abs(xx - 0.5), abs(yy - 0.5))
                 wood = np.array([0.62, 0.42, 0.24]) * (0.8 + 0.8 * tile_noise(p, 1.0, 0.12) - 0.4 * (plank < 0.02))[..., None]

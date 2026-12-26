@@ -21,11 +21,12 @@ PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button
 # Under a roof 2.5 squares high: the walls, what goes on over a lower part, and what a difference of heights puts up.
 HIGH = ["tall", "tallribs", "tallpipes", "tallcrack", "tallmended", "talls", "pipeline", "upper", "ashlar", "ashlars", "footing", "flight", "rail"]
 TRAIN = ["cabside", "cabnose", "cabback"]
-CELLAR, HALL = [], []
+# What the torch lights, and nothing else can.
+CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + [*DERIVED]
-SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", "tallmended", *PROPS)
-PAIRS = {"tall": ("talls", 3), "ashlar": ("ashlars", 2), "tallpipes": ("pipeline", 3)}
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + [*DERIVED]
+SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", "tallmended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS)
+PAIRS = {"tall": ("talls", 3), "ashlar": ("ashlars", 2), "tallpipes": ("pipeline", 3), "drain": ("drains", 2)}
 CLIFFS = {}
 LONG = ("talls", "pipeline")
 DRAWN = ("rail",)
@@ -62,7 +63,7 @@ def BLADES():
 
 MODELS = {
     "flyer": dict(scale=0.333, poses=4, round=32, pictures=lambda: sheets().flyer()),
-    "heavy": dict(wide=72, scale=0.46, rise=0.5, poses=3, eye=(0.44, 0.4, 0.31)),
+    "heavy": dict(wide=72, scale=0.8, rise=0.5, poses=3, eye=(0.44, 0.4, 0.31)),
     "canister": dict(wide=40, scale=0.55, rise=1.1),
     "medkit": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
     "cells": dict(wide=36, scale=0.36, rise=1.8, fold=2, round=32),
@@ -80,13 +81,14 @@ UNLIT = 0xE0D2BE
 
 LAMP = {"amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "tallcrack", "flight", "rail", "footing", "chasm", "upper", *TRAIN)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "tallcrack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR)]
 RAIL_COLOUR = 0x40444C
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
 EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
+WOODEN_HATCH = False
 TELLS = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "waterworks", "tram", "workshop")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "drain", "waterworks", "tram", "workshop")]
 
 
 def tag(n):
@@ -99,7 +101,13 @@ def paving(kind, p, xx, yy, noise):
     edge = np.minimum.reduce([xx, yy, 1 - xx, 1 - yy])
     for _ in range(3):
         n = noise(p, 0.7, 0.03) + noise(p, 5, 0.03)
-        if kind == "ceiling":
+        if kind == "vaulting":
+            shade = (0.42 + 1.3 * n - 0.2 * (edge < 0.05))[..., None] * np.array([0.92, 1.0, 1.0])
+        elif kind == "flags":
+            slab = np.minimum(np.minimum(xx, 1 - xx), abs(yy - 0.5)) < 0.034
+            slime = np.clip(noise(p, 1.4, 0.5) - 0.1, 0, 0.5)[..., None]
+            shade = (0.5 + 1.8 * n - 0.2 * slab)[..., None] * (np.array([0.9, 1.0, 1.02]) - slime * np.array([0.5, 0.0, 0.55]))
+        elif kind == "ceiling":
             corner = np.minimum(xx, 1 - xx) + np.minimum(yy, 1 - yy)
             shade = 0.52 + n - 0.24 * ((edge < 0.04) | (corner < 0.2)) + 0.05 * ((edge > 0.04) & (edge < 0.08))
             shade = shade[..., None] * np.array([1.0, 0.98, 0.93])

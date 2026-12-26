@@ -57,6 +57,15 @@
     <bitmap id="cabback_00" filename="kit/cabback-00.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_01" filename="kit/cabback-01.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_02" filename="kit/cabback-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_00" filename="kit/drain-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_01" filename="kit/drain-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_02" filename="kit/drain-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_00" filename="kit/drainpipe-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_01" filename="kit/drainpipe-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_02" filename="kit/drainpipe-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_00" filename="kit/draingate-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_01" filename="kit/draingate-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_02" filename="kit/draingate-02.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_10" filename="kit/panel-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_11" filename="kit/panel-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_12" filename="kit/panel-12.png" dithering="none" automaticPalette="false"/>
@@ -174,6 +183,30 @@
     <bitmap id="cabback_10" filename="kit/cabback-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_11" filename="kit/cabback-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_12" filename="kit/cabback-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_10" filename="kit/drain-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_11" filename="kit/drain-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_12" filename="kit/drain-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_10" filename="kit/drainpipe-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_11" filename="kit/drainpipe-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_12" filename="kit/drainpipe-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_10" filename="kit/draingate-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_11" filename="kit/draingate-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_12" filename="kit/draingate-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drains_10" filename="kit/drains-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drains_11" filename="kit/drains-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drains_12" filename="kit/drains-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpatch_10" filename="kit/drainpatch-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpatch_11" filename="kit/drainpatch-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpatch_12" filename="kit/drainpatch-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainway_10" filename="kit/drainway-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainway_11" filename="kit/drainway-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainway_12" filename="kit/drainway-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel1_10" filename="kit/wheel1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel1_11" filename="kit/wheel1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel1_12" filename="kit/wheel1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel0_10" filename="kit/wheel0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel0_11" filename="kit/wheel0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel0_12" filename="kit/wheel0-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -288,6 +321,30 @@
     <bitmap id="cabback_20" filename="kit/cabback-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_21" filename="kit/cabback-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_22" filename="kit/cabback-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_20" filename="kit/drain-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_21" filename="kit/drain-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_22" filename="kit/drain-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_20" filename="kit/drainpipe-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_21" filename="kit/drainpipe-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_22" filename="kit/drainpipe-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_20" filename="kit/draingate-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_21" filename="kit/draingate-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_22" filename="kit/draingate-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drains_20" filename="kit/drains-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drains_21" filename="kit/drains-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drains_22" filename="kit/drains-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpatch_20" filename="kit/drainpatch-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpatch_21" filename="kit/drainpatch-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpatch_22" filename="kit/drainpatch-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainway_20" filename="kit/drainway-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainway_21" filename="kit/drainway-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainway_22" filename="kit/drainway-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel1_20" filename="kit/wheel1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel1_21" filename="kit/wheel1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel1_22" filename="kit/wheel1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel0_20" filename="kit/wheel0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel0_21" filename="kit/wheel0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wheel0_22" filename="kit/wheel0-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -310,6 +367,9 @@
     <bitmap id="cabside_lit" filename="kit/cabside-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabnose_lit" filename="kit/cabnose-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabback_lit" filename="kit/cabback-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drain_lit" filename="kit/drain-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="drainpipe_lit" filename="kit/drainpipe-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="draingate_lit" filename="kit/draingate-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone0" filename="kit/drone0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone1" filename="kit/drone1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brute0" filename="kit/brute0.png" dithering="none" automaticPalette="false"/>
@@ -363,6 +423,8 @@
     <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
     <bitmap id="floorStores" filename="kit/floorStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingStores" filename="kit/ceilingStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorDrain" filename="kit/floorDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingDrain" filename="kit/ceilingDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWaterworks" filename="kit/floorWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingWaterworks" filename="kit/ceilingWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="raisedWaterworks" filename="kit/raisedWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -377,12 +439,16 @@
     <bitmap id="Icon" filename="icon.png"/>
 </drawables>
 <jsonData id="LevelStores" filename="levelStores.json"/>
+<jsonData id="LevelDrain" filename="levelDrain.json"/>
 <jsonData id="LevelWaterworks" filename="levelWaterworks.json"/>
 <jsonData id="LevelTram" filename="levelTram.json"/>
 <jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
 <jsonData id="BooksStores0" filename="booksStores0.json"/>
 <jsonData id="BooksStores1" filename="booksStores1.json"/>
 <jsonData id="BooksStores2" filename="booksStores2.json"/>
+<jsonData id="BooksDrain0" filename="booksDrain0.json"/>
+<jsonData id="BooksDrain1" filename="booksDrain1.json"/>
+<jsonData id="BooksDrain2" filename="booksDrain2.json"/>
 <jsonData id="BooksWaterworks0" filename="booksWaterworks0.json"/>
 <jsonData id="BooksWaterworks1" filename="booksWaterworks1.json"/>
 <jsonData id="BooksWaterworks2" filename="booksWaterworks2.json"/>

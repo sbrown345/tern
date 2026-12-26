@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Four levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, The Drain, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -35,6 +35,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Straight edges.** A wall right beside you gets its rails drawn again as polygons, as its picture's pixels are coarse from there.
 
 - **The zip line in Waterworks.** Steam from two pipes shuts it off. Close both valves, one on the wall of the ledge and one down by the start. Its handle's lamp then turns green, and START near it takes hold.
+- **The dark in The Drain.** The level has a `lantern` and no lamps, so all its light is the torch on your shoulder. Only parts in `CELLAR` can be used there. `LANTERN_DIES` in `source/Tuning.mc` says how far it reaches. The machine you pass is a thing, not an enemy. The real one waits in a sealed square until `stand` puts it behind you.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
 
@@ -61,11 +62,11 @@ uv run demos/tern/art/cast/sheets.py
 uv run demos/tern/art/bake.py
 ```
 
-A level alone needs neither Blender nor its renders to have changed: `uv run demos/tern/art/bake.py Stores` bakes it by its `tag`, from renders made before.
+A level alone needs neither Blender nor its renders to have changed: `uv run demos/tern/art/bake.py Stores` bakes it by its `tag`, from renders made before. After adding a part, bake everything, as the levels know parts by their number.
 
 ## The gun's drums
 
-**LEVELS**, then **WREN'S WORKSHOP**, has all six to try, on machines that sleep. The story itself gives out only the first two so far. `source/Arms.mc` runs the others.
+**LEVELS**, then **WREN'S WORKSHOP**, has all six to try, on machines that sleep. The story itself gives out only bolts, charges and flares so far. `source/Arms.mc` runs the others.
 
 | Drum | Takes | Does |
 | --- | --- | --- |
@@ -88,6 +89,8 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Waterworks | 52.4 ms | 74.1 ms | 89.2 ms |
 | The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
 
+The Drain hasn't had this check. Played from start to exit it takes about 43 ms at p50 and 67 ms at p95, with 4.45 of the 6.8 MB for pictures.
+
 Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 55 ms at p50 and 70 ms at p95, Waterworks 57 and 85 ms, and The Tram 67 and 85 ms. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
@@ -104,12 +107,12 @@ To compare two builds, with the same camera path, link, fights and story routes,
 ```sh
 bun src/cli.ts build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/old
-bun demos/tern/bench/links.ts out/new.prg 3    # random play with links: nobody may end up in a wall
+bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody may end up in a wall
 ```
 
 Kitbash's checks take Tern's builds too:
 
 ```sh
 bun demos/kitbash/held.ts demos/tern/bin/Tern.prg 0 none
-bun demos/kitbash/depth.ts demos/tern/bin/Tern.prg 0,1,2
+bun demos/kitbash/depth.ts demos/tern/bin/Tern.prg 0,1,2,3
 ```

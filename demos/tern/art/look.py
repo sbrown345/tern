@@ -12,11 +12,12 @@ def materials():
     for args in (
         ("enamel", (0.84, 0.83, 0.78), 0.55, 0.0, 0.0, 0.18), ("shade", (0.62, 0.62, 0.59), 0.6, 0.0, 0.0, 0.15), ("gunmetal", (0.25, 0.28, 0.33), 0.5, 0.25, 0.0, 0.2), ("steel", (0.44, 0.48, 0.54), 0.45, 0.3, 0.0, 0.15),
         ("copper", (0.80, 0.44, 0.25), 0.35, 0.45, 0.0, 0.15), ("black", (0.07, 0.08, 0.10), 0.8), ("blue", (0.10, 0.38, 0.95), 0.5), ("chalk", (0.95, 0.95, 0.90), 0.9), ("glass", (0.16, 0.22, 0.26), 0.2, 0.2),
+        ("concrete", (0.60, 0.66, 0.66), 0.7, 0.0, 0.0, 0.35), ("wet", (0.40, 0.49, 0.50), 0.4, 0.0, 0.0, 0.35), ("slime", (0.20, 0.34, 0.20), 0.35, 0.0, 0.0, 0.4), ("tide", (0.70, 0.66, 0.46), 0.8, 0.0, 0.0, 0.3), ("rib", (0.27, 0.32, 0.36), 0.45, 0.25, 0.0, 0.25),
         # What the parts of the shared rocket are made of.
         ("moss", (0.84, 0.83, 0.78), 0.55), ("rust", (0.80, 0.44, 0.25), 0.35, 0.45), ("dark", (0.25, 0.28, 0.33), 0.5, 0.25),
     ):
         P.material(*args)
-    for name, colour, glow in (("amberlamp", (1.0, 0.66, 0.20), 1.4), ("greenlamp", (0.35, 1.0, 0.45), 1.4), ("redlamp", (1.0, 0.25, 0.12), 1.3), ("bluelamp", (0.35, 0.65, 1.0), 1.2), ("star", (1.0, 1.0, 0.95), 1.5), ("spark", (1.0, 0.95, 0.7), 2.5)):
+    for name, colour, glow in (("amberlamp", (1.0, 0.66, 0.20), 1.4), ("greenlamp", (0.35, 1.0, 0.45), 1.4), ("redlamp", (1.0, 0.25, 0.12), 1.3), ("bluelamp", (0.35, 0.65, 1.0), 1.2), ("star", (1.0, 1.0, 0.95), 1.5), ("spark", (1.0, 0.95, 0.7), 2.5), ("hotseam", (1.0, 0.36, 0.06), 2.2)):
         P.material(name, colour, glow=glow)
 
 
@@ -433,6 +434,87 @@ def cabnose():
 
 def cabback():
     cabend(False)
+
+
+def wall(h=1.5):
+    """A ring of the drain: wet concrete between two ribs, with a tide line and slime under it."""
+    P.box(0, 1, 0, h, 0.11, 0.12, "black", 0)
+    for x0, x1 in ((0.0, 0.09), (0.91, 1.0)):
+        P.box(x0, x1, 0, h, 0.0, 0.12, "rib", 0.02)
+        for z in (0.22, 0.62, 1.02, 1.36):
+            P.stud((x0 + x1) / 2, z, "copper", 0.02, -0.004)
+    for i, (z0, z1) in enumerate(((0.0, 0.42), (0.44, 0.97), (0.99, 1.5))):
+        plate(0.1, 0.9, z0, z1, 0.035, 0.12, ("slime", "wet", "concrete")[i], 0.05, 0.02)
+    P.box(0.09, 0.91, 0.40, 0.45, 0.02, 0.1, "tide", 0.01)
+    for x, long in ((0.27, 0.34), (0.61, 0.2), (0.74, 0.42)):
+        P.box(x, x + 0.03, 0.98 - long, 0.98, 0.028, 0.05, "slime", 0.006)
+
+
+def drain():
+    wall()
+
+
+def drains():
+    pair(wall)
+
+
+def drainpipe():
+    """The mouth of a pipe, with what has run out of it."""
+    wall()
+    disc(0.5, 0.86, 0.34, -0.03, 0.1, "rib")
+    ring(0.5, 0.86, 0.30, 0.045, -0.03, "copper")
+    disc(0.5, 0.86, 0.26, -0.035, 0.05, "black")
+    for x in (0.36, 0.5, 0.64):
+        P.box(x - 0.018, x + 0.018, 0.62, 1.1, -0.05, -0.03, "steel", 0.006)
+    P.box(0.4, 0.6, 0.0, 0.6, 0.0, 0.05, "slime", 0.02)
+
+
+def draingate():
+    """A sluice: bars across a slab of steel, with a lamp."""
+    P.box(0, 1, 0, 1.5, 0.09, 0.1, "black", 0)
+    P.frame(0, 1, 0, 1.5, 0.07, "rib")
+    plate(0.07, 0.93, 0.05, 1.45, 0.03, 0.09, "steel", 0.12, 0.015)
+    for z in (0.3, 0.68, 1.06):
+        P.box(0.05, 0.95, z, z + 0.12, 0.0, 0.06, "copper", 0.02)
+    P.box(0.44, 0.56, 0.08, 1.42, -0.012, 0.05, "rib", 0.02)
+    lamp(0.5, 1.3, "chalk", 0.05)
+
+
+def drainpatch():
+    """A new plate over a crack. Its seam is still hot."""
+    wall()
+    plate(0.15, 0.85, 0.32, 1.3, -0.006, 0.05, "hotseam", 0.17, 0.004)
+    plate(0.185, 0.815, 0.355, 1.265, -0.03, 0.05, "enamel", 0.15, 0.012)
+    for i in range(12):
+        a = i * 2 * math.pi / 12
+        P.stud(0.5 + 0.25 * math.cos(a), 0.81 + 0.36 * math.sin(a), "copper", 0.022, -0.03)
+
+
+def drainway():
+    wall()
+    plate(0.24, 0.76, 0.66, 1.24, -0.01, 0.06, "gunmetal", 0.12, 0.012)
+    disc(0.5, 0.95, 0.17, -0.03, 0.05, "steel")
+    disc(0.5, 0.95, 0.13, -0.045, 0.05, "greenlamp")
+
+
+def wheel(turned):
+    """The inlet's wheel, large enough for two hands."""
+    wall()
+    P.rod(0.5, 0.0, 1.5, 0.1, 0.02, "rib")
+    disc(0.5, 0.78, 0.09, -0.08, 0.05, "steel")
+    ring(0.5, 0.78, 0.29, 0.042, -0.08, "copper")
+    for i in range(3):
+        o = P.box(0.48, 0.52, 0.5, 1.06, -0.085, -0.055, "copper", 0.006)
+        o.rotation_euler.y = i * math.pi / 3 + turned * math.pi / 6
+    lamp(0.2, 1.24, "greenlamp" if turned else "redlamp", 0.06)
+
+
+def wheel1():
+    wheel(False)
+
+
+def wheel0():
+    wheel(True)
 
 
 def model(part):

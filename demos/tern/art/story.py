@@ -8,8 +8,8 @@ import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum"]
-CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand"]
+CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS"]
 ITEMS = ["health", "cells", "key", "charges"]
 DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"]
 HERE = None
@@ -58,7 +58,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand"))
 
 
 def screen(words, ms, lost=""):
@@ -157,6 +157,8 @@ def story(level, props, doors):
             args = [number(scene_names, args[0], "scene")]
         elif name in ("wake", "pace"):
             args = [number(group_names, args[0], "group")]
+        elif name == "stand":
+            args = [number(group_names, args[0], "group"), float(args[1]), float(args[2]), args[3]]
         elif name == "open":
             args = [doors.index(args[0])]
         elif name == "drum":

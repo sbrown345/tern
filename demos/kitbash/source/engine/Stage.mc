@@ -22,6 +22,8 @@ const ENDED_MS = 900;
 const SWELL = 0.012;
 const SWELL_MS = 420.0;
 const RINGS = 2;
+const DROP_TRIES = 12;
+const DROP_REACH = 7;
 const RING_MS = 2600.0;
 const RING_WIDE = 0.55;
 const INNER_RING = 0.6;
@@ -443,7 +445,7 @@ class Stage extends WatchUi.View {
             mPlans.add(plan);
             mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
         }
-        if (level.flat) { return; }
+        if (level.flat && !level.cellar) { return; }
         if (level.tall) {
             mFloors.add(new Strips(mPlans[0], LOW_EDGES, EYE, false, true, HALL_HAZE, true, width, height));
             mHall = new Hall(mPlans, mFloors, level);
@@ -893,7 +895,7 @@ class Stage extends WatchUi.View {
         for (var i = 0; i < RINGS; i++) {
             var part = (now - mDropAt[i]) / RING_MS;
             if (part >= 1) {
-                drop(i, now, made.level.pool);
+                drop(i, now, made);
                 part = 0.0;
             }
             var dx = mDropX[i] - px;
@@ -915,12 +917,22 @@ class Stage extends WatchUi.View {
         dc.setPenWidth(1);
     }
 
-    private function drop(i as Number, now as Number, pool as Array<Number>) as Void {
-        mDrops++;
+    private function drop(i as Number, now as Number, made as Walls) as Void {
+        var pool = made.level.pool;
+        var x = 0.0;
+        var y = 0.0;
+        // The box can hold more than one pool, and what is between them.
+        for (var k = 0; k < DROP_TRIES; k++) {
+            mDrops++;
+            x = pool[0] + 0.4 + mDrops * 7 % 11 / 11.0 * (pool[2] - pool[0] - 0.8);
+            y = pool[1] + 0.4 + mDrops * 5 % 13 / 13.0 * (pool[3] - pool[1] - 0.8);
+            if (made.level.cells[y.toNumber() * LEVEL_WIDE + x.toNumber()] == CELL_CRATE && (x - made.x).abs() + (y - made.y).abs() < DROP_REACH) { break; }
+        }
         // The second of the first two falls half a ring later, and they keep that apart.
-        mDropAt[i] = mDrops <= RINGS ? now - i * RING_MS.toNumber() / RINGS : now;
-        mDropX[i] = pool[0] + 0.4 + mDrops * 7 % 11 / 11.0 * (pool[2] - pool[0] - 0.8);
-        mDropY[i] = pool[1] + 0.4 + mDrops * 5 % 13 / 13.0 * (pool[3] - pool[1] - 0.8);
+        mDropAt[i] = mDropAt[i] < 0 ? now - i * RING_MS.toNumber() / RINGS : now;
+        mDropX[i] = x;
+        mDropY[i] = y;
+        if (made.lantern != null) { (world as World).sound(DRIP); }
     }
 
     // A dark wet line along the water's edge where it is close, as the plan's few pixels leave it in steps.

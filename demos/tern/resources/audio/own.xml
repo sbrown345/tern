@@ -1,0 +1,6 @@
+<resources>
+    <audios>
+        <audio id="Drip" filename="drip.wav"/>
+        <audio id="Falls" filename="falls.wav"/>
+    </audios>
+</resources>

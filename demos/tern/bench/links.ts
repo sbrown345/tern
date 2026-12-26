@@ -1,5 +1,6 @@
 import { resolvePath } from "../../../src/sim/debug.ts";
 import { play } from "../../kitbash/state.ts";
+import { WORKSHOP } from "./levels.ts";
 
 // bun demos/tern/bench/links.ts Tern.prg [level]
 // Random play with links from six seeds. Fails when the player gets into a wall, or on a crash with STACK_SLOTS.
@@ -11,7 +12,7 @@ const TURNS = 700;
 const LEVEL_WIDE = 18;
 const SOLID = [0, 4];
 
-const [prg, level = "3", job] = process.argv.slice(2);
+const [prg, level = String(WORKSHOP), job] = process.argv.slice(2);
 if (!prg) throw new Error("bun demos/tern/bench/links.ts Tern.prg [level]");
 if (job === undefined) {
   const children = [1, 2, 3, 4, 5, 6].map((seed) => Bun.spawn(["bun", import.meta.path, prg, level, String(seed)], { stdout: "inherit", stderr: "inherit" }));

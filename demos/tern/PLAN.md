@@ -138,7 +138,7 @@ Each blue wall you broke without needing to leaves one lamp amber.
 
 ## What changed from the last plan
 
-- **Four more drums for the gun,** which are built, each with its own look, and wait in Wren's Workshop: arc, rivets, flares and the linker. The plan is to hand them out in Waterworks, The Tram, The Drain and The Loop.
+- **Four more drums for the gun,** which are built, each with its own look, and wait in Wren's Workshop: arc, rivets, flares and the linker. The Drain hands out the flares. The plan is to hand out the others in Waterworks, The Tram and The Loop.
 - **Upside Down is out.** An old canteen bolted on the wrong way up looks good, but nothing in the story needs it. The Drain takes its place.
 - **The Drain is new.** It gives us the torch, the quiet and a proper entrance for the heavy.
 - **The Loop and the Watch Room are one level,** so the maze has an answer.
@@ -178,14 +178,14 @@ A trick for speed goes in where a place needs it.
 | --- | --- | --- |
 | Get things ready in quiet frames | A different head on the gun for every weapon, the opening's flights | In |
 | Work out a link's view once | The Loop: small rooms round the linker, never a long view through it | In |
-| Little to see in the dark | The Drain: the torch, puddles, and the heavy in one room | Comes with the level |
+| Little to see in the dark | The Drain: the torch, puddles, and the heavy in one room | In: 43 ms at p50 |
 | Keep floors and ceilings while the player stands still | Star Deck's window, the Watch Room's screens | Works, waits for its level as it takes 0.41 MB |
 | Skip what walls hide | Nothing yet: it speeds up only the views that are fast already | Out |
 
 ## Order of work
 
-1. **Mend the three levels we have.** The Stores can be left without turning on the power, so a player can miss its best moment. Turn the tram ride to face the fight. Show the mender finish its work. Give hits a direction and the heavy a warning before it swings.
-2. **The Drain.** Mostly things the engine has already, and the biggest change of mood.
+1. **Mend the three levels we had. Done.** The Stores' door now needs the power, the tram ride faces the fight, the mender finishes its work in view, hits show their side, and the heavy warns before it swings.
+2. **The Drain. Playable.** Still to come: a finished heavy, and falling water in the last room.
 3. **Garden,** with the ship far off.
 4. **Star Deck,** at finished quality, with the ship close.
 5. **Test rooms** for the mirror floor and the changing rooms.

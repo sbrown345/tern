@@ -25,10 +25,15 @@ class Lantern {
     var scale as Float = LANTERN_STEPS.toFloat();
     var last as Number = LANTERN_STEPS * LANTERN_REACH - 1;
 
-    function initialize(colour as Number) {
+    // `dies` is about how many squares off it leaves things dark, or 0 if it only fades.
+    function initialize(colour as Number, dies as Float) {
         for (var i = 0; i <= last; i++) {
             var light = LANTERN_BRIGHT * Math.pow((i + 0.5) / LANTERN_STEPS, -FALL).toFloat();
             if (light > 1) { light = 1.0; }
+            if (dies > 0) {
+                var far = (i + 0.5) / LANTERN_STEPS / dies;
+                light *= Math.pow(Math.E, -far * far).toFloat();
+            }
             var dim = 1 - light;
             tints.add(((colour >> 16) * light + GLOOM[0] * dim).toNumber() << 16 | ((colour >> 8 & 255) * light + GLOOM[1] * dim).toNumber() << 8 | ((colour & 255) * light + GLOOM[2] * dim).toNumber());
             murk.add(dimmed(tints[i], MURK));

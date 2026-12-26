@@ -133,6 +133,7 @@ class Cast {
     private var mUnlit as Number = UNLIT;
     private var mDoorLight as Number = DOOR_LIGHT;
     var doorLit as Boolean = false;
+    private var mAjarAhead as Float = 0.0;
     // The watch reads a field much faster than a constant that is an array.
     private var mItemSize as Array<Float> = ITEM_SIZE;
     private var mItemSprites as Array<Number> = ITEM_SPRITES;
@@ -549,6 +550,7 @@ class Cast {
                 leaf = door(walls, world.doors[i]);
                 if (leaf != null) {
                     ajar = world.doors[i];
+                    mAjarAhead = (leaf as Array<Float>)[1] + (leaf as Array<Float>)[3] / 2;
                     break;
                 }
             } else if (what == A_BARREL) {
@@ -657,13 +659,14 @@ class Cast {
         if (at != null) { place(dc, walls, at[0], at[1], at[2], SPRITE_LAMP, LAMP_SIZE, LAMP_SIZE, 0.0, dimmed(0xFFFFFF, at[3])); }
     }
 
-    function doorTint() as Number {
+    function doorTint(lantern as Lantern?) as Number {
         if (ajar == null) {
             var train = (mWorld as World).level.train as Train;
             return mLights.on(mDoorLight, train.nose - CAB_LONG / 2.0, train.row + 0.5);
         }
         var kind = (ajar as Door).kind;
-        return kind == RED_DOOR || kind == SHUT_DOOR && !(ajar as Door).released ? RED_DOOR_LIGHT : mDoorLight;
+        var tint = kind == RED_DOOR || kind == SHUT_DOOR && !(ajar as Door).released ? RED_DOOR_LIGHT : mDoorLight;
+        return lantern == null ? tint : multiplied(tint, lantern.at(mAjarAhead));
     }
 
     // It slides sideways into the wall, as only its part in the doorway is drawn. A cracked wall stands at the edge of its square and doesn't move.

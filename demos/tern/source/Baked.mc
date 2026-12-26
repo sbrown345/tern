@@ -3,13 +3,13 @@ import Toybox.Lang;
 
 const EYE = 0.64;
 const WALL = 1.5;
-const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.0, 1.5, 1.5, 1.0, 1.0, 1.45, 1.36, 1.36, 1.36, 1.0] as Array<Float>;
+const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.0, 1.5, 1.5, 1.0, 1.0, 1.45, 1.36, 1.36, 1.36, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.0] as Array<Float>;
 const SHEET_WIDE = [72, 48, 24] as Array<Number>;
 const MIDDLE_WIDE = 48;
 const SMALL_WIDE = 24;
-const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 160, 160, 160, 160, 160, 120, 120, 80, 120, 120, 80, 80, 116, 109, 109, 109, 80], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 80, 80, 53, 53, 77, 73, 73, 73, 53], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 40, 40, 27, 27, 39, 36, 36, 36, 27]] as Array<Array<Number> >;
+const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 160, 160, 160, 160, 160, 120, 120, 80, 120, 120, 80, 80, 116, 109, 109, 109, 120, 120, 120, 120, 120, 120, 120, 120, 80], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 80, 80, 53, 53, 77, 73, 73, 73, 80, 80, 80, 80, 80, 80, 80, 80, 53], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 40, 40, 27, 27, 39, 36, 36, 36, 40, 40, 40, 40, 40, 40, 40, 40, 27]] as Array<Array<Number> >;
 const LIT_WIDE = 64;
-const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 64, 64, 43, 43, 62, 58, 58, 58, 43] as Array<Number>;
+const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 64, 64, 43, 43, 62, 58, 58, 58, 64, 64, 64, 64, 64, 64, 64, 64, 43] as Array<Number>;
 const LIT_EVERY = 2;
 const LIT_GAIN = 2.0;
 const RAIL_PART = 36;
@@ -62,7 +62,7 @@ const SPRITE_TALL = [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 9, 5, 14, 14, 73, 73, 27, 
 enum { SPRITE_DRONE0, SPRITE_DRONE1, SPRITE_BRUTE0, SPRITE_BRUTE1, SPRITE_BRUTE2, SPRITE_WARDEN0, SPRITE_WARDEN1, SPRITE_HEALTH, SPRITE_AMMO, SPRITE_KEY, SPRITE_BARREL, SPRITE_GUN, SPRITE_ROCKETS, SPRITE_LAUNCHER0, SPRITE_LAUNCHER1, SPRITE_ROCKET0, SPRITE_ROCKET1, SPRITE_TURNED0, SPRITE_TURNED1, SPRITE_BOOM0, SPRITE_BOOM1, SPRITE_BOOM2, SPRITE_BOOM3, SPRITE_BOOM4, SPRITE_PUFF, SPRITE_STEAM0, SPRITE_STEAM1, SPRITE_STEAM2, SPRITE_STEAM3, SPRITE_GRIP0, SPRITE_GRIP1, SPRITE_HAND, SPRITE_SPARK0, SPRITE_SPARK1, SPRITE_EYE0, SPRITE_EYE1, SPRITE_BLADES, SPRITE_SHADE, SPRITE_BRAZIER0, SPRITE_BRAZIER1, SPRITE_BRAZIER2, SPRITE_LAMP }
 
 // Of each thing that is seen from every side: how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its first view, where the pictures of its lamp start or -1, how far its lowest point is below its middle, and its lamp if that has none: how high, how far to the front and how wide.
-const MODELS = [[0.008763, 5.092958, 32.0, 17.0, 0.0, 68.0, 0.488108, 0.0, 0.0, 0.0], [0.012538, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.491729, 0.2024, 0.184, 0.1426], [0.011637, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.423949, 0.0, 0.0, 0.0], [0.010975, 5.092958, 16.0, 9.0, 0.0, -1.0, 0.191289, 0.0, 0.0, 0.0], [0.010882, 5.092958, 16.0, 9.0, 0.0, -1.0, 0.19685, 0.0, 0.0, 0.0], [0.01123, 5.092958, 16.0, 9.0, 0.0, -1.0, 0.255493, 0.0, 0.0, 0.0], [0.003924, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.095934, 0.0, 0.0, 0.0], [0.008836, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.187932, 0.0, 0.0, 0.0], [0.006829, 5.092958, 32.0, 17.0, 12.0, -1.0, 0.668929, 0.0, 0.0, 0.0]] as Array<Array<Float> >;
+const MODELS = [[0.008763, 5.092958, 32.0, 17.0, 0.0, 68.0, 0.488108, 0.0, 0.0, 0.0], [0.021805, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.855181, 0.352, 0.32, 0.248], [0.011637, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.423949, 0.0, 0.0, 0.0], [0.010975, 5.092958, 16.0, 9.0, 0.0, -1.0, 0.191289, 0.0, 0.0, 0.0], [0.010882, 5.092958, 16.0, 9.0, 0.0, -1.0, 0.19685, 0.0, 0.0, 0.0], [0.01123, 5.092958, 16.0, 9.0, 0.0, -1.0, 0.255493, 0.0, 0.0, 0.0], [0.003924, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.095934, 0.0, 0.0, 0.0], [0.008836, 2.546479, 16.0, 9.0, 0.0, -1.0, 0.187932, 0.0, 0.0, 0.0], [0.006829, 5.092958, 32.0, 17.0, 12.0, -1.0, 0.668929, 0.0, 0.0, 0.0]] as Array<Array<Float> >;
 // Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
 const MODEL_CELLS = [[0, 0, 64, 98, 32.0, 42.3, 65, 0, 64, 98, 97.0, 42.3, 130, 0, 64, 98, 162.0, 42.3, 195, 0, 65, 97, 227.0, 42.3, 261, 0, 64, 97, 293.0, 42.3, 326, 0, 64, 96, 358.0, 42.3, 391, 0, 64, 96, 423.0, 42.3, 0, 99, 65, 95, 32.0, 141.3, 66, 99, 64, 95, 98.0, 141.3, 131, 99, 64, 94, 163.0, 141.3, 196, 99, 64, 94, 228.0, 141.3, 261, 99, 65, 93, 293.0, 141.3, 327, 99, 64, 93, 359.0, 141.3, 392, 99, 64, 92, 424.0, 141.3, 0, 195, 64, 92, 32.0, 237.3, 65, 195, 65, 92, 97.0, 237.3, 131, 195, 64, 92, 163.0, 237.3, 196, 195, 70, 88, 231.0, 239.3, 267, 195, 68, 88, 298.0, 239.3, 336, 195, 69, 87, 367.0, 238.3, 406, 195, 68, 86, 436.0, 238.3, 0, 288, 67, 85, 31.0, 331.3, 326, 0, 64, 96, 358.0, 42.3, 391, 0, 64, 96, 423.0, 42.3, 0, 99, 65, 95, 32.0, 141.3, 66, 99, 64, 95, 98.0, 141.3, 131, 99, 64, 94, 163.0, 141.3, 196, 99, 64, 94, 228.0, 141.3, 261, 99, 65, 93, 293.0, 141.3, 327, 99, 64, 93, 359.0, 141.3, 392, 99, 64, 92, 424.0, 141.3, 0, 195, 64, 92, 32.0, 237.3, 65, 195, 65, 92, 97.0, 237.3, 131, 195, 64, 92, 163.0, 237.3, 140, 374, 80, 76, 180.0, 419.3, 279, 288, 80, 77, 316.0, 333.3, 360, 288, 76, 77, 392.0, 333.3, 0, 374, 74, 77, 31.0, 419.3, 200, 288, 78, 78, 237.0, 333.3, 326, 0, 64, 96, 358.0, 42.3, 391, 0, 64, 96, 423.0, 42.3, 0, 99, 65, 95, 32.0, 141.3, 66, 99, 64, 95, 98.0, 141.3, 131, 99, 64, 94, 163.0, 141.3, 196, 99, 64, 94, 228.0, 141.3, 261, 99, 65, 93, 293.0, 141.3, 327, 99, 64, 93, 359.0, 141.3, 392, 99, 64, 92, 424.0, 141.3, 0, 195, 64, 92, 32.0, 237.3, 65, 195, 65, 92, 97.0, 237.3, 131, 195, 64, 92, 163.0, 237.3, 68, 288, 66, 80, 101.0, 330.3, 68, 288, 66, 80, 101.0, 330.3, 68, 288, 66, 80, 101.0, 330.3, 68, 288, 66, 80, 101.0, 330.3, 135, 288, 64, 79, 167.0, 330.3, 135, 288, 64, 79, 167.0, 330.3, 135, 288, 64, 79, 167.0, 330.3, 135, 288, 64, 79, 167.0, 330.3, 75, 374, 64, 77, 107.0, 416.3, 75, 374, 64, 77, 107.0, 416.3, 75, 374, 64, 77, 107.0, 416.3, 75, 374, 64, 77, 107.0, 416.3, 221, 374, 64, 76, 253.0, 416.3, 221, 374, 64, 76, 253.0, 416.3, 221, 374, 64, 76, 253.0, 416.3, 221, 374, 64, 76, 253.0, 416.3, 286, 374, 64, 74, 318.0, 416.3, 361, 374, 10, 10, 366.0, 385.3, 372, 374, 11, 10, 381.0, 385.3, 384, 374, 10, 10, 395.0, 385.3, 351, 374, 9, 11, 365.0, 385.3, 395, 374, 8, 10, 411.0, 384.3, 404, 374, 6, 10, 421.0, 384.3, 411, 374, 5, 10, 429.0, 384.3, 417, 374, 5, 10, 436.0, 384.3, 9, 452, 4, 9, 28.0, 461.3, 59, 452, 3, 8, 77.0, 460.3, 63, 452, 1, 2, 80.0, 458.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 423, 374, 10, 10, 428.0, 386.3, 434, 374, 10, 10, 442.0, 386.3, 445, 374, 10, 10, 456.0, 386.3, 456, 374, 10, 10, 470.0, 386.3, 467, 374, 9, 10, 483.0, 386.3, 404, 374, 6, 10, 421.0, 384.3, 411, 374, 5, 10, 429.0, 384.3, 417, 374, 5, 10, 436.0, 384.3, 9, 452, 4, 9, 28.0, 461.3, 59, 452, 3, 8, 77.0, 460.3, 63, 452, 1, 2, 80.0, 458.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 452, 12, 9, 20.0, 465.3, 27, 452, 10, 9, 35.0, 465.3, 38, 452, 10, 9, 49.0, 465.3, 49, 452, 9, 9, 62.0, 465.3, 0, 452, 8, 10, 15.0, 465.3, 404, 374, 6, 10, 421.0, 384.3, 411, 374, 5, 10, 429.0, 384.3, 417, 374, 5, 10, 436.0, 384.3, 9, 452, 4, 9, 28.0, 461.3, 59, 452, 3, 8, 77.0, 460.3, 63, 452, 1, 2, 80.0, 458.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 680, 62, 59, 31.0, 702.78, 0, 1280, 61, 58, 34.0, 1302.78, 0, 740, 61, 59, 35.0, 762.78, 0, 800, 62, 59, 35.0, 822.78, 0, 860, 62, 59, 34.0, 882.78, 0, 920, 60, 59, 32.0, 942.78, 0, 980, 54, 59, 28.0, 1002.78, 0, 1339, 48, 58, 24.0, 1361.78, 0, 1516, 46, 57, 26.0, 1538.78, 0, 1040, 62, 59, 31.0, 1062.78, 0, 375, 61, 60, 34.0, 397.78, 0, 189, 61, 61, 35.0, 211.78, 0, 0, 62, 62, 35.0, 22.78, 0, 63, 62, 62, 34.0, 85.78, 0, 126, 60, 62, 32.0, 148.78, 0, 251, 54, 61, 28.0, 273.78, 0, 313, 48, 61, 24.0, 335.78, 0, 436, 46, 60, 26.0, 458.78, 0, 1574, 62, 57, 31.0, 1596.78, 0, 1398, 61, 58, 34.0, 1420.78, 0, 1100, 63, 59, 36.0, 1122.78, 0, 497, 63, 60, 36.0, 519.78, 0, 558, 63, 60, 35.0, 580.78, 0, 619, 60, 60, 32.0, 641.78, 0, 1160, 54, 59, 28.0, 1182.78, 0, 1220, 48, 59, 24.0, 1242.78, 0, 1457, 47, 58, 27.0, 1479.78], [266, 0, 36, 67, 284.0, 30.57, 303, 0, 36, 67, 321.0, 30.57, 0, 0, 36, 68, 18.0, 31.57, 37, 0, 36, 68, 55.0, 31.57, 74, 0, 37, 68, 93.0, 31.57, 112, 0, 38, 68, 132.0, 31.57, 151, 0, 38, 68, 171.0, 31.57, 190, 0, 37, 68, 209.0, 31.57, 228, 0, 37, 68, 247.0, 31.57], [85, 34, 32, 30, 101.0, 48.57, 118, 34, 35, 30, 136.0, 48.57, 0, 34, 36, 32, 18.0, 49.57, 0, 0, 36, 33, 18.0, 15.57, 37, 0, 35, 33, 54.0, 15.57, 73, 0, 32, 33, 88.0, 15.57, 106, 0, 29, 33, 120.0, 15.57, 37, 34, 25, 32, 49.0, 49.57, 63, 34, 21, 31, 74.0, 48.57], [254, 0, 32, 28, 270.0, 12.91, 219, 0, 34, 29, 237.0, 12.91, 146, 0, 35, 31, 164.0, 13.91, 182, 0, 36, 31, 200.0, 13.91, 30, 0, 35, 33, 47.0, 14.91, 66, 0, 33, 33, 82.0, 14.91, 0, 0, 29, 34, 14.0, 15.91, 100, 0, 24, 33, 111.0, 15.91, 125, 0, 20, 33, 135.0, 15.91], [118, 41, 38, 32, 137.0, 55.25, 78, 41, 39, 34, 98.0, 56.25, 37, 41, 40, 36, 57.0, 56.25, 107, 0, 39, 38, 126.0, 16.25, 0, 41, 36, 38, 17.0, 57.25, 0, 0, 33, 40, 15.0, 17.25, 34, 0, 29, 40, 47.0, 17.25, 64, 0, 23, 40, 74.0, 17.25, 88, 0, 18, 39, 97.0, 17.25], [0, 0, 49, 47, 17.0, 22.55, 50, 0, 48, 47, 67.0, 22.55, 99, 0, 42, 47, 116.0, 22.55, 142, 0, 34, 47, 159.0, 22.55, 177, 0, 34, 47, 194.0, 22.55, 212, 0, 34, 47, 229.0, 22.55, 247, 0, 42, 47, 272.0, 22.55, 290, 0, 48, 47, 321.0, 22.55, 339, 0, 49, 47, 371.0, 22.55], [0, 0, 22, 40, 11.0, 18.73, 23, 0, 45, 40, 48.0, 18.73, 69, 0, 62, 36, 103.0, 17.73, 132, 0, 70, 31, 168.0, 16.73, 91, 41, 72, 25, 127.0, 55.73, 164, 41, 70, 22, 198.0, 53.73, 29, 41, 61, 26, 56.0, 53.73, 203, 0, 44, 29, 221.0, 12.73, 0, 41, 28, 29, 14.0, 53.73], [0, 0, 64, 120, 34.0, 22.04, 65, 0, 69, 119, 101.0, 22.04, 135, 0, 73, 119, 172.0, 22.04, 209, 0, 75, 118, 247.0, 22.04, 285, 0, 76, 118, 323.0, 22.04]] as Array<Array<Numeric> >;
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
@@ -124,6 +124,14 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.cabside_00, Rez.Drawables.cabside_01, Rez.Drawables.cabside_02,
     Rez.Drawables.cabnose_00, Rez.Drawables.cabnose_01, Rez.Drawables.cabnose_02,
     Rez.Drawables.cabback_00, Rez.Drawables.cabback_01, Rez.Drawables.cabback_02,
+    Rez.Drawables.drain_00, Rez.Drawables.drain_01, Rez.Drawables.drain_02,
+    Rez.Drawables.drainpipe_00, Rez.Drawables.drainpipe_01, Rez.Drawables.drainpipe_02,
+    Rez.Drawables.draingate_00, Rez.Drawables.draingate_01, Rez.Drawables.draingate_02,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
+    null, null, null,
     null, null, null,
     Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12,
     Rez.Drawables.ribs_10, Rez.Drawables.ribs_11, Rez.Drawables.ribs_12,
@@ -165,6 +173,14 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.cabside_10, Rez.Drawables.cabside_11, Rez.Drawables.cabside_12,
     Rez.Drawables.cabnose_10, Rez.Drawables.cabnose_11, Rez.Drawables.cabnose_12,
     Rez.Drawables.cabback_10, Rez.Drawables.cabback_11, Rez.Drawables.cabback_12,
+    Rez.Drawables.drain_10, Rez.Drawables.drain_11, Rez.Drawables.drain_12,
+    Rez.Drawables.drainpipe_10, Rez.Drawables.drainpipe_11, Rez.Drawables.drainpipe_12,
+    Rez.Drawables.draingate_10, Rez.Drawables.draingate_11, Rez.Drawables.draingate_12,
+    Rez.Drawables.drains_10, Rez.Drawables.drains_11, Rez.Drawables.drains_12,
+    Rez.Drawables.drainpatch_10, Rez.Drawables.drainpatch_11, Rez.Drawables.drainpatch_12,
+    Rez.Drawables.drainway_10, Rez.Drawables.drainway_11, Rez.Drawables.drainway_12,
+    Rez.Drawables.wheel1_10, Rez.Drawables.wheel1_11, Rez.Drawables.wheel1_12,
+    Rez.Drawables.wheel0_10, Rez.Drawables.wheel0_11, Rez.Drawables.wheel0_12,
     Rez.Drawables.chasm_10, Rez.Drawables.chasm_11, Rez.Drawables.chasm_12,
     Rez.Drawables.panel_20, Rez.Drawables.panel_21, Rez.Drawables.panel_22,
     Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22,
@@ -206,13 +222,21 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.cabside_20, Rez.Drawables.cabside_21, Rez.Drawables.cabside_22,
     Rez.Drawables.cabnose_20, Rez.Drawables.cabnose_21, Rez.Drawables.cabnose_22,
     Rez.Drawables.cabback_20, Rez.Drawables.cabback_21, Rez.Drawables.cabback_22,
+    Rez.Drawables.drain_20, Rez.Drawables.drain_21, Rez.Drawables.drain_22,
+    Rez.Drawables.drainpipe_20, Rez.Drawables.drainpipe_21, Rez.Drawables.drainpipe_22,
+    Rez.Drawables.draingate_20, Rez.Drawables.draingate_21, Rez.Drawables.draingate_22,
+    Rez.Drawables.drains_20, Rez.Drawables.drains_21, Rez.Drawables.drains_22,
+    Rez.Drawables.drainpatch_20, Rez.Drawables.drainpatch_21, Rez.Drawables.drainpatch_22,
+    Rez.Drawables.drainway_20, Rez.Drawables.drainway_21, Rez.Drawables.drainway_22,
+    Rez.Drawables.wheel1_20, Rez.Drawables.wheel1_21, Rez.Drawables.wheel1_22,
+    Rez.Drawables.wheel0_20, Rez.Drawables.wheel0_21, Rez.Drawables.wheel0_22,
     Rez.Drawables.chasm_20, Rez.Drawables.chasm_21, Rez.Drawables.chasm_22
     ] as Array<ResourceId?>;
 }
 
 // For each part, what light from the left catches at every other slant, above the same for the right.
 function litSheets() as Array<ResourceId?> {
-    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.tall_lit, Rez.Drawables.tallribs_lit, Rez.Drawables.tallpipes_lit, Rez.Drawables.tallcrack_lit, null, null, null, null, Rez.Drawables.ashlar_lit, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, null] as Array<ResourceId?>;
+    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.tall_lit, Rez.Drawables.tallribs_lit, Rez.Drawables.tallpipes_lit, Rez.Drawables.tallcrack_lit, null, null, null, null, Rez.Drawables.ashlar_lit, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, Rez.Drawables.drain_lit, Rez.Drawables.drainpipe_lit, Rez.Drawables.draingate_lit, null, null, null, null, null, null] as Array<ResourceId?>;
 }
 
 function sprites() as Array<ResourceId> {
@@ -225,18 +249,18 @@ function modelSheets() as Array<ResourceId> {
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
 function grounds() as Array<Array<ResourceId> > {
-    return [[Rez.Drawables.floorStores, Rez.Drawables.ceilingStores], [Rez.Drawables.floorWaterworks, Rez.Drawables.ceilingWaterworks, Rez.Drawables.raisedWaterworks], [Rez.Drawables.floorTram, Rez.Drawables.ceilingTram], [Rez.Drawables.floorWorkshop, Rez.Drawables.ceilingWorkshop]] as Array<Array<ResourceId> >;
+    return [[Rez.Drawables.floorStores, Rez.Drawables.ceilingStores], [Rez.Drawables.floorDrain, Rez.Drawables.ceilingDrain], [Rez.Drawables.floorWaterworks, Rez.Drawables.ceilingWaterworks, Rez.Drawables.raisedWaterworks], [Rez.Drawables.floorTram, Rez.Drawables.ceilingTram], [Rez.Drawables.floorWorkshop, Rez.Drawables.ceilingWorkshop]] as Array<Array<ResourceId> >;
 }
 
 function levelNames() as Array<String> {
-    return ["1  BLACKOUT STORES", "4  WATERWORKS", "5  THE TRAM", "WREN'S WORKSHOP"] as Array<String>;
+    return ["1  BLACKOUT STORES", "3  THE DRAIN", "4  WATERWORKS", "5  THE TRAM", "WREN'S WORKSHOP"] as Array<String>;
 }
 
 function levels() as Array<ResourceId> {
-    return [Rez.JsonData.LevelStores, Rez.JsonData.LevelWaterworks, Rez.JsonData.LevelTram, Rez.JsonData.LevelWorkshop] as Array<ResourceId>;
+    return [Rez.JsonData.LevelStores, Rez.JsonData.LevelDrain, Rez.JsonData.LevelWaterworks, Rez.JsonData.LevelTram, Rez.JsonData.LevelWorkshop] as Array<ResourceId>;
 }
 
 // Each level's books in pieces, as loading one takes twice its size.
 function shelves() as Array<Array<ResourceId> > {
-    return [[Rez.JsonData.BooksStores0, Rez.JsonData.BooksStores1, Rez.JsonData.BooksStores2], [Rez.JsonData.BooksWaterworks0, Rez.JsonData.BooksWaterworks1, Rez.JsonData.BooksWaterworks2], [Rez.JsonData.BooksTram0, Rez.JsonData.BooksTram1, Rez.JsonData.BooksTram2], [Rez.JsonData.BooksWorkshop0, Rez.JsonData.BooksWorkshop1, Rez.JsonData.BooksWorkshop2]] as Array<Array<ResourceId> >;
+    return [[Rez.JsonData.BooksStores0, Rez.JsonData.BooksStores1, Rez.JsonData.BooksStores2], [Rez.JsonData.BooksDrain0, Rez.JsonData.BooksDrain1, Rez.JsonData.BooksDrain2], [Rez.JsonData.BooksWaterworks0, Rez.JsonData.BooksWaterworks1, Rez.JsonData.BooksWaterworks2], [Rez.JsonData.BooksTram0, Rez.JsonData.BooksTram1, Rez.JsonData.BooksTram2], [Rez.JsonData.BooksWorkshop0, Rez.JsonData.BooksWorkshop1, Rez.JsonData.BooksWorkshop2]] as Array<Array<ResourceId> >;
 }

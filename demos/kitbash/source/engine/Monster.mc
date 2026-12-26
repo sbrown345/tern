@@ -9,8 +9,6 @@ const DRONE = 0;
 const BRUTE = 1;
 const WARDEN = 2;
 const MONSTER_SIZE = [0.62, 0.72, 1.25] as Array<Float>;
-// Of the middle of its picture, above the floor.
-const MONSTER_HEIGHT = [0.72, 0.43, 0.72] as Array<Float>;
 const SHOOTS_FROM = 7.0;
 const KEEPS_OFF = 2.6;
 const STRIKES_FROM = 1.15;

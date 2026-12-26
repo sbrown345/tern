@@ -37,7 +37,7 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND }
 enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS }
 
 // The level whose opening has been seen, so that a second try starts at once.
@@ -390,8 +390,7 @@ class Story extends Script {
         } else if (what == DO_PROP) {
             turn(one as Number, a[at + 2] as Number);
         } else if (what == DO_THING) {
-            world.props[one as Number].shown = (a[at + 2] as Number) == 1;
-            world.propsVersion++;
+            put(one as Number, (a[at + 2] as Number) == 1, world);
         } else if (what == DO_LAMPS) {
             mDimTo = (one as Number) / 100.0;
             mDimMs = a[at + 2] as Number;
@@ -455,6 +454,33 @@ class Story extends Script {
             world.swapFor = SWAP_MS / 2;
         } else if (what == DO_DRUM) {
             give(one as Number, world);
+        } else if (what == DO_STAND) {
+            stand(one as Number, a[at + 2] as Float, a[at + 3] as Float, a[at + 4] as Number, world);
+        }
+    }
+
+    // Shows a thing or takes it away, and with it what keeps the player out of its square.
+    private function put(which as Number, shown as Boolean, world as World) as Void {
+        var it = world.props[which];
+        it.shown = shown;
+        world.propsVersion++;
+        if (((world.level.story as Array)[0] as Array<Array>)[which][8] != 1) { return; }
+        world.level.cells[it.y.toNumber() * LEVEL_WIDE + it.x.toNumber()] = shown ? CELL_BARREL : CELL_FLOOR;
+        world.survey();
+    }
+
+    // Puts a group's machines somewhere else.
+    private function stand(group as Number, x as Float, y as Float, facing as Number, world as World) as Void {
+        for (var i = 0; i < world.monsters.size(); i++) {
+            var m = world.monsters[i];
+            if (m.group != group) { continue; }
+            m.x = x;
+            m.y = y;
+            m.goal = y.toNumber() * LEVEL_WIDE + x.toNumber();
+            m.facing = Math.toRadians(facing).toFloat();
+            m.turned = m.facing;
+            // Until it wakes, its lamp is red and its arms are up.
+            m.poseFor = 1;
         }
     }
 

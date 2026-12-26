@@ -5,7 +5,7 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 // Quieter news first: of two in one frame the later one is heard.
-enum { CUE_NONE = -1, CUE_EMPTY, CUE_DOOR, CUE_SPIT, CUE_SHOT, CUE_PAIN, CUE_LOCKED, CUE_SWAP, CUE_PICKUP, CUE_KILL, CUE_HURT, CUE_ROCKETS, CUE_KEY, CUE_POWER, CUE_LAUNCH, CUE_BOOM, CUE_CLEAR, CUE_DEAD }
+enum { CUE_NONE = -1, CUE_EMPTY, CUE_DOOR, CUE_SPIT, CUE_SHOT, CUE_PAIN, CUE_LOCKED, CUE_SWAP, CUE_PICKUP, CUE_KILL, CUE_HURT, CUE_ROCKETS, CUE_KEY, CUE_POWER, CUE_LAUNCH, CUE_BOOM, CUE_CLEAR, CUE_DEAD, CUE_MORE }
 
 const CUE_HOLD_MS = 140;
 // The watch's speaker goes cold after about 2.3 s, and the next sound then holds up a frame. A long silence keeps it warm,
@@ -31,6 +31,7 @@ class Sound {
             Rez.Audios.Empty, Rez.Audios.Door, Rez.Audios.Spit, Rez.Audios.Shot, Rez.Audios.Pain, Rez.Audios.Locked, Rez.Audios.Swap,
             Rez.Audios.Pickup, Rez.Audios.Kill, Rez.Audios.Hurt, Rez.Audios.Rockets, Rez.Audios.Key, Rez.Audios.Power, Rez.Audios.Launch, Rez.Audios.Boom, Rez.Audios.Clear, Rez.Audios.Dead
         ] as Array<ResourceId>;
+        ids.addAll(moreCues());
         var clips = [] as Array<Audio.AudioResource>;
         for (var i = 0; i < ids.size(); i++) { clips.add(WatchUi.loadResource(ids[i]) as Audio.AudioResource); }
         mClips = clips;

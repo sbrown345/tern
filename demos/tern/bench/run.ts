@@ -2,18 +2,18 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolvePath, setPath } from "../../../src/sim/debug.ts";
 import { play } from "../../kitbash/state.ts";
+import { LEVELS, WORKSHOP } from "./levels.ts";
 import { told, trace, type Step } from "./trace.ts";
 
 // bun demos/tern/bench/run.ts Tern.prg out-dir [old-out-dir]
 // Frame times of fixed scenes, and with an older run's folder the pixels that differ from it. Give it release builds. Each scene.txt in out-dir says what its slowest frames were made of.
 
 const STACK_SLOTS = 226;
-const WORKSHOP = 3;
 const LINKER = 5;
-const STORY = ["stores", "waterworks", "tram"];
+const STORY = LEVELS.filter((name) => name !== "workshop");
 // Before an open link with the camera still, still while a machine moves in the room beyond, and only turning.
 const STANDS = ["still", "stirs", "turns"];
-const STARTS = ["start0", "start1", "start2", "start3"];
+const STARTS = LEVELS.map((name) => `start-${name}`);
 const FIRSTS = [...STARTS, "hole", "firsts", "loud"];
 const DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"];
 const SCENES = ["closed", "open", ...STANDS, "crossing", "combat", ...STORY, ...FIRSTS];

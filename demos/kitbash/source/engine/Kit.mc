@@ -53,7 +53,7 @@ class Kit {
         done = 0;
         mWanted = [] as Array<Number>;
         planes = [] as Array<Graphics.BufferedBitmap>;
-        mSteps = level.cellar || level.tall;
+        mSteps = !level.flat && (level.cellar || level.tall);
         mHasSky = !level.flat && !mSteps;
         if (!mHasSky) { sky = null; }
         if (!mSteps) { steps = [] as Array<Graphics.BufferedBitmap>; }

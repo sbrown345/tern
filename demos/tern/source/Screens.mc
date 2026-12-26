@@ -43,6 +43,7 @@ const DRUM_DOWN = 0.755;
 const HEADS_OF = [[HEAD_BOLTS], [HEAD_CHARGES, HEAD_SPENT], [HEAD_ARC], [HEAD_RIVETS], [HEAD_FLARES], [HEAD_LINKBLUE, HEAD_LINKORANGE]] as Array<Array<Number> >;
 const SHOT_KICK = 14;
 const GUN_IN_DARK = 0.35;
+const GUN_BY_LANTERN = 0.6;
 // Both numbers are on the gun's left.
 const NUMBERS_ACROSS = 0.2;
 const HEALTH_DOWN = 0.64;
@@ -197,7 +198,8 @@ class Screens extends Overlay {
         }
         if (at != AT_DEAD && w.armed && !story.rides) {
             var bright = (view.walls as Walls).bright;
-            mTint = bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
+            var lantern = (view.walls as Walls).lantern;
+            mTint = lantern != null ? dimmed(lantern.at(IN_HAND), GUN_BY_LANTERN) : bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
             var from = MUZZLES[HEADS_OF[w.weapon][0]];
             (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
             weapon(dc, w, kit, lights);

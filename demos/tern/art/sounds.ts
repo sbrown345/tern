@@ -1,0 +1,29 @@
+import { join } from "node:path";
+import { writeFileSync } from "node:fs";
+import { encodeWav } from "../../../src/sim/sound.ts";
+
+// bun demos/tern/art/sounds.ts
+// Tern's own sounds. The rest are Kitbash's.
+
+const RATE = 16000;
+const DIR = join(import.meta.dir, "..", "resources", "audio");
+
+function save(name: string, seconds: number, peak: number, sample: (t: number, u: number) => number) {
+  const n = Math.round(seconds * RATE);
+  const out = Float32Array.from({ length: n }, (_, i) => sample(i / RATE, i / n));
+  const loudest = out.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-9);
+  const fade = RATE * 0.003;
+  writeFileSync(join(DIR, `${name}.wav`), encodeWav(out.map((v, i) => (v / loudest) * peak * Math.min(1, i / fade, (n - 1 - i) / fade)), RATE));
+}
+
+// A drop closes a bubble under it, whose note climbs. Then the same from the far wall, twice.
+const plink = (t: number) => (t < 0 ? 0 : Math.sin(2 * Math.PI * (1050 * t + 2600 * t * t)) * Math.exp(-t * 34));
+save("drip", 0.75, 0.42, (t) => plink(t) + 0.3 * plink(t - 0.19) + 0.12 * plink(t - 0.4));
+
+let seed = 71, low = 0, lower = 0;
+const noise = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+save("falls", 1.1, 0.4, (_, u) => {
+  low += (noise() - low) * 0.22;
+  lower += (low - lower) * 0.02;
+  return (low - lower) * Math.sin(Math.PI * u) ** 0.8;
+});

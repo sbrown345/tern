@@ -41,6 +41,10 @@ function dimmed(tint as Number, part as Float) as Number {
     return ((tint >> 16) * part).toNumber() << 16 | ((tint >> 8 & 255) * part).toNumber() << 8 | ((tint & 255) * part).toNumber();
 }
 
+function multiplied(tint as Number, by as Number) as Number {
+    return (tint >> 16) * (by >> 16) / 255 << 16 | (tint >> 8 & 255) * (by >> 8 & 255) / 255 << 8 | (tint & 255) * (by & 255) / 255;
+}
+
 class Walls {
     var kit as Kit;
     var level as Level;
@@ -116,9 +120,9 @@ class Walls {
         mParts = level.parts.size();
         mLeaves = level.leaves;
         mRail = level.parts.indexOf(RAIL_PART);
-        lantern = level.lantern != 0 ? new Lantern(level.lantern) : null;
-        glimmer = level.tall || level.cellar && lantern == null ? new Lantern(HALL_GLIMMER) : lantern;
-        if (glimmer != null) { stairs = new Stairs(kit, level); }
+        lantern = level.lantern != 0 ? new Lantern(level.lantern, LANTERN_DIES) : null;
+        glimmer = level.tall || level.cellar && lantern == null ? new Lantern(HALL_GLIMMER, 0.0) : lantern;
+        if (glimmer != null && !level.flat) { stairs = new Stairs(kit, level); }
         mTints = level.tints;
         mDims[1.0] = mTints;
         if (level.cellar && lantern == null) { mMurk = dim(mTints, MURK); }
@@ -373,8 +377,8 @@ class Walls {
         var at = cast.leaf as Array<Float>;
         cast.leaf = null;
         faces++;
-        if (cast.ajar == null) { return face(dc, cast.wagon, at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(), cast.doorLit, (EYE - eye) * focal, 1, 1.0); }
-        return face(dc, mLeaves[(cast.ajar as Door).kind], at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(), cast.doorLit, (EYE - eye + (cast.ajar as Door).z) * focal, 1, 1.0);
+        if (cast.ajar == null) { return face(dc, cast.wagon, at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye) * focal, 1, 1.0); }
+        return face(dc, mLeaves[(cast.ajar as Door).kind], at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye + (cast.ajar as Door).z) * focal, 1, 1.0);
     }
 
     // Finds a wall anywhere, running along the way `side` faces for so many squares, of which only part `from` to part `to` is there: what `face` needs to know of it, or null if it isn't in view.
