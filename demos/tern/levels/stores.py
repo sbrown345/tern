@@ -11,7 +11,7 @@ LEVEL = dict(
 PPPPPPPPPPPPPPPPPP
 PPPB1BPP2PPPPPPPPP
 P.........PP...YPP
-P.....d...PP...DXP
+P.....d...PP...GXP
 B..SS.JS..PPBKBPPP
 P..SS.SS..B..o..PP
 Pd.S.a.S.dP.....BP
@@ -52,6 +52,7 @@ PPPPPPPPPPPPPPPPPP
     script=[
         when(start, scene("opening"), listen(0)),
         when(enter(7, 3, 9, 4), arm(), thing("gun", 0), sound("KEY")),
-        when(shot("1"), prop("1", 1), thing("sparks", 0), scene("lamps")),
+        when(shot("1"), prop("1", 1), thing("sparks", 0), open_((15, 10)), mark("power"), scene("lamps")),
+        when(enter(13, 10, 14, 11), screen("NO POWER", 2600, "FUSE BY THE SHELVES"), sound("LOCKED"), unless=["power"]),
     ],
 )

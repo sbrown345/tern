@@ -85,9 +85,13 @@ class Overlay {
         if (w.hurtFor > 0) {
             dc.setColor(0xD01010, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(26);
-            dc.drawCircle(mWidth / 2, mHeight / 2, mWidth / 2 - 8);
+            struck(dc, w);
             dc.setPenWidth(1);
         }
+    }
+
+    protected function struck(dc as Graphics.Dc, w as World) as Void {
+        dc.drawCircle(mWidth / 2, mHeight / 2, mWidth / 2 - 8);
     }
 
     protected function loads(dc as Graphics.Dc, w as World) as Void {

@@ -39,7 +39,7 @@ PPPPPPPPPPPPPPPPPP
 """,
     wire=((4, 10), (10, 10), (1.0, 0.78, 0.52, 0.2, 0.1, 0.04, 0.0)),
     lamps=[(2, 9, "amber"), (2, 6, "amber"), (1, 2, "amber"), (7, 5, "amber"), (8, 2, "blue"), (12, 10, "amber"), (13, 6, "amber"), (12, 3, "green"), (15, 3, "blue")],
-    props={"1": ["valve1", "valve0"], "2": ["valve1", "valve0"], "3": ["air1", "tall"]},
+    props={"1": ["valve1", "valve0"], "2": ["valve1", "valve0"], "3": ["air1", "tall"], "Z": ["tallcrack", "tallmended"]},
     hull={(16, 2): "3"},
     looks={(15, 10): 90, (15, 8): 270, (14, 6): 180},
     groups={(15, 8): "heavies", (14, 6): "heavies", (15, 10): "mender"},
@@ -55,6 +55,7 @@ PPPPPPPPPPPPPPPPPP
     gives=dict(cells=24),
     script=[
         when(enter(1, 9, 4, 11), scene("steam")),
+        when(landed, scene("mended")),
         when(press("1"), prop("1", 1), sound("LOCKED"), mark("one"), scene("first")),
         when(press("2"), prop("2", 1), sound("LOCKED"), mark("two"), scene("second")),
         when(done("two"), mark("clear"), needs=["one"]),
@@ -62,6 +63,8 @@ PPPPPPPPPPPPPPPPPP
         when(done("clear"), thing("shut", 0), thing("free", 1)),
     ],
     scenes=dict(
+        # The machine that was welding gets its plate on, and takes no notice of who watches.
+        mended=film(4300, [(0, HERE), (800, 14.2, 9.4, 58, 0), (3500, 14.2, 9.4, 58, 0), (4300, HERE)], [(2100, prop("Z", 1)), (2100, thing("weld", 0)), (2100, sound("LOCKED"))]),
         # The handle behind the steam, then the two valves that let it out.
         steam=film(5600, [(0, HERE), (700, 2.9, 10.4, 88, 0), (1900, 2.9, 10.4, 88, 0), (2700, 2.5, 10.3, 0, 0), (3500, 2.5, 10.3, 0, 0), (4300, 1.9, 4.6, 272, 0), (5000, 1.9, 4.6, 272, 0), (5600, HERE)]),
         first=film(2700, [(0, HERE), (600, 2.9, 10.4, 88, 0), (2100, 2.9, 10.4, 88, 0), (2700, HERE)], [(1000, sound("DOOR")), (1000, thing("jet1", 0))]),

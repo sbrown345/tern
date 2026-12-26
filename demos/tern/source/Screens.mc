@@ -48,6 +48,8 @@ const NUMBERS_ACROSS = 0.2;
 const HEALTH_DOWN = 0.64;
 const LOADS_DOWN = 0.72;
 
+// Of the red arc on the side of a hit, in degrees.
+const HIT_HALF = 38;
 const TIMED = 16;
 // So many frames go in one line of a debug build's log.
 const LOGGED = 64;
@@ -216,6 +218,17 @@ class Screens extends Overlay {
         } else {
             card(dc, "END OF THE LINE", "TIME " + clock(view.pastMs), (view as TernView).holes == 0 ? "NO HOLES IN THE HULL" : (view as TernView).holes + ((view as TernView).holes == 1 ? " HOLE" : " HOLES") + " IN THE HULL", "START  TITLE", AMBER);
         }
+    }
+
+    // On the side that it came from.
+    protected function struck(dc as Graphics.Dc, w as World) as Void {
+        var way = w.hurtWay;
+        if (way == null) {
+            Overlay.struck(dc, w);
+            return;
+        }
+        var middle = 90 - Math.toDegrees(way - w.heading).toNumber();
+        dc.drawArc(mWidth / 2, mHeight / 2, mWidth / 2 - 8, Graphics.ARC_COUNTER_CLOCKWISE, (middle - HIT_HALF + 720) % 360, (middle + HIT_HALF + 720) % 360);
     }
 
     protected function colourOf(weapon as Number) as Number {

@@ -1,6 +1,6 @@
 """The words a level's script is written in, and how they become the numbers that Story.mc reads.
 
-A script is a list of rules: `when(event, *acts, needs=[...])`. Each runs once, the first time its event comes with all it needs done. Places are squares: x from the west, y from the south.
+A script is a list of rules: `when(event, *acts, needs=[...], unless=[...])`. Each runs once, the first time its event comes with all it `needs` done and nothing done that it is `unless`. Places are squares: x from the west, y from the south.
 """
 import math
 
@@ -15,8 +15,8 @@ DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"]
 HERE = None
 
 
-def when(event, *acts, needs=()):
-    return event, acts, needs
+def when(event, *acts, needs=(), unless=()):
+    return event, acts, needs, unless
 
 
 # Events. A prop is named by its letter, a thing, a scene or a group of machines by its name.
@@ -175,7 +175,7 @@ def story(level, props, doors):
 
     where = [(x, y) for y, row in enumerate(K.rows(level)) for x, c in enumerate(row) if c in K.MONSTERS]
     assert all(q in where for q in groups), f"{level['name']}: a group with no machine at {[q for q in groups if q not in where]}"
-    rules = [[*event(e), sum(1 << marked(n) for n in needs), [acted(a) for a in acts]] for e, acts, needs in ([when(start, scene("opening"))] if flies and not any(e == start for e, *_ in level["script"]) else []) + level["script"]]
+    rules = [[*event(e), sum(1 << marked(n) for n in needs), [acted(a) for a in acts], sum(1 << marked(n) for n in unless)] for e, acts, needs, unless in ([when(start, scene("opening"))] if flies and not any(e == start for e, *_ in level["script"]) else []) + level["script"]]
     # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way and which way they face. A model's number is 100 more than its place, a mesh's 200.
     out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else 200 + K.MESHES.index(t["sprite"]) if t.get("sprite") in K.MESHES else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180)] for t in things_here.values()]
     made = [filmed(s) for s in scenes.values()]

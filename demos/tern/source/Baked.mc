@@ -3,26 +3,26 @@ import Toybox.Lang;
 
 const EYE = 0.64;
 const WALL = 1.5;
-const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.0, 1.5, 1.5, 1.0, 1.0, 1.45, 1.36, 1.36, 1.36, 1.0] as Array<Float>;
+const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.0, 1.5, 1.5, 1.0, 1.0, 1.45, 1.36, 1.36, 1.36, 1.0] as Array<Float>;
 const SHEET_WIDE = [72, 48, 24] as Array<Number>;
 const MIDDLE_WIDE = 48;
 const SMALL_WIDE = 24;
-const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 160, 160, 160, 160, 120, 120, 80, 120, 120, 80, 80, 116, 109, 109, 109, 80], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 80, 80, 53, 53, 77, 73, 73, 73, 53], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 40, 40, 27, 27, 39, 36, 36, 36, 27]] as Array<Array<Number> >;
+const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 160, 160, 160, 160, 160, 120, 120, 80, 120, 120, 80, 80, 116, 109, 109, 109, 80], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 80, 80, 53, 53, 77, 73, 73, 73, 53], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 40, 40, 27, 27, 39, 36, 36, 36, 27]] as Array<Array<Number> >;
 const LIT_WIDE = 64;
-const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 64, 64, 43, 43, 62, 58, 58, 58, 43] as Array<Number>;
+const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 64, 64, 43, 43, 62, 58, 58, 58, 43] as Array<Number>;
 const LIT_EVERY = 2;
 const LIT_GAIN = 2.0;
-const RAIL_PART = 35;
+const RAIL_PART = 36;
 const DOOR_PART = 9;
 // The side of a train's closed wagon, its end and its back.
-const WAGON_PART = 36;
-const WAGON_END_PART = 37;
-const WAGON_BACK_PART = 38;
+const WAGON_PART = 37;
+const WAGON_END_PART = 38;
+const WAGON_BACK_PART = 39;
 // The parts that have a straight rail along the floor and the ceiling, and its colour.
-const RAILED = [0, 1, 2, 4, 5, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 31, 32] as Array<Number>;
+const RAILED = [0, 1, 2, 4, 5, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 32, 33] as Array<Number>;
 const RAIL_COLOUR = 4211788;
 // The parts that can be seen through, for depth.ts.
-const OPEN_PARTS = [34, 35] as Array<Number>;
+const OPEN_PARTS = [35, 36] as Array<Number>;
 const CRACK_PART = 10;
 const STEP = 0.14;
 const MOST = 10;
@@ -115,6 +115,7 @@ function sheets() as Array<ResourceId?> {
     null, null, null,
     null, null, null,
     null, null, null,
+    null, null, null,
     Rez.Drawables.ashlar_00, Rez.Drawables.ashlar_01, Rez.Drawables.ashlar_02,
     null, null, null,
     Rez.Drawables.footing_00, Rez.Drawables.footing_01, Rez.Drawables.footing_02,
@@ -152,6 +153,7 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.tallribs_10, Rez.Drawables.tallribs_11, Rez.Drawables.tallribs_12,
     Rez.Drawables.tallpipes_10, Rez.Drawables.tallpipes_11, Rez.Drawables.tallpipes_12,
     Rez.Drawables.tallcrack_10, Rez.Drawables.tallcrack_11, Rez.Drawables.tallcrack_12,
+    Rez.Drawables.tallmended_10, Rez.Drawables.tallmended_11, Rez.Drawables.tallmended_12,
     Rez.Drawables.talls_10, Rez.Drawables.talls_11, Rez.Drawables.talls_12,
     Rez.Drawables.pipeline_10, Rez.Drawables.pipeline_11, Rez.Drawables.pipeline_12,
     Rez.Drawables.upper_10, Rez.Drawables.upper_11, Rez.Drawables.upper_12,
@@ -192,6 +194,7 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.tallribs_20, Rez.Drawables.tallribs_21, Rez.Drawables.tallribs_22,
     Rez.Drawables.tallpipes_20, Rez.Drawables.tallpipes_21, Rez.Drawables.tallpipes_22,
     Rez.Drawables.tallcrack_20, Rez.Drawables.tallcrack_21, Rez.Drawables.tallcrack_22,
+    Rez.Drawables.tallmended_20, Rez.Drawables.tallmended_21, Rez.Drawables.tallmended_22,
     null, null, null,
     null, null, null,
     Rez.Drawables.upper_20, Rez.Drawables.upper_21, Rez.Drawables.upper_22,
@@ -209,7 +212,7 @@ function sheets() as Array<ResourceId?> {
 
 // For each part, what light from the left catches at every other slant, above the same for the right.
 function litSheets() as Array<ResourceId?> {
-    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.tall_lit, Rez.Drawables.tallribs_lit, Rez.Drawables.tallpipes_lit, Rez.Drawables.tallcrack_lit, null, null, null, Rez.Drawables.ashlar_lit, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, null] as Array<ResourceId?>;
+    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.tall_lit, Rez.Drawables.tallribs_lit, Rez.Drawables.tallpipes_lit, Rez.Drawables.tallcrack_lit, null, null, null, null, Rez.Drawables.ashlar_lit, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, null] as Array<ResourceId?>;
 }
 
 function sprites() as Array<ResourceId> {

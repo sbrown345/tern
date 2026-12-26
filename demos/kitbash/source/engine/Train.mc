@@ -194,7 +194,7 @@ class Train {
         if (mHitFor > 0) { return; }
         mHitFor = TRAIN_HIT_MS;
         world.shook = true;
-        world.hurt(TRAIN_HURTS);
+        world.hurt(TRAIN_HURTS, nose, mMiddle);
     }
 
     // Draws a rider in to the middle where walls stand right beside the track.

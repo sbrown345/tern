@@ -19,7 +19,6 @@ const PICKS_FROM = 0.6;
 const GOO_HURTS = 6;
 const GOO_MS = 600;
 const SHOT_SPEED = 3.4;
-const SHOT_HURTS = 9;
 const SHOT_REACH = 0.34;
 const FAN = 0.24;
 const SAYS_MS = 1800;
@@ -243,6 +242,8 @@ class World {
     // How much longer the shot lights the room.
     var lightFor as Number = 0;
     var hurtFor as Number = 0;
+    // Which way what hurt the player was, as `heading`, or null if it was all round them.
+    var hurtWay as Float?;
     var stride as Float = 0.0;
     var says as String = "";
     var saysFor as Number = 0;
@@ -335,10 +336,11 @@ class World {
         sound(CUE_LOCKED);
     }
 
-    function hurt(much as Number) as Void {
+    function hurt(much as Number, fromX as Float, fromY as Float) as Void {
         if (over != OVER_NOT || staged) { return; }
         health -= much;
         hurtFor = HURT_MS;
+        hurtWay = fromX == x && fromY == y ? null : Math.atan2(fromX - x, fromY - y).toFloat();
         sound(CUE_HURT);
         if (health > 0) { return; }
         health = 0;
@@ -603,7 +605,7 @@ class World {
         var ownY = y - by;
         var ownZ = z + FLIGHT_HEIGHT - bz;
         var near = 1 - Math.sqrt(ownX * ownX + ownY * ownY + ownZ * ownZ).toFloat() / SELF_SPLASH;
-        if (near > 0 && level.clear(bx, by, bz, x, y, z + EYE, doors)) { hurt((SELF_HURTS * near).toNumber() + 1); }
+        if (near > 0 && level.clear(bx, by, bz, x, y, z + EYE, doors)) { hurt((SELF_HURTS * near).toNumber() + 1, bx, by); }
     }
 
     private function crumble(d as Door) as Void {
@@ -921,7 +923,7 @@ class World {
             var dx = toX - x;
             var dy = toY - y;
             if (dx * dx + dy * dy < SHOT_REACH * SHOT_REACH && (toZ - chest).abs() < TALL_REACH) {
-                hurt(SHOT_HURTS);
+                hurt(SHOT_HURTS, x - shot.dx, y - shot.dy);
                 shots.remove(shot);
                 continue;
             }
@@ -968,7 +970,7 @@ class World {
         mGoo = what == CELL_GOO ? mGoo - step : 0;
         if (mGoo < 0) {
             mGoo = GOO_MS;
-            hurt(GOO_HURTS);
+            hurt(GOO_HURTS, x, y);
         }
         if (what != CELL_EXIT || over != OVER_NOT) { return; }
         if (hasWarden()) {

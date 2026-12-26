@@ -49,7 +49,7 @@ s.run("press start; wait 1s");
 expect("play");
 s.run("call view.pack; wait 6s");
 if (resolvePath(s.sim, "view.walls") === null) throw new Error("it didn't load again after giving back its memory");
-s.run("call view.world.hurt 100; wait 500ms");
+s.run("call view.world.hurt 100 0.0 0.0; wait 500ms");
 until("dead", 2);
 s.run("wait 1s; press start; wait 1s");
 expect("play");

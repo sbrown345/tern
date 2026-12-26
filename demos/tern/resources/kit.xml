@@ -141,6 +141,9 @@
     <bitmap id="tallcrack_10" filename="kit/tallcrack-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="tallcrack_11" filename="kit/tallcrack-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="tallcrack_12" filename="kit/tallcrack-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tallmended_10" filename="kit/tallmended-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tallmended_11" filename="kit/tallmended-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tallmended_12" filename="kit/tallmended-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="talls_10" filename="kit/talls-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="talls_11" filename="kit/talls-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="talls_12" filename="kit/talls-12.png" dithering="none" automaticPalette="false"/>
@@ -258,6 +261,9 @@
     <bitmap id="tallcrack_20" filename="kit/tallcrack-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="tallcrack_21" filename="kit/tallcrack-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="tallcrack_22" filename="kit/tallcrack-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tallmended_20" filename="kit/tallmended-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tallmended_21" filename="kit/tallmended-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tallmended_22" filename="kit/tallmended-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_20" filename="kit/upper-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_21" filename="kit/upper-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_22" filename="kit/upper-22.png" dithering="none" automaticPalette="false"/>

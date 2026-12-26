@@ -8,18 +8,13 @@ const DOOR_OPEN_ENOUGH = 0.75;
 const DRONE = 0;
 const BRUTE = 1;
 const WARDEN = 2;
-const MONSTER_HEALTH = [2, 4, 18] as Array<Number>;
-// In squares a second.
-const MONSTER_SPEED = [1.1, 1.75, 1.2] as Array<Float>;
 const MONSTER_SIZE = [0.62, 0.72, 1.25] as Array<Float>;
 // Of the middle of its picture, above the floor.
 const MONSTER_HEIGHT = [0.72, 0.43, 0.72] as Array<Float>;
-const MONSTER_COOLS_MS = [2300, 900, 1700] as Array<Number>;
 const SHOOTS_FROM = 7.0;
 const KEEPS_OFF = 2.6;
 const STRIKES_FROM = 1.15;
 const STRIKES_UP = 0.6;
-const STRIKE_HURTS = 13;
 const WAKES_FROM = 8.0;
 // A hall gives the player this long to look round, unless something hears a shot or is walked up to.
 const LOOKS_ROUND_MS = 10000;
@@ -27,10 +22,7 @@ const STARTLES_FROM = 2.5;
 const HEARS_FROM = 7;
 const LOOK_MS = 260;
 const POSE_MS = 320;
-// A flyer raises its hoses so long before it fires.
-const AIM_MS = 260;
 const DRIFTS_IN_MS = 260.0;
-const PAIN_MS = 190;
 const DYING_MS = 420;
 const THROWN_MS = 640;
 const PUSH_MS = 260;
@@ -113,6 +105,7 @@ class Monster {
     var risen as Float = 1.0;
     // How many squares it has walked.
     var gone as Float = 0.0;
+    // Whether it is about to fire or to swing.
     var aims as Boolean = false;
     // How fast a flyer goes, in squares a second, evened out.
     var driftX as Float = 0.0;
@@ -122,6 +115,7 @@ class Monster {
     private var mPushX as Float = 0.0;
     private var mPushY as Float = 0.0;
     private var mCool as Number = 900;
+    private var mWarned as Number = 0;
     private var mLook as Number;
 
     function initialize(from as Array<Number>, turn as Number, level as Level) {
@@ -144,6 +138,9 @@ class Monster {
         health -= much;
         awake = true;
         painFor = PAIN_MS;
+        // It has to start its swing again.
+        mWarned = 0;
+        aims = false;
         if (health <= 0) { dyingFor = 0; }
         return health <= 0;
     }
@@ -209,20 +206,24 @@ class Monster {
         painFor -= ms;
         if (painFor > 0 && kind != WARDEN) { return true; }
         if (kind == BRUTE) {
-            if (gap < STRIKES_FROM && sees && (world.z - z).abs() < STRIKES_UP) {
-                if (mCool <= 0) {
-                    mCool = MONSTER_COOLS_MS[kind];
-                    poseFor = POSE_MS;
-                    world.hurt(STRIKE_HURTS);
-                }
-                return true;
+            var near = gap < STRIKES_FROM && sees && (world.z - z).abs() < STRIKES_UP;
+            if (near && mCool <= 0 || aims) {
+                if (!aims) { world.sound(CUE_SWAP); }
+                mWarned += ms;
+                aims = mWarned < WARNS_MS;
+                if (aims) { return true; }
+                mWarned = 0;
+                mCool = MONSTER_COOLS_MS[kind];
+                poseFor = SWUNG_MS;
+                if (near) { world.hurt(STRIKE_HURTS, x, y); }
             }
+            if (near) { return true; }
         } else if (sees && gap < SHOOTS_FROM && mCool <= 0) {
             mCool = MONSTER_COOLS_MS[kind] + Math.rand() % 500;
             poseFor = POSE_MS;
             world.shoot(self, dx / gap, dy / gap);
         }
-        aims = kind == DRONE && sees && gap < SHOOTS_FROM && mCool < AIM_MS;
+        if (kind != BRUTE) { aims = kind == DRONE && sees && gap < SHOOTS_FROM && mCool < AIM_MS; }
         var fromX = x;
         var fromY = y;
         walk(ms, world, gap);

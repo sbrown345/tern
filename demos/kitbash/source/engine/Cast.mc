@@ -698,7 +698,7 @@ class Cast {
                 lean((m.driftX * mCos - m.driftY * mSin) * LEANS + m.risen * SWAYS * Math.sin(m.age / 470.0).toFloat() + (m.painFor > 0 ? REELS * Math.sin(m.painFor / 30.0).toFloat() : 0));
                 height += 0.05 * m.risen * Math.sin(m.age / 330.0).toFloat() - SLEEPS_LOWER * (1 - m.risen);
             } else {
-                pose = m.poseFor > 0 ? 2 : (m.gone * TREADS).toNumber() % 2;
+                pose = m.aims || m.poseFor > 0 ? 2 : (m.gone * TREADS).toNumber() % 2;
             }
             model(dc, walls, i, which, pose, m.x, m.y, height, m.turned, m.painFor > 0 ? PAIN_LIGHT : mUnlit, m.poseFor > 0 || m.aims ? 1 : 0);
             lean(0.0);

@@ -176,9 +176,9 @@ def space(h=1.5):
             o.rotation_euler.y = math.radians((i * 47 % 60) - 30)
 
 
-def mended():
+def mended(h=1.5):
     """What a machine puts over a hole."""
-    panel()
+    panel(h)
     plate(0.08, 0.92, 0.3, 1.3, -0.012, 0.05, "steel", 0.2, 0.015)
     for i in range(14):
         a = i * 2 * math.pi / 14
@@ -325,6 +325,10 @@ def tallpipes():
 
 def tallcrack():
     crack(2.5)
+
+
+def tallmended():
+    mended(2.5)
 
 
 def ashlar():

@@ -22,12 +22,18 @@ const AIM_MOST = 60;
 // The lamps change in steps, as each new brightness costs the watch a new set of tints.
 const LAMP_STEP = 0.1;
 const LAMP_DROPS_MS = 2600;
-// Machines keep pace with a train so far ahead of its rider and to the side, and no farther west than the pit.
-const PACE_AHEAD = 1.4;
+// Machines keep pace with a train so far ahead of its rider and to its south, and no farther west than the pit.
+const PACE_AHEAD = -0.8;
 const PACE_ASIDE = 2.1;
 const PACE_SPEED = 3.4;
 const PACE_LEAST = 11.4;
 const PACE_MOST = 15.6;
+// How much farther ahead each is than the one before.
+const PACE_APART = 1.5;
+// Once the rider is out of the tunnel, they are turned to what flies along.
+const FACES_FROM = 9.4;
+const FACES_MS = 700;
+const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
@@ -76,6 +82,7 @@ class Story extends Script {
     private var mStarted as Boolean = false;
     private var mRuns as Boolean = false;
     private var mPaces as Number = -1;
+    private var mFaces as Number = FACES_MS;
     private var mDims as Float = 1.0;
     private var mDimTo as Float = 1.0;
     private var mDimMs as Number = 0;
@@ -109,12 +116,17 @@ class Story extends Script {
     private function findPresses() as Void {
         mPresses = [] as Array<Number>;
         for (var i = 0; i < mRules.size(); i++) {
-            if (mRules[i][0] == ON_PRESS && marked(mRules[i][5] as Number)) { mPresses.add(mRules[i][1] as Number); }
+            if (mRules[i][0] == ON_PRESS && due(mRules[i][5] as Number, mRules[i][7] as Number)) { mPresses.add(mRules[i][1] as Number); }
         }
     }
 
     private function marked(marks as Number) as Boolean {
         return (mMarks & marks) == marks;
+    }
+
+    // Whether all that a rule needs is done, and nothing that rules it out.
+    private function due(needs as Number, unless as Number) as Boolean {
+        return marked(needs) && (mMarks & unless) == 0;
     }
 
     private function begin(world as World) as Void {
@@ -342,7 +354,7 @@ class Story extends Script {
         var y = mCell / LEVEL_WIDE % LEVEL_HIGH;
         for (var i = 0; i < mRules.size(); i++) {
             var r = mRules[i] as Array<Number>;
-            if (r[0] == ON_ENTER && x >= r[1] && y >= r[2] && x <= r[3] && y <= r[4] && marked(r[5])) {
+            if (r[0] == ON_ENTER && x >= r[1] && y >= r[2] && x <= r[3] && y <= r[4] && due(r[5], r[7])) {
                 run(i, world);
                 i--;
             }
@@ -352,7 +364,7 @@ class Story extends Script {
     private function happen(event as Number, which as Number, world as World) as Void {
         for (var i = 0; i < mRules.size(); i++) {
             var r = mRules[i];
-            if (r[0] == event && r[1] == which && marked(r[5] as Number)) {
+            if (r[0] == event && r[1] == which && due(r[5] as Number, r[7] as Number)) {
                 run(i, world);
                 // What it did may have run others.
                 i = -1;
@@ -585,20 +597,27 @@ class Story extends Script {
     private function pace(step as Number, world as World) as Void {
         var on = train as Train;
         if (!on.aboard || !on.moves()) { return; }
+        if (mFaces > 0 && world.x > FACES_FROM) {
+            var left = FACES - world.heading;
+            left = left > Math.PI ? left - TURN : left < -Math.PI ? left + TURN : left;
+            world.heading += left * (step < mFaces ? step.toFloat() / mFaces : 1.0);
+            world.heading = world.heading < 0 ? world.heading + TURN : world.heading >= TURN ? world.heading - TURN : world.heading;
+            mFaces -= step;
+        }
         var by = PACE_SPEED * step / 1000;
-        var side = 1;
+        var ahead = PACE_AHEAD;
         for (var i = 0; i < world.monsters.size(); i++) {
             var m = world.monsters[i];
             if (m.group != mPaces || m.dyingFor >= 0) { continue; }
-            var toX = world.x + PACE_AHEAD * (on.speed > 0 ? 1 : -1);
+            var toX = world.x + ahead * (on.speed > 0 ? 1 : -1);
             toX = toX < PACE_LEAST ? PACE_LEAST : toX > PACE_MOST ? PACE_MOST : toX;
             var dx = toX - m.x;
-            var dy = on.row + 0.5 + side * PACE_ASIDE - m.y;
+            var dy = on.row + 0.5 - PACE_ASIDE - m.y;
             m.x += dx > by ? by : dx < -by ? -by : dx;
             m.y += dy > by ? by : dy < -by ? -by : dy;
             m.goal = m.y.toNumber() * LEVEL_WIDE + m.x.toNumber();
             m.awake = true;
-            side = -side;
+            ahead += PACE_APART;
         }
     }
 }

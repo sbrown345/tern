@@ -19,12 +19,12 @@ PARTS = {"P": "panel", "B": "ribs", "V": "pipes", "S": "shelves", "J": "arrow", 
 WALLS = "PBVSJYOZA0123456789"
 PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button1", "button0", "lever1", "lever0"]
 # Under a roof 2.5 squares high: the walls, what goes on over a lower part, and what a difference of heights puts up.
-HIGH = ["tall", "tallribs", "tallpipes", "tallcrack", "talls", "pipeline", "upper", "ashlar", "ashlars", "footing", "flight", "rail"]
+HIGH = ["tall", "tallribs", "tallpipes", "tallcrack", "tallmended", "talls", "pipeline", "upper", "ashlar", "ashlars", "footing", "flight", "rail"]
 TRAIN = ["cabside", "cabnose", "cabback"]
 CELLAR, HALL = [], []
 DERIVED = {"chasm": "footing"}
 NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + [*DERIVED]
-SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", *PROPS)
+SLIGHT = ("talls", "pipeline", "ashlars", "upper", "chasm", "arrow", "way", "space", "mended", "tallmended", *PROPS)
 PAIRS = {"tall": ("talls", 3), "ashlar": ("ashlars", 2), "tallpipes": ("pipeline", 3)}
 CLIFFS = {}
 LONG = ("talls", "pipeline")
@@ -32,8 +32,8 @@ DRAWN = ("rail",)
 OPEN = ("rail", "flight")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, **{p: 2.5 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "talls", "pipeline")}, "upper": 1.0, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
-DETAIL.update({p: 4 / 3 for p in ("tall", "tallribs", "tallpipes", "tallcrack")})
+HEIGHTS.update({"crate": EYE, **{p: 2.5 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "tallmended", "talls", "pipeline")}, "upper": 1.0, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+DETAIL.update({p: 4 / 3 for p in ("tall", "tallribs", "tallpipes", "tallcrack", "tallmended")})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 8), (["rockets"], 8), (["launcher0", "launcher1"], 8),
