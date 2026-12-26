@@ -2,7 +2,7 @@
 import math
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import plants
 import look as L
@@ -148,9 +148,44 @@ def riser():
         P.box(-0.96 + i * 0.33, -0.7 + i * 0.33, -0.7, 0.45, 0.0, 0.1, "steel", 0.02)
 
 
+def helmet():
+    """The one from the approved sheet: pale, worn, with a dark visor."""
+    T.ball((0, 0, 0.05), (0.72, 0.78, 0.76), "enamel")
+    T.ball((0, -0.24, 0.08), (0.60, 0.60, 0.52), "gunmetal")
+    T.ball((0, -0.30, 0.08), (0.53, 0.58, 0.45), "black")
+    T.ball((-0.2, -0.80, 0.28), (0.10, 0.04, 0.06), "chalk")
+    P.rod(0, -0.78, -0.52, 0.62, 0, "gunmetal")
+    P.rod(0, -0.66, -0.58, 0.66, 0, "copper")
+    for s in (-1, 1):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.24, depth=0.16, location=(s * 0.72, 0.05, 0.0), rotation=(0, math.pi / 2, 0), vertices=28)
+        P.finish(bpy.context.object, "steel", 0.02)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.13, depth=0.2, location=(s * 0.74, 0.05, 0.0), rotation=(0, math.pi / 2, 0), vertices=28)
+        P.finish(bpy.context.object, "copper", 0.02)
+
+
+def chair():
+    P.box(-0.5, 0.5, -0.12, 0.0, -0.5, 0.5, "copper", 0.05)
+    P.box(-0.44, 0.44, 0.0, 0.08, -0.44, 0.44, "gunmetal", 0.04)
+    for x in (-0.42, 0.42):
+        for y in (-0.42, 0.42):
+            P.box(x - 0.05, x + 0.05, -1.0, -0.1, y - 0.05, y + 0.05, "steel", 0.01)
+        P.box(x - 0.05, x + 0.05, 0.0, 1.0, 0.4, 0.5, "steel", 0.01)
+    P.box(-0.46, 0.46, 0.45, 0.98, 0.38, 0.48, "enamel", 0.05)
+
+
+def chairdown():
+    """On its back."""
+    before = {*bpy.context.scene.objects}
+    chair()
+    turn = Matrix.Translation((0, 0, -0.5)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+    bpy.context.view_layer.update()
+    for o in {*bpy.context.scene.objects} - before:
+        o.matrix_world = turn @ o.matrix_world
+
+
 FRONT, MIDDLE, ASIDE = (0, -5, 0.2), (0, 0, 0.05), (0.9, -4, 1.5)
 ALONG = (0, -5, 0)
-MODELS = {**machines.BUILDS, **{name: (lambda pose, build=build: build()) for name, build in (("canister", canister), ("medkit", medkit), ("cells", cells), ("charges", charges), ("cup", cup))}, **{name: (lambda pose, build=build: (plants.materials(), build())) for name, build in (("bush", plants.bush), ("tree", plants.tree))}}
+MODELS = {**machines.BUILDS, **{name: (lambda pose, build=build: build()) for name, build in (("canister", canister), ("medkit", medkit), ("cells", cells), ("charges", charges), ("cup", cup), ("helmet", helmet), ("chair", chair), ("chairdown", chairdown))}, **{name: (lambda pose, build=build: (plants.materials(), build())) for name, build in (("bush", plants.bush), ("tree", plants.tree))}}
 JOBS = {
     # Of what the engine knows by one picture but Tern has a model of, or has none of.
     **{name: (made(lambda: spark(0)), ALONG, (0, 0, 0), 2.2, (64, 64)) for name in ("drone0", "drone1", "brute0", "brute1", "brute2", "warden0", "warden1", "health", "ammo", "key", "barrel", "rockets")},

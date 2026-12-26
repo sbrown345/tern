@@ -105,6 +105,9 @@ class Level {
     var train as Train?;
     // The part of each kind of door.
     var leaves as Array<Number>;
+    // Whether whoever stands somewhere takes the colour of the lamps there.
+    var glows as Boolean = false;
+    private var mGlows as Array<Number> = [] as Array<Number>;
     // What an app that tells one has in its level files.
     var story as Array?;
     // What of it is seen from every side, by its place in MODELS.
@@ -184,6 +187,8 @@ class Level {
             lows = a[33] as Array<Array<Number> >;
             mOther = a[34] as Array<Array<Number> >;
             haze = a[35] as Float;
+            mGlows = a[36] as Array<Number>;
+            glows = mGlows.size() > 0;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;
@@ -194,6 +199,32 @@ class Level {
         }
         for (var i = 0; i < cells.size(); i++) { links.add(walkable(i) || cells[i] < 0 ? leadingTo(i) : null); }
         if (wire.size() > 0) { (links[(wire[3] * LEVEL_WIDE + wire[2]).toNumber()] as Array<Number>).add((wire[1] * LEVEL_WIDE + wire[0]).toNumber()); }
+    }
+
+    // The tint of whoever is in the square of x, y.
+    function glow(x as Float, y as Float) as Number {
+        return mGlows[y.toNumber() * LEVEL_WIDE + x.toNumber()];
+    }
+
+    // As `glow`, but between those of the four squares whose middles are the nearest. Red and blue are blended as one number, in sixteenths.
+    function glowBetween(x as Float, y as Float) as Number {
+        var across = (x * 16).toNumber() - 8;
+        var along = (y * 16).toNumber() - 8;
+        var at = (along >> 4) * LEVEL_WIDE + (across >> 4);
+        across &= 15;
+        along &= 15;
+        var all = mGlows;
+        var a = all[at];
+        var b = all[at + 1];
+        var c = all[at + LEVEL_WIDE];
+        var d = all[at + LEVEL_WIDE + 1];
+        return blended(a & 0xFF00FF, b & 0xFF00FF, c & 0xFF00FF, d & 0xFF00FF, across, along, 0xFF00FF) | blended(a & 0xFF00, b & 0xFF00, c & 0xFF00, d & 0xFF00, across, along, 0xFF00);
+    }
+
+    private function blended(a as Number, b as Number, c as Number, d as Number, across as Number, along as Number, mask as Number) as Number {
+        var near = ((a * (16 - across) + b * across) >> 4) & mask;
+        var far = ((c * (16 - across) + d * across) >> 4) & mask;
+        return ((near * (16 - along) + far * along) >> 4) & mask;
     }
 
     // What the watch draws from a square, of `books`, for a heading, or null if nobody can be there.

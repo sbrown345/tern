@@ -24,6 +24,8 @@ PPPPPPPPPPPPPPPPPP
     groups={(5, 10): "loader", (3, 9): "wings", (8, 9): "wings"},
     looks={(5, 10): 180, (3, 9): 180, (8, 9): 180},
     things={}, light=70, armed=True,
+    cameras=dict(room=(1.35, 2.4, 1.3, 40, 0.34)),
+    feeds=dict(big=dict(at=(5, 11), wall="N", camera="room"), side=dict(at=(9, 7), wall="E", camera="room")),
     motes=(1, 1, 10, 11, 0.3, 1.2, 0.33, 0xFFE2A8),
     gives=dict(cells=24, charges=2),
     script=[when(enter(1, 5, 9, 11), rush("loader", 3), wake("wings"))],

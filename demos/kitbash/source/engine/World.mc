@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
@@ -171,6 +172,10 @@ class Barrel {
 }
 
 // Something of a level's script that stands in it: a picture, a glow or both.
+typedef Solid as interface {
+    function draw(dc as Graphics.Dc, walls as Walls, tint as Number) as Void;
+};
+
 class Prop {
     var x as Float;
     var y as Float;
@@ -184,8 +189,10 @@ class Prop {
     var glow as Float;
     var shown as Boolean;
     var facing as Float = 0.0;
+    // Of one of MODELS.
+    var pose as Number = 0;
     // What is drawn in place of a picture.
-    var mesh as Mesh?;
+    var mesh as Solid?;
 
     function initialize(x_ as Float, y_ as Float, z_ as Float, sprite_ as Number, frames_ as Number, size_ as Float, glow_ as Float, shown_ as Boolean) {
         x = x_;

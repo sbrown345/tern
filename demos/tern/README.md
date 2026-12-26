@@ -27,6 +27,8 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Scenes.** `film` moves the camera between places at set times and does things on the way. A scene that has been seen isn't shown again when you retry.
 - **Into the player's eyes.** Each level starts behind the mechanic, and the camera flies into the back of their head. A level names its `flight`: where the camera is first, and how long it takes. The mechanic's picture is let go of afterwards.
 - **Things seen from every side.** `MODELS` in `art/plan.py` lists the machines and loose things. Each is rendered from up to nine sides, whose mirror images make sixteen, and `Cast.model` picks the one that fits how it stands. They are packed tightly into one sheet, and `MODEL_CELLS` says where each is and where in it the thing's own middle is. A machine turns round in 1.1 s, through the sides between.
+- **People.** [`art/mechanic.glb`](art/mechanic.glb) is the mechanic: a textured body with a skeleton and six clips (`walk`, `run`, `idle`, `kneel`, `rise`, `pick`). AI models made it from the character sheets: Nano Banana 3 drew the four views, Tripo H3.5 built the body and Meshy added the skeleton and the clips. `body` in `art/machines.py` poses it for a render, so a new pose is a clip and a frame.
+- **Light on whoever stands there.** The bake works out the lamps' colour for every square, and the watch tints a figure with that of the four squares round it. The shading on a figure doesn't turn with the lamps, and it throws no shadow.
 - **Things of flat faces.** The workbench where you start is real geometry. [`art/mesh.py`](art/mesh.py) builds it and bakes its light, and works out for every half square which faces show there and in what order. `Mesh.mc` only turns their corners and fills them. Small flat things, such as the tools on the wall, are pictures. After three slow frames in a row it draws a plainer stand-in, until the bench has been out of sight.
 - **The machine in The Drain.** It is four squares high and walks. `source/Giant.mc` moves a skeleton of joints: four feet that step in pairs, knees that bend to reach them, and the hull above. Each foot, shin, thigh and the hull is a picture, chosen by the side you see it from and stretched between its joints. Shins and thighs have 32 sides. `art/cast/limbs.py` renders them, and a level's `models` names those it needs. The head and claw are pictures from all round, bent to fit the view, as in MJ Vitrine II: `art/cast/orbit.py` renders them, `around_sheets.py` packs them and `Impostor.mc` draws them. A level's `shaft` names the squares with no roof, so that it has room to stand.
 - **Lamps.** A machine's amber lamp is a picture of its own, so it stays bright in the dark and shows which way the machine faces. It turns red when it strikes.
@@ -108,12 +110,14 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 
 | Level | p50 | p95 | Most |
 | --- | --- | --- | --- |
-| Blackout Stores | 58.3 ms | 77.9 ms | 98.0 ms |
-| Garden | 71.0 ms | 99.7 ms | 119.2 ms |
-| Waterworks | 64.9 ms | 96.8 ms | 121.4 ms |
-| The Tram | 62.1 ms | 84.8 ms | 99.4 ms |
+| Blackout Stores | 61.4 ms | 82.8 ms | 108.6 ms |
+| Garden | 73.5 ms | 107.4 ms | 127.8 ms |
+| The Drain | 55.0 ms | 78.8 ms | 96.0 ms |
+| Waterworks | 65.8 ms | 98.2 ms | 122.9 ms |
+| The Tram | 62.7 ms | 86.7 ms | 101.2 ms |
+| The Loop | 61.8 ms | 105.1 ms | 125.5 ms |
 
-The Drain hasn't had this check. Played from start to exit it takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
+Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
 The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. The Garden takes 60 and 101 ms played, with 52 of 961 frames over 100 ms and at most 117. It has no fights, and uses 3.3 of the 6.8 MB. A low doorway seen in its lake is black, as in Waterworks. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 

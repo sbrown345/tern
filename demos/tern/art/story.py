@@ -7,8 +7,8 @@ import math
 import plan as K
 
 # In the order of the enums in Story.mc.
-EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam"]
+EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -51,6 +51,16 @@ def took(item):
     return "took", ITEMS.index(item)
 
 
+def round_(n):
+    """The player has come to the same room for the nth time."""
+    return "round", n
+
+
+def faces(degrees):
+    """The player looks that way."""
+    return "faces", degrees
+
+
 def done(name):
     return "done", name
 
@@ -60,7 +70,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker"))
 
 
 def screen(words, ms, hint=""):
@@ -105,7 +115,29 @@ def began(level):
 def things(level):
     """Those of the level's own, then the player, if it has a flight into their eyes."""
     x, y, facing = began(level)
-    return {**level.get("things", {}), **({"body": dict(at=(x, y, K.EYE), sprite="mechanic", facing=facing, shown=False)} if "flight" in level else {})}
+    return {**level.get("things", {}), **feeds(level), **({"body": dict(at=(x, y, K.EYE), sprite="mechanic", facing=facing, shown=False)} if "flight" in level else {})}
+
+
+def feeds(level):
+    """The screens that show what a camera sees, each a thing in the square before its wall, and who stands for the player in their pictures."""
+    if "cameras" not in level:
+        return {}
+    return {**{name: dict(at=(f["at"][0] + 0.5, f["at"][1] + 0.5, 0.0), feed=i, shown=f.get("shown", True)) for i, (name, f) in enumerate(level["feeds"].items())}, "you": dict(at=(1.5, 1.5, 0.35), sprite="you", shown=False)}
+
+
+# By the side of its square that a wall is on, as Gate.mc numbers them: where its left end is.
+WALLS_OF = {"N": (0, 0, 1), "S": (1, 1, 0), "E": (2, 1, 1), "W": (3, 0, 0)}
+
+
+def cameras(level, names):
+    """Where each camera is and which way it looks, then each screen: its camera, its wall's left end and side, and from where to where it goes along that and how high. Last, which thing is the player."""
+    if "cameras" not in level:
+        return []
+    out = []
+    for f in level["feeds"].values():
+        side, dx, dy = WALLS_OF[f["wall"]]
+        out.append([[*level["cameras"]].index(f["camera"]), float(f["at"][0] + dx), float(f["at"][1] + dy), side, *map(float, f.get("box", (0.105, 0.895, 0.52, 1.33)))])
+    return [[[float(x), float(y), z - K.EYE, round(math.radians(way % 360), 4), float(tip)] for x, y, z, way, tip in level["cameras"].values()], out, names.index("you")]
 
 
 def machine(x, y, kind="", **more):
@@ -174,7 +206,7 @@ def story(level, props, doors):
             args = [number(scene_names, args[0], "scene")]
         elif name == "rush":
             args = [number(group_names, args[0], "group"), args[1], *map(float, args[2:] or (0, 0))]
-        elif name in ("wake", "pace"):
+        elif name in ("wake", "pace", "ghost"):
             args = [number(group_names, args[0], "group"), *args[1:]]
         elif name == "stand":
             args = [number(group_names, args[0], "group"), float(args[1]), float(args[2]), args[3]]
@@ -199,10 +231,11 @@ def story(level, props, doors):
     where = [(x, y) for y, row in enumerate(K.rows(level)) for x, c in enumerate(row) if c in K.MONSTERS]
     assert all(q in where for q in groups), f"{level['name']}: a group with no machine at {[q for q in groups if q not in where]}"
     rules = [[*event(e), sum(1 << marked(n) for n in needs), [acted(a) for a in acts], sum(1 << marked(n) for n in unless)] for e, acts, needs, unless in ([when(start, scene("opening"))] if flies and not any(e == start for e, *_ in level["script"]) else []) + level["script"]]
-    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way, which way they face and how strongly they light the walls red. A model's number is 100 more than its place, a mesh's 200.
-    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else 200 + K.MESHES.index(t["sprite"]) if t.get("sprite") in K.MESHES else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180), float(t.get("burns", 0))] for t in things_here.values()]
+    # The things: x, y and how high, their first picture and how many, their size, how wide they glow, whether they show at first, whether they are in the way, which way they face and how strongly they light the walls red. A model's number is 100 more than its place, a mesh's 200, a camera's screen's 300.
+    out = [[*map(float, t["at"]), 100 + [*K.MODELS].index(t["sprite"]) if t.get("sprite") in K.MODELS else 300 + t["feed"] if "feed" in t else 200 + K.MESHES.index(t["sprite"]) if t.get("sprite") in K.MESHES else sprites.index(t["sprite"]) if t.get("sprite") else -1, t.get("frames", 1), float(t.get("size", 0.5)), float(t.get("glow", 0)), int(t.get("shown", True)), int(t.get("solid", False)), t.get("facing", 180), float(t.get("burns", 0))] for t in things_here.values()]
     made = [filmed(s) for s in scenes.values()]
     assert len(marks) < 31, "too many marks"
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
-            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level)]]
+            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()]]]

@@ -367,6 +367,7 @@ class Stage extends WatchUi.View {
                     end(world as World);
                     if (mLast >= mAskAt && walls != null && !spare(dc, world as World, System.getTimer() - mLast)) { mAskAt = System.getTimer() + ASK_AGAIN_MS; }
                 } else {
+                    if (develops(world as World)) { mWallsBehindCard = unseen; }
                     (mOverlay as Overlay).loading(dc, self, 1.0);
                     mLast = System.getTimer();
                 }
@@ -376,6 +377,11 @@ class Stage extends WatchUi.View {
             mRetryAt = System.getTimer() + RETRY_MS;
         }
         WatchUi.requestUpdate();
+    }
+
+    // Behind the loading card, for one step of what an app gets ready with the level in place. Returns whether there is more to do.
+    protected function develops(w as World) as Boolean {
+        return false;
     }
 
     // Comes at the end of a frame that has taken so long, for one step of what later ones will need. Returns whether there may be more to do.
@@ -680,6 +686,71 @@ class Stage extends WatchUi.View {
         return book;
     }
 
+    // What a camera sees of all that never moves: `at` is x, y, how much higher than the player's its eye is, its heading and its tip. For a level without a gallery.
+    protected function still(w as World, at as Array<Float>, width as Number, height as Number) as Graphics.BufferedBitmap {
+        var seen = Graphics.createBufferedBitmap({:width => width, :height => height, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var script = w.script as Script;
+        var was = [w.x, w.y, w.z, w.heading, script.tip] as Array<Float>;
+        var those = [w.monsters, w.barrels, w.items, w.shots, w.flying, w.blasts, w.puffs] as Array;
+        w.monsters = [] as Array<Monster>;
+        w.barrels = [] as Array<Barrel>;
+        w.items = [] as Array<Item>;
+        w.shots = [] as Array<Shot>;
+        w.flying = [] as Array<Rocket>;
+        w.blasts = [] as Array<Remains>;
+        w.puffs = [] as Array<Remains>;
+        put(w, script, at);
+        (mCast as Cast).blends = false;
+        picture(seen.getDc(), w);
+        (mCast as Cast).blends = true;
+        put(w, script, was);
+        w.monsters = those[0] as Array<Monster>;
+        w.barrels = those[1] as Array<Barrel>;
+        w.items = those[2] as Array<Item>;
+        w.shots = those[3] as Array<Shot>;
+        w.flying = those[4] as Array<Rocket>;
+        w.blasts = those[5] as Array<Remains>;
+        w.puffs = those[6] as Array<Remains>;
+        return seen;
+    }
+
+    private function put(w as World, script as Script, at as Array<Float>) as Void {
+        w.x = at[0];
+        w.y = at[1];
+        w.z = at[2];
+        w.heading = at[3];
+        script.tip = at[4];
+    }
+
+    // Draws what can move on a picture that `still` has made and that is now `scale` of its size, whose middle is at `middle` and `half`.
+    protected function shoot(dc as Graphics.Dc, w as World, at as Array<Float>, scale as Float, middle as Float, half as Float, actor as Number) as Void {
+        var made = walls as Walls;
+        var was = [made.x, made.y, made.sin, made.cos, made.eye, made.focal, made.middle, made.horizon] as Array<Float>;
+        made.x = at[0];
+        made.y = at[1];
+        made.sin = Math.sin(at[3]).toFloat();
+        made.cos = Math.cos(at[3]).toFloat();
+        made.eye = at[2] + EYE;
+        made.focal = was[5] * scale;
+        made.middle = middle;
+        made.horizon = half - at[4] * made.focal;
+        var cast = through();
+        cast.beyond = -1;
+        cast.movers = true;
+        cast.actor = actor;
+        cast.gather(w, made, false);
+        cast.drawPast(dc, made, -1, 1.0);
+        cast.movers = false;
+        made.x = was[0];
+        made.y = was[1];
+        made.sin = was[2];
+        made.cos = was[3];
+        made.eye = was[4];
+        made.focal = was[5];
+        made.middle = was[6];
+        made.horizon = was[7];
+    }
+
     private function pastKey(square as Number, past as Array<Float>, sector as Number) as Number {
         return (square * 5 + past[2].toNumber() + 2 * past[3].toNumber() + 2) * SECTORS + sector;
     }
@@ -688,6 +759,7 @@ class Stage extends WatchUi.View {
         var cast = mThrough;
         if (cast == null) {
             cast = new Cast(mLights as Lights, null, mKit as Kit);
+            cast.blends = false;
             mThrough = cast;
         }
         return cast;

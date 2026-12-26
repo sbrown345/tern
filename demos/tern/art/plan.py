@@ -26,13 +26,15 @@ HIGH = ["upper", "footing", "flight", "rail", "panels"]
 LOFTS = ["loft", "lofts", "loftribs", "loftwin", "racks", "hallwalls", "hallracks"]
 STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural")}
 TRAIN = ["cabside", "cabnose", "cabback"]
-# What the torch lights, and nothing else can.
 # The Garden's: plants and painted sky.
 GARDEN = ["green", "greens", "mural", "murals", "hallgreen", "planter", "vines1", "vines0", "sunlamp"]
+# The Loop's: crew rooms, and a room of screens.
+WATCH = ["watcha", "watchb", "live1", "live0", "watchup", "watchclue", "bunk", "locker", "table"]
+# What the torch lights, and nothing else can.
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + [*DERIVED]
-SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"))
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + [*DERIVED]
+SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")))
 PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "drain": ("drains", 2)}
 CLIFFS = {}
 LONG = ()
@@ -40,7 +42,7 @@ DRAWN = ("rail",)
 OPEN = ("rail", "flight")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, "planter": EYE, "mural": 2.0, "murals": 2.0, "hallgreen": 3.5, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+HEIGHTS.update({"crate": EYE, "planter": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "hallgreen": 3.5, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 8), (["rockets"], 8), (["launcher0", "launcher1"], 8),
@@ -78,8 +80,12 @@ MODELS = {
     "gunlying": dict(wide=72, scale=0.3, rise=1.4),
     "bush": dict(wide=80, scale=0.5, rise=0.6, round=32, fold=32),
     "tree": dict(wide=96, scale=0.62, rise=0.4, round=32, fold=32),
-    # The player, in a level's first seconds.
+    # The player, in a level's first seconds, and on the screens of its cameras.
     "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
+    "helmet": dict(wide=56, scale=0.17, rise=1.4),
+    "chair": dict(wide=44, scale=0.26, rise=1.8),
+    "chairdown": dict(wide=48, scale=0.26, rise=1.8),
+    "you": dict(wide=36, scale=0.35, rise=1.2, poses=7, round=16),
 }
 # What the big machine is made of, for a level's `models`.
 LIMBS = ("shin", "thigh", "foot", "arm", "hull")
@@ -94,15 +100,16 @@ UNLIT = 0xE0D2BE
 
 LAMP = {"sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH)]
 RAIL_COLOUR = 0x40444C
+SELF_LIT = {"watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62)}
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
 EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
 WOODEN_HATCH = False
 TELLS = True
 PACKED = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "workshop", "trial")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "workshop", "trial")]
 
 
 def tag(n):

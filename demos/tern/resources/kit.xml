@@ -54,6 +54,15 @@
     <bitmap id="planter_00" filename="kit/planter-00.png" dithering="none" automaticPalette="false"/>
     <bitmap id="planter_01" filename="kit/planter-01.png" dithering="none" automaticPalette="false"/>
     <bitmap id="planter_02" filename="kit/planter-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_00" filename="kit/bunk-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_01" filename="kit/bunk-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_02" filename="kit/bunk-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_00" filename="kit/locker-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_01" filename="kit/locker-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_02" filename="kit/locker-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_00" filename="kit/table-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_01" filename="kit/table-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_02" filename="kit/table-02.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_10" filename="kit/panel-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_11" filename="kit/panel-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_12" filename="kit/panel-12.png" dithering="none" automaticPalette="false"/>
@@ -219,6 +228,33 @@
     <bitmap id="sunlamp_10" filename="kit/sunlamp-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_11" filename="kit/sunlamp-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_12" filename="kit/sunlamp-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watcha_10" filename="kit/watcha-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watcha_11" filename="kit/watcha-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watcha_12" filename="kit/watcha-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchb_10" filename="kit/watchb-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchb_11" filename="kit/watchb-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchb_12" filename="kit/watchb-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live1_10" filename="kit/live1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live1_11" filename="kit/live1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live1_12" filename="kit/live1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live0_10" filename="kit/live0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live0_11" filename="kit/live0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live0_12" filename="kit/live0-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchup_10" filename="kit/watchup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchup_11" filename="kit/watchup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchup_12" filename="kit/watchup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchclue_10" filename="kit/watchclue-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchclue_11" filename="kit/watchclue-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchclue_12" filename="kit/watchclue-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_10" filename="kit/bunk-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_11" filename="kit/bunk-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_12" filename="kit/bunk-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_10" filename="kit/locker-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_11" filename="kit/locker-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_12" filename="kit/locker-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_10" filename="kit/table-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_11" filename="kit/table-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_12" filename="kit/table-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -387,6 +423,33 @@
     <bitmap id="sunlamp_20" filename="kit/sunlamp-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_21" filename="kit/sunlamp-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_22" filename="kit/sunlamp-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watcha_20" filename="kit/watcha-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watcha_21" filename="kit/watcha-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watcha_22" filename="kit/watcha-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchb_20" filename="kit/watchb-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchb_21" filename="kit/watchb-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchb_22" filename="kit/watchb-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live1_20" filename="kit/live1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live1_21" filename="kit/live1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live1_22" filename="kit/live1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live0_20" filename="kit/live0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live0_21" filename="kit/live0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="live0_22" filename="kit/live0-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchup_20" filename="kit/watchup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchup_21" filename="kit/watchup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchup_22" filename="kit/watchup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchclue_20" filename="kit/watchclue-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchclue_21" filename="kit/watchclue-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="watchclue_22" filename="kit/watchclue-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_20" filename="kit/bunk-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_21" filename="kit/bunk-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_22" filename="kit/bunk-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_20" filename="kit/locker-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_21" filename="kit/locker-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_22" filename="kit/locker-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_20" filename="kit/table-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_21" filename="kit/table-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_22" filename="kit/table-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -408,6 +471,9 @@
     <bitmap id="drainpipe_lit" filename="kit/drainpipe-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="draingate_lit" filename="kit/draingate-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="planter_lit" filename="kit/planter-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="bunk_lit" filename="kit/bunk-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="locker_lit" filename="kit/locker-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="table_lit" filename="kit/table-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone0" filename="kit/drone0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone1" filename="kit/drone1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brute0" filename="kit/brute0.png" dithering="none" automaticPalette="false"/>
@@ -462,6 +528,10 @@
     <bitmap id="model_bush" filename="kit/model-bush.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_tree" filename="kit/model-tree.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_helmet" filename="kit/model-helmet.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_chair" filename="kit/model-chair.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_chairdown" filename="kit/model-chairdown.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_you" filename="kit/model-you.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_shin" filename="kit/model-shin.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_thigh" filename="kit/model-thigh.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_foot" filename="kit/model-foot.png" dithering="none" automaticPalette="false"/>
@@ -483,6 +553,9 @@
     <bitmap id="floorTram" filename="kit/floorTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingTram" filename="kit/ceilingTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofTram" filename="kit/roofTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorLoop" filename="kit/floorLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingLoop" filename="kit/ceilingLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofLoop" filename="kit/roofLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWorkshop" filename="kit/floorWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingWorkshop" filename="kit/ceilingWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorTrial" filename="kit/floorTrial.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -498,6 +571,7 @@
 <jsonData id="LevelDrain" filename="levelDrain.json"/>
 <jsonData id="LevelWaterworks" filename="levelWaterworks.json"/>
 <jsonData id="LevelTram" filename="levelTram.json"/>
+<jsonData id="LevelLoop" filename="levelLoop.json"/>
 <jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
 <jsonData id="LevelTrial" filename="levelTrial.json"/>
 <jsonData id="BooksStores0" filename="booksStores0.json"/>
@@ -515,6 +589,9 @@
 <jsonData id="BooksTram0" filename="booksTram0.json"/>
 <jsonData id="BooksTram1" filename="booksTram1.json"/>
 <jsonData id="BooksTram2" filename="booksTram2.json"/>
+<jsonData id="BooksLoop0" filename="booksLoop0.json"/>
+<jsonData id="BooksLoop1" filename="booksLoop1.json"/>
+<jsonData id="BooksLoop2" filename="booksLoop2.json"/>
 <jsonData id="BooksWorkshop0" filename="booksWorkshop0.json"/>
 <jsonData id="BooksWorkshop1" filename="booksWorkshop1.json"/>
 <jsonData id="BooksWorkshop2" filename="booksWorkshop2.json"/>

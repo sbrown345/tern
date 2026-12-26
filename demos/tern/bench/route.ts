@@ -9,7 +9,7 @@ import { LEVELS } from "./levels.ts";
 // bun demos/tern/bench/route.ts Tern.prg level [steps.txt]
 // Plays a level to its exit by where to go, not by recorded buttons, which end up elsewhere as soon as a frame takes a little longer. Writes what it did as steps for `mj record`.
 //
-// A route such as stores.txt has one move a line: to X Y, face DEGREES, press, swipe, skip, wait MS, fight, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge or drum.
+// A route such as stores.txt has one move a line: to X Y, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, skip, wait MS, fight, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge or drum.
 
 const TICK_MS = 100;
 const PATIENCE = 200;
@@ -75,6 +75,7 @@ export class Player {
   #move(line: string): boolean {
     const [what, ...rest] = line.split(/\s+/);
     if (what === "to") return this.#go(Number(rest[0]), Number(rest[1]));
+    if (what === "round") return this.#until(() => this.world("script.rounds.many") >= Number(rest[0]) || (this.#toward(Math.PI / 2, 1), false));
     if (what === "face") return this.#until(() => this.#toward((Number(rest[0]) * Math.PI) / 180, 0) < FACED);
     if (what === "press") return this.run("press start"), true;
     if (what === "swipe") return this.run("call view.swipe"), true;

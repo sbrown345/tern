@@ -254,6 +254,8 @@ def edge_over(x, y, side):
             assert dx == (1 if is_ramp(x, y) else -1), "a flight's open side is its east one"
             return [("flight", 0.0, False)] * (not is_ramp(x, y)) + [("rail", 0.0, False)]
         beam = [(LEVEL.get("loft", "upper"), K.WALL, False)] if is_low(x + dx, y + dy) and not is_low(x, y) else []
+        if c == "c" and at(x, y) != "c":
+            return beam + [(part_of(c), height(x, y), up)]
         return beam + [("footing", 0.0, False)] * (not up and is_raised(x + dx, y + dy) and not is_ramp(x, y))
     if c in K.WALLS:
         if not sky:
@@ -294,7 +296,7 @@ def faces():
                 for part, base, over in edge(x, y, side):
                     # A wall across the square is lit in front of its middle.
                     out_ = 0.3 if side < 4 else -0.15
-                    light = light_at(x + 0.5 + dx * out_, y + 0.5 + dy * out_, MOONLIGHT[side])
+                    light = np.array(K.SELF_LIT[part]) if part in K.SELF_LIT else light_at(x + 0.5 + dx * out_, y + 0.5 + dy * out_, MOONLIGHT[side])
                     out.append(dict(cells=[(x, y)], side=side, x=x + dx + ax, y=y + dy + ay, part=NAMES.index(part), light=light, base=base, top=base + K.height(part), over=over, slope=is_ramp(x, y)))
     return joined(out)
 
@@ -1667,7 +1669,27 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12))]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows()]
+
+
+# The brightest tint, which leaves room for a flash to show on a figure.
+FIGURE_MOST = 235
+# How bright a figure still is where no lamp reaches, and the light that shows it in full.
+FIGURE_DARK, FIGURE_FULL = 0.3, 0.75
+
+
+def glows():
+    """The tint of whoever stands in the middle of each square, by the colour of its lamps. A wall has what the squares beside it have, for the watch to blend towards."""
+    light = {(x, y): light_at(x + 0.5, y + 0.5) for y in range(HIGH) for x in range(WIDE) if is_open(x, y)}
+    out = []
+    for y in range(HIGH):
+        for x in range(WIDE):
+            near = [light[q] for q in ([(x, y)] if (x, y) in light else [(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]) if q in light]
+            seen = np.mean(near, 0) if near else np.ones(3)
+            most = max(seen.max(), 1e-6)
+            tint = seen / most * (FIGURE_DARK + (1 - FIGURE_DARK) * min(1, most / FIGURE_FULL))
+            out.append(int("".join(f"{int(FIGURE_MOST * v):02x}" for v in tint), 16))
+    return out
 
 
 def has(part, size):

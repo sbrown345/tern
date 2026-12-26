@@ -9,7 +9,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | **In the story.** [How it works](#a-the-blackout) |
 | E | Cut holes you can walk through. Machines mend them | The Breach | Open. Cracked walls and the linker's hole are there |
 | F | Thick clouds of drifting specks that light colours and blasts throw about | Garden. Later Outside and Reactor | **In the story.** [How it works](#f-the-specks) |
-| G | Cameras that open doors and set traps far away | The Loop | Open. The linker already draws a second view |
+| G | Cameras that open doors and set traps far away | The Loop | **In the story.** [How it works](#g-the-cameras) |
 | C | The Petrel fills the window, and its shadow crosses the room | Star Deck | Open. That room's art has to shrink from 7.7 MB first |
 | I | A helmet that shows the same place at another time | Garden | Open. Needs a test of how three sets of walls fit in memory |
 | D | A machine of liquid metal that falls apart and gathers again | Waterworks | Open. That level has only 0.1 MB left, so it may need another place |
@@ -98,3 +98,18 @@ It takes about 100 ms a frame there, up to 112, and the volley up to 125. The gu
 - Keep one picture of the frozen room and draw only what changes. It would take 0.41 MB, more than The Tram has free.
 - Its other places in the story.
 - Whether a hurried tap on a watch counts as a tap. If the finger slides, the watch may call it a drag, which now does nothing.
+
+## G. The cameras
+
+The Loop's crew rooms repeat until you turn back. A screen by the door shows you from behind, and on the third round a machine that you can't see in the room. In the watch room, buttons under two live screens set off the canisters beside the machines in the next hall.
+
+- **Each camera takes one picture of its empty room** while the level loads. After that the watch draws only whoever moves, over a copy of it, every 180 ms and for one camera a frame.
+- **The screens hang on their walls.** Each is drawn in up to six upright pieces, so it leans as the wall does.
+- **The person on them is you,** in seven poses from sixteen sides.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The level, camera held | 62 ms | 105 ms | 126 ms |
+| The level, played, debug build | 82 ms | 119 ms | 210 of 1,137 frames over 100 ms |
+
+It misses the goal of 100 ms. The slow views look across the watch room at both live screens, with the hall's machines behind them. Its pictures take 6.11 of the 6.8 MB at most.

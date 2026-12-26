@@ -318,6 +318,35 @@ class TernView extends Stage {
         if (beams != null) { beams.draw(dc, walls as Walls, w, mLights as Lights); }
         var motes = (w.script as Story).motes;
         if (motes != null) { motes.draw(dc, walls as Walls, w, mLights as Lights); }
+        watch(w);
+    }
+
+    protected function develops(w as World) as Boolean {
+        var cameras = (w.script as Story).cameras;
+        for (var i = 0; i < cameras.size(); i++) {
+            if (cameras[i].empty != null) { continue; }
+            cameras[i].develop(still(w, cameras[i].at, mWidth, mHeight));
+            return true;
+        }
+        return false;
+    }
+
+    // Takes one new picture, for the screen in sight whose own is the oldest.
+    private function watch(w as World) as Void {
+        var story = w.script as Story;
+        var cameras = story.cameras;
+        var now = System.getTimer();
+        var next = null as Camera?;
+        for (var i = 0; i < cameras.size(); i++) {
+            if (cameras[i].due(now) && (next == null || cameras[i].takenAt < next.takenAt)) { next = cameras[i]; }
+        }
+        if (next == null) { return; }
+        var dc = next.clear();
+        var solid = w.monsters;
+        if (story.ghosts.size() > 0) { w.monsters = solid.slice(0, null).addAll(story.ghosts) as Array<Monster>; }
+        shoot(dc, w, next.at, FEED_SCALE, FEED_WIDE / 2.0, FEED_TALL / 2.0, story.pictured(w));
+        w.monsters = solid;
+        next.roll(dc, now);
     }
 
     // The walls, with the ends of a link each in its place among them. Only the nearer one shows what is beyond it.

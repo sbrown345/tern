@@ -7,6 +7,8 @@ const RED_DOOR_LIGHT = 0xFF5040;
 const PAIN_LIGHT = 0xFF7060;
 // In the dark a thing still shows a little more than the walls, or nobody could tell what is coming.
 const DIM_THING = 0.34;
+// How far off a figure's light still changes smoothly between squares. Blending takes the watch time that a hall full of machines doesn't have.
+const GLOWS_BLEND_TO = 3.5;
 const NEAREST_THING = 0.3;
 const BARREL_WIDE = 0.5;
 const BARREL_HIGH = 0.68;
@@ -102,6 +104,11 @@ class Cast {
     // For a view through a hole in a wall: the square that it leads to, or -1, and the hole as in `Walls.past`. Nothing behind that shows.
     var beyond as Number = -1;
     var hole as Array<Float> = [] as Array<Float>;
+    // Whether the light on what is near changes smoothly. A camera's picture is taken too deep in the watch's stack for that.
+    var blends as Boolean = true;
+    // Whether only what can move is wanted, for a camera whose picture of the rest is ready, and which of the props stands for the player there, or -1.
+    var movers as Boolean = false;
+    var actor as Number = -1;
     private var mWorld as World?;
     // Near to far: rank << 20 | how far off in its square << 12 | what it is << 8 | which of its kind, or of mWhich. The watch sorts numbers by itself, far faster than an app can.
     private var mOrder as Array<Number> = [] as Array<Number>;
@@ -138,6 +145,8 @@ class Cast {
     private var mRampHead as Number = 0;
     private var mLay as Array<Number> = [] as Array<Number>;
     private var mUnlit as Number = UNLIT;
+    // How much of a thing's light is left as the lamps go down.
+    private var mShare as Float = 1.0;
     private var mDoorLight as Number = DOOR_LIGHT;
     var doorLit as Boolean = false;
     private var mAjarAhead as Float = 0.0;
@@ -152,6 +161,7 @@ class Cast {
     private var mFlyer as Number = BLADES_SPRITE < 0 ? -1 : MONSTER_MODELS[DRONE];
     private var mKnown as Array<Array> = [] as Array<Array>;
     private var mIsLit as Boolean = false;
+    private var mOnlyMovers as Boolean = false;
     // How the model that is drawn next leans, to the right.
     private var mLeanCos as Float = 1.0;
     private var mLeanSin as Float = 0.0;
@@ -177,7 +187,8 @@ class Cast {
     function gather(world as World, walls as Walls, upper as Boolean) as Void {
         var bright = walls.bright;
         var level = world.level;
-        mUnlit = level.lantern != 0 ? BY_LANTERN : bright < 1 ? dimmed(UNLIT, DIM_THING + (1 - DIM_THING) * (bright - DARK_PART) / (1 - DARK_PART)) : UNLIT;
+        mShare = bright < 1 ? DIM_THING + (1 - DIM_THING) * (bright - DARK_PART) / (1 - DARK_PART) : 1.0;
+        mUnlit = level.lantern != 0 ? BY_LANTERN : bright < 1 ? dimmed(UNLIT, mShare) : UNLIT;
         mDoorLight = bright < 1 ? dimmed(DOOR_LIGHT, bright) : DOOR_LIGHT;
         mWorld = world;
         mIsLit = mLights.many > 0;
@@ -209,7 +220,7 @@ class Cast {
         var items = world.items;
         var monsters = world.monsters;
         var barrels = world.barrels;
-        if (here != mHere || upper != mUpper || items.size() != mItems || barrels.size() != mBarrels || world.propsVersion != mVersion) { findStill(world, here, upper); }
+        if (here != mHere || upper != mUpper || items.size() != mItems || barrels.size() != mBarrels || world.propsVersion != mVersion || movers != mOnlyMovers) { findStill(world, here, upper); }
         var sees = level.sees[here];
         if (sees == null) { return; }
         var through = beyond >= 0;
@@ -231,7 +242,8 @@ class Cast {
         var still = mStill;
         var stills = still.size();
         var end = stills + monsters.size();
-        for (var n = 0; n < end; n++) {
+        if (movers) { act(world, sees); }
+        for (var n = movers ? stills : 0; n < end; n++) {
             var it;
             var x;
             var y;
@@ -321,6 +333,22 @@ class Cast {
         next = order[mAt] >> 20;
     }
 
+    // Lists the barrels, which can go, and whoever stands for the player.
+    private function act(world as World, sees as Array<Number>) as Void {
+        for (var i = actor < 0 ? 0 : -1; i < world.barrels.size(); i++) {
+            var it = i < 0 ? world.props[actor] : world.barrels[i];
+            var dx = it.x - mX;
+            var dy = it.y - mY;
+            var ahead = dx * mSin + dy * mCos;
+            var cell = it.y.toNumber() * LEVEL_WIDE + it.x.toNumber();
+            if (ahead < NEAREST_THING || (sees[cell / 32] >> (cell % 32) & 1) == 0) { continue; }
+            mOrder.add(rank(cell) << 20 | depth(cell, it.x, it.y, ahead) << 12 | (i < 0 ? A_PROP : A_BARREL) << 8 | mWhich.size());
+            mWhich.add(i < 0 ? actor : i);
+            mAheads.add(ahead);
+            mAsides.add(dx * mCos - dy * mSin);
+        }
+    }
+
     // Lists the wagons of a train, each by its nearest square on the track, as nothing is between that and the viewer but what is nearer.
     private function couple(train as Train, sees as Array<Number>) as Void {
         var from = train.nose - TRAIN_LONG;
@@ -395,8 +423,10 @@ class Cast {
         mRanks = new Array<Number?>[level.cells.size()];
         var still = [] as Array<Number>;
         mStill = still;
+        mVersion = world.propsVersion;
+        mOnlyMovers = movers;
         var sees = level.sees[here];
-        if (sees == null) { return; }
+        if (sees == null || movers) { return; }
         for (var i = 0; i < world.doors.size(); i++) {
             var d = world.doors[i];
             var cell = d.y * LEVEL_WIDE + d.x;
@@ -410,7 +440,6 @@ class Cast {
             var cell = world.barrels[i].cell;
             if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | A_BARREL << 8 | i); }
         }
-        mVersion = world.propsVersion;
         for (var i = 0; i < world.props.size(); i++) {
             var prop = world.props[i];
             var cell = prop.y.toNumber() * LEVEL_WIDE + prop.x.toNumber();
@@ -631,11 +660,11 @@ class Cast {
 
     private function prop(dc as Graphics.Dc, walls as Walls, i as Number, it as Prop, flip as Float) as Void {
         if (it.mesh != null) {
-            if (flip > 0) { (it.mesh as Mesh).draw(dc, walls, lit(walls, i, it.x, it.y, mUnlit, 1.0)); }
+            if (flip > 0) { (it.mesh as Solid).draw(dc, walls, lit(walls, i, it.x, it.y, mUnlit, 1.0)); }
             return;
         }
         if (it.sprite >= MODEL_FROM) {
-            model(dc, walls, i, it.sprite - MODEL_FROM, 0, it.x, it.y, it.z, it.facing, mUnlit, -1);
+            model(dc, walls, i, it.sprite - MODEL_FROM, it.pose, it.x, it.y, it.z, it.facing, mUnlit, -1);
         } else if (it.sprite == STEAM_SPRITE) {
             if (flip > 0) { steam(dc, walls, i, it); }
         } else if (it.sprite >= 0) {
@@ -840,7 +869,13 @@ class Cast {
             tint = flip > 0 ? lantern.at(away) : lantern.inWater(away);
             return mIsLit ? mLights.on(tint, x, y) : tint;
         }
-        if (mIsLit && tint == mUnlit) { tint = mLights.on(tint, x, y); }
+        if (tint == mUnlit) {
+            if (walls.level.glows) {
+                tint = blends && mAheads[i] < GLOWS_BLEND_TO ? walls.level.glowBetween(x, y) : walls.level.glow(x, y);
+                if (mShare < 1) { tint = dimmed(tint, mShare); }
+            }
+            if (mIsLit) { tint = mLights.on(tint, x, y); }
+        }
         return flip < 0 ? dimmed(tint, MURK) : tint;
     }
 
@@ -892,7 +927,7 @@ class Cast {
         var look = mView;
         var up = walls.flip > 0;
         if (up) {
-            tint = mIsLit || tint == BY_LANTERN ? lit(walls, i, x, y, tint, 1.0) : tint;
+            tint = mIsLit || tint == BY_LANTERN || walls.level.glows ? lit(walls, i, x, y, tint, 1.0) : tint;
             if (which == mFlyer && at < BLADES.size()) { blades(dc, at, middle, level, scale, mirror, tint); }
         } else {
             // Without the level's lamps, as this is as deep as the watch's stack goes.

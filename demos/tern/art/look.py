@@ -503,5 +503,9 @@ def model(part):
         plants.materials()
         getattr(plants, part)()
         return
+    if part in K.WATCH:
+        import watch
+        watch.model(part)
+        return
     materials()
     globals()[part]()

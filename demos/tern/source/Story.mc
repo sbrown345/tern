@@ -10,6 +10,7 @@ function meshes() as Array<ResourceId> {
 
 const HULL_LAMPS = 12;
 const MESH_FROM = 200;
+const FEED_FROM = 300;
 // How near and how far to the side a prop's square is that a hand can press.
 const PRESS_FROM = 0.3;
 const PRESS_TO = 1.7;
@@ -25,6 +26,12 @@ const LAMP_DROPS_MS = 2600;
 const BURNS_LEAST = 0.45;
 const BURNS_BEAT_MS = 260.0;
 const MOST_BURNS = 2;
+const POSES_A_SQUARE = 4;
+const STRIDE_POSES = 6;
+// How near to a way the player has to look, and how the lamps go when a room turns.
+const FACES_WITHIN = 0.8;
+const FLICKER_LAMPS = 0.3;
+const FLICKER_STEP_MS = 90;
 const BURNS_ASIDE = LIGHT_REACH * 1.42;
 // Machines keep pace with a train so far ahead of its rider and to its south, and no farther west than the pit.
 const PACE_AHEAD = -0.8;
@@ -42,9 +49,9 @@ const STANDS_ASIDE = 0.2;
 const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
-enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES }
+enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -82,6 +89,17 @@ class Story extends Script {
     var giant as Giant?;
     var motes as Motes?;
     var beams as Beams?;
+    var cameras as Array<Camera> = [] as Array<Camera>;
+    private var mFeeds as Array<Feed> = [] as Array<Feed>;
+    // The thing that stands for the player in their pictures, or -1.
+    private var mActor as Number = -1;
+    var rounds as Rounds?;
+    // Machines that only a camera sees.
+    var ghosts as Array<Monster> = [] as Array<Monster>;
+    private var mPatrols as Array<Patrol> = [] as Array<Patrol>;
+    private var mFlickers as Number = 0;
+    // The rules for which way the player looks.
+    private var mLooks as Array<Number> = [] as Array<Number>;
     private var mAt as Number = 0;
     private var mCue as Number = 0;
     private var mHere as Array<Float> = [] as Array<Float>;
@@ -133,6 +151,18 @@ class Story extends Script {
             motes = new Motes(level, from);
             if ((from[8] as Array).size() > 0) { beams = new Beams(from[8] as Array<Array<Float> >); }
         }
+        from = mOptions[HAS_CAMERAS] as Array;
+        if (from.size() > 0) {
+            var places = from[0] as Array<Array<Float> >;
+            for (var i = 0; i < places.size(); i++) { cameras.add(new Camera(places[i])); }
+            var feeds = from[1] as Array<Array<Numeric> >;
+            for (var i = 0; i < feeds.size(); i++) { mFeeds.add(new Feed(feeds[i], cameras[feeds[i][0] as Number])); }
+            mActor = from[2] as Number;
+        }
+        from = mOptions[HAS_ROUNDS] as Array;
+        if (from.size() > 0) { rounds = new Rounds(from); }
+        from = mOptions[HAS_PATROLS] as Array;
+        for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
     }
 
     function isProp(column as Number, row as Number) as Boolean {
@@ -144,7 +174,9 @@ class Story extends Script {
 
     private function findPresses() as Void {
         mPresses = [] as Array<Number>;
+        mLooks = [] as Array<Number>;
         for (var i = 0; i < mRules.size(); i++) {
+            if (mRules[i][0] == ON_FACES && due(mRules[i][5] as Number, mRules[i][7] as Number)) { mLooks.add(mRules[i][1] as Number); }
             if (mRules[i][0] == ON_PRESS && due(mRules[i][5] as Number, mRules[i][7] as Number)) { mPresses.add(mRules[i][1] as Number); }
         }
     }
@@ -165,7 +197,9 @@ class Story extends Script {
             var t = things[i];
             world.props.add(new Prop(t[0] as Float, t[1] as Float, t[2] as Float, t[3] as Number, t[4] as Number, t[5] as Float, t[6] as Float, (t[7] as Number) == 1));
             world.props[i].facing = Math.toRadians(t[9] as Number).toFloat();
-            if (t[3] as Number >= MESH_FROM) { world.props[i].mesh = mesh(world.level, (t[3] as Number) - MESH_FROM); }
+            if (t[3] as Number >= FEED_FROM) {
+                world.props[i].mesh = mFeeds[(t[3] as Number) - FEED_FROM];
+            } else if (t[3] as Number >= MESH_FROM) { world.props[i].mesh = mesh(world.level, (t[3] as Number) - MESH_FROM); }
             if (t[10] as Float > 0) { mBurns.add([world.props[i], t[10]]); }
             if (t[8] == 1) { world.level.cells[(t[1] as Float).toNumber() * LEVEL_WIDE + (t[0] as Float).toNumber()] = CELL_BARREL; }
         }
@@ -190,6 +224,17 @@ class Story extends Script {
         told = world.level.number;
     }
 
+    // Puts who stands for the player where they are, for a camera.
+    function pictured(world as World) as Number {
+        if (mActor < 0) { return -1; }
+        var it = world.props[mActor];
+        it.x = world.x - (rounds == null ? 0.0 : (rounds as Rounds).aside(world));
+        it.y = world.y;
+        it.facing = world.heading;
+        it.pose = world.walk == 0 && world.strafe == 0 ? 0 : 1 + (world.stride * POSES_A_SQUARE).toNumber() % STRIDE_POSES;
+        return mActor;
+    }
+
     private function mesh(level as Level, which as Number) as Mesh {
         var made = level.meshes[which];
         if (made == null) {
@@ -206,6 +251,7 @@ class Story extends Script {
         var ends = [] as Array<Float>;
         for (var i = 0; i < acts.size(); i++) {
             if (acts[i][0] == DO_LAMPS) { ends.add((acts[i][1] as Number) / 100.0); }
+            if (acts[i][0] == DO_FLICKER) { ends.add(FLICKER_LAMPS); }
         }
         for (var i = 0; i < mScenes.size(); i++) {
             var cues = mScenes[i][2] as Array<Array>;
@@ -242,6 +288,11 @@ class Story extends Script {
             if (blinkMs > lids[0] + lids[1] + lids[2]) { blinkMs = -1; }
         }
         if (mDims != mDimTo) { dim(step, world); }
+        if (mFlickers > 0) {
+            mFlickers -= step;
+            world.lamps = mFlickers > 0 && mFlickers / FLICKER_STEP_MS % 3 != 1 ? FLICKER_LAMPS : mDims;
+        }
+        for (var i = 0; i < mPatrols.size(); i++) { mPatrols[i].advance(step, world); }
         if (giant != null) { (giant as Giant).advance(step, world); }
         if (mSlides.size() > 0) { glide(step, world); }
         if (scene != null) {
@@ -250,6 +301,15 @@ class Story extends Script {
         }
         if (mPaces >= 0) { pace(step, world); }
         if (!dodged) { teach(world); }
+        if (rounds != null && (rounds as Rounds).advance(world)) { happen(ON_ROUND, (rounds as Rounds).many, world); }
+        for (var i = 0; i < mLooks.size(); i++) {
+            var off = (world.heading - Math.toRadians(mLooks[i]) + TURN).toFloat();
+            off -= (off / TURN).toNumber() * TURN;
+            if (off < FACES_WITHIN || off > TURN - FACES_WITHIN) {
+                happen(ON_FACES, mLooks[i], world);
+                break;
+            }
+        }
         var cell = world.level.cellAt(world.x, world.y, world.z);
         if (cell != mCell) {
             mCell = cell;
@@ -571,6 +631,14 @@ class Story extends Script {
             world.level.alarm(one as Number == 1);
         } else if (what == DO_BEAM) {
             (beams as Beams).turn(one as Number);
+        } else if (what == DO_GHOST) {
+            haunt(one as Number, (a[at + 2] as Number) == 1, world);
+        } else if (what == DO_BLAST) {
+            for (var i = 0; i < world.barrels.size(); i++) {
+                if (world.barrels[i].x.toNumber() == one && world.barrels[i].y.toNumber() == a[at + 2]) { world.barrels[i].fuse = 0; }
+            }
+        } else if (what == DO_FLICKER) {
+            mFlickers = one as Number;
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }
@@ -586,10 +654,22 @@ class Story extends Script {
         world.survey();
     }
 
+    // Takes a group's machines away from all but the cameras, or puts them back.
+    private function haunt(group as Number, gone as Boolean, world as World) as Void {
+        var from = gone ? world.monsters : ghosts;
+        var to = gone ? ghosts : world.monsters;
+        for (var i = from.size() - 1; i >= 0; i--) {
+            var m = from[i];
+            if (m.group != group) { continue; }
+            from.remove(m);
+            to.add(m);
+        }
+    }
+
     // Puts a group's machines somewhere else.
     private function stand(group as Number, x as Float, y as Float, facing as Number, world as World) as Void {
-        for (var i = 0; i < world.monsters.size(); i++) {
-            var m = world.monsters[i];
+        for (var i = 0; i < world.monsters.size() + ghosts.size(); i++) {
+            var m = i < world.monsters.size() ? world.monsters[i] : ghosts[i - world.monsters.size()];
             if (m.group != group) { continue; }
             m.x = x;
             m.y = y;
