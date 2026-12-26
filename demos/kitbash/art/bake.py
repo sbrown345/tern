@@ -924,7 +924,8 @@ def ground(p, plane):
             under = c == "=" and plane == LOW
             c = "~" if under else c
             kind = "vaulting" if LANTERN and top else "flags" if LANTERN else "ceiling" if ROOF and top else "grating" if ROOF and is_raised(x, y) else "floor" if ROOF else "ceiling" if top else "floor" if not is_sky(x, y) else "grating" if is_raised(x, y) or is_ramp(x, y) else "yard"
-            base = paving[kind][(x * 7 + y * 3) % 3].copy()
+            own = K.painted(LEVEL, ("low" if plane == SECOND_CEILING else "roof") if top else "floor", x, y, p)
+            base = (own[0] if own else paving[kind][(x * 7 + y * 3) % 3]).copy()
             points = np.linspace(0, 1, 5)
             corner = np.array([[light_at(min(max(x + u, x + 0.02), x + 0.98), min(max(y + v, y + 0.02), y + 0.98)) for u in points] for v in points])
             fine = np.stack([np.array(Image.fromarray(corner[..., k].astype(np.float32)).resize((p, p), Image.BILINEAR)) for k in range(3)], -1)
@@ -955,7 +956,7 @@ def ground(p, plane):
                 off = abs(abs(yy - 0.5) - 0.28)
                 base[off < 0.075] = [0.17, 0.16, 0.16]
                 base[off < 0.04] = [0.40, 0.39, 0.42]
-            base *= (fine * 1.15) * dark[..., None]
+            base *= ((1 if own and own[1] else fine) * 1.15) * dark[..., None]
             if (x, y) in lamps and (top or is_sky(x, y) and not ROOF):
                 bright = np.array(K.LAMP[lamps[x, y]][1])
                 size = 0.3 if top else 0.14
@@ -1463,7 +1464,7 @@ def indexed(walls):
 def tinted(walls):
     """A row of tints for each of a few colours of light, ever darker for the distance, and which row each wall has."""
     colours, nearest = quantised(np.array([f["light"] for f in walls]), 2 * LEVELS if "zones" in LEVEL else LEVELS)
-    fog = [max(0.28, 1.12 - (0.07 if STOREY else 0.105) * b) for b in range(FOGS)]
+    fog = [max(0.28, 1.12 - (0.07 if STOREY else LEVEL.get("haze", 0.105)) * b) for b in range(FOGS)]
     return [int("".join(f"{int(min(255, max(0, v * f * 1.05) * 255)):02x}" for v in c), 16) for c in colours for f in fog], nearest
 
 
@@ -1553,7 +1554,7 @@ def books(cell, walls, index, pairs):
         high = not ROOF and strips(SECOND_CEILING) > strips(CEILING)
         roof = roofs[SECOND_CEILING if high else CEILING]
         low_seen = lay(LOW, False)
-        flags = (seen.sky >> h & 1) | bool(low_seen or sloping) << 1 | upper << 2 | bool(high) << 3 | (ramp_at if sloping else 0) << 4 | lower << 14 | (len(first) if "low" in LEVEL else outside if roof[1] and not is_sky(x, y) else 0) << 24
+        flags = (seen.sky >> h & 1) | bool(low_seen or sloping) << 1 | upper << 2 | bool(high) << 3 | (ramp_at if sloping else 0) << 4 | lower << 14 | (sum(f in first for f in shown) if "low" in LEVEL else outside if roof[1] and not is_sky(x, y) else 0) << 24
         if not is_sky(x, y) and lay(DECK, False):
             wide = [d for d in (lay(UP, False), lay(DECK, False)) if d]
             seen.depths[UP, h, False] = min(d[0] for d in wide), max(d[1] for d in wide)
@@ -1666,7 +1667,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed()]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12))]
 
 
 def has(part, size):

@@ -312,8 +312,16 @@ class TernView extends Stage {
         return true;
     }
 
-    // The walls, with the ends of a link each in its place among them. Only the nearer one shows what is beyond it.
     protected function rest(dc as Graphics.Dc, w as World) as Void {
+        linked(dc, w);
+        var beams = (w.script as Story).beams;
+        if (beams != null) { beams.draw(dc, walls as Walls, w, mLights as Lights); }
+        var motes = (w.script as Story).motes;
+        if (motes != null) { motes.draw(dc, walls as Walls, w, mLights as Lights); }
+    }
+
+    // The walls, with the ends of a link each in its place among them. Only the nearer one shows what is beyond it.
+    private function linked(dc as Graphics.Dc, w as World) as Void {
         var book = mBook;
         if (book == null) { return; }
         mBook = null;

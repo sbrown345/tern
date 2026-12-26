@@ -43,8 +43,8 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -80,6 +80,8 @@ class Story extends Script {
     private var mSwings as Monster?;
     private var mHealth as Number = 0;
     var giant as Giant?;
+    var motes as Motes?;
+    var beams as Beams?;
     private var mAt as Number = 0;
     private var mCue as Number = 0;
     private var mHere as Array<Float> = [] as Array<Float>;
@@ -126,6 +128,11 @@ class Story extends Script {
         rush = new Adrenaline(self);
         var from = mOptions[HAS_GIANT] as Array;
         if (from.size() > 0) { giant = new Giant(from, level.shaft); }
+        from = mOptions[HAS_MOTES] as Array;
+        if (from.size() > 0) {
+            motes = new Motes(level, from);
+            if ((from[8] as Array).size() > 0) { beams = new Beams(from[8] as Array<Array<Float> >); }
+        }
     }
 
     function isProp(column as Number, row as Number) as Boolean {
@@ -222,6 +229,8 @@ class Story extends Script {
         hand = false;
         Script.advance(step, world);
         (arms as Arms).advance(step, world);
+        if (motes != null) { (motes as Motes).advance(step, world); }
+        if (beams != null) { (beams as Beams).advance(step); }
         if ((rush as Adrenaline).charge != null) { (rush as Adrenaline).advance(step, world); }
         wordsFor -= step;
         wordsMs += step;
@@ -560,6 +569,8 @@ class Story extends Script {
             (rush as Adrenaline).launch(one as Number, a[at + 2] as Number, x > 0 ? [x, a[at + 4] as Float] as Array<Float> : null, world);
         } else if (what == DO_ALARM) {
             world.level.alarm(one as Number == 1);
+        } else if (what == DO_BEAM) {
+            (beams as Beams).turn(one as Number);
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }

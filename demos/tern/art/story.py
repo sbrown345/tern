@@ -8,7 +8,7 @@ import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -60,7 +60,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam"))
 
 
 def screen(words, ms, hint=""):
@@ -117,6 +117,14 @@ def giant(level):
     if "giant" not in level:
         return []
     return [*map(float, level["giant"][:2]), level["giant"][2], [[[*K.MODELS].index(n), round(K.sheets().joints(n, K.roles.LIMBS[n]["pitches"][0]), 3)] for n in K.LIMBS]]
+
+
+def motes(level):
+    """The box that specks drift in, from west, south to east, north, how low and high, how many clouds of them to a square, and their colour. Then the lamps' beams: where each lamp is, and what it shines on before it is turned and after."""
+    if "motes" not in level:
+        return []
+    *box, low, high, many, colour = level["motes"]
+    return [*box, float(low), float(high), float(many), colour, [[float(k) for at in b for k in at] for b in level.get("beams", ())]]
 
 
 def story(level, props, doors):
@@ -197,4 +205,4 @@ def story(level, props, doors):
     assert len(marks) < 31, "too many marks"
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
-            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level)]]
+            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level)]]

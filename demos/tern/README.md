@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Four levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, The Drain, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The other walls, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Five levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The other walls, the mechanic and the other things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -39,6 +39,8 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **The zip line in Waterworks.** Steam from two pipes shuts it off. Close both valves, one on the wall of the ledge and one down by the start. Its handle's lamp then turns green, and START near it takes hold.
 - **The dark in The Drain.** The level has a `lantern` and no lamps, so all its light is the torch on your shoulder. Only parts in `CELLAR` can be used there. `LANTERN_DIES` in `source/Tuning.mc` says how far it reaches.
 - **The hunt in The Drain.** `gaze` in a level's script says what the machine does. `gazes`: it stands, and its head turns to you while you can't see it. `gone`: it isn't there. `stalks`: it walks only while its lamp is out of your sight. `hunts`: it walks all the time. Near enough, it stops and drops its claw where you stood a moment before. A shot in its lamp blinds it for about two seconds. It can't follow you under the low roof.
+- **The Garden.** `art/plants.py` has its walls, beds and plants, and `art/lawn.py` paints its sky and its floor. A level with `lawns` and `grass` gets that floor, and `torn` names the squares where the sky has come off. `haze` and `roofhaze` say how much darker walls and the high roof get for each square they are farther off.
+- **Specks and beams.** A level's `motes` is the box that specks drift in, and `beams` are the lamps that a script turns with `beam(n)`, or puts out with `beam(-1)`. `source/Motes.mc` and `source/Beams.mc` draw them. [FEATURES.md](FEATURES.md#f-the-specks) says how.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
 
@@ -107,12 +109,13 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Level | p50 | p95 | Most |
 | --- | --- | --- | --- |
 | Blackout Stores | 58.3 ms | 77.9 ms | 98.0 ms |
+| Garden | 71.0 ms | 99.7 ms | 119.2 ms |
 | Waterworks | 64.9 ms | 96.8 ms | 121.4 ms |
 | The Tram | 62.1 ms | 84.8 ms | 99.4 ms |
 
 The Drain hasn't had this check. Played from start to exit it takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
-The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. The Garden takes 60 and 101 ms played, with 52 of 961 frames over 100 ms and at most 117. It has no fights, and uses 3.3 of the 6.8 MB. A low doorway seen in its lake is black, as in Waterworks. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 

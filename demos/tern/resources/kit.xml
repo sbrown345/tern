@@ -51,6 +51,9 @@
     <bitmap id="draingate_00" filename="kit/draingate-00.png" dithering="none" automaticPalette="false"/>
     <bitmap id="draingate_01" filename="kit/draingate-01.png" dithering="none" automaticPalette="false"/>
     <bitmap id="draingate_02" filename="kit/draingate-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_00" filename="kit/planter-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_01" filename="kit/planter-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_02" filename="kit/planter-02.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_10" filename="kit/panel-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_11" filename="kit/panel-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_12" filename="kit/panel-12.png" dithering="none" automaticPalette="false"/>
@@ -189,6 +192,33 @@
     <bitmap id="hallracks_10" filename="kit/hallracks-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="hallracks_11" filename="kit/hallracks-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="hallracks_12" filename="kit/hallracks-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="green_10" filename="kit/green-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="green_11" filename="kit/green-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="green_12" filename="kit/green-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="greens_10" filename="kit/greens-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="greens_11" filename="kit/greens-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="greens_12" filename="kit/greens-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mural_10" filename="kit/mural-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mural_11" filename="kit/mural-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mural_12" filename="kit/mural-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="murals_10" filename="kit/murals-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="murals_11" filename="kit/murals-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="murals_12" filename="kit/murals-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallgreen_10" filename="kit/hallgreen-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallgreen_11" filename="kit/hallgreen-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallgreen_12" filename="kit/hallgreen-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_10" filename="kit/planter-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_11" filename="kit/planter-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_12" filename="kit/planter-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines1_10" filename="kit/vines1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines1_11" filename="kit/vines1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines1_12" filename="kit/vines1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines0_10" filename="kit/vines0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines0_11" filename="kit/vines0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines0_12" filename="kit/vines0-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="sunlamp_10" filename="kit/sunlamp-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="sunlamp_11" filename="kit/sunlamp-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="sunlamp_12" filename="kit/sunlamp-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -330,6 +360,33 @@
     <bitmap id="hallracks_20" filename="kit/hallracks-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="hallracks_21" filename="kit/hallracks-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="hallracks_22" filename="kit/hallracks-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="green_20" filename="kit/green-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="green_21" filename="kit/green-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="green_22" filename="kit/green-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="greens_20" filename="kit/greens-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="greens_21" filename="kit/greens-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="greens_22" filename="kit/greens-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mural_20" filename="kit/mural-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mural_21" filename="kit/mural-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mural_22" filename="kit/mural-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="murals_20" filename="kit/murals-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="murals_21" filename="kit/murals-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="murals_22" filename="kit/murals-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallgreen_20" filename="kit/hallgreen-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallgreen_21" filename="kit/hallgreen-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallgreen_22" filename="kit/hallgreen-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_20" filename="kit/planter-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_21" filename="kit/planter-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_22" filename="kit/planter-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines1_20" filename="kit/vines1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines1_21" filename="kit/vines1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines1_22" filename="kit/vines1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines0_20" filename="kit/vines0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines0_21" filename="kit/vines0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="vines0_22" filename="kit/vines0-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="sunlamp_20" filename="kit/sunlamp-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="sunlamp_21" filename="kit/sunlamp-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="sunlamp_22" filename="kit/sunlamp-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -350,6 +407,7 @@
     <bitmap id="drain_lit" filename="kit/drain-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drainpipe_lit" filename="kit/drainpipe-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="draingate_lit" filename="kit/draingate-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="planter_lit" filename="kit/planter-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone0" filename="kit/drone0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone1" filename="kit/drone1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brute0" filename="kit/brute0.png" dithering="none" automaticPalette="false"/>
@@ -401,6 +459,8 @@
     <bitmap id="model_charges" filename="kit/model-charges.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_cup" filename="kit/model-cup.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_gunlying" filename="kit/model-gunlying.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_bush" filename="kit/model-bush.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_tree" filename="kit/model-tree.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_shin" filename="kit/model-shin.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_thigh" filename="kit/model-thigh.png" dithering="none" automaticPalette="false"/>
@@ -411,6 +471,9 @@
     <bitmap id="ceilingStores" filename="kit/ceilingStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="raisedStores" filename="kit/raisedStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofStores" filename="kit/roofStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorGarden" filename="kit/floorGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingGarden" filename="kit/ceilingGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofGarden" filename="kit/roofGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorDrain" filename="kit/floorDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingDrain" filename="kit/ceilingDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWaterworks" filename="kit/floorWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -431,6 +494,7 @@
     <bitmap id="Icon" filename="icon.png"/>
 </drawables>
 <jsonData id="LevelStores" filename="levelStores.json"/>
+<jsonData id="LevelGarden" filename="levelGarden.json"/>
 <jsonData id="LevelDrain" filename="levelDrain.json"/>
 <jsonData id="LevelWaterworks" filename="levelWaterworks.json"/>
 <jsonData id="LevelTram" filename="levelTram.json"/>
@@ -439,6 +503,9 @@
 <jsonData id="BooksStores0" filename="booksStores0.json"/>
 <jsonData id="BooksStores1" filename="booksStores1.json"/>
 <jsonData id="BooksStores2" filename="booksStores2.json"/>
+<jsonData id="BooksGarden0" filename="booksGarden0.json"/>
+<jsonData id="BooksGarden1" filename="booksGarden1.json"/>
+<jsonData id="BooksGarden2" filename="booksGarden2.json"/>
 <jsonData id="BooksDrain0" filename="booksDrain0.json"/>
 <jsonData id="BooksDrain1" filename="booksDrain1.json"/>
 <jsonData id="BooksDrain2" filename="booksDrain2.json"/>

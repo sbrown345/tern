@@ -24,6 +24,7 @@ PPPPPPPPPPPPPPPPPP
     groups={(5, 10): "loader", (3, 9): "wings", (8, 9): "wings"},
     looks={(5, 10): 180, (3, 9): 180, (8, 9): 180},
     things={}, light=70, armed=True,
+    motes=(1, 1, 10, 11, 0.3, 1.2, 0.33, 0xFFE2A8),
     gives=dict(cells=24, charges=2),
     script=[when(enter(1, 5, 9, 11), rush("loader", 3), wake("wings"))],
 )

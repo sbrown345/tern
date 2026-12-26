@@ -1,6 +1,6 @@
 # MJ Tern: the plan
 
-Spoilers for the whole game. Levels 1, 3, 4 and 5 are playable. The rest is a proposal.
+Spoilers for the whole game. Levels 1 to 5 are playable. The rest is a proposal.
 
 ## The rule for every place
 
@@ -94,8 +94,8 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 2. Garden
 
 - **Why it's there:** food and air for thirteen. It has a lake and a ceiling painted like a summer sky, because people go strange without one.
-- **How it goes:** warm light, leaves, water. Flyers are watering the beds and ignore you. One square of the sky flickers, goes out, and is only steel. Turn two lamps so their beams meet on the vines over the gate.
-- **Moment:** the vines pull back. Through the round window behind them, a light moves between the stars. A ship.
+- **How it goes:** in through a low potting room, then out under the sky: warm light, leaves, water. One square of the sky is out and only steel, and it sparks. Later, flyers that water the beds and ignore you. Turn two lamps so their beams meet on the vines over the gate.
+- **Moment:** the vines pull back. Then the Keeper puts the lamps and the sky out. In the dark, through the round window in the gate, a light moves between the stars. A ship.
 - **Clue:** if you blew a wall to get in, the petals on the lake all drift towards the hole.
 - **Sends you on:** the Keeper shuts the gate in your face. DO NOT OPEN. The only other way is the drain under the lake.
 

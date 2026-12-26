@@ -498,5 +498,10 @@ def model(part):
         import lining
         lining.model(part)
         return
+    if part in K.GARDEN:
+        import plants
+        plants.materials()
+        getattr(plants, part)()
+        return
     materials()
     globals()[part]()

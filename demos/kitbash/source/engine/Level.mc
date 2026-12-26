@@ -116,6 +116,8 @@ class Level {
     var lofts as Array<Number> = [] as Array<Number>;
     // Boxes round the squares with a room's ceiling, under a higher roof.
     var lows as Array<Array<Number> > = [] as Array<Array<Number> >;
+    // How much darker a high roof gets for each square that it is farther off.
+    var haze as Float = HAZE_A_SQUARE;
     // Whether only the emergency lamps burn.
     var alarmed as Boolean = false;
     // The tints, and which row of them each wall has, by the lamps that don't burn now. Empty if there are no others.
@@ -181,6 +183,7 @@ class Level {
             lofts = a[32] as Array<Number>;
             lows = a[33] as Array<Array<Number> >;
             mOther = a[34] as Array<Array<Number> >;
+            haze = a[35] as Float;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;

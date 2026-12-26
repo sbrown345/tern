@@ -111,5 +111,9 @@ def tag(n):
     return n
 
 
+def painted(level, plane, x, y, p):
+    """What a level has instead of the paving on a square of its "floor", its high "roof" or its "low" ceiling: a picture and whether it is as bright without a lamp, or None."""
+
+
 def paving(kind, p, xx, yy, noise):
     """Three squares of a floor or ceiling, or None for the usual ones."""

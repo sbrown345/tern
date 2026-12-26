@@ -24,21 +24,23 @@ PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button
 HIGH = ["upper", "footing", "flight", "rail", "panels"]
 # What goes on over a wall in a hall that is 3.5 squares high, where some rooms have a low ceiling.
 LOFTS = ["loft", "lofts", "loftribs", "loftwin", "racks", "hallwalls", "hallracks"]
-STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks")}
+STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural")}
 TRAIN = ["cabside", "cabnose", "cabback"]
 # What the torch lights, and nothing else can.
+# The Garden's: plants and painted sky.
+GARDEN = ["green", "greens", "mural", "murals", "hallgreen", "planter", "vines1", "vines0", "sunlamp"]
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + [*DERIVED]
-SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS)
-PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "drain": ("drains", 2)}
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + [*DERIVED]
+SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"))
+PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "drain": ("drains", 2)}
 CLIFFS = {}
 LONG = ()
 DRAWN = ("rail",)
 OPEN = ("rail", "flight")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+HEIGHTS.update({"crate": EYE, "planter": EYE, "mural": 2.0, "murals": 2.0, "hallgreen": 3.5, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 8), (["rockets"], 8), (["launcher0", "launcher1"], 8),
@@ -74,6 +76,8 @@ MODELS = {
     "charges": dict(wide=40, scale=0.3, rise=1.8, fold=2, round=32),
     "cup": dict(wide=64, scale=0.2, rise=1.4),
     "gunlying": dict(wide=72, scale=0.3, rise=1.4),
+    "bush": dict(wide=80, scale=0.5, rise=0.6, round=32, fold=32),
+    "tree": dict(wide=96, scale=0.62, rise=0.4, round=32, fold=32),
     # The player, in a level's first seconds.
     "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
 }
@@ -88,9 +92,9 @@ MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "ce
 EYES = "eye0"
 UNLIT = 0xE0D2BE
 
-LAMP = {"amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
+LAMP = {"sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN)]
 RAIL_COLOUR = 0x40444C
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
 EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
@@ -98,7 +102,7 @@ WOODEN_HATCH = False
 TELLS = True
 PACKED = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "drain", "waterworks", "tram", "workshop", "trial")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "workshop", "trial")]
 
 
 def tag(n):
@@ -129,6 +133,14 @@ def paving(kind, p, xx, yy, noise):
             shade = (0.33 + n + 0.12 * (one | two) - 0.14 * (edge < 0.03))[..., None] * np.array([0.92, 0.98, 1.08])
         out.append(shade)
     return out
+
+
+def painted(level, plane, x, y, p):
+    """What a level has painted over a square's paving: a picture and whether it is as bright without a lamp, or None."""
+    if "grass" not in level or plane == "low":
+        return None
+    import lawn
+    return lawn.sky(level, x, y, p) if plane == "roof" else lawn.floor(level, x, y, p)
 
 
 def things(level):
