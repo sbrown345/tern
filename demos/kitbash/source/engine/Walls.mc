@@ -379,6 +379,10 @@ class Walls {
         if (lit && k % 2 != 0) { k += slope > k * STEP && k < MOST ? 1 : -1; }
         var nearest = za < zb ? za : zb;
         var sheet = mSheets[(nearest > FAR_FROM ? 2 : nearest > MIDDLE_FROM ? 1 : 0) * mParts + part];
+        if (nearest > FAR_FROM) {
+            if (k > SMALL_MOST) { k = SMALL_MOST; }
+            if (k < -SMALL_MOST) { k = -SMALL_MOST; }
+        }
         var slant = mSlants[k + MOST];
         var bend = 1 - 1 / slant;
         // Where the ends of the part lie in the picture.

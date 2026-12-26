@@ -7,6 +7,9 @@ const SLANTS = 2 * MOST + 1;
 const SHEETS = 3;
 const SHEET_SLANTS = SLANTS / SHEETS;
 const LIT_SLANTS = MOST / LIT_EVERY * 2 + 1;
+// The smallest pictures have no steeper slant. Few walls so far off need one, and `Walls.face` cuts those into slices.
+const SMALL = 2;
+const SMALL_MOST = 4;
 
 // The pictures one level needs, in buffers, which the watch draws several times faster than resources.
 class Kit {
@@ -116,7 +119,15 @@ class Kit {
                 var sheet = whole(mSheets[i] as ResourceId);
                 for (var k = 0; k < SHEET_SLANTS; k++) { pictures[0][part].add(sheet); }
             } else {
-                pictures[size][part].addAll(cut(WatchUi.loadResource(mSheets[i] as ResourceId) as WatchUi.BitmapResource, SHEET_SLANTS, SHEET_WIDE[size], SHEET_TALL[size][part], 0));
+                var first = 0;
+                var last = SHEET_SLANTS - 1;
+                if (size == SMALL) {
+                    var k = i % SHEETS * SHEET_SLANTS - MOST;
+                    if (k < -SMALL_MOST) { first = -SMALL_MOST - k; }
+                    if (k + last > SMALL_MOST) { last = SMALL_MOST - k; }
+                }
+                var made = cut(WatchUi.loadResource(mSheets[i] as ResourceId) as WatchUi.BitmapResource, first, last, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
+                for (var k = 0; k < SHEET_SLANTS; k++) { pictures[size][part].add(made[k < first ? 0 : k > last ? last - first : k - first]); }
             }
         } else {
             var ids = $.sprites();
@@ -129,14 +140,14 @@ class Kit {
     private function shine(part as Number) as Void {
         var sheet = WatchUi.loadResource(mLitSheets[part] as ResourceId) as WatchUi.BitmapResource;
         var tall = LIT_TALL[part];
-        var left = cut(sheet, LIT_SLANTS, LIT_WIDE, tall, 0);
-        lit[part] = left.addAll(cut(sheet, LIT_SLANTS, LIT_WIDE, tall, tall));
+        var left = cut(sheet, 0, LIT_SLANTS - 1, LIT_WIDE, tall, 0);
+        lit[part] = left.addAll(cut(sheet, 0, LIT_SLANTS - 1, LIT_WIDE, tall, tall));
     }
 
-    // The pictures side by side in a sheet, from the row `top`.
-    private function cut(sheet as WatchUi.BitmapResource, many as Number, wide as Number, tall as Number, top as Number) as Array<Graphics.BufferedBitmap> {
+    // Some of the pictures side by side in a sheet, from the row `top`.
+    private function cut(sheet as WatchUi.BitmapResource, first as Number, last as Number, wide as Number, tall as Number, top as Number) as Array<Graphics.BufferedBitmap> {
         var made = [] as Array<Graphics.BufferedBitmap>;
-        for (var k = 0; k < many; k++) {
+        for (var k = first; k <= last; k++) {
             var picture = Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
             picture.getDc().drawBitmap(-k * wide, -top, sheet);
             made.add(picture);

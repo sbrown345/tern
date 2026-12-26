@@ -21,6 +21,11 @@ const FLAME_POSE_MS = 120;
 const THING_AWAY = 0.6;
 const BY_LANTERN = -1;
 const PROP_FRAME_MS = 110;
+const STEAM_MS = 2100;
+const STEAM_PUFFS = 6;
+const STEAM_THINS = 4;
+const STEAM_UP = 1.35;
+const STEAM_SWAYS = 0.13;
 const STEP_POSE_MS = 220;
 const ITEM_SPRITES = [SPRITE_HEALTH, SPRITE_AMMO, SPRITE_KEY, SPRITE_ROCKETS] as Array<Number>;
 const ITEM_SIZE = [0.36, 0.36, 0.24, 0.46] as Array<Float>;
@@ -44,8 +49,14 @@ const EYE_HIDES = -0.12;
 const EYE_NARROWEST = 0.35;
 // How often its tracks change for each square.
 const TREADS = 7;
-// Of a flyer's poses, the one after its attack, and how much lower that lies.
-const ASLEEP = 2;
+// Of a flyer's poses, the one after it aims and attacks, and how much lower that lies.
+const ASLEEP = 3;
+const LOWERS_MS = 110;
+// How far a machine leans for each square a second that it goes sideways, as it hovers, when it is hit and as it dies.
+const LEANS = 0.24;
+const SWAYS = 0.045;
+const REELS = 0.3;
+const TUMBLES = 5.0;
 const SLEEPS_LOWER = 0.45;
 const BLADES_TURN_MS = 380;
 const ANGRY_LAMP = 0xFF4828;
@@ -125,6 +136,9 @@ class Cast {
     private var mFlyer as Number = BLADES_SPRITE < 0 ? -1 : MONSTER_MODELS[DRONE];
     private var mKnown as Array<Array> = [] as Array<Array>;
     private var mIsLit as Boolean = false;
+    // How the model that is drawn next leans, to the right.
+    private var mLeanCos as Float = 1.0;
+    private var mLeanSin as Float = 0.0;
     // Of each square, once it was asked for from this one.
     private var mRanks as Array<Number?> = [] as Array<Number?>;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
@@ -549,6 +563,8 @@ class Cast {
     private function prop(dc as Graphics.Dc, walls as Walls, i as Number, it as Prop, flip as Float) as Void {
         if (it.sprite >= MODEL_FROM) {
             model(dc, walls, i, it.sprite - MODEL_FROM, 0, it.x, it.y, it.z, it.facing, mUnlit, -1);
+        } else if (it.sprite == STEAM_SPRITE) {
+            if (flip > 0) { steam(dc, walls, i, it); }
         } else if (it.sprite >= 0) {
             var picture = it.sprite + (it.frames < 2 ? 0 : ((mWorld as World).ms / PROP_FRAME_MS + i) % it.frames);
             sprite(dc, walls, i, it.x, it.y, it.z, picture, it.size, it.glow > 0 ? 0xFFFFFF : mUnlit, flip);
@@ -556,6 +572,28 @@ class Cast {
         if (it.glow <= 0) { return; }
         var ahead = mAheads[i];
         mLights.aura(dc, walls, walls.middle + mAsides[i] * walls.focal / ahead, walls.horizon + (walls.eye - flip * it.z) * walls.focal / ahead, ahead, it.glow);
+    }
+
+    // Puffs that rise from where it stands, each larger and thinner than the one under it.
+    private function steam(dc as Graphics.Dc, walls as Walls, i as Number, it as Prop) as Void {
+        var scale = walls.focal / mAheads[i];
+        var middle = walls.middle + mAsides[i] * scale;
+        var foot = walls.horizon + (walls.eye - it.z) * scale;
+        var ms = (mWorld as World).ms;
+        var look = mLook;
+        look[:tintColor] = lit(walls, i, it.x, it.y, 0xFFFFFF, 1.0);
+        for (var k = 0; k < STEAM_PUFFS; k++) {
+            var part = ((ms + STEAM_MS * k / STEAM_PUFFS) % STEAM_MS) / STEAM_MS.toFloat();
+            var sheet = mSprites[STEAM_SPRITE + (part * STEAM_THINS).toNumber()];
+            var half = (sheet[1] as Number) / 2;
+            var grow = scale * it.size * (0.3 + 0.7 * part) / (2 * half);
+            var turned = k * 2.4 + part * 1.3;
+            var s = Math.sin(turned).toFloat() * grow;
+            var c = Math.cos(turned).toFloat() * grow;
+            var x = middle + Math.sin(ms / 640.0 + k * 1.9).toFloat() * STEAM_SWAYS * part * scale;
+            mMatrix.setMatrix([c, -s, x - (c - s) * half, s, c, foot - STEAM_UP * part * scale - (s + c) * half]);
+            dc.drawBitmap2(0, 0, sheet[0] as Graphics.BufferedBitmap, look);
+        }
     }
 
     // The lamp that falls. Below the floor it comes before that, whose edge hides it.
@@ -601,12 +639,14 @@ class Cast {
             var pose = m.poseFor > 0 ? 1 : 0;
             if (m.kind == DRONE) {
                 if (flip > 0 && SHADE_SPRITE >= 0) { shade(dc, walls, i, m.z); }
-                if (m.risen <= 0) { pose = ASLEEP; }
+                pose = m.risen <= 0 ? ASLEEP : m.poseFor > LOWERS_MS ? 2 : m.poseFor > 0 || m.aims ? 1 : 0;
+                lean((m.driftX * mCos - m.driftY * mSin) * LEANS + m.risen * SWAYS * Math.sin(m.age / 470.0).toFloat() + (m.painFor > 0 ? REELS * Math.sin(m.painFor / 30.0).toFloat() : 0));
                 height += 0.05 * m.risen * Math.sin(m.age / 330.0).toFloat() - SLEEPS_LOWER * (1 - m.risen);
             } else {
                 pose = m.poseFor > 0 ? 2 : (m.gone * TREADS).toNumber() % 2;
             }
-            model(dc, walls, i, which, pose, m.x, m.y, height, m.turned, m.painFor > 0 ? PAIN_LIGHT : mUnlit, m.poseFor > 0 ? 1 : 0);
+            model(dc, walls, i, which, pose, m.x, m.y, height, m.turned, m.painFor > 0 ? PAIN_LIGHT : mUnlit, m.poseFor > 0 || m.aims ? 1 : 0);
+            lean(0.0);
             return;
         }
         var picture = m.poseFor > 0 ? SPRITE_DRONE1 : SPRITE_DRONE0;
@@ -619,12 +659,19 @@ class Cast {
         sprite(dc, walls, i, m.x, m.y, height, picture, size, m.painFor > 0 ? PAIN_LIGHT : mUnlit, flip);
     }
 
+    private function lean(far as Float) as Void {
+        mLeanCos = Math.cos(far).toFloat();
+        mLeanSin = Math.sin(far).toFloat();
+    }
+
     private function dying(dc as Graphics.Dc, walls as Walls, i as Number, m as Monster, height as Float, size as Float) as Void {
         var part = m.dyingFor.toFloat() / m.dyingMs;
         if (m.dyingMs == THROWN_MS) {
             height += THROWN_UP * Math.sin(part * Math.PI).toFloat();
             if (part < THROWN_PART && mModelsOf[m.kind] >= 0) {
+                lean(part * TUMBLES);
                 model(dc, walls, i, mModelsOf[m.kind], 0, m.x, m.y, height, m.turned + part * SPIN, PAIN_LIGHT, 1);
+                lean(0.0);
                 return;
             }
             if (part < THROWN_PART) {
@@ -778,7 +825,7 @@ class Cast {
         look[:bitmapY] = cells[at + 1] as Number;
         look[:bitmapWidth] = cells[at + 2] as Number;
         look[:bitmapHeight] = cells[at + 3] as Number;
-        matrix.setMatrix([round, 0.0, middle - round * (cells[at + 4] as Float), 0.0, up ? grow : -grow, level - (up ? grow : -grow) * (cells[at + 5] as Float)]);
+        leaned(matrix, round, up ? grow : -grow, middle, level, cells[at + 4] as Float, cells[at + 5] as Float);
         look[:tintColor] = tint;
         dc.drawBitmap2(0, 0, from[0] as Graphics.BufferedBitmap, look);
         if (eye < 0) { return; }
@@ -789,7 +836,7 @@ class Cast {
             look[:bitmapY] = cells[at + 1] as Number;
             look[:bitmapWidth] = cells[at + 2] as Number;
             look[:bitmapHeight] = cells[at + 3] as Number;
-            matrix.setMatrix([round, 0.0, middle - round * (cells[at + 4] as Float), 0.0, up ? grow : -grow, level - (up ? grow : -grow) * (cells[at + 5] as Float)]);
+            leaned(matrix, round, up ? grow : -grow, middle, level, cells[at + 4] as Float, cells[at + 5] as Float);
             look[:tintColor] = !up ? LAMP_MURK : eye == 1 ? ANGRY_LAMP : 0xFFFFFF;
             dc.drawBitmap2(0, 0, from[0] as Graphics.BufferedBitmap, look);
             return;
@@ -808,6 +855,13 @@ class Cast {
         dc.drawBitmap2(0, 0, mSprites[EYE_SPRITE + eye][0] as Graphics.BufferedBitmap, mLook);
     }
 
+    // Puts what is at x, y in a picture at `middle` and `level` on the screen. In water it leans the other way.
+    private function leaned(matrix as Graphics.AffineTransform, wide as Float, tall as Float, middle as Float, level as Float, x as Float, y as Float) as Void {
+        var c = mLeanCos;
+        var s = tall < 0 ? -mLeanSin : mLeanSin;
+        matrix.setMatrix([c * wide, -s * tall, middle - c * wide * x + s * tall * y, s * wide, c * tall, level - s * wide * x - c * tall * y]);
+    }
+
     // A flyer's blades, which are behind its ring. Its picture says how they are tilted.
     private function blades(dc as Graphics.Dc, at as Number, middle as Float, level as Float, scale as Float, mirror as Boolean, tint as Number) as Void {
         var turned = (mWorld as World).ms % BLADES_TURN_MS * TURN / BLADES_TURN_MS;
@@ -819,7 +873,12 @@ class Cast {
         var rightY = -(BLADES[at + 3] * c + BLADES[at + 5] * s) / half;
         var frontX = (BLADES[at + 2] * s - BLADES[at + 4] * c) * side / half;
         var frontY = -(BLADES[at + 3] * s - BLADES[at + 5] * c) / half;
-        mMatrix.setMatrix([rightX, frontX, middle + BLADES[at] * side * scale - (rightX + frontX) * half, rightY, frontY, level - BLADES[at + 1] * scale - (rightY + frontY) * half]);
+        // From its middle to a corner of their picture.
+        var x = BLADES[at] * side * scale - (rightX + frontX) * half;
+        var y = -BLADES[at + 1] * scale - (rightY + frontY) * half;
+        c = mLeanCos;
+        s = mLeanSin;
+        mMatrix.setMatrix([c * rightX - s * rightY, c * frontX - s * frontY, middle + c * x - s * y, s * rightX + c * rightY, s * frontX + c * frontY, level + s * x + c * y]);
         mLook[:tintColor] = tint;
         dc.drawBitmap2(0, 0, mSprites[BLADES_SPRITE][0] as Graphics.BufferedBitmap, mLook);
     }

@@ -234,6 +234,10 @@ class Depths {
       const drop = eye.z - number("foot");
       return ["a shade", (_, v) => (v > 0 ? drop / v : Infinity)];
     }
+    if (of === "Cast" && fn === "steam") {
+      const ahead = (number("it.x") - eye.x) * eye.sin + (number("it.y") - eye.y) * eye.cos;
+      return ["a thing", () => ahead];
+    }
     if (of === "Cast" && fn === "blades") {
       const ahead = (callers("ahead") as MFloat).v;
       return ["a thing", () => ahead];

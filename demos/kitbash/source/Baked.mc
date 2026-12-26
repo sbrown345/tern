@@ -68,6 +68,7 @@ const MODEL_CELLS = [] as Array<Array<Numeric> >;
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
 const BLADES = [] as Array<Float>;
 const BLADES_SPRITE = -1;
+const STEAM_SPRITE = -1;
 const SHADE_SPRITE = -1;
 // How many squares the shade reaches from its middle.
 const SHADE_REACH = 0.0;

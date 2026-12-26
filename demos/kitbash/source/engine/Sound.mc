@@ -8,8 +8,11 @@ import Toybox.WatchUi;
 enum { CUE_NONE = -1, CUE_EMPTY, CUE_DOOR, CUE_SPIT, CUE_SHOT, CUE_PAIN, CUE_LOCKED, CUE_SWAP, CUE_PICKUP, CUE_KILL, CUE_HURT, CUE_ROCKETS, CUE_KEY, CUE_POWER, CUE_LAUNCH, CUE_BOOM, CUE_CLEAR, CUE_DEAD }
 
 const CUE_HOLD_MS = 140;
-// The watch's speaker goes cold after about 2.3 s, and the next sound then holds up a frame.
-const WARM_MS = 1700;
+// The watch's speaker goes cold after about 2.3 s, and the next sound then holds up a frame. A long silence keeps it warm,
+// and one that starts this soon after the last sound costs a third of a later one. Started while it still plays, it would stop.
+const SILENCE_MS = 10000;
+const GAP_MS = 100;
+const LONGEST_CUE_MS = 1100;
 const SOUND_KEY = "sound";
 
 class Sound {
@@ -18,6 +21,7 @@ class Sound {
     private var mSilence as Audio.AudioResource?;
     private var mLast as Number = CUE_NONE;
     private var mAt as Number = 0;
+    private var mQuietAt as Number = 0;
 
     function initialize() {
         var saved = Application.Storage.getValue(SOUND_KEY);
@@ -43,9 +47,9 @@ class Sound {
     function step(cue as Number) as Void {
         if (cue != CUE_NONE) {
             play(cue);
-        } else if (System.getTimer() - mAt > WARM_MS && mSilence != null) {
+        } else if (System.getTimer() > mQuietAt && mSilence != null) {
             mLast = CUE_NONE;
-            start(mSilence as Audio.AudioResource);
+            start(mSilence as Audio.AudioResource, SILENCE_MS);
         }
     }
 
@@ -53,12 +57,13 @@ class Sound {
         var clips = mClips;
         if (clips == null || (cue < mLast && System.getTimer() - mAt < CUE_HOLD_MS)) { return; }
         mLast = cue;
-        start(clips[cue]);
+        start(clips[cue], LONGEST_CUE_MS);
     }
 
-    private function start(clip as Audio.AudioResource) as Void {
+    private function start(clip as Audio.AudioResource, lasts as Number) as Void {
         if (!on) { return; }
         mAt = System.getTimer();
+        mQuietAt = mAt + lasts + GAP_MS;
         try {
             Audio.Output.play(clip, 0);
         } catch (e) {

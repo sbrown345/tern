@@ -127,6 +127,12 @@ class Stage extends WatchUi.View {
     function onLayout(dc as Graphics.Dc) as Void {
         var width = dc.getWidth();
         var height = dc.getHeight();
+        hear(width, height);
+        mOverlay = overlay(width, height);
+    }
+
+    // Lays out where a finger can land in play.
+    protected function hear(width as Number, height as Number) as Void {
         var side = (width * SIDE_PART).toNumber();
         var low = (height * LOW_PART).toNumber();
         // Never drawn. They are the only thing that hears a finger land and lift.
@@ -135,7 +141,6 @@ class Stage extends WatchUi.View {
             zone("strafe left", 0, low, side, height - low), zone("strafe right", width - side, low, side, height - low),
             zone("walk", side, 0, width - 2 * side, low), zone("back", side, low, width - 2 * side, height - low)
         ] as Array<WatchUi.Drawable>);
-        mOverlay = overlay(width, height);
     }
 
     // What each app draws over the view.
@@ -157,7 +162,7 @@ class Stage extends WatchUi.View {
     // Called every frame that is drawn, with the level's world.
     protected function end(w as World) as Void {}
 
-    private function zone(name as String, x as Number, y as Number, wide as Number, high as Number) as WatchUi.Selectable {
+    protected function zone(name as String, x as Number, y as Number, wide as Number, high as Number) as WatchUi.Selectable {
         return new WatchUi.Selectable({:identifier => name, :locX => x, :locY => y, :width => wide, :height => high});
     }
 
@@ -343,6 +348,10 @@ class Stage extends WatchUi.View {
         (mOverlay as Overlay).loading(dc, self, 0.0);
     }
 
+    protected function voice() as Sound {
+        return new Sound();
+    }
+
     private function load(dc as Graphics.Dc) as Void {
         var screens = mOverlay as Overlay;
         var w = world as World;
@@ -356,7 +365,7 @@ class Stage extends WatchUi.View {
         mKit = kit;
         kit.load();
         screens.loading(dc, self, kit.done.toFloat() / kit.many());
-        if (sound == null) { sound = new Sound(); }
+        if (sound == null) { sound = voice(); }
         (sound as Sound).step(CUE_NONE);
         if (kit.done < kit.many()) { return; }
         var width = dc.getWidth();
@@ -857,7 +866,7 @@ class Stage extends WatchUi.View {
 }
 
 class Controls extends WatchUi.BehaviorDelegate {
-    private var mView as Stage;
+    protected var mView as Stage;
 
     function initialize(view as Stage) {
         BehaviorDelegate.initialize();

@@ -38,6 +38,8 @@ class Overlay {
     protected var mHealthDown as Float = 0.74;
     protected var mLoadsAcross as Float = 0.76;
     protected var mLoadsDown as Float = 0.74;
+    protected var mFigures as Graphics.FontType = Graphics.FONT_SMALL;
+    protected var mBanners as Graphics.FontType = Graphics.FONT_TINY;
     // How many there were when the picture of one fewer was made.
     private var mReadyFor as Number = -1;
     private var mLoadsPicture as Graphics.BufferedBitmap?;
@@ -62,7 +64,7 @@ class Overlay {
         var health = w.health;
         // Text is slow, so a new number waits for the frame after a shot's sound.
         if (health != mHealthShown && (!w.busy || mHealthPicture == null)) {
-            mHealthPicture = words(dc, Graphics.FONT_SMALL, health.toString(), health <= WEAK ? 0xFF4030 : HEALTH_COLOUR);
+            mHealthPicture = words(dc, mFigures, health.toString(), health <= WEAK ? 0xFF4030 : HEALTH_COLOUR);
             mHealthShown = health;
         }
         show(dc, mHealthAcross, mHealthDown, mHealthPicture as Graphics.BufferedBitmap);
@@ -103,23 +105,23 @@ class Overlay {
     }
 
     protected function count(dc as Graphics.Dc, loads as Number, launches as Boolean) as Graphics.BufferedBitmap {
-        return words(dc, Graphics.FONT_SMALL, loads.toString(), loads == 0 ? 0xFF4030 : launches ? ROCKET_COLOUR : AMMO_COLOUR);
+        return words(dc, mFigures, loads.toString(), loads == 0 ? 0xFF4030 : launches ? ROCKET_COLOUR : AMMO_COLOUR);
     }
 
     // Lower on the round screen, the wider it is.
     protected function banner(dc as Graphics.Dc, say as String) as Void {
-        var picture = words(dc, Graphics.FONT_TINY, say, PALE);
+        var picture = words(dc, mBanners, say, PALE);
         var round = mHeight / 2.0;
         var half = picture.getWidth() / 2.0 + BANNER_SPARE;
         var least = half < round ? 1 - Math.sqrt(1 - half * half / (round * round)).toFloat() : 1.0;
         show(dc, 0.5, least / 2 > BANNER_DOWN ? least / 2 : BANNER_DOWN, picture);
     }
 
-    protected function text(dc as Graphics.Dc, down as Float, font as Graphics.FontDefinition, words as String, colour as Number) as Void {
+    protected function text(dc as Graphics.Dc, down as Float, font as Graphics.FontType, words as String, colour as Number) as Void {
         put(dc, 0.5, down, font, words, colour);
     }
 
-    protected function put(dc as Graphics.Dc, across as Float, down as Float, font as Graphics.FontDefinition, say as String, colour as Number) as Void {
+    protected function put(dc as Graphics.Dc, across as Float, down as Float, font as Graphics.FontType, say as String, colour as Number) as Void {
         show(dc, across, down, words(dc, font, say, colour));
     }
 
@@ -128,7 +130,7 @@ class Overlay {
     }
 
     // Words with a shadow, kept as a picture: text takes the watch 2 ms a line.
-    protected function words(dc as Graphics.Dc, font as Graphics.FontDefinition, say as String, colour as Number) as Graphics.BufferedBitmap {
+    protected function words(dc as Graphics.Dc, font as Graphics.FontType, say as String, colour as Number) as Graphics.BufferedBitmap {
         var key = say + colour;
         var picture = mWords[key];
         if (picture == null) {

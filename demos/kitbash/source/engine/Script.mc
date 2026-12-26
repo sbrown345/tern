@@ -45,6 +45,8 @@ class Script {
     protected var mLong as Number;
     private var mX as Float = 0.0;
     private var mY as Float = 0.0;
+    private var mOffX as Float = 0.0;
+    private var mOffY as Float = 0.0;
     private var mFell as Float = -1.0;
     private var mFalls as Float = 0.0;
 
@@ -112,6 +114,8 @@ class Script {
         }
         if (!waits(world)) { return false; }
         rides = true;
+        mOffX = world.x - wire[0] - 0.5;
+        mOffY = world.y - wire[1] - 0.5;
         mGone = 0.0;
         mFell = -1.0;
         mNow = null;
@@ -127,13 +131,13 @@ class Script {
         gone += (RIDE_SLOWEST + (RIDE_SPEED - RIDE_SLOWEST) * smooth(gone / RIDE_GATHERS)) * t;
         if (gone >= long) { gone = long.toFloat(); }
         mGone = gone;
-        // From wherever in its square the player took hold.
-        var pull = t * 5;
-        if (pull > 1) { pull = 1.0; }
-        var x = wire[0] + 0.5 + mX * gone;
-        var y = wire[1] + 0.5 + mY * gone;
-        world.x += mX != 0 ? x - world.x : (x - world.x) * pull;
-        world.y += mY != 0 ? y - world.y : (y - world.y) * pull;
+        // From wherever the player took hold.
+        var left = 1 - t * 5;
+        if (left < 0) { left = 0.0; }
+        mOffX *= left;
+        mOffY *= left;
+        world.x = wire[0] + 0.5 + mX * gone + mOffX;
+        world.y = wire[1] + 0.5 + mY * gone + mOffY;
         world.z = height(gone);
         var down = smooth(gone / TIPS_WITHIN);
         var up = smooth((long - gone) / LEVELS_WITHIN);

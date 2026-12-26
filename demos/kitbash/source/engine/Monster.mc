@@ -27,6 +27,9 @@ const STARTLES_FROM = 2.5;
 const HEARS_FROM = 7;
 const LOOK_MS = 260;
 const POSE_MS = 320;
+// A flyer raises its hoses so long before it fires.
+const AIM_MS = 260;
+const DRIFTS_IN_MS = 260.0;
 const PAIN_MS = 190;
 const DYING_MS = 420;
 const THROWN_MS = 640;
@@ -110,6 +113,10 @@ class Monster {
     var risen as Float = 1.0;
     // How many squares it has walked.
     var gone as Float = 0.0;
+    var aims as Boolean = false;
+    // How fast a flyer goes, in squares a second, evened out.
+    var driftX as Float = 0.0;
+    var driftY as Float = 0.0;
     private var mTurns as Boolean;
     private var mPushFor as Number = 0;
     private var mPushX as Float = 0.0;
@@ -215,7 +222,16 @@ class Monster {
             poseFor = POSE_MS;
             world.shoot(self, dx / gap, dy / gap);
         }
+        aims = kind == DRONE && sees && gap < SHOOTS_FROM && mCool < AIM_MS;
+        var fromX = x;
+        var fromY = y;
         walk(ms, world, gap);
+        if (mTurns && ms > 0) {
+            var part = ms / DRIFTS_IN_MS;
+            if (part > 1) { part = 1.0; }
+            driftX += ((x - fromX) * 1000 / ms - driftX) * part;
+            driftY += ((y - fromY) * 1000 / ms - driftY) * part;
+        }
         return true;
     }
 

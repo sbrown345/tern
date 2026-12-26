@@ -71,4 +71,4 @@ const chimes = bells([[392, 0.03], [587.3, 0.1], [784, 0.17]], 13);
 save("rockets", 0.42, (t) => latch() * 0.8 * Math.exp(-t * 60) + chimes(t));
 const dying = sweep(210, 28, 2.2), relay = band(233, 0.15, 0.9);
 save("power", 1, (t, u) => (Math.tanh(dying(t) * 2.5) * (0.75 + 0.25 * Math.sign(Math.sin(2 * Math.PI * 11 * t))) + relay() * 3 * Math.exp(-t * 45)) * (1 - u) ** 0.7);
-save("silence", 0.05, () => 0);
+save("silence", 10, () => 0);

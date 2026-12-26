@@ -77,7 +77,7 @@ EXIT_RINGS = [0.05, 0.12, 0.17], [0.35, 0.95, 1.0]
 TELLS = False
 # The parts whose rail along the floor and the ceiling the watch draws anew when it is near, and the colour of that.
 RAILED, RAIL_COLOUR = (), 0
-# What is seen from every side, by name: how wide a view of it is in pixels, how many squares one unit of its model is, its poses, how high above it the camera is, of how many directions round it there are views, how often it looks the same on the way round, its first view and how many there are up to its last, if it hasn't all, and its lamp: how high, how far to the front, and how wide. Or `pictures`, which gives them all, and after them those of its lamp.
+# What is seen from every side, by name: how wide a view of it is in pixels, how many squares one unit of its model is, its poses, how high above it the camera is, of how many directions `round` it there are views, how often it looks the same on the way round, its first view and how many there are up to its last, if it hasn't all, and its lamp: how high, how far to the front, and how wide. Or `pictures`, which gives them all, and after them those of its lamp.
 MODELS = {}
 # The files of pictures that are ready as they are, by name, and which of them have soft edges. `BLADES` says how a flyer's `blades` are seen in each of its pictures, and `shade` is what it throws on the floor.
 READY = {}
@@ -97,7 +97,7 @@ def BLADES():
 
 
 def views(model):
-    return model.get("views", VIEWS_ROUND // model.get("fold", 1) // 2 + 1)
+    return model.get("views", model.get("round", VIEWS_ROUND) // model.get("fold", 1) // 2 + 1)
 
 
 def tag(n):

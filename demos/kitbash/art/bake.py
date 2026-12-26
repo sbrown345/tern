@@ -1160,7 +1160,7 @@ def model(name):
     bodies = m.get("poses", 1) * (views - first)
     foot = max(y + h - middle for x, y, w, h, _, middle in cells[:bodies]) * unit
     up, front, size = (k * m["scale"] for k in m.get("eye", (0, 0, 0)))
-    turns = K.VIEWS_ROUND
+    turns = m.get("round", K.VIEWS_ROUND)
     known = [unit, turns / 2 / math.pi, turns / m.get("fold", 1), views, first, bodies if len(cells) > bodies else -1, foot, up, front, size]
     return [round(k, 6) for k in known], [k for c in cells for k in c]
 
@@ -1629,8 +1629,8 @@ def main(asked):
     # Two steps' fronts, for where the top between them is too thin to see.
     save(np.concatenate([step("riser", *K.RISER)] * 2), "risers.png")
     for n in pictures + sprites + [f"model-{name}" for name in K.MODELS] + grounds + ["sky", "tread", "riser", "risers"]:
-        # The floors would be 4 of the app's 9 MB unpacked, and each is only read once a level.
-        packed = ' packingFormat="png"' if n in grounds or n == "sky" else ""
+        # The floors would be 4 of the app's 9 MB unpacked, and each is only read once a level. Unpacked, a picture's edges are only solid or not.
+        packed = ' packingFormat="png"' if n in grounds or n == "sky" or n in K.SOFT else ""
         lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"{packed}/>')
     lines += ['    <bitmap id="Icon" filename="icon.png"/>', "</drawables>"]
     lines += [f'<jsonData id="Level{n}" filename="level{n}.json"/>' for n in map(K.tag, range(len(K.LEVELS)))]
@@ -1712,6 +1712,7 @@ const MODEL_CELLS = {json.dumps([cells for _, cells in models])} as Array<Array<
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
 const BLADES = {json.dumps(K.BLADES())} as Array<Float>;
 const BLADES_SPRITE = {sprites.index("blades") if "blades" in sprites else -1};
+const STEAM_SPRITE = {sprites.index("steam0") if "steam0" in sprites else -1};
 const SHADE_SPRITE = {sprites.index("shade") if "shade" in sprites else -1};
 // How many squares the shade reaches from its middle.
 const SHADE_REACH = {K.SHADE_REACH};
