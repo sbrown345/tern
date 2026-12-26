@@ -12,7 +12,7 @@ import { pixelSize, readAppTabs } from "../src/web/debug/app-tabs.ts";
 import { buildConstants } from "../src/web/constants.ts";
 import { liveApp } from "../src/web/debug/live-app.ts";
 import { pinOf, Stepper } from "../src/web/debug/stepper.ts";
-import { CODE, costsAgainst, slowest, Track, turns, usual } from "../src/web/debug/timeline.ts";
+import { around, CODE, costsAgainst, levels, slowest, Track, turns, usual } from "../src/web/debug/timeline.ts";
 import { evaluate, pathTo, reading, text } from "../src/web/debug/values.ts";
 import { packWebApp } from "../src/web/export.ts";
 import { readSettings } from "../src/web/settings.ts";
@@ -195,12 +195,19 @@ test("lists, dictionaries and pictures reach a tab as JavaScript's own", () => {
   expect(inner[0]).toBe(1);
 });
 
+test("a spike is compared with the frames around it, whatever a slower level before it took", () => {
+  const frames = Array.from({ length: 200 }, (_, i) => frame(i + 1, i * 100_000, i < 120 ? 90_000 : i === 170 ? 70_000 : 50_000, i === 170 ? { "Audio.play": 14_000 } : {})), all = turns({ frames, runs: [] }), spike = all[170]!;
+  expect([usual(all).us, around(all, spike).us, levels(all).get(spike)]).toEqual([90_000, 50_000, 50_000]);
+  expect(costsAgainst(spike, around(all, spike)).find((c) => c.what === "Audio.play")).toEqual({ what: "Audio.play", us: 14_000, usualUs: 0 });
+});
+
 test("devtools.js says what is wrong with it", async () => {
   expect((await readAppTabs('export default [{ name: "Map", size: () => null, draw() {} }]')).map((t) => t.name)).toEqual(["Map"]);
   expect(readAppTabs("export const Map = 1")).rejects.toThrow("has to export a list of tabs");
   expect(readAppTabs('export default [{ name: "Map" }]')).rejects.toThrow("needs a name, a size() and a draw()");
   const tab = '{ name: "Map", size() {}, draw() {} }';
   expect(readAppTabs(`export default [${tab}, ${tab}]`)).rejects.toThrow("two tabs are called Map");
+  expect(readAppTabs('export default [{ name: "Map", size() {}, draw() {}, buttons: [] }]')).rejects.toThrow("Map: buttons has to be a function");
 });
 
 test("a tab's words shrink with its picture on a small panel, and keep their size on a roomy one", () => {

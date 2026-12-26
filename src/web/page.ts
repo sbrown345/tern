@@ -2,7 +2,7 @@ import type { Simulator } from "../sim/sim.ts";
 import type { NotificationLaunch } from "../toybox/background.ts";
 import { agentTools, offerTools } from "./agent.ts";
 import { boldParts } from "./bold.ts";
-import { Clip, homeScreenIcon, LONGEST_CLIP_S, type Look, takePicture } from "./capture.ts";
+import { Clip, homeScreenIcon, LONGEST_CLIP_S, type Look, takePicture, type Told } from "./capture.ts";
 import { openAppTabs } from "./debug/app-tabs.ts";
 import { CompanionPanel, readCompanion } from "./companion-panel.ts";
 import { DebugPanel } from "./debug/debugger.ts";
@@ -542,7 +542,7 @@ byId("simulated", HTMLButtonElement).addEventListener("click", () => { if (debug
 
 let noted = 0;
 
-function tell(text: string, offer?: { label: string; run(): void }) {
+function tell(text: string, offer?: Told["offer"]) {
   clearTimeout(noted);
   note.textContent = text;
   if (offer) {
@@ -557,7 +557,7 @@ function tell(text: string, offer?: { label: string; run(): void }) {
 
 const look: Look = { title: info.title, background: getComputedStyle(document.documentElement).getPropertyValue("--bg"), round: profile.round };
 const screens = () => seats.map((s) => s.screen);
-const picture = () => void takePicture(screens(), look).then(tell);
+const picture = () => void takePicture(screens(), look).then(({ text, offer }) => tell(text, offer));
 let clip: Clip | null = null;
 
 function filming(now: Clip) {
