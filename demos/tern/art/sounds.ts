@@ -31,3 +31,16 @@ save("falls", 1.1, 0.4, (_, u) => {
 // Two low thumps, the second softer. A watch's speaker hardly plays the thump itself, so each has a knock on top.
 const thump = (t: number) => (t < 0 ? 0 : Math.sin(2 * Math.PI * (150 * t - 160 * t * t)) * Math.exp(-t * 26) + 0.35 * Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t * 90));
 save("heart", 0.42, 0.6, (t) => thump(t) + 0.6 * thump(t - 0.17));
+
+// Tons of steel put down on plate: the knock, the plate that rings after it, and grit.
+const bell = (t: number, hz: number, dies: number) => Math.sin(2 * Math.PI * hz * t) * Math.exp(-t * dies);
+save("stomp", 0.5, 0.8, (t) => 1.2 * thump(t) + 0.5 * bell(t, 187, 9) + 0.3 * bell(t, 311, 12) + 0.16 * bell(t, 743, 20) + 0.5 * noise() * Math.exp(-t * 45) + 0.07 * noise() * Math.exp(-t * 9));
+
+// A winch that winds up, in time with the claw's rise.
+let turned = 0;
+save("servo", 0.74, 0.5, (_, u) => {
+  turned += (230 + 520 * u * u) / RATE;
+  const saw = 2 * (turned % 1) - 1;
+  low += (saw - low) * 0.35;
+  return low * (0.55 + 0.45 * Math.sin(2 * Math.PI * turned * 0.125)) * Math.min(1, u * 8);
+});

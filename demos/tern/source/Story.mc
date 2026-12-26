@@ -5,16 +5,11 @@ import Toybox.WatchUi;
 
 // In the order of MESHES in art/plan.py, each with its pictures.
 function meshes() as Array<ResourceId> {
-    return [Rez.JsonData.MeshBench, Rez.Drawables.MeshBench, Rez.JsonData.MeshGiant, Rez.Drawables.MeshGiant] as Array<ResourceId>;
+    return [Rez.JsonData.MeshBench, Rez.Drawables.MeshBench] as Array<ResourceId>;
 }
 
 const HULL_LAMPS = 12;
 const MESH_FROM = 200;
-// The Drain's machine, and where its head and its claw hang and which way they look, as in art/giant.py.
-const GIANT = 1;
-const GIANT_PARTS = [[7.88, 8.5, 2.12, 0.6], [9.25, 8.5, 1.30, 4.7124]] as Array<Array<Float> >;
-// When the lamp in its head goes on, off, on, and so on, in ms from when it wakes. The last time it stays on.
-const GIANT_FLICKERS = [0, 90, 260, 330, 700, 760, 1150] as Array<Number>;
 // How near and how far to the side a prop's square is that a hand can press.
 const PRESS_FROM = 0.3;
 const PRESS_TO = 1.7;
@@ -43,7 +38,7 @@ const FACES = 3.1;
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
 enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT }
 
 // The level whose opening has been seen, so that a second try starts at once.
 var told as Number = -1;
@@ -73,6 +68,7 @@ class Story extends Script {
     var scene as Array?;
     var arms as Arms?;
     var rush as Adrenaline?;
+    var giant as Giant?;
     private var mAt as Number = 0;
     private var mCue as Number = 0;
     private var mHere as Array<Float> = [] as Array<Float>;
@@ -89,8 +85,8 @@ class Story extends Script {
     private var mRuns as Boolean = false;
     private var mPaces as Number = -1;
     private var mFaces as Number = FACES_MS;
-    // How long the big machine has been awake, or -1.
-    private var mGazes as Number = -1;
+    // How many of its extras come before the giant's.
+    private var mOwn as Number = 0;
     private var mDims as Float = 1.0;
     private var mDimTo as Float = 1.0;
     private var mDimMs as Number = 0;
@@ -114,6 +110,8 @@ class Story extends Script {
         findPresses();
         arms = new Arms(self);
         rush = new Adrenaline(self);
+        var from = mOptions[HAS_GIANT] as Array;
+        if (from.size() > 0) { giant = new Giant(from, level.shaft); }
     }
 
     function isProp(column as Number, row as Number) as Boolean {
@@ -175,11 +173,6 @@ class Story extends Script {
         if (made == null) {
             made = new Mesh(WatchUi.loadResource(meshes()[2 * which]) as Array, WatchUi.loadResource(meshes()[2 * which + 1]) as WatchUi.BitmapResource);
             level.meshes[which] = made;
-            if (which == GIANT) {
-                for (var i = 0; i < GIANT_PARTS.size(); i++) {
-                    made.pictured.add(new Impostor(WatchUi.loadResource(aroundData()[i]) as Array, aroundPictures(i), GIANT_PARTS[i]));
-                }
-            }
         }
         return made;
     }
@@ -224,7 +217,7 @@ class Story extends Script {
             if (blinkMs > lids[0] + lids[1] + lids[2]) { blinkMs = -1; }
         }
         if (mDims != mDimTo) { dim(step, world); }
-        if (mGazes >= 0) { gaze(step, world); }
+        if (giant != null) { (giant as Giant).advance(step, world); }
         if (mSlides.size() > 0) { glide(step, world); }
         if (scene != null) {
             film(step, world);
@@ -341,11 +334,15 @@ class Story extends Script {
         var at = (arms as Arms).extras();
         var charge = (rush as Adrenaline).charge;
         if (charge != null) { at.add([charge.x, charge.y, charge.z] as Array<Float>); }
+        mOwn = at.size();
+        if (giant != null) { at.addAll((giant as Giant).places()); }
         return at;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
-        if (i < (arms as Arms).burners.size()) {
+        if (i >= mOwn) {
+            (giant as Giant).show(dc, walls, i - mOwn);
+        } else if (i < (arms as Arms).burners.size()) {
             (arms as Arms).show(dc, walls, lights, i);
         } else {
             (rush as Adrenaline).show(dc, walls, lights);
@@ -363,6 +360,10 @@ class Story extends Script {
 
     // A shot of any kind has gone past every machine.
     function struck(world as World) as Void {
+        if (giant != null && (giant as Giant).blinded(world)) {
+            world.say("IT CAN'T SEE");
+            return;
+        }
         var s = Math.sin(world.heading).toFloat() * AIM_STEP;
         var c = Math.cos(world.heading).toFloat() * AIM_STEP;
         var x = world.x;
@@ -489,21 +490,8 @@ class Story extends Script {
         } else if (what == DO_RUSH) {
             (rush as Adrenaline).launch(one as Number, a[at + 2] as Number, world);
         } else if (what == DO_GAZE) {
-            mGazes = 0;
+            (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }
-    }
-
-    // The big machine's lamp comes on. From then on its head turns to the player, but never while they see it.
-    private function gaze(step as Number, world as World) as Void {
-        var giant = world.level.meshes[GIANT];
-        if (giant == null) { return; }
-        var head = giant.pictured[0];
-        mGazes += step;
-        var n = 0;
-        while (n < GIANT_FLICKERS.size() && mGazes >= GIANT_FLICKERS[n]) { n++; }
-        head.light = n % 2;
-        if (!head.seen) { head.facing = Math.atan2(world.x - head.x, world.y - head.y).toFloat(); }
-        head.seen = false;
     }
 
     // Shows a thing or takes it away, and with it what keeps the player out of its square.

@@ -25,6 +25,7 @@ const STIRRER = 3;
 const PATH = [[4.5, 7.5, 200], [2.8, 5.6, 262], [2.0, 5.5, 270], [1.6, 5.3, 300], [3.5, 5.5, 275], [5.5, 5.2, 360], [6.5, 6.4, 300], [8.5, 8.5, 250], [8.7, 3.6, 101], [5.5, 4.4, 10]];
 const STEPS = 14;
 const WORST = 10;
+const WON = 2;
 
 // How long the longest frame of something new took, with the button's own work, and the usual one round it.
 type First = { what: string; worst: number; usual: number; made: string };
@@ -78,6 +79,11 @@ function differ(name: string): string {
   return `${views} of ${a!.length / each} (${most})`;
 }
 
+function finished(sim: Parameters<typeof resolvePath>[0], level: number): boolean {
+  if (resolvePath(sim, "view.number") !== level) return true;
+  return resolvePath(sim, "view.world.over") === WON;
+}
+
 function run(name: string): Scene {
   const { session } = play(prg!, 77);
   const sim = session.sim;
@@ -103,6 +109,7 @@ function run(name: string): Scene {
       go(step);
       if (from < 0 && step.startsWith("set view.world")) from = steps.length;
     }
+    if (!sim.crash && !finished(sim, LEVELS.indexOf(name))) scene.crash = "stops short of the exit, so record the route again";
     keep(from);
     scene.pool = sim.graphicsPoolPeak / 2 ** 20;
     return scene;

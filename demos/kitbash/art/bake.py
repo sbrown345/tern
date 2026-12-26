@@ -1585,7 +1585,7 @@ def more(level, walls, used, leaves):
                  *next((x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == c)] for c, states in level.get("props", {}).items()}
     unseen = [c for c, (own, *_) in props.items() if not own]
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
-    models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS}
+    models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
     return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ()))]
 

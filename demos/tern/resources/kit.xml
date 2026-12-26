@@ -422,6 +422,11 @@
     <bitmap id="model_cup" filename="kit/model-cup.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_gunlying" filename="kit/model-gunlying.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_shin" filename="kit/model-shin.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_thigh" filename="kit/model-thigh.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_foot" filename="kit/model-foot.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_arm" filename="kit/model-arm.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="model_hull" filename="kit/model-hull.png" dithering="none" automaticPalette="false"/>
     <bitmap id="floorStores" filename="kit/floorStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingStores" filename="kit/ceilingStores.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorDrain" filename="kit/floorDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>

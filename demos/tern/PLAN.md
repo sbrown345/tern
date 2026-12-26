@@ -73,7 +73,7 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 | --- | --- | --- | --- | --- | --- |
 | 1 | Blackout Stores | Shut in, then watched | 6 | Lights die. Your shots light the room | The gun, flyers |
 | 2 | Garden | Relief, with something wrong | 2 | Lamp beams, a false sky that flickers, a lake, the ship far off | Turning lamps |
-| 3 | The Drain | Too quiet | 8 | Your torch, drips and rings in puddles | The torch, the heavy |
+| 3 | The Drain | Too quiet | 8 | Your torch, drips and rings in puddles | The torch, the giant |
 | 4 | Waterworks | Small, then flying | 5 | Reflections, steam, the endless drop | Charges, the zip line |
 | 5 | The Tram | Thrill | 9 | A train through a wall, a fight from a moving wagon | The ride |
 | 6 | The Loop | Doubting your own eyes | 6 | Rooms that change, flickering lamps, consoles that blink | The helmet |
@@ -102,9 +102,10 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 3. The Drain
 
 - **Why it's there:** the lake's water goes down here to be cleaned.
-- **How it goes:** no lamps at all, only the torch on your shoulder. No music, no hum. A drip, then a ring in a puddle. Halfway along, the roof opens into a shaft, and the torch finds a machine four squares high with its lamp out. The lamp comes on. You have to walk past it. It never moves while you look, but each time you look back, it faces you.
+- **How it goes:** no lamps at all, only the torch on your shoulder. No music, no hum. A drip, then a ring in a puddle. Halfway along, the roof opens into a shaft, and the torch finds a machine four squares high with its lamp out. The lamp comes on. You have to walk past it. Its head never moves while you look, but each time you look back, it faces you.
 - **Moment:** the way on is shut, so you come back past the same spot. The machine isn't there any more.
-- **Then:** a red lamp comes on behind you. This is the first heavy, one alone, so you learn its swing.
+- **Then:** it comes down behind you. DON'T LOOK AWAY: it walks only while you can't see its lamp.
+- **The hunt:** the wheel by the inlet opens the gate, and now it comes whether you look or not. You cross the hall a third time, round its legs and its claw. A shot in the lamp blinds it for two seconds. The low roof on the far side stops it.
 - **Clue:** where it stood there is a fresh patch on the wall, still warm. It was working.
 - **Sends you on:** you follow the sound of falling water.
 
@@ -177,7 +178,7 @@ Each blue wall you broke without needing to leaves one lamp amber.
 
 - **Four more drums for the gun,** which are built, each with its own look, and wait in Wren's Workshop: arc, rivets, flares and the linker. The Drain hands out the flares. The plan is to hand out the others in Waterworks, The Tram and The Loop.
 - **Upside Down is out.** An old canteen bolted on the wrong way up looks good, but nothing in the story needs it. The Drain takes its place.
-- **The Drain is new.** It gives us the torch, the quiet and a proper entrance for the heavy.
+- **The Drain is new.** It gives us the torch, the quiet and the giant.
 - **The Loop and the Watch Room are one level,** so the maze has an answer.
 - **The blast throws you outside.** Before, you just walked there.
 - **The Petrel is new.**
@@ -215,7 +216,7 @@ A trick for speed goes in where a place needs it.
 | --- | --- | --- |
 | Get things ready in quiet frames | A different head on the gun for every weapon, the opening's flights | In |
 | Work out a link's view once | The Loop: small rooms round the linker, never a long view through it | In |
-| Little to see in the dark | The Drain: the torch, puddles, and the heavy in one room | In: 43 ms at p50 |
+| Little to see in the dark | The Drain: the torch, puddles, and the giant in one room | In: 62 ms at p50 with the hunt |
 | Keep floors and ceilings while the player stands still | Star Deck's window, the Watch Room's screens | Works, waits for its level as it takes 0.41 MB |
 | Skip what walls hide | Nothing yet: it speeds up only the views that are fast already | Out |
 
@@ -224,7 +225,7 @@ A trick for speed goes in where a place needs it.
 [FEATURES.md](FEATURES.md) has the ten big features and what became of each. They go into these places as those are built.
 
 1. **Mend the three levels we had. Done.** The Stores' door now needs the power, the tram ride faces the fight, the mender finishes its work in view, hits show their side, and the heavy warns before it swings.
-2. **The Drain. Playable.** The heavy is finished. Still to come: falling water in the last room.
+2. **The Drain. Playable,** with the hunt. Still to come: falling water in the last room, and a place that teaches the heavy's swing, which is now first met in Waterworks or The Tram.
 3. **Adrenaline. Playable in the Trial Room.** Next its first real moment in The Tram.
 4. **Garden,** with the ship far off.
 5. **Star Deck,** at finished quality, with the ship close.

@@ -27,3 +27,17 @@ SHEETS = {
 def views(sheet):
     turns = sheet.get("turns", 16)
     return [v * 16 // turns for v in range(sheet.get("views", turns // 2 + 1))]
+
+
+# The big machine's pieces: how far it is from one joint of each to the other, how wide a frame it needs round the middle of that, how many degrees down the eye looks at it in each row of pictures, how many of those make a whole turn, and pixels a square on the watch.
+LIMBS = {
+    "shin": dict(long=1.62, frame=2.3, pitches=(0,), round=32, grain=104),
+    "thigh": dict(long=1.45, frame=2.1, pitches=(-34,), round=32, grain=88),
+    "foot": dict(long=0.24, frame=1.2, pitches=(12, 34), round=16, grain=96),
+    "arm": dict(long=1.0, frame=1.3, pitches=(-20,), round=1, grain=96),
+    "hull": dict(long=0.0, frame=3.6, pitches=(-20, -34, -50), round=16, grain=48),
+}
+
+
+def limb_views(limb):
+    return limb["round"] // 2 + 1

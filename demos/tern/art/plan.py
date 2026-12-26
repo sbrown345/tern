@@ -6,10 +6,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 APP = HERE.parent
 OUT = APP.parents[1] / "out" / "tern"
-sys.path += [str(p) for p in (HERE.parents[1] / "kitbash" / "art", APP / "levels") if str(p) not in sys.path]
+sys.path += [str(p) for p in (HERE.parents[1] / "kitbash" / "art", APP / "levels", HERE / "cast") if str(p) not in sys.path]
 
 import numpy as np
 
+import roles
 from kit import *
 
 # Letters that put a part on the sides of a solid square. A level can give one of them another part, and each digit is a prop of the level's own.
@@ -52,7 +53,6 @@ SHADE_REACH = 0.28
 
 def sheets():
     """The finished machines. Blender's own Python, which reads this file too, can't load it."""
-    sys.path.append(str(HERE / "cast"))
     import sheets
     return sheets
 
@@ -74,10 +74,13 @@ MODELS = {
     # The player, in a level's first seconds.
     "mechanic": dict(wide=76, scale=0.6, rise=0, first=12, round=32),
 }
+# What the big machine is made of, for a level's `models`.
+LIMBS = ("shin", "thigh", "foot", "arm", "hull")
+MODELS.update({n: dict(scale=1.0, poses=len(roles.LIMBS[n]["pitches"]), round=roles.LIMBS[n]["round"], pictures=lambda n=n: sheets().limb(n)) for n in LIMBS})
 # For a level that has it in its `small`, what a model is drawn with there, to save memory.
 SMALLER = {"heavy": "heavysmall"}
 # Real geometry, from mesh.py.
-MESHES = ["bench", "giant"]
+MESHES = ["bench"]
 MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "cells", "r": "charges"}
 EYES = "eye0"
 UNLIT = 0xE0D2BE

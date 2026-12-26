@@ -53,8 +53,10 @@ const KERB = 0x2C2A34;
 const UNDER_RAMP = 0x4A414C;
 const KERB_WIDE = 0.1;
 const KERB_NEAREST = 0.2;
-// Ceilings to the east and west of a shaft are too dark to see from this many squares inside it.
+// The ceiling round a shaft is too dark to see from this many squares inside it.
 const SHAFT_DARK = 3.0;
+// A side of it counts as faced from this cosine of the angle to it, or for one that only just comes into view the ceiling would be drawn too.
+const SHAFT_FACES = -0.35;
 
 enum { AT_TITLE, AT_PLAY, AT_PAUSE, AT_DEAD, AT_CLEAR, AT_WON }
 
@@ -990,6 +992,15 @@ class Stage extends WatchUi.View {
         dc.setPenWidth(wide < 2 ? 2 : wide);
     }
 
+    // Whether every side of the shaft that the viewer in it faces is too far off for the ceiling beyond to show.
+    private function inside(made as Walls, shaft as Array<Number>) as Boolean {
+        var x = made.x;
+        var y = made.y;
+        if (x < shaft[0] || y < shaft[1] || x >= shaft[2] || y >= shaft[3]) { return false; }
+        return (made.sin < SHAFT_FACES || shaft[2] - x > SHAFT_DARK) && (made.sin > -SHAFT_FACES || x - shaft[0] > SHAFT_DARK)
+            && (made.cos < SHAFT_FACES || shaft[3] - y > SHAFT_DARK) && (made.cos > -SHAFT_FACES || y - shaft[1] > SHAFT_DARK);
+    }
+
     private function above(dc as Graphics.Dc, made as Walls, book as Array<Number>, open as Number) as Void {
         var flags = book[0];
         var roof = (flags & BOOK_ROOF) != 0 ? 3 : 1;
@@ -1003,7 +1014,7 @@ class Stage extends WatchUi.View {
         }
         var shaft = made.level.shaft;
         if (shaft.size() > 0) {
-            if (made.x > shaft[0] && made.sin > ROOT_HALF && shaft[2] - made.x > SHAFT_DARK || made.x < shaft[2] && made.sin < -ROOT_HALF && made.x - shaft[0] > SHAFT_DARK) { return; }
+            if (inside(made, shaft)) { return; }
             mPlans[roof].beside(shaft, made.x);
         }
         mPlans[roof].turn(made, strips & 63, end, (flags & BOOK_SKY) != 0 || shaft.size() > 0);

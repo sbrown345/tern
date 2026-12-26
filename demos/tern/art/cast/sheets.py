@@ -184,6 +184,26 @@ def heavy(grain, sides):
     return [picture(pose, part, view) for part in ("all", "lamp") for pose in ("roll", "rolled", "warn", "strike") for view in range(sides + 1)], 1 / grain
 
 
+def limb(name):
+    """Of a piece of the big machine, by the place of its lower joint: how far down the eye looks, then from the front round to the back."""
+    shot = roles.LIMBS[name]
+    out = []
+    for row, pitch in enumerate(shot["pitches"]):
+        for view in range(roles.limb_views(shot)):
+            image = np.asarray(Image.open(roles.RAW / f"limb-{name}-{row}-{view}.png")).astype(np.float32) / 255
+            a = np.dstack([image[..., :3] * image[..., 3:], image[..., 3]])
+            n = round(shot["frame"] * shot["grain"])
+            a = np.dstack([np.asarray(Image.fromarray(a[..., k]).resize((n, n), Image.BOX)) for k in range(4)])
+            a[..., :3] /= np.maximum(a[..., 3:], 1e-3)
+            out.append((a, n / 2, n / 2 + joints(name, pitch) / 2))
+    return out, 1 / shot["grain"]
+
+
+def joints(name, pitch):
+    """How many pixels its joints are from each other."""
+    return roles.LIMBS[name]["long"] * math.cos(math.radians(pitch)) * roles.LIMBS[name]["grain"]
+
+
 def flyer_blades():
     """`rotor` for the pictures of `flyer` whose blades turn."""
     known = rotor()

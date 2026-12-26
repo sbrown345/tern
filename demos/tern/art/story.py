@@ -9,7 +9,9 @@ import plan as K
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done"]
 ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze"]
-CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS"]
+CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
+# What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
+GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
 ITEMS = ["health", "cells", "key", "charges"]
 DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"]
 HERE = None
@@ -110,6 +112,13 @@ def machine(x, y, kind="", **more):
     return dict(x=x, y=y, kind=kind, **more)
 
 
+def giant(level):
+    """Where the big machine stands and which way, then of each of its limbs the model's number and how many pixels its joints are apart."""
+    if "giant" not in level:
+        return []
+    return [*map(float, level["giant"][:2]), level["giant"][2], [[[*K.MODELS].index(n), round(K.sheets().joints(n, K.roles.LIMBS[n]["pitches"][0]), 3)] for n in K.LIMBS]]
+
+
 def story(level, props, doors):
     flies = level.get("flight")
     scenes, groups = level.get("scenes", {}), level.get("groups", {})
@@ -163,6 +172,8 @@ def story(level, props, doors):
             args = [doors.index(args[0])]
         elif name == "drum":
             args = [DRUMS.index(args[0])]
+        elif name == "gaze":
+            args = [GIANT.index(args[0]), *map(float, args[1:] or (0, 0))]
         elif name == "sound":
             args = [CUES.index(args[0])]
         elif name == "screen":
@@ -184,4 +195,4 @@ def story(level, props, doors):
     assert len(marks) < 31, "too many marks"
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
-            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])]]]
+            [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level)]]

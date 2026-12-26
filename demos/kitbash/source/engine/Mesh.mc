@@ -1,25 +1,13 @@
 import Toybox.Graphics;
 import Toybox.Lang;
-import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
 // What is nearer than this, or behind the player, is cut off.
 const MESH_NEAR = 0.06;
-// Marks a corner that is.
-const BEHIND_X = -99999.0;
-// From this far to one side, in squares times the focal length, such a corner is out of view on that side.
-const MESH_BESIDE = 40.0;
-enum { IS_AHEAD, IS_CUT, IS_ASIDE }
 // Below this much light from the lamps, what glows has gone out too.
 const GLOW_FROM = 0.6;
 const GLOW_OUT = 0.3;
-
-// A face that the lantern only grazes is as dark as one that faces it this many times farther off.
-const GRAZED = 2.6;
-// What it lights is large and pale, and shows from this much farther off than a wall does.
-const LANTERN_NEARS = 0.33;
-const SHINES_EVERY = 6;
 
 const SLOW_MS = 85;
 const SLOW_FRAMES = 3;
@@ -34,8 +22,9 @@ class Mesh {
     private var mShapes as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
     private var mColours as Array<Number>;
     private var mGlows as Array<Number>;
-    // The picture of a face, or null for one of a plain colour.
-    private var mPictures as Array<Sticker?>;
+    // Where in mSheet the picture of a face is, or null for one of a plain colour.
+    private var mPictures as Array<Array<Number>?>;
+    private var mSheet as WatchUi.BitmapResource;
     // Of each half square: which of mBooks it has, and which for the stand-in.
     private var mWhere as Dictionary<Number, Array<Number> > = {} as Dictionary<Number, Array<Number> >;
     // The corners of the ground it stands on: x and y of each.
@@ -43,50 +32,32 @@ class Mesh {
     private var mPlain as Boolean = false;
     private var mDrawnAt as Number = 0;
     private var mSlow as Number = 0;
-    // Which faces, far to near, then of each part that has any, its number and the posts they stand on.
-    private var mBooks as Array<Array<Array> >;
+    // Which faces, far to near, and which posts they stand on.
+    private var mBooks as Array<Array<Array<Number> > >;
     // The view that mSpots is of.
     private var mSeen as Array<Numeric> = [0, 0, 0, 0, 0, 0] as Array<Numeric>;
     private var mSeenAt as Number = -1;
-    // A bit for each part of which any corner is beside the player or behind.
-    private var mPast as Number = 0;
+    private var mPast as Boolean = false;
     private var mSpots as Array<Graphics.Point2D> = [] as Array<Graphics.Point2D>;
     // Of each corner: x, y and z.
     private var mCorners as Array<Array<Float> >;
-    private var mPainted as Array<Number?>;
+    private var mPainted as Array<Number>;
     private var mTint as Number = -1;
     private var mGlowing as Boolean = true;
-    // Of each of its parts: its middle, how far it reaches round that, and how high its foot is. Then the part of each face.
-    private var mParts as Array<Array<Float> > = [] as Array<Array<Float> >;
-    private var mPartOf as Array<Number> = [] as Array<Number>;
-    // A bit for each part that is in view.
-    private var mInView as Number = -1;
-    private var mFrame as Number = 0;
-    // What is drawn as pictures among its faces, whose colours are -2 and down.
-    var pictured as Array<Impostor> = [] as Array<Impostor>;
-    // If the player's lantern lights it: which way each face looks, and its middle.
-    private var mLooks as Array<Array<Float> >?;
-    // The picture that is bolted to a face, and the light on it.
-    private var mBolted as Array<Sticker?> = [] as Array<Sticker?>;
-    private var mTints as Array<Number> = [] as Array<Number>;
-    // Each colour in each of the lantern's tints that it has been in.
-    private var mRamps as Dictionary<Number, Array<Number?> > = {} as Dictionary<Number, Array<Number?> >;
+    private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
+    private var mLook as Strip;
+
     function initialize(from as Array, sheet as WatchUi.BitmapResource) {
         var stacks = from[0] as Array<Array<Numeric> >;
         mFaces = from[1] as Array<Array<Number> >;
         mColours = from[2] as Array<Number>;
         mGlows = from[3] as Array<Number>;
-        mPictures = stickers(from[4] as Array<Array<Number>?>, sheet);
+        mPictures = from[4] as Array<Array<Number>?>;
         var where = from[5] as Array<Number>;
         for (var i = 0; i < where.size(); i += 3) { mWhere[where[i]] = [where[i + 1], where[i + 2]] as Array<Number>; }
-        mBooks = from[6] as Array<Array<Array> >;
-        if (from.size() > 8) {
-            mLooks = from[8] as Array<Array<Float> >;
-            mParts = (from[9] as Array)[0] as Array<Array<Float> >;
-            mPartOf = (from[9] as Array)[1] as Array<Number>;
-            mBolted = stickers(from[10] as Array<Array<Number>?>, sheet);
-            mTints = new Array<Number>[mFaces.size()];
-        }
+        mBooks = from[6] as Array<Array<Array<Number> > >;
+        mSheet = sheet;
+        mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         var west = stacks[0][0] as Float;
         var south = stacks[0][1] as Float;
         var east = west;
@@ -99,7 +70,7 @@ class Mesh {
         }
         mGround = [west, south, east, south, east, north, west, north] as Array<Float>;
         mCorners = new Array<Array<Float> >[from[7] as Number];
-        mPainted = new Array<Number?>[mFaces.size()];
+        mPainted = new Array<Number>[mFaces.size()];
         for (var i = 0; i < mCorners.size(); i++) { mSpots.add([0.0, 0.0]); }
         for (var p = 0; p < stacks.size(); p++) {
             var stack = [stacks[p][0], stacks[p][1]] as Array;
@@ -118,67 +89,31 @@ class Mesh {
         }
     }
 
-    // Faces with the same picture share it.
-    private function stickers(places as Array<Array<Number>?>, sheet as WatchUi.BitmapResource) as Array<Sticker?> {
-        var made = {} as Dictionary<Number, Sticker>;
-        var out = new Array<Sticker?>[places.size()];
-        for (var i = 0; i < out.size(); i++) {
-            var place = places[i];
-            if (place == null) { continue; }
-            if (!made.hasKey(place[0])) { made[place[0]] = new Sticker(sheet, place, mColours[i]); }
-            out[i] = made[place[0]];
-        }
-        return out;
-    }
-
     function draw(dc as Graphics.Dc, walls as Walls, tint as Number) as Void {
         var here = mWhere[(walls.y * 2).toNumber() * 2 * LEVEL_WIDE + (walls.x * 2).toNumber()];
         if (here == null || !inView(walls)) { return; }
         choose();
         var at = here[mPlain ? 1 : 0];
         var glowing = walls.bright >= GLOW_FROM;
-        var faces = mBooks[at][0] as Array<Number>;
-        if (mLooks != null) {
-            findParts(walls);
-            shine(walls, faces);
-        } else if (tint != mTint || glowing != mGlowing) {
-            paint(tint, glowing);
-        }
-        var past = project(walls, at, mBooks[at]);
+        if (tint != mTint || glowing != mGlowing) { paint(tint, glowing); }
+        var faces = mBooks[at][0];
+        var past = project(walls, at, mBooks[at][1]);
         var shapes = mShapes;
         var painted = mPainted;
-        var inView = mInView;
-        var wide = 2 * walls.middle;
-        var free = true;
-        var partOf = mPartOf;
-        var bolts = mBolted.size() > 0;
         dc.setAntiAlias(true);
         for (var i = 0, last = faces.size(); i < last; i++) {
             var f = faces[i];
-            if (inView != -1 && (inView >> partOf[f] & 1) == 0) { continue; }
             var colour = painted[f];
-            if (colour == null) { colour = light(walls, f); }
-            if (colour < -1) {
-                free = pictured[-2 - colour].draw(dc, walls, free);
-                continue;
-            }
             if (colour < 0) {
-                if (past == 0 || where(shapes[f] as Array<Array<Float> >, wide) == IS_AHEAD) { (mPictures[f] as Sticker).lay(dc, shapes[f] as Array<Array<Float> >, mTint); }
+                if (!past || ahead(walls, mFaces[f])) { lay(dc, shapes[f] as Array<Array<Float> >, mPictures[f] as Array<Number>); }
                 continue;
             }
-            if (past != 0 && (bolts ? past >> partOf[f] & 1 : 1) != 0) {
-                var is = where(shapes[f] as Array<Array<Float> >, wide);
-                if (is == IS_CUT) {
-                    dc.setColor(colour, -1);
-                    cut(dc, walls, mFaces[f]);
-                }
-                if (is != IS_AHEAD) { continue; }
-            }
-            var bolted = bolts ? mBolted[f] : null;
-            if (bolted != null && bolted.replaces(dc, shapes[f] as Array<Array<Float> >, mTints[f], wide)) { continue; }
             dc.setColor(colour, -1);
+            if (past && !ahead(walls, mFaces[f])) {
+                cut(dc, walls, mFaces[f]);
+                continue;
+            }
             dc.fillPolygon(shapes[f]);
-            if (bolted != null) { bolted.lay(dc, shapes[f] as Array<Array<Float> >, mTints[f]); }
         }
         dc.setAntiAlias(false);
     }
@@ -216,8 +151,8 @@ class Mesh {
         }
     }
 
-    // Puts the corners on the screen, unless they are there. Returns mPast.
-    private function project(walls as Walls, at as Number, book as Array<Array>) as Number {
+    // Puts the corners on the screen, unless they are there. Returns whether any is beside the player or behind.
+    private function project(walls as Walls, at as Number, those as Array<Number>) as Boolean {
         var s = walls.sin;
         var c = walls.cos;
         var x = walls.x;
@@ -235,33 +170,22 @@ class Mesh {
         var other = s * focal;
         var py = x * side - y * other;
         var middle = walls.middle;
-        var past = 0;
-        var inView = mInView;
-        for (var n = book.size() - 1; n > 0; n--) {
-            if ((inView >> (book[n][0] as Number) & 1) == 0) { continue; }
-            var those = book[n][1] as Array<Number>;
-            for (var i = those.size() - 1; i >= 0; i--) {
-                var post = posts[those[i]];
-                x = post[0] as Float;
-                y = post[1] as Float;
-                var away = x * s + y * c - px;
-                x = x * side - y * other - py;
-                if (away < MESH_NEAR) {
-                    past |= 1 << (book[n][0] as Number);
-                    for (var k = post.size() - 2; k > 1; k -= 2) {
-                        var spot = post[k] as Array<Float>;
-                        spot[0] = BEHIND_X;
-                        spot[1] = x;
-                    }
-                    continue;
-                }
-                x = middle + x / away;
-                y = focal / away;
-                for (var k = post.size() - 1; k > 2; k -= 2) {
-                    var spot = post[k - 1] as Array<Float>;
-                    spot[0] = x;
-                    spot[1] = horizon + (eye - (post[k] as Float)) * y;
-                }
+        var past = false;
+        for (var i = those.size() - 1; i >= 0; i--) {
+            var post = posts[those[i]];
+            x = post[0] as Float;
+            y = post[1] as Float;
+            var away = x * s + y * c - px;
+            if (away < MESH_NEAR) {
+                past = true;
+                continue;
+            }
+            x = middle + (x * side - y * other - py) / away;
+            y = focal / away;
+            for (var k = post.size() - 1; k > 2; k -= 2) {
+                var spot = post[k - 1] as Array<Float>;
+                spot[0] = x;
+                spot[1] = horizon + (eye - (post[k] as Float)) * y;
             }
         }
         mPast = past;
@@ -272,24 +196,32 @@ class Mesh {
         return (corner[0] - walls.x) * walls.sin + (corner[1] - walls.y) * walls.cos;
     }
 
-    // Whether all of a face is in front of the player, or to one side of a view so wide, or neither. A corner behind has how far aside it is instead of its height.
-    private function where(shape as Array<Array<Float> >, wide as Numeric) as Number {
-        var behind = false;
-        var left = true;
-        var right = true;
-        for (var i = shape.size() - 1; i >= 0; i--) {
-            var x = shape[i][0];
-            if (x == BEHIND_X) {
-                behind = true;
-                x = shape[i][1];
-                if (x > -MESH_BESIDE) { left = false; }
-                if (x < MESH_BESIDE) { right = false; }
-            } else {
-                if (x > 0) { left = false; }
-                if (x < wide) { right = false; }
-            }
+    // Whether all of a face is in front of the player.
+    private function ahead(walls as Walls, those as Array<Number>) as Boolean {
+        for (var i = 0; i < those.size(); i++) {
+            if (away(walls, mCorners[those[i]]) < MESH_NEAR) { return false; }
         }
-        return left || right ? IS_ASIDE : behind ? IS_CUT : IS_AHEAD;
+        return true;
+    }
+
+    // A picture on an upright face, as high as that is in its middle.
+    private function lay(dc as Graphics.Dc, shape as Array<Array<Float> >, from as Array<Number>) as Void {
+        var a = shape[3];
+        var b = shape[2];
+        var high = (shape[1][1] - b[1] + shape[0][1] - a[1]) / 2;
+        var top = (a[1] + b[1] + shape[1][1] + shape[0][1]) / 4 - high / 2;
+        var leans = (b[1] - a[1] + shape[1][1] - shape[0][1]) / 2;
+        var look = mLook;
+        look[:bitmapX] = from[0];
+        look[:bitmapY] = from[1];
+        look[:bitmapWidth] = from[2];
+        look[:bitmapHeight] = from[3];
+        // It is moved by where it is in the sheet, too.
+        var wide = (b[0] - a[0]) / from[2];
+        leans /= from[2];
+        high /= from[3];
+        mMatrix.setMatrix([wide, 0.0, a[0] - from[0] * wide, leans, high, top - leans * (from[0] + from[2] / 2) - from[1] * high]);
+        dc.drawBitmap2(0, 0, mSheet, look);
     }
 
     // A face that goes past the player, as far as MESH_NEAR.
@@ -315,60 +247,8 @@ class Mesh {
     private function paint(tint as Number, glowing as Boolean) as Void {
         mTint = tint;
         mGlowing = glowing;
+        mLook[:tintColor] = tint;
         for (var i = 0; i < mPainted.size(); i++) { mPainted[i] = mPictures[i] != null ? -1 : mGlows[i] == 0 ? tinted(mColours[i], tint) : glowing ? mColours[i] : dimmed(mColours[i], GLOW_OUT); }
-    }
-
-    private function findParts(walls as Walls) as Void {
-        var s = walls.sin;
-        var c = walls.cos;
-        var steepest = walls.horizon / walls.focal;
-        mInView = 0;
-        for (var i = mParts.size() - 1; i >= 0; i--) {
-            var part = mParts[i];
-            var x = part[0] - walls.x;
-            var y = part[1] - walls.y;
-            var reach = part[2];
-            var ahead = x * s + y * c;
-            var aside = x * c - y * s;
-            if (aside < 0) { aside = -aside; }
-            // The sides of the view are 45 degrees out.
-            if (ahead + reach > 0 && aside - ahead < reach * 1.42 && part[3] - walls.eye < (ahead + reach) * steepest) { mInView |= 1 << i; }
-        }
-    }
-
-    // Only a part of them each frame, as the light hardly changes from one to the next.
-    private function shine(walls as Walls, faces as Array<Number>) as Void {
-        var inView = mInView;
-        var partOf = mPartOf;
-        mFrame = (mFrame + 1) % SHINES_EVERY;
-        for (var i = mFrame, last = faces.size(); i < last; i += SHINES_EVERY) {
-            if ((inView >> partOf[faces[i]] & 1) != 0) { light(walls, faces[i]); }
-        }
-    }
-
-    // A face by how far it is from the eye, where the lantern is, and how squarely it faces that. Returns its colour.
-    private function light(walls as Walls, f as Number) as Number {
-        var colour = mColours[f];
-        if (colour >= 0) {
-            var lantern = walls.lantern as Lantern;
-            var look = (mLooks as Array<Array<Float> >)[f];
-            var x = walls.x - look[3];
-            var y = walls.y - look[4];
-            var z = walls.eye - look[5];
-            var far = Math.sqrt(x * x + y * y + z * z);
-            var step = (lantern.scale * LANTERN_NEARS * (GRAZED * far - (GRAZED - 1) * (x * look[0] + y * look[1] + z * look[2]))).toNumber();
-            if (step > lantern.last) { step = lantern.last; }
-            mTints[f] = lantern.tints[step];
-            var ramp = mRamps[colour];
-            if (ramp == null) {
-                ramp = new Array<Number?>[lantern.last + 1];
-                mRamps[colour] = ramp;
-            }
-            if (ramp[step] == null) { ramp[step] = tinted(colour, mTints[f]); }
-            colour = ramp[step] as Number;
-        }
-        mPainted[f] = colour;
-        return colour;
     }
 
     private function tinted(colour as Number, tint as Number) as Number {

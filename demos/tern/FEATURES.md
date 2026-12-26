@@ -5,7 +5,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | | Feature | Place | State |
 | --- | --- | --- | --- |
 | B | [Adrenaline](#b-adrenaline) | Throughout, first in The Tram | **Playable** in the Trial Room |
-| H | A machine that only moves when you don't see it | The Drain | **Begun.** The big machine's head turns to you while you look away, then the whole machine is gone. It doesn't walk yet |
+| H | A machine that only moves when you don't see it | The Drain | **Playable.** Four squares high. On your way back it walks only while its lamp is out of your sight. Once the gate is open it hunts you in plain sight |
 | A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | Open. The fuse box and the lamps are there |
 | E | Cut holes you can walk through. Machines mend them | The Breach | Open. Cracked walls and the linker's hole are there |
 | F | Thick clouds of drifting specks, a few of which react | Garden, Outside, Reactor | Open |

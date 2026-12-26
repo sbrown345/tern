@@ -306,7 +306,12 @@ class Cast {
         }
         var script = world.script;
         var extras = script == null ? [] as Array<Array<Float> > : script.extras();
-        for (var i = 0; i < extras.size(); i++) { leave(A_SHOT, EXTRAS_FROM + i, extras[i][0], extras[i][1], extras[i][2], sees); }
+        // In a shaft what stands behind a wall can show over it.
+        var open = level.shaft.size() > 0 && !mShaft;
+        for (var i = 0; i < extras.size(); i++) {
+            var extra = extras[i];
+            leave(A_SHOT, EXTRAS_FROM + i, extra[0], extra[1], extra[2], open && level.inShaft(extra[1].toNumber() * LEVEL_WIDE + extra[0].toNumber()) ? null : sees);
+        }
         falling = script == null ? null : script.lamp(world);
         if (falling != null && (falling as Array<Float>)[2] >= 0) { leave(A_PIECE, THE_LAMP, (falling as Array<Float>)[0], (falling as Array<Float>)[1], (falling as Array<Float>)[2], null); }
         if (level.train != null) { couple(level.train as Train, sees); }
@@ -409,9 +414,7 @@ class Cast {
         for (var i = 0; i < world.props.size(); i++) {
             var prop = world.props[i];
             var cell = prop.y.toNumber() * LEVEL_WIDE + prop.x.toNumber();
-            // What fills a shaft comes after all of its walls.
-            var far = prop.mesh != null && level.inShaft(cell) ? (mShaft ? OUTSIDE : 0) : rank(cell);
-            if (prop.shown && (sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(far << 20 | A_PROP << 8 | i); }
+            if (prop.shown && (sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | A_PROP << 8 | i); }
         }
         if (level.tall) {
             for (var i = 0; i < world.flames.size(); i++) {

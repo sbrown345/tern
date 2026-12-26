@@ -5,6 +5,8 @@ import Toybox.WatchUi;
 
 // Nearer than this ahead it isn't drawn.
 const IMPOSTOR_NEAREST = 0.2;
+// Nor from more nearly under it than this, where it is over any view.
+const IMPOSTOR_STEEPEST = 1.9;
 // A neighbouring picture has to be this much nearer, in parts of a step, before it takes over.
 const IMPOSTOR_STICKY = 0.08;
 const IMPOSTOR_MOST_BENT = 0.8;
@@ -18,10 +20,8 @@ class Impostor {
     var z as Float;
     // Which way its front looks, clockwise from north.
     var facing as Float;
-    // Which of its palettes it shows: 0 for the player's lantern, which then dims it, and others for lamps of its own.
+    // Which of its palettes it shows: 0 for the light that is on it, whose tint is then given, and others for lamps of its own.
     var light as Number = 0;
-    // Set whenever it is drawn.
-    var seen as Boolean = false;
     private var mSide as Number;
     private var mUnit as Float;
     private var mPitches as Array<Float>;
@@ -63,7 +63,7 @@ class Impostor {
     }
 
     // Unpacking a picture takes about 10 ms and painting it 6, so that is two frames' work, and only for a frame that is `free`. Until then the old one is bent. Returns whether this one still is.
-    function draw(dc as Graphics.Dc, walls as Walls, free as Boolean) as Boolean {
+    function draw(dc as Graphics.Dc, walls as Walls, free as Boolean, tint as Number) as Boolean {
         var dx = x - walls.x;
         var dy = y - walls.y;
         var ahead = dx * walls.sin + dy * walls.cos;
@@ -71,6 +71,7 @@ class Impostor {
         if (ahead < IMPOSTOR_NEAREST || aside - 1 > ahead || -aside - 1 > ahead) { return free; }
         var away = Math.sqrt(dx * dx + dy * dy).toFloat();
         var up = z - walls.eye;
+        if (up > ahead * IMPOSTOR_STEEPEST) { return free; }
         var pitch = -Math.atan2(up, away).toFloat();
         // Round from its front to the eye, one way or the other.
         var frontX = Math.sin(facing);
@@ -110,9 +111,8 @@ class Impostor {
             acrossY * a + down * c, acrossY * b + down * d, walls.horizon - up * scale + acrossY * left + down * top]);
         mLook[:bitmapWidth] = view[2] as Number;
         mLook[:bitmapHeight] = view[3] as Number;
-        mLook[:tintColor] = light > 0 || walls.lantern == null ? 0xFFFFFF : (walls.lantern as Lantern).at(Math.sqrt(away * away + up * up).toFloat() * LANTERN_NEARS);
+        mLook[:tintColor] = light > 0 ? 0xFFFFFF : tint;
         dc.drawBitmap2(0, 0, mPaint, mLook);
-        seen = true;
         return free;
     }
 
