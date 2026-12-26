@@ -104,6 +104,7 @@ To compare two builds, with the same camera path, link, fights and story routes,
 ```sh
 bun src/cli.ts build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/old
+bun demos/tern/bench/links.ts out/new.prg 3    # random play with links: nobody may end up in a wall
 ```
 
 Kitbash's checks take Tern's builds too:

@@ -46,6 +46,7 @@ const LINK_WAIT_MS = 380;
 const LINK_MS = 160;
 // How near its wall the player goes through, and how far behind it a long frame may have put them.
 const LINK_CLEAR = 0.03;
+const BETWEEN = 0.49 - RADIUS;
 const LINK_DEEPEST = 0.21;
 const LINK_LEADS = 1.6;
 
@@ -272,11 +273,21 @@ class Arms {
             world.sound(CUE_LOCKED);
             return;
         }
+        leave(gates[mNext], world);
         gates[mNext] = made;
         mNext = 1 - mNext;
         world.flashes = ARC_LIGHT;
         world.lightFor = LIGHT_MS;
         world.sound(CUE_DOOR);
+    }
+
+    // Puts a player who stands in an end that is about to go back in front of its wall.
+    private function leave(old as Gate?, world as World) as Void {
+        if (old == null || world.y.toNumber() * LEVEL_WIDE + world.x.toNumber() != old.cell) { return; }
+        var short = RADIUS + 0.01 - old.out(world.x, world.y);
+        if (short <= 0) { return; }
+        world.x += short * old.facesX;
+        world.y += short * old.facesY;
     }
 
     // On one side of a solid square, or null where nothing holds it: on glass, on what a hand can press or where the other end is.
@@ -394,7 +405,16 @@ class Arms {
             var goes = (s * g.facesX + c * g.facesY) * world.walk + (c * g.facesX - s * g.facesY) * world.strafe;
             var out = g.out(world.x, world.y);
             var along = g.along(world.x, world.y);
-            if (out < -LINK_DEEPEST || along.abs() > GATE_WIDE) { continue; }
+            if (out < -LINK_DEEPEST) { continue; }
+            if (out < RADIUS - LINK_CLEAR) {
+                // Between its sides, or the player would come out within reach of a wall beside the other end and could go on into that.
+                var over = along > BETWEEN ? along - BETWEEN : along < -BETWEEN ? along + BETWEEN : 0.0;
+                world.x -= over * RUNS_X[g.side];
+                world.y -= over * RUNS_Y[g.side];
+                along -= over;
+            } else if (along.abs() > GATE_WIDE) {
+                continue;
+            }
             if (out >= LINK_CLEAR) {
                 if (goes > -0.4 || out > 0.7) { continue; }
                 var by = LINK_LEADS * step / 1000;
