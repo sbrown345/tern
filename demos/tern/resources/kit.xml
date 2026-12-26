@@ -557,6 +557,9 @@
     <bitmap id="floorLoop" filename="kit/floorLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingLoop" filename="kit/ceilingLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofLoop" filename="kit/roofLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorBreach" filename="kit/floorBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingBreach" filename="kit/ceilingBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofBreach" filename="kit/roofBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWorkshop" filename="kit/floorWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingWorkshop" filename="kit/ceilingWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorTrial" filename="kit/floorTrial.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -573,6 +576,7 @@
 <jsonData id="LevelWaterworks" filename="levelWaterworks.json"/>
 <jsonData id="LevelTram" filename="levelTram.json"/>
 <jsonData id="LevelLoop" filename="levelLoop.json"/>
+<jsonData id="LevelBreach" filename="levelBreach.json"/>
 <jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
 <jsonData id="LevelTrial" filename="levelTrial.json"/>
 <jsonData id="BooksStores0" filename="booksStores0.json"/>
@@ -593,6 +597,9 @@
 <jsonData id="BooksLoop0" filename="booksLoop0.json"/>
 <jsonData id="BooksLoop1" filename="booksLoop1.json"/>
 <jsonData id="BooksLoop2" filename="booksLoop2.json"/>
+<jsonData id="BooksBreach0" filename="booksBreach0.json"/>
+<jsonData id="BooksBreach1" filename="booksBreach1.json"/>
+<jsonData id="BooksBreach2" filename="booksBreach2.json"/>
 <jsonData id="BooksWorkshop0" filename="booksWorkshop0.json"/>
 <jsonData id="BooksWorkshop1" filename="booksWorkshop1.json"/>
 <jsonData id="BooksWorkshop2" filename="booksWorkshop2.json"/>

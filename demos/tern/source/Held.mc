@@ -10,6 +10,8 @@ const HELD_AT = [[-47, -58], [-50, -70], [-50, -70], [-71, -88], [-100, -31], [-
 const MUZZLES = [[3, -13], [3, -9], [3, -9], [1, -15], [6, -7], [6, -12], [0, -22], [0, -22]] as Array<Array<Number> >;
 const ARC_TIPS = [[2, -79], [-63, -33], [66, -35]] as Array<Array<Number> >;
 const BARRELS = [[-52, -5], [-23, -6], [6, -7], [35, -8], [63, -9]] as Array<Array<Number> >;
+// How far down its picture the planet's edge is at its middle, of 1.
+const PLANET_TOP = 0.228;
 // The night outside, among the parts of a wall.
 const SPACE_PART = 6;
 

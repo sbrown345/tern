@@ -625,6 +625,11 @@ class Stage extends WatchUi.View {
         made.draw(dc, book, at, book.size(), ajar, cast, -1);
     }
 
+    // Draws an app's own sky, all over the view. Returns whether there is one.
+    protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
+        return false;
+    }
+
     // Whether walls near by hide all of the floor and ceiling, which then aren't drawn.
     protected function shuts(w as World) as Boolean {
         return false;
@@ -890,7 +895,8 @@ class Stage extends WatchUi.View {
         var ground = (flags & BOOK_LOW) != 0 ? 0 : 2;
         var foot = floors[ground].gap(eye - (ground == 2 ? RAISED : 0.0)) + 2;
         dc.setColor(GROUND_FOG, GROUND_FOG);
-        if ((flags & BOOK_SKY) != 0) {
+        if ((flags & BOOK_SKY) != 0 && outside(dc, made)) {
+        } else if ((flags & BOOK_SKY) != 0) {
             (mSky as Sky).draw(dc, made.heading, half - made.half);
             dc.fillRectangle(0, half, dc.getWidth(), foot);
         } else {
@@ -906,7 +912,7 @@ class Stage extends WatchUi.View {
         var level = made.level;
         var wet = false;
         if (!mHasWater || level.pits.size() == 0) {
-            wet = mHasWater ? reflect(dc, made, book[3 + open] & 4095) : level.pits.size() > 0 && chasm(dc, made);
+            wet = mHasWater ? reflect(dc, made, book[3 + open] & 4095) : level.pits.size() > 0 && chasm(dc, made) || level.cellar && (book[0] & BOOK_SKY) != 0;
         } else {
             var pitLast = away(made, level.hole) < away(made, level.pool);
             for (var i = 0; i < 2; i++) {

@@ -23,6 +23,7 @@ const AIM_MOST = 60;
 // The lamps change in steps, as each new brightness costs the watch a new set of tints.
 const LAMP_STEP = 0.1;
 const LAMP_DROPS_MS = 2600;
+const LAMP_FOLLOWS_MS = 110;
 const BURNS_LEAST = 0.45;
 const BURNS_BEAT_MS = 260.0;
 const MOST_BURNS = 2;
@@ -49,9 +50,9 @@ const STANDS_ASIDE = 0.2;
 const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
-enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS }
+enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -78,6 +79,9 @@ class Story extends Script {
     var crewMs as Number = 0;
     // Holes made in this level.
     var made as Number = 0;
+    // Whether all the lamps drop, one after the other.
+    var falls as Boolean = false;
+    var gale as Gale?;
     // The player's eyelids: how long they take to shut, how long they stay so and how long they take to open, and for how long that has gone on, or -1.
     var lids as Array<Number> = [0, 0, 0] as Array<Number>;
     var blinkMs as Number = -1;
@@ -94,6 +98,8 @@ class Story extends Script {
     // The thing that stands for the player in their pictures, or -1.
     private var mActor as Number = -1;
     var rounds as Rounds?;
+    var mends as Mends?;
+    var outlook as Outlook?;
     // Machines that only a camera sees.
     var ghosts as Array<Monster> = [] as Array<Monster>;
     private var mPatrols as Array<Patrol> = [] as Array<Patrol>;
@@ -161,6 +167,8 @@ class Story extends Script {
         }
         from = mOptions[HAS_ROUNDS] as Array;
         if (from.size() > 0) { rounds = new Rounds(from); }
+        if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number); }
+        if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
         from = mOptions[HAS_PATROLS] as Array;
         for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
     }
@@ -294,7 +302,12 @@ class Story extends Script {
         }
         for (var i = 0; i < mPatrols.size(); i++) { mPatrols[i].advance(step, world); }
         if (giant != null) { (giant as Giant).advance(step, world); }
+        if (mends != null) {
+            var shut = (mends as Mends).advance(step, world);
+            if (shut >= 0) { happen(ON_MENDED, shut, world); }
+        }
         if (mSlides.size() > 0) { glide(step, world); }
+        if (gale != null) { (gale as Gale).advance(step, world); }
         if (scene != null) {
             film(step, world);
             return;
@@ -402,6 +415,7 @@ class Story extends Script {
                 turn(hull[i][1], 1);
                 lose();
             }
+            if (mends != null) { (mends as Mends).tear(which, world); }
             happen(ON_BROKE, which, world);
         } else {
             happen(what == A_PICKUP ? ON_TOOK : what == A_LANDING ? ON_LANDED : ON_ARRIVED, which, world);
@@ -434,6 +448,7 @@ class Story extends Script {
     function shine(lights as Lights, world as World) as Void {
         (arms as Arms).shine(lights, world);
         (rush as Adrenaline).shine(lights, world);
+        if (mends != null) { (mends as Mends).shine(lights, world); }
         if (mBurns.size() > 0) { warn(lights, world); }
     }
 
@@ -470,6 +485,7 @@ class Story extends Script {
         var at = (arms as Arms).extras();
         var charge = (rush as Adrenaline).charge;
         if (charge != null) { at.add([charge.x, charge.y, charge.z] as Array<Float>); }
+        if (mends != null) { at.addAll((mends as Mends).places()); }
         mOwn = at.size();
         if (giant != null) { at.addAll((giant as Giant).places()); }
         return at;
@@ -480,8 +496,10 @@ class Story extends Script {
             (giant as Giant).show(dc, walls, i - mOwn);
         } else if (i < (arms as Arms).burners.size()) {
             (arms as Arms).show(dc, walls, lights, i);
-        } else {
+        } else if (i == (arms as Arms).burners.size() && (rush as Adrenaline).charge != null) {
             (rush as Adrenaline).show(dc, walls, lights);
+        } else {
+            (mends as Mends).show(dc, walls, lights, i - (arms as Arms).burners.size() - ((rush as Adrenaline).charge == null ? 0 : 1));
         }
     }
 
@@ -639,6 +657,14 @@ class Story extends Script {
             }
         } else if (what == DO_FLICKER) {
             mFlickers = one as Number;
+        } else if (what == DO_GALE) {
+            gale = new Gale(one as Float, a[at + 2] as Float);
+        } else if (what == DO_BURST) {
+            if (world.doors[one as Number].open < 1) { world.smash(world.doors[one as Number]); }
+        } else if (what == DO_FALL) {
+            falls = true;
+            crewMs = 0;
+            crewFor = LAMP_DROPS_MS + HULL_LAMPS * LAMP_FOLLOWS_MS;
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }

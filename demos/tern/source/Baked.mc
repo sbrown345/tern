@@ -302,18 +302,18 @@ function modelSheets() as Array<ResourceId> {
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
 function grounds() as Array<Array<ResourceId> > {
-    return [[Rez.Drawables.floorStores, Rez.Drawables.ceilingStores, Rez.Drawables.raisedStores, Rez.Drawables.roofStores], [Rez.Drawables.floorGarden, Rez.Drawables.ceilingGarden, Rez.Drawables.roofGarden], [Rez.Drawables.floorDrain, Rez.Drawables.ceilingDrain], [Rez.Drawables.floorWaterworks, Rez.Drawables.ceilingWaterworks, Rez.Drawables.raisedWaterworks, Rez.Drawables.roofWaterworks], [Rez.Drawables.floorTram, Rez.Drawables.ceilingTram, Rez.Drawables.roofTram], [Rez.Drawables.floorLoop, Rez.Drawables.ceilingLoop, Rez.Drawables.roofLoop], [Rez.Drawables.floorWorkshop, Rez.Drawables.ceilingWorkshop], [Rez.Drawables.floorTrial, Rez.Drawables.ceilingTrial]] as Array<Array<ResourceId> >;
+    return [[Rez.Drawables.floorStores, Rez.Drawables.ceilingStores, Rez.Drawables.raisedStores, Rez.Drawables.roofStores], [Rez.Drawables.floorGarden, Rez.Drawables.ceilingGarden, Rez.Drawables.roofGarden], [Rez.Drawables.floorDrain, Rez.Drawables.ceilingDrain], [Rez.Drawables.floorWaterworks, Rez.Drawables.ceilingWaterworks, Rez.Drawables.raisedWaterworks, Rez.Drawables.roofWaterworks], [Rez.Drawables.floorTram, Rez.Drawables.ceilingTram, Rez.Drawables.roofTram], [Rez.Drawables.floorLoop, Rez.Drawables.ceilingLoop, Rez.Drawables.roofLoop], [Rez.Drawables.floorBreach, Rez.Drawables.ceilingBreach, Rez.Drawables.roofBreach], [Rez.Drawables.floorWorkshop, Rez.Drawables.ceilingWorkshop], [Rez.Drawables.floorTrial, Rez.Drawables.ceilingTrial]] as Array<Array<ResourceId> >;
 }
 
 function levelNames() as Array<String> {
-    return ["1  BLACKOUT STORES", "2  GARDEN", "3  THE DRAIN", "4  WATERWORKS", "5  THE TRAM", "6  THE LOOP", "WREN'S WORKSHOP", "TRIAL ROOM"] as Array<String>;
+    return ["1  BLACKOUT STORES", "2  GARDEN", "3  THE DRAIN", "4  WATERWORKS", "5  THE TRAM", "6  THE LOOP", "8  THE BREACH", "WREN'S WORKSHOP", "TRIAL ROOM"] as Array<String>;
 }
 
 function levels() as Array<ResourceId> {
-    return [Rez.JsonData.LevelStores, Rez.JsonData.LevelGarden, Rez.JsonData.LevelDrain, Rez.JsonData.LevelWaterworks, Rez.JsonData.LevelTram, Rez.JsonData.LevelLoop, Rez.JsonData.LevelWorkshop, Rez.JsonData.LevelTrial] as Array<ResourceId>;
+    return [Rez.JsonData.LevelStores, Rez.JsonData.LevelGarden, Rez.JsonData.LevelDrain, Rez.JsonData.LevelWaterworks, Rez.JsonData.LevelTram, Rez.JsonData.LevelLoop, Rez.JsonData.LevelBreach, Rez.JsonData.LevelWorkshop, Rez.JsonData.LevelTrial] as Array<ResourceId>;
 }
 
 // Each level's books in pieces, as loading one takes twice its size.
 function shelves() as Array<Array<ResourceId> > {
-    return [[Rez.JsonData.BooksStores0, Rez.JsonData.BooksStores1, Rez.JsonData.BooksStores2], [Rez.JsonData.BooksGarden0, Rez.JsonData.BooksGarden1, Rez.JsonData.BooksGarden2], [Rez.JsonData.BooksDrain0, Rez.JsonData.BooksDrain1, Rez.JsonData.BooksDrain2], [Rez.JsonData.BooksWaterworks0, Rez.JsonData.BooksWaterworks1, Rez.JsonData.BooksWaterworks2], [Rez.JsonData.BooksTram0, Rez.JsonData.BooksTram1, Rez.JsonData.BooksTram2], [Rez.JsonData.BooksLoop0, Rez.JsonData.BooksLoop1, Rez.JsonData.BooksLoop2], [Rez.JsonData.BooksWorkshop0, Rez.JsonData.BooksWorkshop1, Rez.JsonData.BooksWorkshop2], [Rez.JsonData.BooksTrial0, Rez.JsonData.BooksTrial1, Rez.JsonData.BooksTrial2]] as Array<Array<ResourceId> >;
+    return [[Rez.JsonData.BooksStores0, Rez.JsonData.BooksStores1, Rez.JsonData.BooksStores2], [Rez.JsonData.BooksGarden0, Rez.JsonData.BooksGarden1, Rez.JsonData.BooksGarden2], [Rez.JsonData.BooksDrain0, Rez.JsonData.BooksDrain1, Rez.JsonData.BooksDrain2], [Rez.JsonData.BooksWaterworks0, Rez.JsonData.BooksWaterworks1, Rez.JsonData.BooksWaterworks2], [Rez.JsonData.BooksTram0, Rez.JsonData.BooksTram1, Rez.JsonData.BooksTram2], [Rez.JsonData.BooksLoop0, Rez.JsonData.BooksLoop1, Rez.JsonData.BooksLoop2], [Rez.JsonData.BooksBreach0, Rez.JsonData.BooksBreach1, Rez.JsonData.BooksBreach2], [Rez.JsonData.BooksWorkshop0, Rez.JsonData.BooksWorkshop1, Rez.JsonData.BooksWorkshop2], [Rez.JsonData.BooksTrial0, Rez.JsonData.BooksTrial1, Rez.JsonData.BooksTrial2]] as Array<Array<ResourceId> >;
 }

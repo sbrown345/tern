@@ -5,6 +5,8 @@ from PIL import Image, ImageFilter
 import letters
 import plan as K
 
+# The planet from a window: how many pixels of it, and how many times as wide all of it would be.
+PLANET_WIDE, PLANET_TALL, PLANET_PART = 520, 300, 1.55
 STAR = K.OUT.parent / "star" / "raw"
 # Of the watch's pixels in one of the render's.
 GRAIN = 0.228
@@ -89,6 +91,8 @@ const HELD_AT = {[places[name] for name in names]} as Array<Array<Number> >;
 const MUZZLES = {muzzles} as Array<Array<Number> >;
 const ARC_TIPS = {[from_middle(at) for at in ARC_TIPS]} as Array<Array<Number> >;
 const BARRELS = {[from_middle(at) for at in BARRELS]} as Array<Array<Number> >;
+// How far down its picture the planet's edge is at its middle, of 1.
+const PLANET_TOP = {round(0.085 * PLANET_WIDE * PLANET_PART / PLANET_TALL, 3)};
 // The night outside, among the parts of a wall.
 const SPACE_PART = {K.NAMES.index('space')};
 
@@ -122,6 +126,25 @@ def outside():
     a.save(K.APP / "resources" / "kit" / "outside.png", optimize=True)
 
 
+def planet():
+    """The planet as the station's windows show it: the upper part of it, with its thin air."""
+    side = round(PLANET_WIDE * PLANET_PART)
+    a = Image.open(STAR / "planet.png").convert("RGB").resize((side, side), Image.LANCZOS)
+    left = (side - PLANET_WIDE) // 2
+    a = a.crop((left, 0, left + PLANET_WIDE, PLANET_TALL))
+    b = np.asarray(a).astype(np.float32) / 255
+    # Night comes up from its left.
+    x = np.linspace(0, 1, PLANET_WIDE)[None, :, None]
+    b = b * np.clip(0.42 + 0.9 * x, 0, 1.08)
+    # The glow must be all gone at the picture's own edges, against the black round it.
+    x, y = np.meshgrid(np.linspace(0, 1, PLANET_WIDE), np.linspace(0, 1, PLANET_TALL))
+    b = b * np.clip(np.minimum(np.minimum(x, 1 - x) * 9, y * 14), 0, 1)[..., None]
+    # Its thin air fades more slowly than 16 bits can show, so each pixel goes to one of the two nearest colours.
+    steps = np.array([31, 63, 31])
+    b = np.where(b > 0.004, np.floor(np.clip(b, 0, 1) * steps + np.random.default_rng(5).random((*b.shape[:2], 1))).clip(0, steps) / steps, 0)
+    save(b, K.APP / "resources" / "kit" / "planet.png")
+
+
 def logo():
     a = Image.open(K.OUT / "raw" / "logo.png").convert("RGBA")
     a = a.crop(a.getbbox())
@@ -149,6 +172,7 @@ def main():
     K.MADE.mkdir(parents=True, exist_ok=True)
     gun()
     outside()
+    planet()
     logo()
     letters.main(K.APP / "resources" / "fonts")
     steam()

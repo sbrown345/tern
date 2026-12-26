@@ -7,8 +7,8 @@ import math
 import plan as K
 
 # In the order of the enums in Story.mc.
-EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker"]
+EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces", "mended"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -42,6 +42,11 @@ def broke(x, y):
     return "broke", (x, y)
 
 
+def mended(x, y):
+    """A machine has shut the hole there."""
+    return "mended", (x, y)
+
+
 def killed(group):
     """All of a group."""
     return "killed", group
@@ -70,7 +75,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst"))
 
 
 def screen(words, ms, hint=""):
@@ -186,7 +191,7 @@ def story(level, props, doors):
         name, *args = e
         if name in ("press", "shot"):
             args = [number(prop_names, args[0], "prop")]
-        elif name == "broke":
+        elif name in ("broke", "mended"):
             args = [doors.index(args[0])]
         elif name == "killed":
             args = [number(group_names, args[0], "group")]
@@ -210,8 +215,12 @@ def story(level, props, doors):
             args = [number(group_names, args[0], "group"), *args[1:]]
         elif name == "stand":
             args = [number(group_names, args[0], "group"), float(args[1]), float(args[2]), args[3]]
+        elif name == "gale":
+            args = [*map(float, args)]
         elif name == "open":
             args = [doors.index(args[0])]
+        elif name == "burst":
+            args = [doors.index((args[0], args[1]))]
         elif name == "drum":
             args = [DRUMS.index(args[0])]
         elif name == "gaze":
@@ -238,4 +247,4 @@ def story(level, props, doors):
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
             [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
-             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()]]]
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1)]]

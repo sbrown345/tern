@@ -232,4 +232,5 @@ A trick for speed goes in where a place needs it.
 5. **Star Deck,** at finished quality, with the ship close.
 6. **Test rooms** for the mirror floor and the changing rooms.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
-8. **The Breach, Outside, Cold Store, Reactor, the end.**
+8. **The Breach. Playable,** with its holes and the hull's end.
+9. **Outside, Cold Store, Reactor, the end.**

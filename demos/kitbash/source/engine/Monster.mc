@@ -47,13 +47,25 @@ class Door {
     // Set by a monster that wants to come through.
     var asked as Boolean = false;
     var released as Boolean = false;
+    // Which of its level's `leaves` it shows.
+    var leaf as Number;
+    // Torn in it, if it broke and still stands.
+    var hole as Hole?;
 
     function initialize(from as Array<Number>, level as Level) {
         x = from[0];
         y = from[1];
         across = from[2] == 1;
         kind = from[3];
+        leaf = kind;
         z = level.height(x + 0.5, y + 0.5, 0.0);
+    }
+
+    // Which side of a breaking door's square is seen from somewhere, as `Walls` numbers them. From in it, the one ahead.
+    function side(walls as Walls) as Number {
+        var within = walls.x > x && walls.x < x + 1 && walls.y > y && walls.y < y + 1;
+        if (across) { return (within ? walls.cos < 0 : walls.y < y + 0.5) ? 0 : 1; }
+        return (within ? walls.sin < 0 : walls.x < x + 0.5) ? 2 : 3;
     }
 
     function breaks() as Boolean {

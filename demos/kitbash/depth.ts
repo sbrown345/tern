@@ -185,7 +185,8 @@ class Depths {
     const { vm, prg } = this.sim, frame = vm.frames[vm.frames.length - 1]!, scope = new Map<string, Value>([["self", frame.locals[0] ?? null]]);
     for (const l of prg.locals) if (l.start <= frame.pc && frame.pc <= l.end) scope.set(l.name, frame.locals[l.slot] ?? null);
     const number = (path: string) => {
-      const v = resolvePath(this.sim, path, scope);
+      // The app's view, though what draws may have a `view` of its own.
+      const v = path.startsWith("view.") ? resolvePath(this.sim, path) : resolvePath(this.sim, path, scope);
       return v instanceof MFloat ? v.v : Number(v);
     };
     const eye = { x: number("view.world.x"), y: number("view.world.y"), z: number("view.world.z") + 0.64, sin: Math.sin(number("view.world.heading")), cos: Math.cos(number("view.world.heading")) };
@@ -315,7 +316,7 @@ class Depths {
           const low = ez / v, high = (ez - raised) / v;
           // A train's rails go on over a pit.
           if (low < near && cells[cell(low)] === PIT) pit[y * w + x] = Math.floor(ey + dy * low) === track[0] ? 0 : 1;
-          else if (low < near && cells[cell(low)] !== 0 && !inCut(cells[cell(low)]!, ex + dx * low, ey + dy * low)) near = low;
+          else if (low < near && (cells[cell(low)] ?? 0) !== 0 && !inCut(cells[cell(low)]!, ex + dx * low, ey + dy * low)) near = low;
           if (lay.length && high > 0 && high < near && isRaised(cell(high))) {
             near = high;
             pit[y * w + x] = 0;
@@ -325,7 +326,7 @@ class Depths {
           if (over < near && cells[square]! > 0 && (lay[square]! & (SKY_BIT | RAISED_BIT)) !== SKY_BIT) near = over;
         } else if (lows.length && ez < WALL) {
           const over = (WALL - ez) / -v, px = ex + dx * over, py = ey + dy * over;
-          if (over < near && cells[cell(over)]! !== 0 && lows.some(([west, south, east, north]) => px >= west! && py >= south! && px < east! && py < north!)) near = over;
+          if (over < near && (cells[cell(over)] ?? 0) !== 0 && lows.some(([west, south, east, north]) => px >= west! && py >= south! && px < east! && py < north!)) near = over;
         }
         for (const [west, east, high] of wagons) {
           const met = meetsBox(west, middle - TRAIN_HALF + 0.02, east, middle + TRAIN_HALF - 0.02, high - 0.06, eye, u, v);

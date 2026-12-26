@@ -359,8 +359,9 @@ class Screens extends Overlay {
     // The sleepers' lamps: green to amber in the opening, and later one of them that drops for each hole.
     private function crew(dc as Graphics.Dc, story as Story, before as Number) as Void {
         var turned = story.crewMs == 0 ? HULL_LAMPS : (story.crewMs - story.crewFor) / LAMP_TURNS_MS;
-        var gone = before + story.made;
-        var since = LAMP_DROPS_MS - story.crewFor;
+        var gone = story.falls ? HULL_LAMPS : before + story.made;
+        // Of those that drop now, the first.
+        var first = story.falls ? before : gone - 1;
         for (var i = 0; i < HULL_LAMPS; i++) {
             var way = Math.toRadians(LAMPS_FROM + LAMPS_APART * i);
             var x = mWidth / 2 + mWidth * LAMPS_OUT * Math.sin(way);
@@ -369,7 +370,9 @@ class Screens extends Overlay {
             if (story.crewMs == 0 && i < gone) {
                 dc.setColor(OUT, Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(x, y, LAMP_PIXELS);
-                if (i < gone - 1) { continue; }
+                var since = LAMP_DROPS_MS + (story.falls ? HULL_LAMPS : 0) * LAMP_FOLLOWS_MS - story.crewFor - (i - first) * LAMP_FOLLOWS_MS;
+                if (i < first) { continue; }
+                if (since < 0) { since = 0; }
                 y += LAMP_FALLS * since * since / 10;
                 colour = since / 120 % 3 == 2 ? OUT : AMBER;
             }

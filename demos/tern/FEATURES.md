@@ -7,7 +7,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | B | [Adrenaline](#b-adrenaline) | First in The Tram, then rarely | **In the story.** Also playable in the Trial Room |
 | H | A machine that only moves when you don't see it | The Drain | **Playable.** Four squares high. On your way back it walks only while its lamp is out of your sight. Once the gate is open it hunts you in plain sight |
 | A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | **In the story.** [How it works](#a-the-blackout) |
-| E | Cut holes you can walk through. Machines mend them | The Breach | Open. Cracked walls and the linker's hole are there |
+| E | Cut holes you can walk through. Machines mend them | The Breach | **In the story.** [How it works](#e-the-holes) |
 | F | Thick clouds of drifting specks that light colours and blasts throw about | Garden. Later Outside and Reactor | **In the story.** [How it works](#f-the-specks) |
 | G | Cameras that open doors and set traps far away | The Loop | **In the story.** [How it works](#g-the-cameras) |
 | C | The Petrel fills the window, and its shadow crosses the room | Star Deck | Open. That room's art has to shrink from 7.7 MB first |
@@ -113,3 +113,20 @@ The Loop's crew rooms repeat until you turn back. A screen by the door shows you
 | The level, played, debug build | 82 ms | 119 ms | 210 of 1,137 frames over 100 ms |
 
 It misses the goal of 100 ms. The slow views look across the watch room at both live screens, with the hall's machines behind them. Its pictures take 6.11 of the 6.8 MB at most.
+
+## E. The holes
+
+The Breach has six rooms and no open doors. You blow a hole in a cracked wall and walk through it. Two machines come to weld it shut behind you, a plate at a time. The last wall is the hull. It tears open five squares wide with the planet behind it, and the air carries the machines out past you. All twelve lamps on the crew's ring drop, and then you go out too.
+
+- **The hole is cut out of the wall's picture.** The room behind it is drawn first, as it is through a doorway. The hole has a ragged edge of eight corners, with bent metal round it that glows for five seconds.
+- **A machine finds its own way to the hole,** and only welds while nobody stands in it. Shoot it and its plates fall off.
+- **You can't get stuck.** With no charges and none in reach, a pack turns up behind you.
+- **Past the hull there is nothing:** no floor, walls or ceiling, only stars and a picture of the planet that turns with you.
+- **Adrenaline** comes back here with five marks. The drum of fuel between the two heavies takes both.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The level, camera held | 61 ms | 90 ms | 108 ms |
+| The film at the end | 109 ms | | 155 ms |
+
+A glowing hole adds about 11 ms, and one frame of the film takes 374 ms, in the dark of a blink, while the station's picture loads. Its pictures take 4.5 of the 6.8 MB at the end of loading.

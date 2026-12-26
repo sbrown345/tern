@@ -256,7 +256,7 @@ class Cast {
                 var i = it & 255;
                 var what = it >> 8 & 15;
                 if (what == A_DOOR) {
-                    if (doors[i].open < 1) { order.add(it); }
+                    if (doors[i].open < 1 || doors[i].hole != null) { order.add(it); }
                     continue;
                 }
                 if (what == A_BEAM || what == A_PIECE) {
@@ -483,7 +483,7 @@ class Cast {
         for (var i = 0; i < world.doors.size(); i++) {
             var d = world.doors[i];
             var cell = d.y * LEVEL_WIDE + d.x;
-            if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | (d.breaks() ? 0 : IN_DOORWAY) << 12 | A_DOOR << 8 | i); }
+            if ((sees[cell / 32] >> (cell % 32) & 1) != 0) { still.add(rank(cell) << 20 | (!d.breaks() ? IN_DOORWAY : cell == here ? BEHIND_ALL : 0) << 12 | A_DOOR << 8 | i); }
         }
         for (var i = 0; i < mItems; i++) {
             var cell = world.items[i].cell;
@@ -771,8 +771,8 @@ class Cast {
     private function door(walls as Walls, d as Door) as Array<Float>? {
         var open = d.open;
         if (d.breaks()) {
-            if (d.across) { return walls.y < d.y + 0.5 ? found(walls, d.x, d.y, 0, 0.0, 1.0) : found(walls, d.x + 1, d.y + 1, 1, 0.0, 1.0); }
-            return walls.x < d.x + 0.5 ? found(walls, d.x, d.y + 1, 2, 0.0, 1.0) : found(walls, d.x + 1, d.y, 3, 0.0, 1.0);
+            var side = d.side(walls);
+            return found(walls, d.x + side % 2, d.y + (side == 1 || side == 2 ? 1 : 0), side, 0.0, 1.0);
         }
         if (d.across) { return walls.y < d.y + 0.5 ? found(walls, d.x + open, d.y + 0.5, 0, 0.0, 1 - open) : found(walls, d.x + 1 + open, d.y + 0.5, 1, open, 1.0); }
         return walls.x < d.x + 0.5 ? found(walls, d.x + 0.5, d.y + 1 + open, 2, open, 1.0) : found(walls, d.x + 0.5, d.y + open, 3, 0.0, 1 - open);

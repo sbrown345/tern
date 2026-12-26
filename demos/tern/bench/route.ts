@@ -9,7 +9,7 @@ import { LEVELS } from "./levels.ts";
 // bun demos/tern/bench/route.ts Tern.prg level [steps.txt]
 // Plays a level to its exit by where to go, not by recorded buttons, which end up elsewhere as soon as a frame takes a little longer. Writes what it did as steps for `mj record`.
 //
-// A route such as stores.txt has one move a line: to X Y, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, skip, wait MS, fight, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge or drum.
+// A route such as stores.txt has one move a line: to X Y, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, skip, wait MS, fight, blast X Y, which turns to a wall and sends charges at it until it is open, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge, or drum and which.
 
 const TICK_MS = 100;
 const PATIENCE = 200;
@@ -21,6 +21,7 @@ const AIMED = 0.12;
 const TAPS_AFTER_MS = 500;
 const TAPS_APART_MS = 300;
 const DRUM_MIDDLE = 0.35;
+const LAUNCHER = 1;
 const THINKS = 1;
 const WON = 2;
 
@@ -55,6 +56,11 @@ export class Player {
     return !this.session.sim.crash && (this.read("view.number") !== this.level || this.world("over") === WON);
   }
 
+  // Whether time stands still for marks, which walking and fighting leave to the next move.
+  get slow(): boolean {
+    return this.world("script.rush.phase") === THINKS;
+  }
+
   begin() {
     this.run("wait 1s");
     this.run(`call view.begin ${this.level} false`);
@@ -81,6 +87,7 @@ export class Player {
     if (what === "swipe") return this.run("call view.swipe"), true;
     if (what === "skip") return this.run("call view.skip"), true;
     if (what === "fight") return this.#fight();
+    if (what === "blast") return this.#blast(Number(rest[0]), Number(rest[1]));
     if (what === "until") return this.#until(() => (rest[1] === "<" ? this.world(rest[0]!) < Number(rest[2]) : this.world(rest[0]!) > Number(rest[2])));
     if (what === "mark") return this.#mark(rest);
     if (what === "wait") {
@@ -113,7 +120,7 @@ export class Player {
   #go(x: number, y: number): boolean {
     return this.#until(() => {
       if (this.#nearest()) this.#fight();
-      if (this.over) return true;
+      if (this.over || this.slow) return true;
       const [dx, dy] = [x - this.world("x"), y - this.world("y")];
       if (Math.hypot(dx, dy) < NEAR) return true;
       this.#toward(Math.atan2(dx, dy), 1);
@@ -137,17 +144,33 @@ export class Player {
   #fight(): boolean {
     return this.#until(() => {
       const at = this.#nearest();
-      if (!at) return true;
+      if (!at || this.slow) return true;
       if (this.#toward(Math.atan2(at.x, at.y), 0) < AIMED && resolvePath(this.session.sim, "view.world.armed") === true) this.run("press start");
       return false;
     });
   }
 
+  #blast(x: number, y: number): boolean {
+    const many = (resolvePath(this.session.sim, "view.world.doors") as unknown[]).length;
+    const door = Array.from({ length: many }, (_, i) => `doors[${i}]`).find((d) => this.world(`${d}.x`) === x && this.world(`${d}.y`) === y);
+    if (!door) throw new Error(`no wall to blast at ${x} ${y}`);
+    const drum = this.world("weapon");
+    this.run(`set view.world.weapon ${LAUNCHER}`);
+    const opened = this.#until(() => {
+      if (this.world(`${door}.open`) >= 1) return true;
+      const off = this.#toward(Math.atan2(x + 0.5 - this.world("x"), y + 0.5 - this.world("y")), 0);
+      if (off < FACED && this.world("rockets") > 0 && (resolvePath(this.session.sim, "view.world.flying") as unknown[]).length === 0) this.run("press start");
+      return false;
+    });
+    this.run(`set view.world.weapon ${drum}`);
+    return opened;
+  }
+
   #mark(things: string[]): boolean {
-    if (!this.#until(() => this.world("script.rush.phase") === THINKS)) return false;
+    if (!this.#until(() => this.slow)) return false;
     this.run(`wait ${TAPS_AFTER_MS}ms`);
     for (const thing of things) {
-      const on = thing === "charge" ? "script.rush.charge" : "barrels[0]";
+      const on = thing === "charge" ? "script.rush.charge" : `barrels[${thing.slice("drum".length) || 0}]`;
       const height = thing === "charge" ? this.world(`${on}.z`) : DRUM_MIDDLE;
       const view = (name: string) => this.read(`view.walls.${name}`);
       const [dx, dy] = [this.world(`${on}.x`) - view("x"), this.world(`${on}.y`) - view("y")];

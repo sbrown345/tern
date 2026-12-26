@@ -175,6 +175,11 @@ def is_pit(x, y):
     return at(x, y) == "v"
 
 
+def is_void(x, y):
+    """Nothing at all: no floor, no ceiling and no walls round it, only what is far outside."""
+    return at(x, y) == "*"
+
+
 def is_ramp(x, y):
     return ZONES[y][x] == "n"
 
@@ -192,7 +197,7 @@ def is_fenced(x, y, dx):
 
 
 def ceiling(x, y):
-    if is_shaft(x, y):
+    if is_shaft(x, y) or is_void(x, y):
         return None
     if ROOF:
         return K.WALL if is_low(x, y) else ROOF
@@ -200,8 +205,16 @@ def ceiling(x, y):
 
 
 def lies_across(x, y):
-    """Whether a door is walked through from south to north."""
-    return not is_open(x - 1, y) and not is_open(x + 1, y)
+    """Whether a door is walked through from south to north. Of several side by side, it's all of them."""
+    return all(not is_open(i, y) or at(i, y) in DOOR_KINDS for i in (x - 1, x + 1))
+
+
+def beyond(x, y):
+    """The bit of a wall that shows only past an open door. Doors side by side have that of the middle one."""
+    run = [i for i in range(WIDE) if all(at(k, y) in DOOR_KINDS for k in range(min(i, x), max(i, x) + 1))]
+    door = DOORS.index((run[len(run) // 2], y))
+    assert door < 11, f"{LEVEL['name']}: a wall in a book has no bit for door {door}"
+    return 2 << door
 
 
 # How much of what comes from nowhere in particular is left when the lamps are out.
@@ -239,6 +252,8 @@ def edge(x, y, side):
 
 def edge_over(x, y, side):
     """The walls between an open square and the one beside it: part, how high its foot is, and whether it can hide something on the raised floor."""
+    if is_void(x, y):
+        return []
     dx, dy = SIDES[side][0]
     c, sky, up = at(x + dx, y + dy), is_sky(x, y), is_raised(x, y)
     if side > 3 or is_covered(x, y, dx, dy):
@@ -589,9 +604,11 @@ def follow(seen, cell, ox, oy, eye, look, index):
         under = at(x, y) == "=" and eye < K.RAISED
         # What is farther shows over stacked containers.
         stack = at(x, y) == "Q"
-        lies = [-BOTTOMLESS] * 2 if is_pit(x, y) else [STACK if stack else 0.0 if under else height(x, y, py + dy * s - y) for s in (t, end)]
+        lies = [-BOTTOMLESS] * 2 if is_pit(x, y) or is_void(x, y) else [STACK if stack else 0.0 if under else height(x, y, py + dy * s - y) for s in (t, end)]
         start, last = (lies[0] - eye) / max(t, 0.01), (lies[1] - eye) / end
-        if is_pit(x, y):
+        if is_void(x, y):
+            seen.sky |= headings
+        elif is_pit(x, y):
             for h, least, _ in depths:
                 seen.pits[h] = max(seen.pits.get(h, 0), min(DOWNMOST, -hidden / least))
         elif last > hidden and not stack:
@@ -647,7 +664,7 @@ def follow(seen, cell, ox, oy, eye, look, index):
         if (x, y) in DOORS and through == 1:
             # The door hangs in the middle of its square, so the walls beside it show in front of it.
             for beside in (2, 3) if lies_across(x, y) else (0, 1):
-                for f, *_ in index[x, y, beside]:
+                for f, *_ in index.get((x, y, beside), ()):
                     seen.show(f, headings, through)
             # What lies before a shut door is in sight too.
             middle = (y + 0.5 - py) / dy if lies_across(x, y) else (x + 0.5 - px) / dx
@@ -656,7 +673,7 @@ def follow(seen, cell, ox, oy, eye, look, index):
                 seen.lay(floor_of(x, y), t, before, depths, through)
             if ceiling(x, y) is not None and ceiling(x, y) > eye and (ceiling(x, y) - eye) / before < roofed:
                 seen.lay(roof_of(x, y), t, before, depths, through)
-            through = 2 << DOORS.index((x, y))
+            through = beyond(x, y)
 
 
 # The lines of sight from an eye, by how much they climb for each square, are kept as bits of one number.
@@ -805,7 +822,7 @@ def shows(plane, x, y):
     if STOREY:
         return plane == LOW or has_gallery(x, y) or plane == CEILING and not is_lofty(x, y)
     if ROOF and plane in (CEILING, SECOND_CEILING):
-        return not is_shaft(x, y) and is_low(x, y) == (plane == SECOND_CEILING)
+        return not is_shaft(x, y) and not is_void(x, y) and is_low(x, y) == (plane == SECOND_CEILING)
     if plane in (CEILING, SECOND_CEILING):
         return not is_sky(x, y) and is_raised(x, y) == (plane == SECOND_CEILING)
     return is_raised(x, y) if plane == UP else not is_raised(x, y) or at(x, y) == "="
@@ -915,7 +932,7 @@ def ground(p, plane):
     top = plane in (CEILING, SECOND_CEILING)
     picture = np.zeros((HIGH * p, WIDE * p, 4))
     holes = np.zeros((HIGH * p, WIDE * p), bool)
-    is_hole = lambda x, y: is_water(x, y) or is_pit(x, y)
+    is_hole = lambda x, y: is_water(x, y) or is_pit(x, y) or is_void(x, y)
     yy, xx = np.mgrid[0:p, 0:p] / p
     paving = {kind: K.paving(kind, p, xx, yy, tile_noise) or plates_of(p, xx, yy, kind) for kind in (("vaulting" if LANTERN else "ceiling",) if top else ("flags",) if LANTERN else ("floor", "yard", "grating"))}
     lamps = {(int(x), int(y)): colour for x, y, colour in LAMPS}
@@ -1005,7 +1022,7 @@ def ground(p, plane):
     holes = np.pad(holes, RIM)[crop]
     # What lies past the squares shows where a wall's foot is rounded the other way, so it goes on in their colours.
     away, near = distance_transform_edt(picture[..., 3] == 0, return_indices=True)
-    over = plane == UP or top and (bool(RAMP_SQUARES) and not ROOF or "shaft" in LEVEL or plane == SECOND_CEILING)
+    over = plane == UP or top and (bool(RAMP_SQUARES) and not ROOF or "shaft" in LEVEL or plane == SECOND_CEILING or any(is_void(x, y) for y in range(HIGH) for x in range(WIDE)))
     solid = solid_rim(p, left, foot, picture.shape)
     if RAMP_SQUARES and (ROOF or TIPS):
         # The walls beside the way up are drawn before the floor at its head, so its rim must not run into them.
@@ -1229,7 +1246,7 @@ def past_train(x, y):
 
 def leads(x, y, dx, dy):
     """Whether anyone can walk from a square to the one beside it, doors aside."""
-    if not is_open(x + dx, y + dy) or at(x + dx, y + dy) in "cCfv◤◥◣◢" or is_water(x + dx, y + dy) or is_fenced(x, y, dx):
+    if not is_open(x + dx, y + dy) or at(x + dx, y + dy) in "cCfv*◤◥◣◢" or is_water(x + dx, y + dy) or is_fenced(x, y, dx):
         return False
     here, there = (height(x, y, 0.5 + dy / 2), height(x + dx, y + dy, 0.5 - dy / 2))
     return there - here < 0.1
@@ -1308,7 +1325,7 @@ def check(name, spots):
     early, late = reached(start, True), reached(start, False)
     assert all(q in early for c, q in spots if c == "k"), f"{name}: the key is behind its own door"
     assert all(q in late for c, q in spots), f"{name}: something can't be reached: {[(c, q) for c, q in spots if q not in late]}"
-    assert all("X" in [at(*q) for q in reached(spot, False)] for spot in late), f"{name}: there is no way out of somewhere"
+    assert LEVEL.get("scripted_end") or all("X" in [at(*q) for q in reached(spot, False)] for spot in late), f"{name}: there is no way out of somewhere"
     assert not any(c == "X" and q in early for c, q in spots) or not any(c == "R" for c, _ in spots), f"{name}: the way out needs no key"
 
 
@@ -1598,7 +1615,7 @@ def bake(n, pool):
         assert not any(c in DOOR_KINDS for c, _ in spots), "a door in a hall, whose walls are all drawn as if there was none"
         hall_check(level["name"], spots)
     else:
-        spots = [(at(x, y), (x, y)) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in ".~cC=oKfv◤◥◣◢"]
+        spots = [(at(x, y), (x, y)) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in ".~cC=oKfv*◤◥◣◢"]
         # A level can name what nobody walks to, as another way leads there.
     check(level["name"], [(c, q) for c, q in spots if c not in level.get("apart", "")])
     boxes = []
@@ -1613,16 +1630,18 @@ def bake(n, pool):
     paired(walls)
     hilly = "zones" in level
     tints, nearest = tinted(walls)
-    places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv" and not is_water(x, y) or (x, y) in WIRE or is_track(x, y)]
+    places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv*" and not is_water(x, y) or (x, y) in WIRE or is_track(x, y)]
     squares = [(x, y) for y in range(HIGH) for x in range(WIDE)]
     if STOREY:
         storeys = [(*q, layer) for layer in (0, 1) for q in squares]
         places = [(*q, 0) for q in places] + [q for q in storeys if q[2] and (has_gallery(*q[:2]) or is_ramp(*q[:2]))]
     found = dict(zip(places, pool.map(book_task, [(n, q) for q in places], chunksize=1)))
     lists, sees, mirrors, pits = zip(*((*found.get(q, (None, None)), None, None)[:4] for q in (storeys if STOREY else squares)))
-    kinds = {"~": CRATE if ROOF else GOO, "X": EXIT, "c": CRATE, "f": CRATE, "v": PIT}
+    kinds = {"~": CRATE if ROOF else GOO, "X": EXIT, "c": CRATE, "f": CRATE, "v": PIT, "*": PIT}
     kind = lambda x, y: DOOR + DOORS.index((x, y)) if (x, y) in DOORS else RAMP if is_ramp(x, y) else -1 - [*K.SLANTED].index(at(x, y)) if solid_corner(x, y) else kinds.get(at(x, y), FLOOR) if is_open(x, y) else SOLID
     leaves = {c: NAMES.index(part_of(c)) for c in DOOR_KINDS if any(c in row for row in ROWS)}
+    if "mends" in level:
+        leaves["mended"] = NAMES.index("mended")
     used = sorted({f["part"] for f in walls} | {*leaves.values()} | {NAMES.index(p) for p in K.WAGON if "track" in LEVEL} | {NAMES.index(p) for states in level.get("props", {}).values() for p in states})
     assert len(used) <= 32 and (not LANTERN or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: {len(used)} parts, or one that a lantern can't light"
     start = next(q for c, q in spots if c == "@")
@@ -1681,7 +1700,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows()]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in (*DOOR_KINDS, "mended")], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows()]
 
 
 # The brightest tint, which leaves room for a flash to show on a figure.

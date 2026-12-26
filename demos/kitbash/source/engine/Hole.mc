@@ -5,25 +5,27 @@ import Toybox.Math;
 const HOLE_COLUMNS = 16;
 const MOST_HOLES = 8;
 
-// An oval cut out of a wall's picture.
+// Cut out of a wall's picture.
 class Hole {
-    // How far along the wall its middle is and how far it goes to either side, in parts of the wall's length, then the same up it, in squares.
+    // How far along the wall its middle is and how far it goes to either side, in parts of the wall's length, then how high its middle is, in squares.
     private var mAlong as Float;
     private var mWide as Float;
     private var mUp as Float;
-    // Of each column: how far along its right side is, and how far up and down it goes, in squares.
+    // Of each column: how far along its right side is, and how far up and how far down it goes, in squares.
     private var mEnds as Array<Float> = [] as Array<Float>;
-    private var mTalls as Array<Float> = [] as Array<Float>;
+    private var mTops as Array<Float>;
+    private var mFeet as Array<Float>;
     private var mCuts as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mCutKeys as Array<Number> = [] as Array<Number>;
 
-    function initialize(along as Float, wide as Float, up as Float, tall as Float) {
+    function initialize(along as Float, wide as Float, up as Float, tops as Array<Float>, feet as Array<Float>) {
         mAlong = along;
         mWide = wide;
         mUp = up;
+        mTops = tops;
+        mFeet = feet;
         for (var i = 0; i < HOLE_COLUMNS; i++) {
             mEnds.add(along - wide * Math.cos(Math.PI * (i + 1) / HOLE_COLUMNS).toFloat());
-            mTalls.add(tall * Math.sin(Math.PI * (i + 0.5) / HOLE_COLUMNS).toFloat());
         }
     }
 
@@ -57,7 +59,8 @@ class Hole {
         var bend = 1 - 1 / slant;
         var rows = tall / high * (slant < 1 ? slant : 1.0);
         var ends = mEnds;
-        var talls = mTalls;
+        var tops = mTops;
+        var feet = mFeet;
         var middle = EYE - mUp;
         var steep = slant - 1;
         var left = mAlong - mWide;
@@ -65,11 +68,11 @@ class Hole {
         for (var i = 0; i < HOLE_COLUMNS; i++) {
             var right = ends[i];
             right = (bend == 0 ? right : (1 - 1 / (1 + right * steep)) / bend) * wide;
-            var up = talls[i];
+            var up = tops[i];
             var scale = rows * (1 - (left + right) / 2 / wide * bend);
             var top = (eyeRow + (middle - up) * scale).toNumber();
             var from = left.toNumber();
-            dc.setClip(from, top, right.toNumber() - from, (2 * up * scale).toNumber() + 1);
+            dc.setClip(from, top, right.toNumber() - from, ((up + feet[i]) * scale).toNumber() + 1);
             dc.clear();
             left = right;
         }

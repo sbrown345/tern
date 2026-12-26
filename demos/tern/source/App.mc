@@ -293,6 +293,13 @@ class TernView extends Stage {
         return spentMs < QUIET_MS && w.calm() && (mOverlay as Screens).ready(dc, w);
     }
 
+    protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
+        var outlook = ((world as World).script as Story).outlook;
+        if (outlook == null) { return false; }
+        outlook.draw(dc, made);
+        return true;
+    }
+
     protected function shuts(w as World) as Boolean {
         var arms = (w.script as Story).arms as Arms;
         if (!arms.linked()) { return false; }

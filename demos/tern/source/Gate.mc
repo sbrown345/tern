@@ -74,7 +74,9 @@ class Gate {
         mManyPoints = blank(GATE_CORNERS);
         mFewPoints = blank(GATE_FEW);
         mPoints = mManyPoints;
-        hole = new Hole((along / long).toFloat(), GATE_WIDE / long, GATE_UP, GATE_TALL);
+        var talls = [] as Array<Float>;
+        for (var i = 0; i < HOLE_COLUMNS; i++) { talls.add(GATE_TALL * Math.sin(Math.PI * (i + 0.5) / HOLE_COLUMNS).toFloat()); }
+        hole = new Hole((along / long).toFloat(), GATE_WIDE / long, GATE_UP, talls, talls);
     }
 
     private function blank(many as Number) as Array<Graphics.Point2D> {

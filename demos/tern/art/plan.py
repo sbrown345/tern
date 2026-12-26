@@ -110,7 +110,7 @@ WOODEN_HATCH = False
 TELLS = True
 PACKED = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "workshop", "trial")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "breach", "workshop", "trial")]
 
 
 def tag(n):

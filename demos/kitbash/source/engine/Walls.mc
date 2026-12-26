@@ -390,7 +390,6 @@ class Walls {
         if (mLights.many > 0 && mLights.face(f & 31, f >> 5 & 31, side, long) != UNLIT_WALL) { tint = mLights.whole(tint); }
         mHole = hole;
         face(dc, f >> 14 & 31, at[0], at[1], at[2], at[3], at[4], at[5], tint, false, (EYE - eye) * focal, long, 1.0);
-        mHole = null;
     }
 
     private function leaf(dc as Graphics.Dc, cast as Cast) as Number {
@@ -398,7 +397,8 @@ class Walls {
         cast.leaf = null;
         faces++;
         if (cast.ajar == null) { return face(dc, cast.wagon, at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye) * focal, 1, 1.0); }
-        return face(dc, mLeaves[(cast.ajar as Door).kind], at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye + (cast.ajar as Door).z) * focal, 1, 1.0);
+        mHole = (cast.ajar as Door).hole;
+        return face(dc, mLeaves[(cast.ajar as Door).leaf], at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye + (cast.ajar as Door).z) * focal, 1, 1.0);
     }
 
     // Finds a wall anywhere, running along the way `side` faces for so many squares, of which only part `from` to part `to` is there: what `face` needs to know of it, or null if it isn't in view.
@@ -514,6 +514,7 @@ class Walls {
         if (mHole != null) {
             picture = (mHole as Hole).cut((k + MOST) * SHEET_WIDE[0] + wide, picture, column, wide, sheet[1] as Number, sheet[3] as Float, mTallness[part], slant);
             column = 0;
+            mHole = null;
         }
         var lights = null as Lights?;
         var shine = null as Strip?;

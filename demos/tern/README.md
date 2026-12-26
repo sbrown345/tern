@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Six levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram and The Loop, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The mechanic is a real rigged body. The other walls and things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Seven levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram, The Loop and The Breach, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain and the station from outside are finished. The mechanic is a real rigged body. The other walls and things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -43,6 +43,8 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **The hunt in The Drain.** `gaze` in a level's script says what the machine does. `gazes`: it stands, and its head turns to you while you can't see it. `gone`: it isn't there. `stalks`: it walks only while its lamp is out of your sight. `hunts`: it walks all the time. Near enough, it stops and drops its claw where you stood a moment before. A shot in its lamp blinds it for about two seconds. It can't follow you under the low roof.
 - **The Garden.** `art/plants.py` has its walls, beds and plants, and `art/lawn.py` paints its sky and its floor. A level with `lawns` and `grass` gets that floor, and `torn` names the squares where the sky has come off. `haze` and `roofhaze` say how much darker walls and the high roof get for each square they are farther off.
 - **Specks and beams.** A level's `motes` is the box that specks drift in, and `beams` are the lamps that a script turns with `beam(n)`, or puts out with `beam(-1)`. `source/Motes.mc` and `source/Beams.mc` draw them. [FEATURES.md](FEATURES.md#f-the-specks) says how.
+- **Holes in walls.** `K` in a map is a cracked wall and `H` a panel of the hull. A level's `mends` names the group of machines that weld its holes shut, in `source/Mends.mc`. `gale(x, y)` pulls everything loose to a place, and `fall()` drops the crew's lamps. A level has at most 11 doors, and a run of them side by side counts as one.
+- **Open space.** `*` in a map is a square with nothing in it. It can't be walked on and can't touch the map's edge. `outlook` says which way the planet is, in degrees. `source/Outlook.mc` draws it.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
 
@@ -116,6 +118,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Waterworks | 65.8 ms | 98.2 ms | 122.9 ms |
 | The Tram | 62.7 ms | 86.7 ms | 101.2 ms |
 | The Loop | 61.8 ms | 100.8 ms | 122.7 ms |
+| The Breach | 60.7 ms | 90.4 ms | 108.1 ms |
 
 Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 

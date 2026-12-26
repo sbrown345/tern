@@ -1,0 +1,20 @@
+skip
+wait 300
+to 1.5 2.5
+blast 4 2
+to 4.5 2.5
+to 6.5 2.5
+fight
+to 9.5 4.5
+blast 9 6
+to 9.5 6.5
+to 9.5 7.6
+to 9.5 8.2
+mark drum1 charge
+wait 1500
+fight
+to 9.5 7.6
+fight
+to 8.5 8.6
+blast 8 11
+wait 15000
