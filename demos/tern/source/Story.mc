@@ -101,6 +101,7 @@ class Story extends Script {
         mOptions = story[6] as Array;
         mParts = level.walls;
         Script.initialize(level);
+        launchAside = DRUM_ASIDE;
         // The level may have been played before.
         for (var i = 0; i < mProps.size(); i++) { turn(i, 0); }
         findPresses();

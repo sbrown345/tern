@@ -201,7 +201,7 @@ class Screens extends Overlay {
             var lantern = (view.walls as Walls).lantern;
             mTint = lantern != null ? dimmed(lantern.at(IN_HAND), GUN_BY_LANTERN) : bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
             var from = MUZZLES[HEADS_OF[w.weapon][0]];
-            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
+            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, gunAcross(w), gunDown(w) + (w.flash > 0 ? SHOT_KICK : 0));
             weapon(dc, w, kit, lights);
             if (at == AT_PLAY && (story.rush as Adrenaline).phase != RUSH_IDLE) {
                 (story.rush as Adrenaline).over(dc, view.walls as Walls, lights, self, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
@@ -268,9 +268,18 @@ class Screens extends Overlay {
         }
     }
 
+    // Where the gun is held, as it sways with the player's steps.
+    private function gunAcross(w as World) as Float {
+        return mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
+    }
+
+    private function gunDown(w as World) as Float {
+        return mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4;
+    }
+
     protected function drawGun(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
-        var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
-        var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + (w.flash > 0 ? SHOT_KICK : 0) + drop;
+        var x = gunAcross(w);
+        var y = gunDown(w) + (w.flash > 0 ? SHOT_KICK : 0) + drop;
         var which = mInHand == LINKER ? HEAD_LINKBLUE + ((w.script as Story).arms as Arms).end : HEADS_OF[mInHand][0];
         if (w.flash > 0) { lights.flash(dc, x + MUZZLES[which][0], y + MUZZLES[which][1]); }
         held(dc, which, x, y);
@@ -280,8 +289,8 @@ class Screens extends Overlay {
     protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float) as Void {
         var since = w.sinceLaunch;
         var kick = since < KICK_MS ? 1 - since / KICK_MS : 0.0;
-        var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
-        var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + drop + KICK * kick;
+        var x = gunAcross(w);
+        var y = gunDown(w) + drop + KICK * kick;
         held(dc, w.rockets > 0 && since >= ROCKET_RELOAD_MS ? HEAD_CHARGES : HEAD_SPENT, x, y);
     }
 

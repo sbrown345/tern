@@ -34,6 +34,7 @@ class Script {
     // How far down the middle of the view goes for each square ahead.
     var tip as Float = 0.0;
     var rides as Boolean = false;
+    var launchAside as Float = LAUNCH_ASIDE;
     // As in the level file: the first square and the last, then the heights over each.
     var wire as Array<Float>;
     var lampZ as Float = 0.0;

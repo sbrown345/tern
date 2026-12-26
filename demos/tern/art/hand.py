@@ -10,6 +10,9 @@ STAR = K.OUT.parent / "star" / "raw"
 GRAIN = 0.228
 # Each of the gun's heads, and where its shots leave it, of the render.
 HEADS = {"bolts": (0.41, 0.36), "charges": (0.41, 0.38), "spent": (0.41, 0.38), "arc": (0.404, 0.352), "rivets": (0.419, 0.386), "flares": (0.419, 0.367), "linkblue": (0.40, 0.32), "linkorange": (0.40, 0.32)}
+# Where lightning leaves the arc's head, its top first, and each rivet its own barrel, from the left.
+ARC_TIPS = (0.406, 0.059), (0.198, 0.270), (0.613, 0.258)
+BARRELS = (0.231, 0.396), (0.326, 0.392), (0.418, 0.386), (0.512, 0.385), (0.603, 0.381)
 # What the watch puts at the gun's place on its screen, of the render.
 MIDDLE = 0.40, 0.42
 # The row of the watch's pixels from which every head's gun is the same, and shares one picture.
@@ -51,6 +54,7 @@ def gun():
     out = K.APP / "resources" / "held"
     out.mkdir(exist_ok=True)
     pictures, muzzles = {}, []
+    from_middle = lambda at: [round((at[0] - MIDDLE[0]) * wide), round((at[1] - MIDDLE[1]) * tall)]
     for name, muzzle in HEADS.items():
         a, alone = opened(f"gun-{name}"), opened(f"gun-{name}-lit")
         tall, wide = (round(k * GRAIN) for k in a.shape[:2])
@@ -60,7 +64,7 @@ def gun():
         grey = alone[..., :3].mean(2, keepdims=True)
         a[shines, :3] = np.clip(grey + (alone[..., :3] - grey) * STRONGER, 0, 1)[shines]
         pictures[name], pictures[f"{name}-lit"] = a, a * shines[..., None]
-        muzzles.append([round((muzzle[0] - MIDDLE[0]) * wide), round((muzzle[1] - MIDDLE[1]) * tall)])
+        muzzles.append(from_middle(muzzle))
     body = small(opened("gun-body"), (wide, tall))
     body[:SAME] = 0
     names = [*HEADS, *(f"{name}-lit" for name in HEADS), "body"]
@@ -83,6 +87,8 @@ const HELD_BODY = {2 * len(HEADS)};
 // From the gun's place on the screen to the left and top of each picture, and to where each head's shots leave it.
 const HELD_AT = {[places[name] for name in names]} as Array<Array<Number> >;
 const MUZZLES = {muzzles} as Array<Array<Number> >;
+const ARC_TIPS = {[from_middle(at) for at in ARC_TIPS]} as Array<Array<Number> >;
+const BARRELS = {[from_middle(at) for at in BARRELS]} as Array<Array<Number> >;
 // The night outside, among the parts of a wall.
 const SPACE_PART = {K.NAMES.index('space')};
 

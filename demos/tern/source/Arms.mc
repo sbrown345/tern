@@ -40,6 +40,7 @@ const FLARE_BITES_MS = 550;
 const FLARE_NEAR = 0.85;
 const FLARE_WAIT_MS = 900;
 const FLARES_MOST = 2;
+const FLARE_TAIL = 0.45;
 const FLARE_POWER = 4.2;
 
 const LINK_WAIT_MS = 380;
@@ -50,6 +51,8 @@ const BETWEEN = 0.49 - RADIUS;
 const LINK_DEEPEST = 0.21;
 const LINK_LEADS = 1.6;
 
+// How far to the right of the player the gun's shots leave it.
+const DRUM_ASIDE = 0.035;
 // Of a charge in flight: from its middle to either end, and half as wide as it is.
 const CHARGE_HALF = 0.17;
 const CHARGE_WIDE = 0.11;
@@ -63,6 +66,7 @@ class Burner {
     var dx as Float;
     var dy as Float;
     var age as Number = 0;
+    var gone as Float = 0.0;
     var stuck as Boolean = false;
     var on as Monster?;
     var bites as Number = FLARE_BITES_MS;
@@ -94,6 +98,8 @@ class Arms {
     private var mBoltKind as Number = ARC;
     private var mSparks as Array<Array<Float> > = [] as Array<Array<Float> >;
     private var mSparksFor as Number = 0;
+    // Whether the rivets are yet to be seen, however long the frame since they left.
+    private var mFresh as Boolean = false;
 
     function initialize(story as Story) {
         mStory = story;
@@ -117,7 +123,7 @@ class Arms {
         world.ammo -= TAKES[weapon];
         if (weapon == FLARE) {
             if (burners.size() >= FLARES_MOST) { burners.remove(burners[0]); }
-            burners.add(new Burner(world.x, world.y, world.z + LAUNCH_HEIGHT, Math.sin(world.heading).toFloat(), Math.cos(world.heading).toFloat()));
+            burners.add(new Burner(world.x, world.y, world.z + FLIGHT_HEIGHT, Math.sin(world.heading).toFloat(), Math.cos(world.heading).toFloat()));
             world.sound(CUE_LAUNCH);
             world.hear();
             return FLARE_WAIT_MS;
@@ -223,6 +229,7 @@ class Arms {
     private function scatter(world as World) as Void {
         mSparks = [] as Array<Array<Float> >;
         mSparksFor = SPARKS_MS;
+        mFresh = true;
         var struck = [] as Array<Monster>;
         var times = [] as Array<Number>;
         for (var i = 0; i < RIVETS_MANY; i++) {
@@ -469,12 +476,14 @@ class Arms {
             var ahead = (m.x - b.x) * b.dx + (m.y - b.y) * b.dy;
             if (m.dyingFor >= 0 || ahead < 0 || ahead > free + 0.2 || ((m.x - b.x) * b.dy - (m.y - b.y) * b.dx).abs() > MONSTER_SIZE[m.kind] / 2) { continue; }
             b.on = m;
+            b.gone = SETTLES_IN;
             b.stuck = true;
             b.bites = 0;
             return;
         }
         b.x += b.dx * free;
         b.y += b.dy * free;
+        b.gone += free;
         if (ray[0] >= far + 0.06) { return; }
         var into = met(ray, b.x, b.y);
         if (into == null) {
@@ -487,6 +496,7 @@ class Arms {
         b.y = to[1];
         b.dx = to[2];
         b.dy = to[3];
+        b.gone = SETTLES_IN;
     }
 
     function shine(lights as Lights, world as World) as Void {
@@ -505,12 +515,19 @@ class Arms {
     // One of the flares, among the walls.
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
         var b = burners[i];
-        var at = place(walls, b.x, b.y, b.z);
+        var at = settling(walls, b.x, b.y, b.z, b.dx, b.dy, b.gone, DRUM_ASIDE);
         if (at == null) { return; }
         var power = b.power();
         var scale = walls.focal / at[2];
         lights.gleam(dc, at[0], at[1], scale * 1.5 * power, 0x209850);
         lights.gleam(dc, at[0], at[1], scale * 0.5 * power, 0x90FFC0);
+        if (!b.stuck) {
+            var tail = settling(walls, b.x - FLARE_TAIL * b.dx, b.y - FLARE_TAIL * b.dy, b.z, b.dx, b.dy, b.gone - FLARE_TAIL, DRUM_ASIDE);
+            if (tail != null) {
+                streak(dc, at, tail, scale * 0.045, 0.5, 0x40D080);
+                streak(dc, at, tail, scale * 0.02, 0.5, 0xC0FFD8);
+            }
+        }
         dc.setColor(0xF0FFF4, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(at[0], at[1], scale * 0.035 * power + 1);
         if (!b.stuck) { return; }
@@ -576,9 +593,12 @@ class Arms {
 
     // Where a part of a charge shows that is so far ahead of its middle, on its way from the gun to the middle of the view.
     private function tip(walls as Walls, r as Rocket, ahead as Float) as Array<Float>? {
-        var gone = r.gone + ahead;
+        return settling(walls, r.x + ahead * r.dx, r.y + ahead * r.dy, r.z, r.dx, r.dy, r.gone + ahead, r.aside);
+    }
+
+    private function settling(walls as Walls, x as Float, y as Float, z as Float, dx as Float, dy as Float, gone as Float, aside as Float) as Array<Float>? {
         var off = gone < SETTLES_IN ? 1 - gone / SETTLES_IN : 0.0;
-        return place(walls, r.x + ahead * r.dx + r.dy * off * LAUNCH_ASIDE, r.y + ahead * r.dy - r.dx * off * LAUNCH_ASIDE, r.z + off * (LAUNCH_HEIGHT - FLIGHT_HEIGHT));
+        return place(walls, x + dy * off * aside, y - dx * off * aside, z + off * (LAUNCH_HEIGHT - FLIGHT_HEIGHT));
     }
 
     // Where a place shows on the screen and how far ahead that is, or null behind the player.
@@ -591,14 +611,19 @@ class Arms {
         return [walls.middle + (dx * walls.cos - dy * walls.sin) * scale, walls.horizon + (walls.eye - walls.flip * z) * scale, ahead] as Array<Float>;
     }
 
-    // What the last shot leaves in the air, over the view and under the gun, whose drum is at x, y.
+    // What the last shot leaves in the air, over the view and under the gun, which is held at x, y.
     function over(dc as Graphics.Dc, walls as Walls, lights as Lights, ms as Number, x as Float, y as Float) as Void {
         if (mBoltFor > 0) {
-            var from = [x, y] as Array<Float>;
+            var tip = mBoltKind == ARC ? ARC_TIPS[0] : MUZZLES[HEAD_LINKBLUE];
+            var from = [x + tip[0], y + tip[1]] as Array<Float>;
             for (var i = 0; i < mBolt.size(); i++) {
                 var to = place(walls, mBolt[i][0], mBolt[i][1], mBolt[i][2]);
                 if (to == null) { break; }
                 if (mBoltKind == ARC) {
+                    if (i == 0) {
+                        // From the other tips to where the bolt sets off.
+                        for (var k = 1; k < ARC_TIPS.size(); k++) { crackle(dc, x + ARC_TIPS[k][0], y + ARC_TIPS[k][1], from, ms / ARC_FLICKER_MS + 3 * k); }
+                    }
                     lightning(dc, from, to, i == 0 ? 11.0 : 40 / to[2], 40 / to[2], ms / ARC_FLICKER_MS + 7 * i);
                     lights.gleam(dc, to[0], to[1], walls.focal * 1.1 / to[2], lights.hue(ARC_LIGHT, 0.9 * mBoltFor / ARC_MS));
                 } else {
@@ -613,8 +638,9 @@ class Arms {
         for (var i = 0; i < mSparks.size(); i++) {
             var to = place(walls, mSparks[i][0], mSparks[i][1], mSparks[i][2]);
             if (to == null) { continue; }
-            if (since < TRACER_MS) {
-                streak(dc, [x, y] as Array<Float>, to, 4.0, 1.5, 0xFFD070);
+            if (mFresh || since < TRACER_MS) {
+                var barrel = BARRELS[i];
+                streak(dc, [x + barrel[0], y + barrel[1]] as Array<Float>, to, 4.0, 1.5, 0xFFD070);
                 lights.gleam(dc, to[0], to[1], walls.focal * 0.5 / to[2], 0xC08030);
             }
             var scale = walls.focal / to[2];
@@ -625,6 +651,7 @@ class Arms {
                 dc.fillRectangle(to[0] + scale * far * Math.sin(way), to[1] + scale * far * (3 * far - 0.9 - 0.4 * Math.cos(way)), 2 + scale * 0.012, 2 + scale * 0.012);
             }
         }
+        mFresh = false;
     }
 
     function streak(dc as Graphics.Dc, from as Array<Float>, to as Array<Float>, wide as Float, narrow as Float, colour as Number) as Void {
@@ -635,6 +662,18 @@ class Arms {
         dy /= long;
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([[from[0] - dy * wide, from[1] + dx * wide], [from[0] + dy * wide, from[1] - dx * wide], [to[0] + dy * narrow, to[1] - dx * narrow], [to[0] - dy * narrow, to[1] + dx * narrow]] as Array<Graphics.Point2D>);
+    }
+
+    private function crackle(dc as Graphics.Dc, x as Float, y as Float, to as Array<Float>, seed as Number) as Void {
+        var off = 6 + seed * 37 % 8;
+        var dx = (to[0] - x) / 3;
+        var dy = (to[1] - y) / 3;
+        dc.setColor(0xB0E0FF, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        dc.drawLine(x, y, x + dx, y + dy - off);
+        dc.drawLine(x + dx, y + dy - off, x + 2 * dx, y + 2 * dy + off);
+        dc.drawLine(x + 2 * dx, y + 2 * dy + off, to[0], to[1]);
+        dc.setPenWidth(1);
     }
 
     // A jagged band with a white core, in another shape for each `seed`.

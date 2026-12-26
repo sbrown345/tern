@@ -762,8 +762,8 @@ class Cast {
 
     private function rocket(dc as Graphics.Dc, walls as Walls, r as Rocket) as Void {
         var off = r.unsettled();
-        var x = r.x + r.dy * off * LAUNCH_ASIDE;
-        var y = r.y - r.dx * off * LAUNCH_ASIDE;
+        var x = r.x + r.dy * off * r.aside;
+        var y = r.y - r.dx * off * r.aside;
         var height = r.z + off * (LAUNCH_HEIGHT - FLIGHT_HEIGHT);
         var dx = x - walls.x;
         var dy = y - walls.y;

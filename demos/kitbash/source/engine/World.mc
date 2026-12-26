@@ -103,6 +103,8 @@ class Rocket {
     var dz as Float;
     var gone as Float = 0.0;
     var puffAt as Float = PUFF_EVERY;
+    // How far to the right of the player it leaves.
+    var aside as Float = LAUNCH_ASIDE;
 
     function initialize(x_ as Float, y_ as Float, z_ as Float, dx_ as Float, dy_ as Float, dz_ as Float) {
         x = x_;
@@ -474,7 +476,9 @@ class World {
             dy /= far;
             if (!level.flat) { dz = (m.z + MONSTER_HEIGHT[m.kind] - z - FLIGHT_HEIGHT) / far; }
         }
-        flying.add(new Rocket(x, y, z + FLIGHT_HEIGHT, dx, dy, dz));
+        var r = new Rocket(x, y, z + FLIGHT_HEIGHT, dx, dy, dz);
+        if (script != null) { r.aside = (script as Script).launchAside; }
+        flying.add(r);
         sound(CUE_LAUNCH);
         hear();
     }
@@ -532,7 +536,7 @@ class World {
             } else if (r.gone >= r.puffAt) {
                 r.puffAt = r.gone + PUFF_EVERY;
                 var off = r.unsettled();
-                puffs.add(new Remains(r.x + r.dy * off * LAUNCH_ASIDE, r.y - r.dx * off * LAUNCH_ASIDE, r.z + off * (LAUNCH_HEIGHT - FLIGHT_HEIGHT), true));
+                puffs.add(new Remains(r.x + r.dy * off * r.aside, r.y - r.dx * off * r.aside, r.z + off * (LAUNCH_HEIGHT - FLIGHT_HEIGHT), true));
             }
         }
     }
