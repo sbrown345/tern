@@ -7,7 +7,6 @@ import Toybox.WatchUi;
 const AMBER = 0xFFB040;
 const GREEN = 0x60F088;
 const OUT = 0x302820;
-const DIM_AMBER = 0x5A3C18;
 const BLACK = 0x08080C;
 // The sleepers' lamps along the top of the round screen.
 const LAMPS_FROM = -52;
@@ -20,7 +19,17 @@ const HAND_X = 0.8;
 const HAND_Y = 0.2;
 const HAND_PRESS_MS = 260.0;
 const GRIP_WIDE = 0.3;
-const BARS = 7;
+const SIGN_OPENS_MS = 160;
+const LETTER_MS = 28;
+const SIGN_LEFT = 0.1;
+const SIGN_HIGH = 0.36;
+const SIGN_MIDDLE = 0.45;
+const SIGN_ROUND = 16;
+const SIGN_STRIPES = 12;
+const STRIPE_LEANS = 9;
+const STRIPE_HIGH = 14;
+const SIGN_FACE = 0x0C0E12;
+const SIGN_HINT = 0xF0E6D0;
 // Two faint arrows show where a finger strafes, until it has done so for a while.
 const ARROWS = 0x7A8088;
 const ARROWS_FOR_MS = 45000;
@@ -321,7 +330,7 @@ class Screens extends Overlay {
         if (story.spaceFor > 0) { space(dc, story); }
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }
-        if (story.wordsFor > 0) { broken(dc, w, story); }
+        if (story.wordsFor > 0) { sign(dc, story); }
         if (story.captionFor > 0) { text(dc, 0.42, mLarge, story.caption, PALE); }
     }
 
@@ -371,33 +380,37 @@ class Screens extends Overlay {
         }
     }
 
-    // One of the Keeper's screens: the half that can be read, then the half that can't.
-    private function broken(dc as Graphics.Dc, w as World, story as Story) as Void {
-        var top = mHeight * 0.27;
-        dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(mWidth * 0.14, top, mWidth * 0.72, mHeight * 0.46);
-        dc.setColor(DIM_AMBER, Graphics.COLOR_TRANSPARENT);
+    // One of the station's signs: a striped head, what it says, and below that where to go, which it types.
+    private function sign(dc as Graphics.Dc, story as Story) as Void {
+        var opened = story.wordsMs < SIGN_OPENS_MS ? story.wordsMs.toFloat() / SIGN_OPENS_MS : 1.0;
+        var left = (mWidth * SIGN_LEFT).toNumber();
+        var wide = mWidth - 2 * left;
+        var high = (mHeight * SIGN_HIGH * opened).toNumber();
+        var top = (mHeight * SIGN_MIDDLE).toNumber() - high / 2;
+        dc.setColor(SIGN_FACE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(left, top, wide, high, SIGN_ROUND);
+        dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(3);
-        dc.drawRectangle(mWidth * 0.14, top, mWidth * 0.72, mHeight * 0.46);
+        dc.drawRoundedRectangle(left, top, wide, high, SIGN_ROUND);
         dc.setPenWidth(1);
+        if (opened < 1) { return; }
+        var step = (wide - 2 * SIGN_ROUND) / SIGN_STRIPES;
+        var up = top + SIGN_ROUND / 2 + 2;
+        for (var i = 0; i < SIGN_STRIPES; i++) {
+            var x = left + SIGN_ROUND + i * step;
+            dc.fillPolygon([[x + STRIPE_LEANS, up], [x + STRIPE_LEANS + step / 2, up], [x + step / 2, up + STRIPE_HIGH], [x, up + STRIPE_HIGH]] as Array<Graphics.Point2D>);
+        }
         var say = story.words;
         var cut = say.find("\n");
-        text(dc, 0.3, mMiddle, cut == null ? say : say.substring(0, cut) as String, AMBER);
-        if (cut != null) { text(dc, 0.42, mMiddle, say.substring(cut + 1, null) as String, AMBER); }
-        // It flickers, and never all of it at once.
-        var flick = w.ms / 90;
-        if (flick % 7 < 5) { text(dc, 0.58, mSmall, story.lost, DIM_AMBER); }
-        dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < BARS; i++) {
-            var x = mWidth * (0.17 + 0.1 * i + 0.012 * (i * 5 % 3));
-            var wide = mWidth * (0.035 + 0.02 * ((i + flick / 7) % 3));
-            dc.fillRectangle(x, mHeight * 0.57, wide, mHeight * 0.13);
-        }
-        dc.fillRectangle(mWidth * 0.15, mHeight * 0.625, mWidth * 0.7, 4);
-        dc.setColor(0x8A8478, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(mWidth * 0.2, mHeight * 0.72, mWidth * 0.47, mHeight * 0.535);
-        dc.drawLine(mWidth * 0.47, mHeight * 0.535, mWidth * 0.86, mHeight * 0.6);
-        dc.drawLine(mWidth * 0.47, mHeight * 0.535, mWidth * 0.6, mHeight * 0.73);
+        if (cut != null) { say = say.substring(0, cut) + " " + say.substring(cut + 1, null); }
+        var font = dc.getTextWidthInPixels(say, mMiddle) > wide - 2 * SIGN_ROUND ? mSmall : mMiddle;
+        dc.drawText(mWidth / 2, mHeight * (SIGN_MIDDLE - 0.02), font, say, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var hint = story.hint;
+        var typed = (story.wordsMs - SIGN_OPENS_MS) / LETTER_MS;
+        if (typed > hint.length()) { typed = hint.length(); }
+        var from = (mWidth - dc.getTextWidthInPixels(hint, mSmall)) / 2;
+        dc.setColor(SIGN_HINT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(from, mHeight * (SIGN_MIDDLE + 0.09), mSmall, hint.substring(0, typed) as String, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // The zip line's handle, which the player holds on to.

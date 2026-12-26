@@ -63,9 +63,9 @@ def act(name):
 mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze"))
 
 
-def screen(words, ms, lost=""):
-    """A broken screen: what can still be read, then what can't."""
-    return "screen", words, lost, ms
+def screen(words, ms, hint=""):
+    """A sign: what it says, then where to go."""
+    return "screen", words, hint, ms
 
 
 def caption(words, ms):

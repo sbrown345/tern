@@ -55,8 +55,9 @@ class Story extends Script {
     var hand as Boolean = false;
     // What lies over the view, each for so many more ms.
     var words as String = "";
-    var lost as String = "";
+    var hint as String = "";
     var wordsFor as Number = 0;
+    var wordsMs as Number = 0;
     var caption as String = "";
     var captionFor as Number = 0;
     var spaceFor as Number = 0;
@@ -215,6 +216,7 @@ class Story extends Script {
         (arms as Arms).advance(step, world);
         if ((rush as Adrenaline).charge != null) { (rush as Adrenaline).advance(step, world); }
         wordsFor -= step;
+        wordsMs += step;
         captionFor -= step;
         spaceFor -= step;
         crewFor -= step;
@@ -456,8 +458,9 @@ class Story extends Script {
             open(mScenes[one as Number], world);
         } else if (what == DO_SCREEN) {
             words = mScreens[one as Number][0];
-            lost = mScreens[one as Number][1];
+            hint = mScreens[one as Number][1];
             wordsFor = a[at + 2] as Number;
+            wordsMs = 0;
         } else if (what == DO_WAKE) {
             for (var i = 0; i < world.monsters.size(); i++) {
                 if (world.monsters[i].group == one) { world.monsters[i].awake = true; }
