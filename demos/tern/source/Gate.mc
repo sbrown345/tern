@@ -185,6 +185,16 @@ class Gate {
         return out > 0 && out < FILLS_FROM * (toward - aside.abs()) && along(walls.x, walls.y).abs() < 0.5 && mShuts;
     }
 
+    // Whether any of it or of its glow, which goes on for nearly a square around its middle, can be between the sides of the view, 45 degrees out.
+    function shows(walls as Walls) as Boolean {
+        var dx = x - walls.x;
+        var dy = y - walls.y;
+        var ahead = dx * walls.sin + dy * walls.cos;
+        var aside = dx * walls.cos - dy * walls.sin;
+        var nearest = ahead - GATE_WIDE;
+        return nearest < GATE_NEAREST || (aside < 0 ? -aside : aside) < ahead * (1 + 1 / nearest);
+    }
+
     // Lights the edge of what `outline` found.
     function rim(dc as Graphics.Dc, lights as Lights) as Void {
         var tall = box[3] - box[1];

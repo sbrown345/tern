@@ -7,6 +7,7 @@ import Toybox.WatchUi;
 
 const SPEAKER_ZONE = 100;
 const SKIRT_PIECES = 4;
+const NOT_IN_BOOK = 1023;
 const DECK_TINT = 0x5A6270;
 const DECK_RIM = 0xC87840;
 // Leaves room for a piece of a link before the frame gets too long for play.
@@ -300,7 +301,18 @@ class TernView extends Stage {
             var opens = arms.linked() && (n == 1 || ranks[2] < 0);
             var own = upTo(book, at, rank, gate.wall);
             to = own >> 10;
-            own &= 1023;
+            own &= NOT_IN_BOOK;
+            var shows = gate.shows(made);
+            if (own == NOT_IN_BOOK || !shows) {
+                made.draw(dc, book, at, to, mAjar, mCast as Cast, rank);
+                at = to;
+                // Without its wall only its glow can still show.
+                if (shows) {
+                    gate.outline(made);
+                    gate.rim(dc, mLights as Lights);
+                }
+                continue;
+            }
             // The wall that it is on comes again with a hole in it.
             if (opens) {
                 made.draw(dc, book, at, own, mAjar, mCast as Cast, HIGHEST_RANK);
@@ -322,9 +334,9 @@ class TernView extends Stage {
         made.draw(dc, book, at, book.size(), mAjar, mCast as Cast, -1);
     }
 
-    // From where on a book's walls are nearer than a rank, times 1024, plus where one of those before is, or `at`.
+    // From where on a book's walls are nearer than a rank, times 1024, plus where one of those before is, or NOT_IN_BOOK.
     private function upTo(book as Array<Number>, at as Number, rank as Number, wall as Number) as Number {
-        var own = at;
+        var own = NOT_IN_BOOK;
         var end = book.size();
         while (at < end) {
             var it = book[at];

@@ -27,9 +27,12 @@ All of them ran within 226 stack slots. A second run gave the same times and pix
 
 ## Trials
 
-| Idea | From | State |
-| --- | --- | --- |
-| 1. Lists of what can be seen, worked out in advance | Crash Bandicoot | Running |
-| 2. Reuse what hasn't changed in the link's view | Voxide, Tundra | Won on its own. Waits for the combined test |
-| 3. Merge equal neighbours, drop covered draws | Voxide, PSX-Minecraft | Waits for 1 |
-| 4. Load expensive things before they are needed | Ridge Racer, Soul Reaver | Running |
+| Idea | From | On its own | In Tern |
+| --- | --- | --- | --- |
+| 1. Lists of what can be seen, worked out in advance | Crash Bandicoot | Lost | No. A bug that it found is fixed |
+| 2a. Work out a link's view once a frame | Tundra | Won | Yes |
+| 2b. Keep floors and ceilings while the camera is still | Voxide | Won when still | Decided after trial 3 |
+| 3. Merge equal neighbours, drop covered draws | Voxide, PSX-Minecraft | Running | |
+| 4. Get first uses ready early | Ridge Racer, Soul Reaver | Won for first uses | Yes |
+
+Each has its own page with every version, table and pixel check: [1](bench/trials/1-visibility.md), [2](bench/trials/2-reuse.md), [4](bench/trials/4-prewarm.md).
