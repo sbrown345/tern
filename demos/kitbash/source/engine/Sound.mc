@@ -62,13 +62,14 @@ class Sound {
 
     private function start(clip as Audio.AudioResource, lasts as Number) as Void {
         if (!on) { return; }
-        mAt = System.getTimer();
-        mQuietAt = mAt + lasts + GAP_MS;
         try {
             Audio.Output.play(clip, 0);
         } catch (e) {
             mClips = null;
             mSilence = null;
         }
+        // Only now, as a cold speaker holds up play() for longer than GAP_MS, and the clip ends that much later.
+        mAt = System.getTimer();
+        mQuietAt = mAt + lasts + GAP_MS;
     }
 }
