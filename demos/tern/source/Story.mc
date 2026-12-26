@@ -37,7 +37,7 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH }
 enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS }
 
 // The level whose opening has been seen, so that a second try starts at once.
@@ -67,6 +67,7 @@ class Story extends Script {
     var blinkMs as Number = -1;
     var scene as Array?;
     var arms as Arms?;
+    var rush as Adrenaline?;
     private var mAt as Number = 0;
     private var mCue as Number = 0;
     private var mHere as Array<Float> = [] as Array<Float>;
@@ -104,6 +105,7 @@ class Story extends Script {
         for (var i = 0; i < mProps.size(); i++) { turn(i, 0); }
         findPresses();
         arms = new Arms(self);
+        rush = new Adrenaline(self);
     }
 
     function isProp(column as Number, row as Number) as Boolean {
@@ -199,6 +201,7 @@ class Story extends Script {
         hand = false;
         Script.advance(step, world);
         (arms as Arms).advance(step, world);
+        if ((rush as Adrenaline).charge != null) { (rush as Adrenaline).advance(step, world); }
         wordsFor -= step;
         captionFor -= step;
         spaceFor -= step;
@@ -317,14 +320,22 @@ class Story extends Script {
 
     function shine(lights as Lights, world as World) as Void {
         (arms as Arms).shine(lights, world);
+        (rush as Adrenaline).shine(lights, world);
     }
 
     function extras() as Array<Array<Float> > {
-        return (arms as Arms).extras();
+        var at = (arms as Arms).extras();
+        var charge = (rush as Adrenaline).charge;
+        if (charge != null) { at.add([charge.x, charge.y, charge.z] as Array<Float>); }
+        return at;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
-        (arms as Arms).show(dc, walls, lights, i);
+        if (i < (arms as Arms).burners.size()) {
+            (arms as Arms).show(dc, walls, lights, i);
+        } else {
+            (rush as Adrenaline).show(dc, walls, lights);
+        }
     }
 
     function hit(world as World) as Void {
@@ -456,6 +467,8 @@ class Story extends Script {
             give(one as Number, world);
         } else if (what == DO_STAND) {
             stand(one as Number, a[at + 2] as Float, a[at + 3] as Float, a[at + 4] as Number, world);
+        } else if (what == DO_RUSH) {
+            (rush as Adrenaline).launch(one as Number, a[at + 2] as Number, world);
         }
     }
 

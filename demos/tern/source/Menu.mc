@@ -94,12 +94,17 @@ class MenuControls extends Controls {
 
     function onKeyPressed(event as WatchUi.KeyEvent) as Boolean {
         var key = event.getKey();
+        if (mGame.rushes()) {
+            if (key == WatchUi.KEY_ENTER && mGame.rush().marks.size() > 0) { mGame.rush().release(); }
+            return true;
+        }
         if (!mGame.chooses() || key != WatchUi.KEY_UP && key != WatchUi.KEY_DOWN) { return Controls.onKeyPressed(event); }
         mGame.menu.move(key == WatchUi.KEY_UP ? -1 : 1);
         return true;
     }
 
     function onBack() as Boolean {
+        if (mGame.rushes() && mGame.rush().undo()) { return true; }
         if (!mGame.chooses()) { return Controls.onBack(); }
         if (mGame.menu.debugs) {
             mGame.pause();
@@ -114,6 +119,17 @@ class MenuControls extends Controls {
         return true;
     }
 
+    function onTap(event as WatchUi.ClickEvent) as Boolean {
+        if (!mGame.rushes()) { return Controls.onTap(event); }
+        var at = event.getCoordinates();
+        mGame.rush().tap(at[0], at[1], mGame.walls as Walls, mGame.world as World);
+        return true;
+    }
+
+    function onDrag(event as WatchUi.DragEvent) as Boolean {
+        return mGame.rushes() || Controls.onDrag(event);
+    }
+
     function onSelectable(event as WatchUi.SelectableEvent) as Boolean {
         if (!mGame.chooses()) { return Controls.onSelectable(event); }
         var zone = event.getInstance();
@@ -123,6 +139,7 @@ class MenuControls extends Controls {
     }
 
     function onSwipe(event as WatchUi.SwipeEvent) as Boolean {
+        if (mGame.rushes()) { return true; }
         if (!mGame.chooses()) { return Controls.onSwipe(event); }
         var way = event.getDirection();
         if (way != WatchUi.SWIPE_UP && way != WatchUi.SWIPE_DOWN) { return false; }

@@ -10,7 +10,7 @@ import { told, trace, type Step } from "./trace.ts";
 
 const STACK_SLOTS = 226;
 const LINKER = 5;
-const STORY = LEVELS.filter((name) => name !== "workshop");
+const STORY = LEVELS.filter((_, n) => n < WORKSHOP);
 // Before an open link with the camera still, still while a machine moves in the room beyond, and only turning.
 const STANDS = ["still", "stirs", "turns"];
 const STARTS = LEVELS.map((name) => `start-${name}`);

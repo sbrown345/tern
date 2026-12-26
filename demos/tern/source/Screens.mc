@@ -203,6 +203,10 @@ class Screens extends Overlay {
             var from = MUZZLES[HEADS_OF[w.weapon][0]];
             (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
             weapon(dc, w, kit, lights);
+            if (at == AT_PLAY && (story.rush as Adrenaline).phase != RUSH_IDLE) {
+                (story.rush as Adrenaline).over(dc, view.walls as Walls, lights, self, mWidth * DRUM_ACROSS + from[0], mHeight * DRUM_DOWN + from[1]);
+                return;
+            }
         }
         if (at == AT_PLAY) {
             if (story.rides) {
@@ -220,6 +224,15 @@ class Screens extends Overlay {
         } else {
             card(dc, "END OF THE LINE", "TIME " + clock(view.pastMs), (view as TernView).holes == 0 ? "NO HOLES IN THE HULL" : (view as TernView).holes + ((view as TernView).holes == 1 ? " HOLE" : " HOLES") + " IN THE HULL", "START  TITLE", AMBER);
         }
+    }
+
+    function prompt(dc as Graphics.Dc, say as String) as Void {
+        banner(dc, say);
+    }
+
+    function figure(dc as Graphics.Dc, n as Number, x as Float, y as Float) as Void {
+        var picture = words(dc, mFigures, n.toString(), PALE);
+        dc.drawBitmap(x - picture.getWidth() / 2, y - picture.getHeight() / 2, picture);
     }
 
     // On the side that it came from.

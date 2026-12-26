@@ -2,5 +2,6 @@
     <audios>
         <audio id="Drip" filename="drip.wav"/>
         <audio id="Falls" filename="falls.wav"/>
+        <audio id="Heart" filename="heart.wav"/>
     </audios>
 </resources>

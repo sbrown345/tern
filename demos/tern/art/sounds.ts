@@ -27,3 +27,7 @@ save("falls", 1.1, 0.4, (_, u) => {
   lower += (low - lower) * 0.02;
   return (low - lower) * Math.sin(Math.PI * u) ** 0.8;
 });
+
+// Two low thumps, the second softer. A watch's speaker hardly plays the thump itself, so each has a knock on top.
+const thump = (t: number) => (t < 0 ? 0 : Math.sin(2 * Math.PI * (150 * t - 160 * t * t)) * Math.exp(-t * 26) + 0.35 * Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t * 90));
+save("heart", 0.42, 0.6, (t) => thump(t) + 0.6 * thump(t - 0.17));

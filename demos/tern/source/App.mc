@@ -16,6 +16,8 @@ const QUIET_MS = 50;
 const SWIPE_HINT = "SWIPE UP: NEXT DRUM";
 const NO_ROCKETS = "NO CHARGES";
 const MORE_ROCKETS = "CHARGES";
+// The levels at the end of the list that no other leads to.
+const OFF_STORY = 2;
 
 function listed() as Number {
     return levelNames().size();
@@ -88,9 +90,35 @@ class TernView extends Stage {
         return at == AT_TITLE || at == AT_PAUSE;
     }
 
+    function rush() as Adrenaline {
+        return ((world as World).script as Story).rush as Adrenaline;
+    }
+
+    // Whether time is slow, or the gun fires at what was marked.
+    function rushes() as Boolean {
+        return at == AT_PLAY && world != null && walls != null && rush().busy();
+    }
+
+    protected function passes(w as World, ms as Number) as Number {
+        var rush = (w.script as Story).rush as Adrenaline;
+        var was = rush.phase;
+        if (was == RUSH_IDLE && rush.charge == null) { return ms; }
+        var left = rush.pace(ms, w);
+        if (was != rush.phase && (was == RUSH_IDLE || rush.phase == RUSH_IDLE)) {
+            touch.forget();
+            listen();
+        }
+        return left;
+    }
+
     // Lays out the menu's rows for a finger, or what it can do in play.
     private function listen() as Void {
         if (mWidth == 0) { return; }
+        if (rushes()) {
+            // Without zones a tap comes with its place.
+            setLayout([] as Array<WatchUi.Drawable>);
+            return;
+        }
         if (!chooses()) {
             Stage.hear(mWidth, mHeight);
             return;
@@ -250,7 +278,7 @@ class TernView extends Stage {
 
     // For a link, as soon as its drum is in hand and then an end of it is there. Else the words of the next drum.
     protected function spare(dc as Graphics.Dc, w as World, spentMs as Number) as Boolean {
-        if (at != AT_PLAY || w.staged) { return false; }
+        if (at != AT_PLAY || w.staged || rush().phase != RUSH_IDLE) { return false; }
         if (spentMs > LINK_UNTIL_MS) { return true; }
         var gates = ((w.script as Story).arms as Arms).gates;
         if (mThrough == null && w.weapon == LINKER) {
@@ -493,8 +521,7 @@ class TernView extends Stage {
         }
         pastMs += w.ms;
         holes += (w.script as Story).made;
-        // The workshop comes last in the list and isn't part of the story.
-        if (number + 2 >= listed()) {
+        if (number + 1 >= listed() - OFF_STORY) {
             at = AT_WON;
             return;
         }

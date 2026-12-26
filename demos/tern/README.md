@@ -69,6 +69,8 @@ A level alone needs neither Blender nor its renders to have changed: `uv run dem
 
 **LEVELS**, then **WREN'S WORKSHOP**, has all six to try, on machines that sleep. The story itself gives out only bolts, charges and flares so far. `source/Arms.mc` runs the others.
 
+**LEVELS**, then **TRIAL ROOM**, is where new ideas are tried. Walk north for the first, Adrenaline. [FEATURES.md](FEATURES.md) says which are in and what each costs.
+
 | Drum | Takes | Does |
 | --- | --- | --- |
 | Bolts | 1 cell | The plain shot |

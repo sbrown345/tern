@@ -470,12 +470,18 @@ class Stage extends WatchUi.View {
         mSky = new Sky(kit.sky as Graphics.BufferedBitmap, width, height);
     }
 
+    // How much time passes in the world in so many real ms.
+    protected function passes(w as World, ms as Number) as Number {
+        return ms;
+    }
+
     private function play(w as World) as Void {
         var now = System.getTimer();
         var ms = now - mLast;
         mLast = now;
         var real = ms > MAX_REAL_MS ? MAX_REAL_MS : ms;
-        if (ms > MAX_STEP_MS) { ms = MAX_STEP_MS; }
+        if (!frozen && at == AT_PLAY) { real = passes(w, real); }
+        ms = real > MAX_STEP_MS ? MAX_STEP_MS : real;
         if (!frozen && (at == AT_PLAY || at == AT_TITLE)) {
             if (at == AT_PLAY) { touch.step(w, now); }
             if (at == AT_TITLE || botPlays) { (mBot as Bot).advance(w, ms); }

@@ -1,6 +1,6 @@
 // Written again from the source, as the page can't read constants.
 const WIDE = 18, HIGH = 14, TURN = 2 * Math.PI, HEAD = 1.1, FOOT = 2.2;
-const LEVELS = ["1 Blackout Stores", "4 Waterworks", "5 The Tram"];
+const LEVELS = ["1 Blackout Stores", "3 The Drain", "4 Waterworks", "5 The Tram", "Wren's Workshop", "Trial Room"];
 const SOLID = 0, CRATE = 4, AIR = 7, PIT = 8, DOOR = 10, CRACK = 3;
 const [ENTER, PRESS] = [1, 2], HAS_WIRE = 6;
 const MACHINES = [["Flyer", "#ff9a5c"], ["Heavy", "#ff5fa8"], ["Keeper", "#5cc8ff"]];

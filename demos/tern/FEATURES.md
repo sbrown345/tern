@@ -1,0 +1,56 @@
+# MJ Tern: the big features
+
+Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of each. An idea is only turned down after it has been built and measured. Times are predictions of `mj` for firmware 8.26, not from a watch.
+
+| | Feature | Place | State |
+| --- | --- | --- | --- |
+| B | [Adrenaline](#b-adrenaline) | Throughout, first in The Tram | **Playable** in the Trial Room |
+| H | A machine that only moves when you don't see it | The Drain | Next: the machine that vanishes is already there |
+| A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | Open. The fuse box and the lamps are there |
+| E | Cut holes you can walk through. Machines mend them | The Breach | Open. Cracked walls and the linker's hole are there |
+| F | Thick clouds of drifting specks, a few of which react | Garden, Outside, Reactor | Open |
+| G | Cameras that open doors and set traps far away | The Loop | Open. The linker already draws a second view |
+| C | The Petrel fills the window, and its shadow crosses the room | Star Deck | Open. That room's art has to shrink from 7.7 MB first |
+| I | A helmet that shows the same place at another time | Garden | Open. Needs a test of how three sets of walls fit in memory |
+| D | A machine of liquid metal that falls apart and gathers again | Waterworks | Open. That level has only 0.1 MB left, so it may need another place |
+| J | A boss as large as the room | Reactor | Open |
+
+## How each one gets in
+
+1. It is built in the **Trial Room**, the last level in the list.
+2. It is measured there: how long frames take, and how much memory it needs.
+3. It gets one place in the story, for a reason that the story gives.
+4. This page says what landed, what didn't and why.
+
+## B. Adrenaline
+
+A machine sends a charge at you. Just before it hits, time nearly stops and you are turned to face it. Tap what to shoot. Then the gun fires at each mark in the order you tapped.
+
+- **It can be lost.** The charge creeps closer while you think, so the same choice that saves you at once kills you 3.5 s later.
+- **The order matters.** Shoot the flyers first and the charge last, and you get all three if you are quick.
+- **START** fires early. **BACK** takes the last mark away, or pauses if there is none.
+- A mark goes to a charge, a machine, a drum of fuel or a fireball near the finger, or else to the wall.
+- The volley takes no cells, so nobody dies for having run out.
+
+Played by a script in the Trial Room, with three marks:
+
+| Marks | Ends |
+| --- | --- |
+| Charge, flyer, drum | Alive |
+| Flyer, flyer, charge | Alive, both flyers down |
+| The same after 3.5 s | Dead |
+| None | Dead, 3.9 s after time slowed |
+| Two on the walls | Dead |
+
+| Cost | p50 | Longest |
+| --- | --- | --- |
+| Time slowed | 91 ms | 92 ms |
+| The volley | 70 to 82 ms | 98 ms |
+
+Of the 91 ms the room itself takes 77. The dark rim takes most of the rest. It needs no more graphics memory.
+
+**Still open**
+
+- Keep one picture of the frozen room and draw only what changes. It would take 0.41 MB, more than The Tram has free.
+- Its first place in the story. The Tram needs a heavy, for which there may not be room.
+- Whether a hurried tap on a watch counts as a tap. If the finger slides, the watch may call it a drag, which now does nothing.

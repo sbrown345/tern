@@ -322,7 +322,7 @@ class Arms {
     }
 
     // How far off the first thing is that stops a shot, up to `most`, then the side that a solid square meets it with, or -1, and that square.
-    private function cast(world as World, x as Float, y as Float, dx as Float, dy as Float, most as Float) as Array<Float> {
+    function cast(world as World, x as Float, y as Float, dx as Float, dy as Float, most as Float) as Array<Float> {
         var level = world.level;
         var column = x.toNumber();
         var row = y.toNumber();
@@ -518,7 +518,7 @@ class Arms {
     }
 
     // Where a place shows on the screen and how far ahead that is, or null behind the player.
-    private function place(walls as Walls, x as Float, y as Float, z as Float) as Array<Float>? {
+    function place(walls as Walls, x as Float, y as Float, z as Float) as Array<Float>? {
         var dx = x - walls.x;
         var dy = y - walls.y;
         var ahead = dx * walls.sin + dy * walls.cos;
@@ -563,7 +563,7 @@ class Arms {
         }
     }
 
-    private function streak(dc as Graphics.Dc, from as Array<Float>, to as Array<Float>, wide as Float, narrow as Float, colour as Number) as Void {
+    function streak(dc as Graphics.Dc, from as Array<Float>, to as Array<Float>, wide as Float, narrow as Float, colour as Number) as Void {
         var dx = to[0] - from[0];
         var dy = to[1] - from[1];
         var long = Math.sqrt(dx * dx + dy * dy).toFloat() + 0.01;

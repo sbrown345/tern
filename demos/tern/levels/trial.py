@@ -1,0 +1,29 @@
+"""The Trial Room, off the story's way, where a new idea is tried before a place in the story gets it. Now: a charge that comes at the player among other threats."""
+from story import *
+
+LEVEL = dict(
+    tag="Trial", name="TRIAL ROOM",
+    dim=(0.26, 0.28, 0.34), plates=(1, 1, 1), facing=0, pixels=30, ceiling=24,
+    map="""
+PPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPP
+P.........PPPPPPPP
+P....b....PPPPPPPP
+P..d....d.PPPPPPPP
+P......o..PPPPPPPP
+P.........PPPPPPPP
+P.........PPPPPPPP
+P.........PPPPPPPP
+P.........PPPPPPPP
+P....@....PPPPPPPP
+P........XPPPPPPPP
+PPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPP
+""",
+    lamps=[(3, 10, "amber"), (8, 10, "amber"), (5, 7, "blue"), (2, 4, "amber"), (8, 4, "green")],
+    groups={(5, 10): "loader", (3, 9): "wings", (8, 9): "wings"},
+    looks={(5, 10): 180, (3, 9): 180, (8, 9): 180},
+    things={}, light=70, armed=True,
+    gives=dict(cells=24, charges=2),
+    script=[when(enter(1, 5, 9, 11), rush("loader", 3), wake("wings"))],
+)

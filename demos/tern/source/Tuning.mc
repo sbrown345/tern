@@ -20,7 +20,7 @@ const DRIP = CUE_MORE;
 
 // The app's own sounds, from CUE_MORE on.
 function moreCues() as Array<ResourceId> {
-    return [Rez.Audios.Drip, Rez.Audios.Falls] as Array<ResourceId>;
+    return [Rez.Audios.Drip, Rez.Audios.Falls, Rez.Audios.Heart] as Array<ResourceId>;
 }
 // From about this many squares off the player's lantern leaves things dark, or 0 if it only fades.
 const LANTERN_DIES = 4.6;

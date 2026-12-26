@@ -88,7 +88,7 @@ EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
 WOODEN_HATCH = False
 TELLS = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "drain", "waterworks", "tram", "workshop")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "drain", "waterworks", "tram", "workshop", "trial")]
 
 
 def tag(n):
