@@ -10,7 +10,7 @@ PPPPPPPPPPPPPPPPPP
 PPP1PPPPPPPPPPPPPP
 P.....PPPPPPPPPPPP
 P.SS.hPPPPPPPPPPPP
-PPPPDPP3PPPBPPBPPP
+PPPPDPW3WPPBPPBPPP
 P...d.....Pvvv..rP
 P.B...B...Pvvv.d.P
 P.........2vvv.d.P
@@ -18,9 +18,12 @@ P.........Kvvv...P
 P.........Pvvv...P
 P.B...B...Pvvv.o.P
 P..@..a.b.Pvvvb.XP
-PPPPPPPPPPPBPPBYPP
+PPPPPWPPPPPBPPBYPP
 PPPPPPPPPPPPPPPPPP
 """,
+    # The station is a hall, and the gulf is as high. The shed and the far platform's end are as low as a room.
+    roof=3.5, low=[(1, 9, 6, 12), (14, 2, 17, 5)],
+    loft="loft", lofts={"ribs": "loftribs", "W": "loftwin"},
     track=(5, 1, 16), button=(9, 6), ride=(2.4, 3.4),
     lamps=[(3, 7, "amber"), (8, 7, "amber"), (4, 3, "amber"), (8, 3, "amber"), (15, 6, "amber"), (15, 3, "green"), (1, 10, "blue")],
     props={"1": ["lever0", "lever1"], "2": ["button0", "button1"], "3": ["screen"]},

@@ -3,12 +3,15 @@ from story import *
 
 LEVEL = dict(
     tag="Waterworks", name="4  WATERWORKS",
-    dim=(0.27, 0.30, 0.36), plates=(1, 1, 1), roof=2.5, facing=45, pixels=30, ceiling=24,
-    parts={"P": "tall", "B": "tallribs", "V": "tallpipes", "K": "tallcrack", "Z": "tallcrack"}, coarse=("ashlar", "tallcrack", "tallribs", "tallpipes", "flight", "footing", "hull"),
+    dim=(0.27, 0.30, 0.36), plates=(1, 1, 1), facing=45, pixels=30, ceiling=20, ashlar="panel",
+    # In from a low pump room to a hall with the water at its feet, and out by ways as low as a room.
+    roof=3.5, low=[(1, 2, 5, 5), (11, 2, 17, 5)],
+    loft="loft", lofts={"ribs": "loftribs", "W": "loftwin"},
+    parts={"Z": "crack"}, coarse=("crack", "pipes", "flight", "footing", "hull"),
     small=("heavy",),
     map="""
 PPPPPPPPPPPPPPPPPP
-PP1VPPPPPPPBPPPPPP
+PP1VPPPWPPWBPPWPPP
 P....vvvvv......PP
 P....vvvvv.....dZP
 P....vvvvv......PP
@@ -40,7 +43,7 @@ PPPPPPPPPPPPPPPPPP
 """,
     wire=((4, 10), (10, 10), (1.0, 0.78, 0.52, 0.2, 0.1, 0.04, 0.0)),
     lamps=[(2, 9, "amber"), (2, 6, "amber"), (1, 2, "amber"), (7, 5, "amber"), (8, 2, "blue"), (12, 10, "amber"), (13, 6, "amber"), (12, 3, "green"), (15, 3, "blue")],
-    props={"1": ["valve1", "valve0"], "2": ["valve1", "valve0"], "3": ["air1", "tall"], "Z": ["tallcrack", "tallmended"]},
+    props={"1": ["valve1", "valve0"], "2": ["valve1", "valve0"], "3": ["air1", "panel"], "Z": ["crack", "mended"]},
     hull={(16, 2): "3"},
     looks={(15, 10): 90, (15, 8): 270, (14, 6): 180},
     groups={(15, 8): "heavies", (14, 6): "heavies", (15, 10): "mender"},

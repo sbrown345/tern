@@ -438,17 +438,18 @@ class Stage extends WatchUi.View {
     private function lay(level as Level, kit as Kit, width as Number, height as Number) as Void {
         mRoof = level.roof;
         mHasWater = level.mirrors.size() > 0;
-        mSnug = level.cellar && kit.planes.size() > 3;
+        mSnug = level.lows.size() > 0;
         for (var i = 0; i < kit.planes.size(); i++) {
-            var up = i % 2 == 1;
+            var snug = mSnug && i == kit.planes.size() - 1;
+            var up = i % 2 == 1 || snug;
             // From the open wagon the ceiling is nearer, and then more of its strips' ends show.
             var drop = up ? WALL - EYE - (level.track.size() > 0 ? DECK : 0.0) : EYE;
             var edges = level.lantern != 0 ? (up ? ROOF_EDGES : CELLAR_EDGES) : up ? CEILING_EDGES : level.flat && !level.slanted ? FLOOR_EDGES : YARD_EDGES;
             if (level.tipped) { edges = up ? TIP_CEILING_EDGES : TIP_FLOOR_EDGES; }
-            if (up && level.cellar && level.lantern == 0) { edges = i == 3 ? CEILING_EDGES : HIGH_EDGES; }
+            if (up && !snug && level.cellar && level.lantern == 0) { edges = HIGH_EDGES; }
             if (level.tall) { edges = i == 0 ? HALL_EDGES : up ? UNDER_EDGES : GALLERY_EDGES; }
             // Nobody sees both the gallery's floor and its underside, and under one roof each is on the screen before the next is turned, unless water mirrors the ceiling later.
-            var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar && i != 3, i == 3 && !(mSnug && mHasWater) || i == 2 && (level.tall || level.cellar && !mHasWater) ? mPlans[1].picture : null);
+            var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar && !snug, (snug ? !mHasWater : i == 3) || !up && i == 2 && (level.tall || level.cellar && !mHasWater) ? mPlans[1].picture : null);
             mPlans.add(plan);
             mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
         }
@@ -1031,8 +1032,9 @@ class Stage extends WatchUi.View {
     private function snug(dc as Graphics.Dc, made as Walls, strips as Number) as Void {
         var over = WALL - made.eye;
         if (strips == 0 || over <= 0) { return; }
-        mPlans[3].turn(made, strips & 63, strips >> 6, true);
-        mFloors[3].lay(dc, over, strips & 63, strips >> 6);
+        var at = mPlans.size() - 1;
+        mPlans[at].turn(made, strips & 63, strips >> 6, true);
+        mFloors[at].lay(dc, over, strips & 63, strips >> 6);
     }
 
     private function slope(dc as Graphics.Dc, made as Walls, strips as Number) as Void {

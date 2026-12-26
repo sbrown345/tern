@@ -82,9 +82,9 @@ def enter(level):
     FIRES = [(x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == "f"]
     RAMP_SQUARES = [(x, y) for y in range(HIGH) for x in range(WIDE) if ZONES[y][x] == "n"]
     ROOF, LANTERN, STOREY, LEVEL = level.get("roof"), "lantern" in level, level.get("storey"), level
-    LOFTS = sorted({"upper", level["loft"], *level["lofts"].values()}) if "low" in level else []
+    LOFTS = sorted({*["upper"] * ("zones" in level), level["loft"], *level["lofts"].values()}) if "low" in level else []
     TIPS = "tips" in level or "wire" in level or "track" in level
-    assert "track" not in level or "zones" not in level and not ROOF and not STOREY, f"{level['name']}: a train needs one flat floor"
+    assert "track" not in level or "zones" not in level and not STOREY, f"{level['name']}: a train needs one flat floor"
     WIRE = wired(*level["wire"]) if "wire" in level else {}
     # How high a raised square is, and what is on the gallery.
     RISE = STOREY or K.RAISED
@@ -364,15 +364,7 @@ def paired(walls):
                 taken |= {*some}
                 add(some, part, base=0.0, whole=True, light=f["light"] if part == "casement" else np.mean([walls[j]["light"] for j in some], 0))
         taken = set()
-    for i, f in single:
-        part, many = K.PAIRS.get(NAMES[f["part"]], (None, 0)) if (ROOF or STOREY) and NAMES[f["part"]] not in LEVEL.get("unpaired", ()) else (None, 0)
-        some = tuple(beside(f, n, NAMES[f["part"]], f["base"]) for n in range(many))
-        if part is None or None in some or {*some} & taken or any(walls[j]["slope"] != f["slope"] for j in some):
-            continue
-        taken |= {*some}
-        add(some, part)
-    # In a hall with a loft on its walls, two squares of both are one from afar.
-    taken = set()
+    # In a hall with a loft on its walls, two squares of both are one from afar. They come first, as what they take is no longer there for a pair of either.
     for i, f in single if "low" in LEVEL else ():
         low = NAMES[f["part"]]
         part, loft = K.STACKS.get(low, (None, None))
@@ -381,6 +373,14 @@ def paired(walls):
             continue
         taken |= {*some}
         add(some, part, top=ROOF, lofts=some[2:])
+    taken = set()
+    for i, f in single:
+        part, many = K.PAIRS.get(NAMES[f["part"]], (None, 0)) if (ROOF or STOREY) and NAMES[f["part"]] not in LEVEL.get("unpaired", ()) else (None, 0)
+        some = tuple(beside(f, n, NAMES[f["part"]], f["base"]) for n in range(many))
+        if part is None or None in some or {*some} & taken or any(walls[j]["slope"] != f["slope"] for j in some):
+            continue
+        taken |= {*some}
+        add(some, part)
     # And from near by, a wall brings the loft over it.
     for i, f in single if "low" in LEVEL else ():
         over = next((j for loft in LOFTS for j in [beside(f, 0, loft, f["top"])] if j is not None), None)
@@ -1498,7 +1498,11 @@ def books(cell, walls, index, pairs):
             if any(cut(f) for f in walls[pair].get("lofts", ())):
                 continue
             some = [f for f in some if f in shown]
+            if len({f in first for f in some}) > 1:
+                continue
             if len(some) > 1:
+                if some[0] in first:
+                    first.add(pair)
                 shown[pair] = functools.reduce(lambda a, b: a | b, [shown.pop(f) for f in some])
         through = shown
         ranks = [r + OUTSIDE * (f in first) for f, r in enumerate(ranked)]
@@ -1516,10 +1520,10 @@ def books(cell, walls, index, pairs):
             # The floor goes on under the first step, and however far off a flight is, some of it shows.
             low = lay(LOW, False) or sloping
             seen.depths[LOW, h, False] = seen.depths[LOW, h, True] = min(low[0], sloping[0]), max(low[1], sloping[1])
-        roofs = {plane: [bands(lay(plane, shut), ROOF_EDGES if LANTERN else HIGH_EDGES if ROOF else TIP_CEILING_EDGES if TIPS else CEILING_EDGES, ROOF - K.EYE - height(x, y, 0.98) if ROOF else K.WALL - K.EYE - K.DECK * is_track(x, y)) for shut in (True, False)] for plane in (SECOND_CEILING, CEILING)}
+        roofs = {plane: [bands(lay(plane, shut), ROOF_EDGES if LANTERN else HIGH_EDGES if ROOF else TIP_CEILING_EDGES if TIPS else CEILING_EDGES, ROOF - K.EYE - height(x, y, 0.98) - K.DECK * is_track(x, y) if ROOF else K.WALL - K.EYE - K.DECK * is_track(x, y)) for shut in (True, False)] for plane in (SECOND_CEILING, CEILING)}
         strips = lambda plane: (roofs[plane][1] >> 6) - (roofs[plane][1] & 63)
         if "low" in LEVEL:
-            low = [bands(lay(SECOND_CEILING, shut), CEILING_EDGES, K.WALL - K.EYE - height(x, y, 0.02)) if snug else 0 for shut in (True, False)]
+            low = [bands(lay(SECOND_CEILING, shut), TIP_CEILING_EDGES if TIPS else CEILING_EDGES, K.WALL - K.EYE - height(x, y, 0.02) - K.DECK * is_track(x, y)) if snug else 0 for shut in (True, False)]
             roofs[CEILING] = [a | b << 12 for a, b in zip(roofs[CEILING], low)]
         high = not ROOF and strips(SECOND_CEILING) > strips(CEILING)
         roof = roofs[SECOND_CEILING if high else CEILING]
@@ -1547,9 +1551,9 @@ def books(cell, walls, index, pairs):
 def planes(level):
     """The pictures of floors and ceilings a level has: name, plane, and pixels for each square."""
     hilly = "zones" in level
-    assert "low" not in level or hilly and "roof" in level, f"{level['name']}: low ceilings need a roof and something raised"
+    assert "low" not in level or "roof" in level, f"{level['name']}: low ceilings need a higher roof"
     low = [("roof", SECOND_CEILING, level.get("ceiling", K.CEILING_PIXELS))] if "low" in level else []
-    return [("floor", LOW, level.get("pixels", K.FLOOR_PIXELS)), ("ceiling", CEILING, level.get("ceiling", K.CEILING_PIXELS))] + ([("raised", UP, K.RAISED_PIXELS)] + [("roof", SECOND_CEILING, K.CEILING_PIXELS)] * any("U" in row for row in level["zones"].split("\n")) if hilly and "roof" not in level and "storey" not in level else [("raised", UP, K.RAISED_PIXELS)] + low if hilly else [])
+    return [("floor", LOW, level.get("pixels", K.FLOOR_PIXELS)), ("ceiling", CEILING, level.get("ceiling", K.CEILING_PIXELS))] + ([("raised", UP, K.RAISED_PIXELS)] + [("roof", SECOND_CEILING, K.CEILING_PIXELS)] * any("U" in row for row in level["zones"].split("\n")) if hilly and "roof" not in level and "storey" not in level else [("raised", UP, K.RAISED_PIXELS)] + low if hilly else low)
 
 
 def packed(f, colour, used):
@@ -1596,7 +1600,7 @@ def bake(n, pool):
     used = sorted({f["part"] for f in walls} | {*leaves.values()} | {NAMES.index(p) for p in K.WAGON if "track" in LEVEL} | {NAMES.index(p) for states in level.get("props", {}).values() for p in states})
     assert len(used) <= 32 and (not LANTERN or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: {len(used)} parts, or one that a lantern can't light"
     start = next(q for c, q in spots if c == "@")
-    lay = lambda x, y: sum(leads(x, y, *d) << i for i, d in enumerate(STEPS)) | is_fenced(x, y, 1) << 4 | is_fenced(x, y, -1) << 5 | is_sky(x, y) << 8 | is_raised(x, y) << 9 | is_upper(x, y) << 10 | is_low(x, y) << 11 if is_open(x, y) else 0
+    lay = lambda x, y: sum(leads(x, y, *d) << i for i, d in enumerate(STEPS)) | is_fenced(x, y, 1) << 4 | is_fenced(x, y, -1) << 5 | is_sky(x, y) << 8 | is_raised(x, y) << 9 | is_upper(x, y) << 10 if is_open(x, y) else 0
     if STOREY:
         cells = [kind(x, y) if layer == 0 else (EXIT if ABOVE[y][x] == "X" else FLOOR) if has_gallery(x, y) else AIR if is_open(x, y) and is_lofty(x, y) else SOLID for x, y, layer in storeys]
         spots = [(c, (x, y + layer * HIGH)) for c, (x, y, layer) in spots]
@@ -1640,7 +1644,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS]]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in DOOR_KINDS], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())]]
 
 
 def has(part, size):

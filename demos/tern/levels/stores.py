@@ -9,6 +9,8 @@ LEVEL = dict(
     dim=(0.30, 0.31, 0.35), plates=(1, 1, 1), facing=180, pixels=28, ceiling=16, ashlar="panel", coarse=("ribs", "hull", "crate", "door", "crack", "footing", "flight"),
     # A hall and a loading bay with racks up to the roof. The workshop, the way between them and the lock are as low as a room.
     roof=3.5, low=[(1, 1, 10, 4), (10, 4, 12, 7), (12, 9, 17, 12), (16, 5, 17, 6)],
+    # Its pictures fill all the room there is.
+    unpaired=("panel", "loft"),
     loft="loft", lofts={"ribs": "loftribs", "shelves": "racks", "arrow": "racks", "W": "loftwin"},
     map="""
 PPPPPPPPPPPPPPPPPP

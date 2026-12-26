@@ -29,7 +29,6 @@ const LAY_DESCENDS = 128;
 const LAY_SKY = 256;
 const LAY_RAISED = 512;
 const LAY_UPPER = 1024;
-const LAY_LOW = 2048;
 // The numbers in front of a book's walls: flags and how many walls come before the ramp and before the raised floor, then which strips to lay.
 const BOOK_SKY = 1;
 const BOOK_LOW = 2;
@@ -115,6 +114,8 @@ class Level {
     var shaft as Array<Number> = [] as Array<Number>;
     // The parts that a wall can have over it.
     var lofts as Array<Number> = [] as Array<Number>;
+    // Boxes round the squares with a room's ceiling, under a higher roof.
+    var lows as Array<Array<Number> > = [] as Array<Array<Number> >;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
@@ -174,6 +175,7 @@ class Level {
             models = a[30] as Array<Number>;
             shaft = a[31] as Array<Number>;
             lofts = a[32] as Array<Number>;
+            lows = a[33] as Array<Array<Number> >;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;
@@ -204,6 +206,14 @@ class Level {
         if (y < hole[1]) { hole[1] = y; }
         if (x >= hole[2]) { hole[2] = x + 1; }
         if (y >= hole[3]) { hole[3] = y + 1; }
+    }
+
+    function isLow(x as Float, y as Float) as Boolean {
+        for (var i = 0; i < lows.size(); i++) {
+            var box = lows[i];
+            if (x >= box[0] && y >= box[1] && x < box[2] && y < box[3]) { return true; }
+        }
+        return false;
     }
 
     function inShaft(cell as Number) as Boolean {

@@ -87,11 +87,12 @@ What shows in a link is the other room itself, drawn from where the eye would be
 
 ## Rooms of different heights
 
-A level with a `roof` can have squares with a low ceiling of their own. `low` lists them as boxes: west, south, east and north. Everything else is as high as the roof, and the way from one to the other is an opening under a wall. `levels/stores.py` is the first.
+A level with a `roof` can have squares with a low ceiling of their own. `low` lists them as boxes: west, south, east and north. Everything else is as high as the roof, and the way from one to the other is an opening under a wall. Blackout Stores, Waterworks and The Tram are built like that.
 
 - A wall in the high part is a plain wall, 1.5 squares high, with a loft over it. `lofts` says which loft goes over which part or letter, and `loft` the usual one. Together they have to reach the roof, or the bake stops.
-- From afar, two squares of wall and loft are one picture. `STACKS` in `art/plan.py` names it.
-- Such a level needs `zones` with something raised, and a door needs a low square.
+- From afar, two squares of wall and loft are one picture. `STACKS` in `art/plan.py` names it. From under a low ceiling the lofts are drawn on their own, so two of them are one picture too. `unpaired` turns that off where there is no memory for it, as in Blackout Stores.
+- A door needs a low square. The floor can be flat, or have `zones`, a track and pits.
+- Water doesn't mirror a low ceiling. It stays black there.
 - A sight line from the eye passes the low ceiling's height only once. So the watch draws the high ceiling, then what is above the low ones and partly hidden by them, then the low ceilings, then the rest.
 - Long straight views cost most, as every wall has two parts. Bend the ways between halls.
 
@@ -101,13 +102,13 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 
 | Level | p50 | p95 | Most |
 | --- | --- | --- | --- |
-| Blackout Stores | 58.7 ms | 77.9 ms | 98.0 ms |
-| Waterworks | 52.4 ms | 74.1 ms | 89.2 ms |
-| The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
+| Blackout Stores | 58.3 ms | 77.9 ms | 98.0 ms |
+| Waterworks | 64.9 ms | 96.8 ms | 121.4 ms |
+| The Tram | 62.1 ms | 84.8 ms | 99.4 ms |
 
 The Drain hasn't had this check. Played from start to exit it takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
-Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 66 ms at p50 and 94 ms at p95, with 17 of 771 frames over 100 ms, up to 109 ms, Waterworks 62 and 84 ms, and The Tram 70 and 90 ms. Frames up to 125 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 66 ms at p50 and 94 ms at p95, with 17 of 771 frames over 100 ms, up to 109 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 

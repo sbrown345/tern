@@ -20,20 +20,24 @@ def materials():
         P.material(name, colour, glow=glow)
 
 
-def plate(x0, x1, z0, z1, near, far, name, cut=0.07, bevel=0.008):
-    """A block with its four corners cut off."""
-    points = [(x0 + cut, z0), (x1 - cut, z0), (x1, z0 + cut), (x1, z1 - cut), (x1 - cut, z1), (x0 + cut, z1), (x0, z1 - cut), (x0, z0 + cut)]
+def slab(points, near, far, name, bevel=0.0):
+    """A flat piece with these corners, each x and z."""
     m = bmesh.new()
     front = m.faces.new([m.verts.new((x, near, z)) for x, z in points])
     solid = bmesh.ops.extrude_face_region(m, geom=[front])
     bmesh.ops.translate(m, vec=(0, far - near, 0), verts=[v for v in solid["geom"] if isinstance(v, bmesh.types.BMVert)])
     bmesh.ops.recalc_face_normals(m, faces=m.faces)
-    data = bpy.data.meshes.new("plate")
+    data = bpy.data.meshes.new("slab")
     m.to_mesh(data)
     m.free()
-    o = bpy.data.objects.new("plate", data)
+    o = bpy.data.objects.new("slab", data)
     bpy.context.scene.collection.objects.link(o)
     return P.finish(o, name, bevel)
+
+
+def plate(x0, x1, z0, z1, near, far, name, cut=0.07, bevel=0.008):
+    """A block with its four corners cut off."""
+    slab([(x0 + cut, z0), (x1 - cut, z0), (x1, z0 + cut), (x1, z1 - cut), (x1 - cut, z1), (x0 + cut, z1), (x0, z1 - cut), (x0, z0 + cut)], near, far, name, bevel)
 
 
 def disc(x, z, r, near, far, name):
@@ -137,23 +141,16 @@ def door(lamp_name="bluelamp"):
     disc(0.5, 0.77, 0.06, -0.01, 0.05, "enamel")
 
 
-def broken(h, name):
-    """Slabs of a wall with dark gaps between them."""
-    P.box(0, 1, 0, h, 0.1, 0.11, "black", 0)
-    rows = [0.0, 0.3, 0.62, 0.9, 1.22, 1.5] + ([1.85, 2.2, 2.5] if h > 2 else [])
-    for i in range(len(rows) - 1):
-        z0, z1 = rows[i], rows[i + 1]
-        cut = 0.5 + (0.13, -0.1, 0.06, -0.15, 0.1, -0.05, 0.12, -0.1)[i]
-        for x0, x1, turn in ((0, cut, 1), (cut, 1, -1)):
-            o = P.box(x0 + (0.016 if x0 else 0), x1 - (0.016 if x1 < 1 else 0), z0 + (0.013 if z0 else 0), z1 - (0.013 if z1 < h else 0), 0.01 + 0.012 * (i % 2), 0.09, name(i) if callable(name) else name, 0.014)
-            o.rotation_euler.y = math.radians(turn * (2.2 if i % 2 else -2.6))
-
-
 def crack(h=1.5):
-    broken(h, lambda i: "shade" if i % 2 else "enamel")
-    for x, z, long, turn in ((0.42, 0.75, 0.55, 20), (0.62, 1.05, 0.5, -28), (0.4, 0.35, 0.4, -35)):
-        o = P.box(x - 0.014, x + 0.014, z - long / 2, z + long / 2, 0.0, 0.02, "black", 0)
-        o.rotation_euler.y = math.radians(turn)
+    """A panel that has burst. The dark behind it shows through a rift from top to bottom, with bright lips."""
+    panel(h)
+    rift = [(0.60, 0.93, 0.004), (0.50, 0.87, 0.02), (0.57, 0.80, 0.03), (0.43, 0.70, 0.05), (0.54, 0.62, 0.075), (0.45, 0.53, 0.09), (0.57, 0.43, 0.07), (0.44, 0.34, 0.05), (0.52, 0.25, 0.035), (0.45, 0.17, 0.004)]
+    splits = [((0.45, 0.70, 0.02), (0.31, 0.76, 0.014), (0.24, 0.73, 0.01), (0.12, 0.80, 0.002)), ((0.55, 0.62, 0.025), (0.69, 0.66, 0.018), (0.77, 0.60, 0.012), (0.92, 0.64, 0.002)), ((0.45, 0.53, 0.03), (0.30, 0.46, 0.018), (0.20, 0.49, 0.01), (0.08, 0.42, 0.002)), ((0.56, 0.43, 0.03), (0.70, 0.36, 0.018), (0.80, 0.38, 0.01), (0.90, 0.31, 0.002))]
+    for line in (rift, *splits):
+        for wider, near, far, name in ((0.012, 0.0, 0.03, "steel"), (0.0, -0.004, 0.0, "black")):
+            across = (1, 0) if line is rift else (0, 1)
+            edge = lambda side: [(x + side * (w + wider) * across[0], z * h + side * (w + wider) * across[1]) for x, z, w in line]
+            slab([*edge(-1), *edge(1)[::-1]], near, far, name)
 
 
 def hull(h=1.5):
@@ -384,6 +381,14 @@ def raised(build, by):
         o.location.z += by
 
 
+def panels():
+    pair(panel)
+
+
+def lofts():
+    pair(loft)
+
+
 def hallwalls():
     def one():
         panel()
@@ -396,30 +401,6 @@ def hallracks():
         shelves()
         raised(racks, 1.5)
     pair(one)
-
-
-def tall():
-    panel(2.5)
-
-
-def tallribs():
-    ribs(2.5)
-
-
-def tallpipes():
-    pipes(2.5)
-
-
-def tallcrack():
-    crack(2.5)
-
-
-def tallmended():
-    mended(2.5)
-
-
-def ashlar():
-    panel(1.5)
 
 
 def cut():
@@ -444,18 +425,6 @@ def pair(build, wide=2):
         for o in {*bpy.context.scene.objects} - before:
             o.location.x += i
     P.squeezed(wide)
-
-
-def talls():
-    pair(tall, 3)
-
-
-def pipeline():
-    pair(tallpipes, 3)
-
-
-def ashlars():
-    pair(ashlar)
 
 
 def footing():

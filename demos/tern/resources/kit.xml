@@ -27,21 +27,6 @@
     <bitmap id="cut_00" filename="kit/cut-00.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cut_01" filename="kit/cut-01.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cut_02" filename="kit/cut-02.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_00" filename="kit/tall-00.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_01" filename="kit/tall-01.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_02" filename="kit/tall-02.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_00" filename="kit/tallribs-00.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_01" filename="kit/tallribs-01.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_02" filename="kit/tallribs-02.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_00" filename="kit/tallpipes-00.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_01" filename="kit/tallpipes-01.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_02" filename="kit/tallpipes-02.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_00" filename="kit/tallcrack-00.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_01" filename="kit/tallcrack-01.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_02" filename="kit/tallcrack-02.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_00" filename="kit/ashlar-00.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_01" filename="kit/ashlar-01.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_02" filename="kit/ashlar-02.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_00" filename="kit/footing-00.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_01" filename="kit/footing-01.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_02" filename="kit/footing-02.png" dithering="none" automaticPalette="false"/>
@@ -138,42 +123,18 @@
     <bitmap id="lever0_10" filename="kit/lever0-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="lever0_11" filename="kit/lever0-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="lever0_12" filename="kit/lever0-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_10" filename="kit/tall-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_11" filename="kit/tall-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_12" filename="kit/tall-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_10" filename="kit/tallribs-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_11" filename="kit/tallribs-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_12" filename="kit/tallribs-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_10" filename="kit/tallpipes-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_11" filename="kit/tallpipes-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_12" filename="kit/tallpipes-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_10" filename="kit/tallcrack-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_11" filename="kit/tallcrack-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_12" filename="kit/tallcrack-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallmended_10" filename="kit/tallmended-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallmended_11" filename="kit/tallmended-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallmended_12" filename="kit/tallmended-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="talls_10" filename="kit/talls-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="talls_11" filename="kit/talls-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="talls_12" filename="kit/talls-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="pipeline_10" filename="kit/pipeline-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="pipeline_11" filename="kit/pipeline-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="pipeline_12" filename="kit/pipeline-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_10" filename="kit/upper-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_11" filename="kit/upper-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_12" filename="kit/upper-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_10" filename="kit/ashlar-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_11" filename="kit/ashlar-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_12" filename="kit/ashlar-12.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlars_10" filename="kit/ashlars-10.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlars_11" filename="kit/ashlars-11.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlars_12" filename="kit/ashlars-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_10" filename="kit/footing-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_11" filename="kit/footing-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_12" filename="kit/footing-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_10" filename="kit/flight-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_11" filename="kit/flight-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_12" filename="kit/flight-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="panels_10" filename="kit/panels-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="panels_11" filename="kit/panels-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="panels_12" filename="kit/panels-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_10" filename="kit/cabside-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_11" filename="kit/cabside-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_12" filename="kit/cabside-12.png" dithering="none" automaticPalette="false"/>
@@ -210,6 +171,9 @@
     <bitmap id="loft_10" filename="kit/loft-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loft_11" filename="kit/loft-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loft_12" filename="kit/loft-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="lofts_10" filename="kit/lofts-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="lofts_11" filename="kit/lofts-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="lofts_12" filename="kit/lofts-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loftribs_10" filename="kit/loftribs-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loftribs_11" filename="kit/loftribs-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loftribs_12" filename="kit/loftribs-12.png" dithering="none" automaticPalette="false"/>
@@ -300,36 +264,18 @@
     <bitmap id="lever0_20" filename="kit/lever0-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="lever0_21" filename="kit/lever0-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="lever0_22" filename="kit/lever0-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_20" filename="kit/tall-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_21" filename="kit/tall-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_22" filename="kit/tall-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_20" filename="kit/tallribs-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_21" filename="kit/tallribs-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_22" filename="kit/tallribs-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_20" filename="kit/tallpipes-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_21" filename="kit/tallpipes-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_22" filename="kit/tallpipes-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_20" filename="kit/tallcrack-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_21" filename="kit/tallcrack-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_22" filename="kit/tallcrack-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallmended_20" filename="kit/tallmended-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallmended_21" filename="kit/tallmended-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallmended_22" filename="kit/tallmended-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_20" filename="kit/upper-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_21" filename="kit/upper-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="upper_22" filename="kit/upper-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_20" filename="kit/ashlar-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_21" filename="kit/ashlar-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_22" filename="kit/ashlar-22.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlars_20" filename="kit/ashlars-20.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlars_21" filename="kit/ashlars-21.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlars_22" filename="kit/ashlars-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_20" filename="kit/footing-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_21" filename="kit/footing-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_22" filename="kit/footing-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_20" filename="kit/flight-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_21" filename="kit/flight-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_22" filename="kit/flight-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="panels_20" filename="kit/panels-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="panels_21" filename="kit/panels-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="panels_22" filename="kit/panels-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_20" filename="kit/cabside-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_21" filename="kit/cabside-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_22" filename="kit/cabside-22.png" dithering="none" automaticPalette="false"/>
@@ -366,6 +312,9 @@
     <bitmap id="loft_20" filename="kit/loft-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loft_21" filename="kit/loft-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loft_22" filename="kit/loft-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="lofts_20" filename="kit/lofts-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="lofts_21" filename="kit/lofts-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="lofts_22" filename="kit/lofts-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loftribs_20" filename="kit/loftribs-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loftribs_21" filename="kit/loftribs-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="loftribs_22" filename="kit/loftribs-22.png" dithering="none" automaticPalette="false"/>
@@ -393,11 +342,6 @@
     <bitmap id="crack_lit" filename="kit/crack-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="hull_lit" filename="kit/hull-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cut_lit" filename="kit/cut-lit.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tall_lit" filename="kit/tall-lit.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallribs_lit" filename="kit/tallribs-lit.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallpipes_lit" filename="kit/tallpipes-lit.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="tallcrack_lit" filename="kit/tallcrack-lit.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="ashlar_lit" filename="kit/ashlar-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="footing_lit" filename="kit/footing-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="flight_lit" filename="kit/flight-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="cabside_lit" filename="kit/cabside-lit.png" dithering="none" automaticPalette="false"/>
@@ -472,8 +416,10 @@
     <bitmap id="floorWaterworks" filename="kit/floorWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingWaterworks" filename="kit/ceilingWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="raisedWaterworks" filename="kit/raisedWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofWaterworks" filename="kit/roofWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorTram" filename="kit/floorTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingTram" filename="kit/ceilingTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofTram" filename="kit/roofTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWorkshop" filename="kit/floorWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingWorkshop" filename="kit/ceilingWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorTrial" filename="kit/floorTrial.png" dithering="none" automaticPalette="false" packingFormat="png"/>
