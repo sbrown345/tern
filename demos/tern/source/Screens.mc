@@ -47,12 +47,16 @@ const HEALTH_DOWN = 0.64;
 const LOADS_DOWN = 0.72;
 
 const TIMED = 16;
+// So many frames go in one line of a debug build's log.
+const LOGGED = 64;
 
 // The title, the cards and what a story lays over the view.
 class Screens extends Overlay {
     private var mTimes as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
     private var mTimed as Number = 0;
     private var mTimedAt as Number = 0;
+    private var mLogs as Array<Number> = [0, 0, 0] as Array<Number>;
+    private var mLoggedAt as Number = 0;
     private var mTimeWords as String = "";
     private var mOutside as WatchUi.BitmapResource?;
     private var mLogo as WatchUi.BitmapResource?;
@@ -110,9 +114,25 @@ class Screens extends Overlay {
         dc.drawText(mWidth / 2, mHeight * 0.06, mSmall, mTimeWords, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
+    // The level, where the player is, then of LOGGED frames: their mean, the longest, and how many were slow.
+    private function log(level as Number, w as World) as Void {
+        var now = System.getTimer();
+        var ms = now - mLoggedAt;
+        mLoggedAt = now;
+        if (ms > MAX_REAL_MS) { return; }
+        mLogs[0]++;
+        mLogs[1] += ms;
+        if (ms > mLogs[2] % 10000) { mLogs[2] += ms - mLogs[2] % 10000; }
+        if (ms > 80) { mLogs[2] += 10000; }
+        if (mLogs[0] < LOGGED) { return; }
+        System.println("T " + (level + 1) + " " + w.x.toNumber() + "," + w.y.toNumber() + " " + (mLogs[1] / LOGGED) + " " + mLogs[2] % 10000 + " " + mLogs[2] / 10000);
+        mLogs = [0, 0, 0] as Array<Number>;
+    }
+
     function over(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
         cover(dc, view, w, kit, lights);
         if ((view as TernView).times) { clocked(dc); }
+        if (DEBUGS && view.at == AT_PLAY) { log(view.number, w); }
     }
 
     private function cover(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
@@ -125,6 +145,7 @@ class Screens extends Overlay {
         if (at != AT_DEAD && w.armed && !story.rides) {
             var bright = (view.walls as Walls).bright;
             mTint = bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
+            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, mWidth * DRUM_ACROSS, mHeight * DRUM_DOWN);
             weapon(dc, w, kit, lights);
         }
         if (at == AT_PLAY) {
@@ -145,11 +166,39 @@ class Screens extends Overlay {
         }
     }
 
+    protected function colourOf(weapon as Number) as Number {
+        return DRUM_COLOURS[weapon];
+    }
+
+    // The linker needs no loads. Two pips show which of its ends hold.
+    protected function loads(dc as Graphics.Dc, w as World) as Void {
+        if (w.weapon != LINKER) {
+            Overlay.loads(dc, w);
+            return;
+        }
+        var gates = ((w.script as Story).arms as Arms).gates;
+        for (var i = 0; i < 2; i++) {
+            var x = mWidth * mLoadsAcross + (i == 0 ? -13 : 13);
+            var y = mHeight * mLoadsDown + 24;
+            dc.setColor(GATE_COLOURS[i], Graphics.COLOR_TRANSPARENT);
+            dc.fillEllipse(x, y, 9, 14);
+            if (gates[i] != null) { continue; }
+            dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.fillEllipse(x, y, 6, 11);
+        }
+    }
+
     protected function drawGun(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
         var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
         var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + (w.flash > 0 ? SHOT_KICK : 0) + drop;
         if (w.flash > 0) { lights.flash(dc, x, y - DRUM_TALL / 2); }
         held(dc, kit, x, y);
+        if (mInHand != GUN) { drum(dc, kit, x, y, SPRITE_LAUNCHER1); }
+    }
+
+    // Lights the drum up in its weapon's colour, or puts it out.
+    private function drum(dc as Graphics.Dc, kit as Kit, x as Float, y as Float, picture as Number) as Void {
+        dc.drawBitmap2(x - DRUM_WIDE / 2, y - DRUM_TALL / 2, kit.sprites[picture], {:tintColor => picture == SPRITE_LAUNCHER0 ? 0xFFFFFF : DRUM_COLOURS[mInHand]});
     }
 
     // The same gun, whose drum turns violet with a charge in it and dark without one.
@@ -159,7 +208,7 @@ class Screens extends Overlay {
         var x = mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
         var y = mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + drop + KICK * kick;
         held(dc, kit, x, y);
-        dc.drawBitmap(x - DRUM_WIDE / 2, y - DRUM_TALL / 2, kit.sprites[w.rockets > 0 && since >= ROCKET_RELOAD_MS ? SPRITE_LAUNCHER1 : SPRITE_LAUNCHER0]);
+        drum(dc, kit, x, y, w.rockets > 0 && since >= ROCKET_RELOAD_MS ? SPRITE_LAUNCHER1 : SPRITE_LAUNCHER0);
     }
 
     private function held(dc as Graphics.Dc, kit as Kit, x as Float, y as Float) as Void {

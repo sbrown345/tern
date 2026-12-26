@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Three levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, Waterworks and The Tram, and a workshop to try the gun in. The title, the gun, the flyers and the station from outside are finished. The walls, the heavy, the mechanic and the other things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -12,7 +12,7 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | UP, DOWN | Walk, step back, or stop |
 | Hold a finger on the left or right | Turn |
 | Hold a finger in the middle, or in a bottom corner | Walk, or strafe |
-| Swipe up | Change between the gun and charges |
+| Swipe up | Turn the gun to its next drum |
 | Any button in a scene | Skip it |
 | BACK | Pause, or go on. On the title, leave |
 
@@ -63,6 +63,21 @@ uv run demos/tern/art/bake.py
 
 A level alone needs neither Blender nor its renders to have changed: `uv run demos/tern/art/bake.py Stores` bakes it by its `tag`, from renders made before.
 
+## The gun's drums
+
+**LEVELS**, then **WREN'S WORKSHOP**, has all six to try, on machines that sleep. The story itself gives out only the first two so far. `source/Arms.mc` runs the others.
+
+| Drum | Takes | Does |
+| --- | --- | --- |
+| Bolts | 1 cell | The plain shot |
+| Charges | 1 charge | Flies, lights the room and opens cracked walls |
+| Arc | 2 cells | Lightning that jumps to as many as three machines and stuns them |
+| Rivets | 2 cells | Five at once, which push back what they hit |
+| Flares | 3 cells | Stick to a wall or a machine and burn there for 11 seconds, with green light |
+| Linker | Nothing | Joins two walls. See, walk and shoot through |
+
+What shows in a link is the other room itself, drawn from where the eye would be behind its wall. The wall in front is then drawn again with an oval cut out of its picture (`Hole.mc` in the engine). A link holds on any bare wall of a level that is all on one height, but not on glass, on what a hand can press, or over a crate. Only the nearer end shows its room when both are in view. The other one is dark.
+
 ## Speed
 
 On firmware 8.26, as mj predicts it. None of it has been checked on the watch. The camera is held in every open square at twelve headings, without lights from shots:
@@ -74,6 +89,8 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | The Tram | 52.1 ms | 69.2 ms | 83.2 ms |
 
 Waterworks and The Tram miss the goal of 45 and 57 ms. Played from start to exit, Blackout Stores takes about 55 ms at p50 and 70 ms at p95, Waterworks 57 and 85 ms, and The Tram 67 and 85 ms. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+
+The workshop is slower. A link in view adds 30 to 80 ms to a frame, so near one it takes 95 to 135 ms. A burning flare adds about 15 ms. Wild play there, with every drum and a link open, takes about 95 ms at p50 and 155 ms at p95.
 
 ## Build
 

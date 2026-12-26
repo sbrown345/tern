@@ -1,13 +1,15 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
 const SPEAKER_ZONE = 100;
+const SKIRT_PIECES = 4;
 const DECK_TINT = 0x5A6270;
 const DECK_RIM = 0xC87840;
-const SWIPE_HINT = "SWIPE UP: CHARGES";
+const SWIPE_HINT = "SWIPE UP: NEXT DRUM";
 const NO_ROCKETS = "NO CHARGES";
 const MORE_ROCKETS = "CHARGES";
 
@@ -50,6 +52,13 @@ class TernView extends Stage {
     private var mWidth as Number = 0;
     private var mHeight as Number = 0;
     private var mEndedAt as Number = 0;
+    // The last walls of the book in hand, and from which on, while an end of a link is on one of them.
+    private var mBook as Array<Number>?;
+    private var mFrom as Number = 0;
+    private var mAjar as Number = 1;
+    // Which way the player faces, and the clip, while what shows through an end is drawn.
+    private var mTurn as Array<Float> = [] as Array<Float>;
+    private var mClip as Array<Number> = [] as Array<Number>;
 
     function initialize() {
         Stage.initialize();
@@ -163,6 +172,8 @@ class TernView extends Stage {
             w.health = FULL_HEALTH;
             w.ammo = FULL_AMMO;
             w.rockets = FULL_ROCKETS;
+            owned = EVERY_DRUM;
+            w.carries = owned;
         } else {
             start((number + 1) % listed());
         }
@@ -220,9 +231,144 @@ class TernView extends Stage {
         pastMs = 0;
         holes = 0;
         told = -1;
+        owned = [GUN, LAUNCHER] as Array<Number>;
         mCarryHealth = FULL_HEALTH;
         mCarryAmmo = FIRST_AMMO;
         mCarryRockets = 0;
+    }
+
+    function swipe() as Void {
+        var w = world;
+        var before = w == null ? GUN : w.weapon;
+        Stage.swipe();
+        if (w != null && w.weapon != before) { w.say(DRUM_NAMES[w.weapon]); }
+    }
+
+    protected function shuts(w as World) as Boolean {
+        var arms = (w.script as Story).arms as Arms;
+        if (!arms.linked()) { return false; }
+        for (var i = 0; i < 2; i++) {
+            var g = arms.gates[i] as Gate;
+            if (g.fills(walls as Walls)) { return true; }
+        }
+        return false;
+    }
+
+    protected function holds(book as Array<Number>, from as Number, ajar as Number) as Boolean {
+        var gates = (((world as World).script as Story).arms as Arms).gates;
+        if (gates[0] == null && gates[1] == null) { return false; }
+        mBook = book;
+        mFrom = from;
+        mAjar = ajar;
+        return true;
+    }
+
+    // The walls, with the ends of a link each in its place among them. Only the nearer one shows what is beyond it.
+    protected function rest(dc as Graphics.Dc, w as World) as Void {
+        var book = mBook;
+        if (book == null) { return; }
+        mBook = null;
+        var made = walls as Walls;
+        var ranks = ranked(w, made);
+        var at = mFrom;
+        for (var n = 0; n < 2; n++) {
+            var rank = ranks[n + 1];
+            if (rank < 0) { continue; }
+            var to = at;
+            var gate = ((w.script as Story).arms as Arms).gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
+            var opens = ((w.script as Story).arms as Arms).linked() && (n == 1 || ranks[2] < 0);
+            var own = at;
+            while (to < book.size() && (book[to] >> 10 & 1023) >= rank) {
+                if ((book[to] & 1023) == gate.wall) { own = to; }
+                to++;
+            }
+            // The wall that it is on comes again with a hole in it.
+            if (opens) {
+                made.draw(dc, book, at, own, mAjar, mCast as Cast, HIGHEST_RANK);
+                made.draw(dc, book, own + 1, to, mAjar, mCast as Cast, rank);
+            } else {
+                made.draw(dc, book, at, to, mAjar, mCast as Cast, rank);
+            }
+            at = to;
+            var beyond = window(dc, w, made, gate, opens ? ((w.script as Story).arms as Arms).other(gate) : null);
+            if (beyond != null) {
+                skirt(dc, made, w, gate);
+                made.draw(dc, beyond, BOOK_HEAD, beyond.size(), mAjar, mThrough as Cast, -1);
+                back();
+                dc.clearClip();
+                made.patch(dc, w.level.walls[gate.wall], gate.hole);
+            }
+            gate.rim(dc, mLights as Lights);
+        }
+        made.draw(dc, book, at, book.size(), mAjar, mCast as Cast, -1);
+    }
+
+    // Which end is drawn first, as it is farther off, then the rank of its square and of the other's, or -1 for one out of sight.
+    private function ranked(w as World, made as Walls) as Array<Number> {
+        var gates = ((w.script as Story).arms as Arms).gates;
+        var sees = w.level.sees[w.y.toNumber() * LEVEL_WIDE + w.x.toNumber()];
+        var ranks = [-1, -1] as Array<Number>;
+        for (var i = 0; i < 2 && sees != null; i++) {
+            var g = gates[i];
+            if (g == null || (sees[g.cell / 32] >> (g.cell % 32) & 1) == 0 || g.out(w.x, w.y) <= 0 || (g.x - w.x) * made.sin + (g.y - w.y) * made.cos < -GATE_WIDE) { continue; }
+            ranks[i] = (mCast as Cast).rank(g.cell);
+        }
+        var first = ranks[0] >= ranks[1] ? 0 : 1;
+        return [first, ranks[first], ranks[1 - first]] as Array<Number>;
+    }
+
+    // Draws what shows through an end up to the walls, which it returns, or without `to` the dark of one that leads nowhere.
+    private function window(dc as Graphics.Dc, w as World, made as Walls, gate as Gate, to as Gate?) as Array<Number>? {
+        var points = gate.outline(made);
+        var box = gate.box;
+        var left = box[0] < 0 ? 0 : box[0].toNumber();
+        var right = box[2] > mWidth ? mWidth : box[2].toNumber() + 1;
+        if (right <= left) { return null; }
+        dc.setColor(to == null ? dimmed(GATE_COLOURS[gate.which], 0.22) : GROUND_FOG, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon(points);
+        if (to == null) { return null; }
+        var top = box[1] < 0 ? 0 : box[1].toNumber();
+        // No lower than its wall goes at the farther end, as that hides what is outside the hole.
+        var far = (gate.x - w.x) * made.sin + (gate.y - w.y) * made.cos + GATE_WIDE * (RUNS_X[gate.side] * made.sin + RUNS_Y[gate.side] * made.cos).abs();
+        var foot = made.horizon + made.eye * made.focal / far;
+        if (box[3] < foot) { foot = box[3] + 1; }
+        if (foot > mHeight) { foot = mHeight; }
+        var eye = gate.carry(to, w.x, w.y, made.sin, made.cos, false);
+        var heading = Math.atan2(eye[2], eye[3]).toFloat();
+        mTurn = [made.sin, made.cos] as Array<Float>;
+        mClip = [left, top, right - left, (foot - top).toNumber()] as Array<Number>;
+        dc.setClip(mClip[0], mClip[1], mClip[2], mClip[3]);
+        return beyond(dc, w, to.cell, eye[0], eye[1], heading < 0 ? heading + TURN : heading, [to.x, to.y, to.facesX.toFloat(), to.facesY.toFloat(), (left - made.middle) / made.focal, (right - made.middle) / made.focal] as Array<Float>, top, (box[3] > mHeight ? mHeight : box[3]).toNumber() + 1, mAjar == 1 ? 0 : 1);
+    }
+
+    // The floor that shows lower than the wall goes at its farther end: a few upright pieces, each as low as the wall does there. Then puts the clip back.
+    private function skirt(dc as Graphics.Dc, made as Walls, w as World, gate as Gate) as Void {
+        var eye = made.eye;
+        var ahead = (gate.x - w.x) * mTurn[0] + (gate.y - w.y) * mTurn[1];
+        var run = GATE_WIDE * (RUNS_X[gate.side] * mTurn[0] + RUNS_Y[gate.side] * mTurn[1]);
+        var aside = (gate.x - w.x) * mTurn[1] - (gate.y - w.y) * mTurn[0];
+        var runAside = GATE_WIDE * (RUNS_X[gate.side] * mTurn[1] - RUNS_Y[gate.side] * mTurn[0]);
+        var foot = made.horizon + eye * made.focal / (ahead + run.abs());
+        if (gate.box[3] <= foot || foot >= mHeight) { return; }
+        var floor = mFloors[0];
+        var first = floor.until(eye, foot - made.horizon) - 1;
+        var end = floor.until(eye, mHeight - made.horizon);
+        for (var i = 0; i < SKIRT_PIECES; i++) {
+            var near = ahead + run * (2.0 * i / SKIRT_PIECES - 1);
+            var far = ahead + run * (2.0 * (i + 1) / SKIRT_PIECES - 1);
+            if (near < GATE_NEAREST) { near = GATE_NEAREST; }
+            if (far < GATE_NEAREST) { far = GATE_NEAREST; }
+            var left = made.middle + (aside + runAside * (2.0 * i / SKIRT_PIECES - 1)) * made.focal / near;
+            var right = made.middle + (aside + runAside * (2.0 * (i + 1) / SKIRT_PIECES - 1)) * made.focal / far;
+            var low = made.horizon + eye * made.focal / (near > far ? near : far);
+            if (left < 0) { left = 0; }
+            if (right > mWidth) { right = mWidth; }
+            if (low > mHeight) { low = mHeight; }
+            if (right <= left || low <= foot) { continue; }
+            dc.setClip(left, foot, right - left + 1, low - foot);
+            floor.lay(dc, eye, first < 0 ? 0 : first, end);
+        }
+        dc.setClip(mClip[0], mClip[1], mClip[2], mClip[3]);
     }
 
     function skip() as Boolean {
@@ -278,7 +424,8 @@ class TernView extends Stage {
         }
         pastMs += w.ms;
         holes += (w.script as Story).made;
-        if (number + 1 == listed()) {
+        // The workshop comes last in the list and isn't part of the story.
+        if (number + 2 >= listed()) {
             at = AT_WON;
             return;
         }

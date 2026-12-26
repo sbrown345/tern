@@ -362,6 +362,8 @@
     <bitmap id="raisedWaterworks" filename="kit/raisedWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorTram" filename="kit/floorTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingTram" filename="kit/ceilingTram.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorWorkshop" filename="kit/floorWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingWorkshop" filename="kit/ceilingWorkshop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="sky" filename="kit/sky.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="tread" filename="kit/tread.png" dithering="none" automaticPalette="false"/>
     <bitmap id="riser" filename="kit/riser.png" dithering="none" automaticPalette="false"/>
@@ -371,6 +373,7 @@
 <jsonData id="LevelStores" filename="levelStores.json"/>
 <jsonData id="LevelWaterworks" filename="levelWaterworks.json"/>
 <jsonData id="LevelTram" filename="levelTram.json"/>
+<jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
 <jsonData id="BooksStores0" filename="booksStores0.json"/>
 <jsonData id="BooksStores1" filename="booksStores1.json"/>
 <jsonData id="BooksStores2" filename="booksStores2.json"/>
@@ -380,4 +383,7 @@
 <jsonData id="BooksTram0" filename="booksTram0.json"/>
 <jsonData id="BooksTram1" filename="booksTram1.json"/>
 <jsonData id="BooksTram2" filename="booksTram2.json"/>
+<jsonData id="BooksWorkshop0" filename="booksWorkshop0.json"/>
+<jsonData id="BooksWorkshop1" filename="booksWorkshop1.json"/>
+<jsonData id="BooksWorkshop2" filename="booksWorkshop2.json"/>
 </resources>

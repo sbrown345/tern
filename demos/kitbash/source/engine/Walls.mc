@@ -12,6 +12,7 @@ const SMEARED_FROM = 7;
 // Past these many squares the nearest slant is never wrong enough to need slices.
 const WHOLE_FROM = 3.1;
 const WATER_WHOLE_FROM = 2.4;
+const HOLE_WHOLE_FROM = 1.7;
 // Past these many squares a lit wall only changes its tint.
 const RELIEF_TO = 3.0;
 const FAR_RELIEF_TO = 4.6;
@@ -97,6 +98,10 @@ class Walls {
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mPlainLook as { :transform as Graphics.AffineTransform, :tintColor as Graphics.ColorType, :filterMode as Graphics.FilterMode };
     private var mLook as Strip;
+    // Cut out of the wall in hand.
+    private var mHole as Hole?;
+    // For a view through a hole: where that is, which way it faces and how far to its left and right it shows, for each square ahead.
+    var past as Array<Float>?;
 
     function initialize(kit_ as Kit, eyeLevel as Level, lights as Lights, width as Number, height as Number) {
         kit = kit_;
@@ -183,7 +188,7 @@ class Walls {
             east = lights.east;
             north = lights.north;
         }
-        var wholeFrom = flips > 0 ? WHOLE_FROM : WATER_WHOLE_FROM;
+        var wholeFrom = past != null ? HOLE_WHOLE_FROM : flips > 0 ? WHOLE_FROM : WATER_WHOLE_FROM;
         var tints = flips > 0 ? mTints : mMurk;
         var rail = mRail;
         var next = cast.next;
@@ -242,6 +247,7 @@ class Walls {
             }
             var x1 = x0 + ax;
             var z1 = z0 + az;
+            if (past != null && unseen(x0, z0, x1, z1)) { continue; }
             // The picture's sides are 45 degrees out.
             if (z0 <= x0 && z1 <= x1 || z0 <= -x0 && z1 <= -x1) { continue; }
             var z = (z0 + z1) / 2;
@@ -322,6 +328,42 @@ class Walls {
         }
         faces += plains;
         slices += plains + cuts;
+    }
+
+    // Whether a wall is to one side of what the hole shows, or turns its back.
+    private function unseen(x0 as Float, z0 as Float, x1 as Float, z1 as Float) as Boolean {
+        var p = past as Array<Float>;
+        var side = p[4];
+        if (x0 < z0 * side && x1 < z1 * side) { return true; }
+        side = p[5];
+        return x0 > z0 * side && x1 > z1 * side || x1 * z0 <= x0 * z1;
+    }
+
+    // A book without the walls that are behind a hole, which `at` tells of as `past`.
+    function before(book as Array<Number>, at as Array<Float>) as Array<Number> {
+        var out = book.slice(0, BOOK_HEAD);
+        for (var i = BOOK_HEAD; i < book.size(); i++) {
+            var f = level.walls[book[i] & 1023];
+            var run = f >> 10 & 3;
+            var from = ((f & 31) - at[0]) * at[2] + ((f >> 5 & 31) - at[1]) * at[3];
+            var to = from + (run == 0 ? at[2] : run == 1 ? -at[2] : run == 2 ? -at[3] : at[3]) * (f >> 12 & 3);
+            if (from > 0.01 || to > 0.01) { out.add(book[i]); }
+        }
+        return out;
+    }
+
+    // Draws one of the level's walls again, with a hole in it.
+    function patch(dc as Graphics.Dc, f as Number, hole as Hole) as Void {
+        var side = f >> 10 & 3;
+        var long = f >> 12 & 3;
+        var at = stand((f & 31).toFloat(), (f >> 5 & 31).toFloat(), side, long, 0.0, 1.0);
+        if (at == null) { return; }
+        var fog = (at[1] + at[3] / 2).toNumber();
+        var tint = mTints[f >> 16 & 248 | (fog < 0 ? 0 : fog < FOGS ? fog : FOGS - 1)];
+        if (mLights.many > 0 && mLights.face(f & 31, f >> 5 & 31, side, long) != UNLIT_WALL) { tint = mLights.whole(tint); }
+        mHole = hole;
+        face(dc, f >> 14 & 31, at[0], at[1], at[2], at[3], at[4], at[5], tint, false, (EYE - eye) * focal, long, 1.0);
+        mHole = null;
     }
 
     private function leaf(dc as Graphics.Dc, cast as Cast) as Number {
@@ -442,6 +484,10 @@ class Walls {
         var matrix = mMatrix;
         // The largest pictures lie seven to a sheet.
         var column = sheet[6] as Boolean ? (k + MOST) % SHEET_SLANTS * wide : 0;
+        if (mHole != null) {
+            picture = (mHole as Hole).cut(picture, column, wide, sheet[1] as Number, sheet[3] as Float, mTallness[part], slant);
+            column = 0;
+        }
         var lights = null as Lights?;
         var shine = null as Strip?;
         var litLeft = null as Graphics.BufferedBitmap?;

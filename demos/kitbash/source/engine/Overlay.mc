@@ -32,12 +32,13 @@ class Overlay {
     private var mHealthShown as Number = -1;
     private var mHealthPicture as Graphics.BufferedBitmap?;
     private var mLoads as Number = -1;
-    private var mLaunches as Boolean = false;
+    private var mLoadsOf as Number = GUN;
     // Where the numbers are, of the screen: health, then shots.
     protected var mHealthAcross as Float = 0.24;
     protected var mHealthDown as Float = 0.74;
     protected var mLoadsAcross as Float = 0.76;
     protected var mLoadsDown as Float = 0.74;
+    protected var mInHand as Number = GUN;
     protected var mFigures as Graphics.FontType = Graphics.FONT_SMALL;
     protected var mBanners as Graphics.FontType = Graphics.FONT_TINY;
     // How many there were when the picture of one fewer was made.
@@ -89,23 +90,27 @@ class Overlay {
         }
     }
 
-    private function loads(dc as Graphics.Dc, w as World) as Void {
-        var launches = w.weapon == LAUNCHER;
-        var left = launches ? w.rockets : w.ammo;
-        if ((left != mLoads || launches != mLaunches) && (!w.busy || mLoadsPicture == null)) {
-            mLoadsPicture = count(dc, left, launches);
+    protected function loads(dc as Graphics.Dc, w as World) as Void {
+        var weapon = w.weapon;
+        var left = weapon == LAUNCHER ? w.rockets : w.ammo;
+        if ((left != mLoads || weapon != mLoadsOf) && (!w.busy || mLoadsPicture == null)) {
+            mLoadsPicture = count(dc, left, weapon);
             mLoads = left;
-            mLaunches = launches;
+            mLoadsOf = weapon;
         } else if (left != mReadyFor && left > 0 && !w.busy && w.lightFor <= 0) {
             // A shot's frame is long enough without a number to draw.
-            count(dc, left - 1, launches);
+            count(dc, left - 1, weapon);
             mReadyFor = left;
         }
         show(dc, mLoadsAcross, mLoadsDown, mLoadsPicture as Graphics.BufferedBitmap);
     }
 
-    protected function count(dc as Graphics.Dc, loads as Number, launches as Boolean) as Graphics.BufferedBitmap {
-        return words(dc, mFigures, loads.toString(), loads == 0 ? 0xFF4030 : launches ? ROCKET_COLOUR : AMMO_COLOUR);
+    protected function count(dc as Graphics.Dc, loads as Number, weapon as Number) as Graphics.BufferedBitmap {
+        return words(dc, mFigures, loads.toString(), loads == 0 ? 0xFF4030 : colourOf(weapon));
+    }
+
+    protected function colourOf(weapon as Number) as Number {
+        return weapon == LAUNCHER ? ROCKET_COLOUR : AMMO_COLOUR;
     }
 
     // Lower on the round screen, the wider it is.
@@ -158,7 +163,8 @@ class Overlay {
     protected function weapon(dc as Graphics.Dc, w as World, kit as Kit, lights as Lights) as Void {
         var part = w.swapFor > 0 ? 2.0 * w.swapFor / SWAP_MS : 0.0;
         var drop = (part > 1 ? 2 - part : part) * DROPS;
-        if ((w.weapon == LAUNCHER) == (part <= 1)) {
+        mInHand = part > 1 ? w.last : w.weapon;
+        if (mInHand == LAUNCHER) {
             launcher(dc, w, kit, drop);
         } else {
             drawGun(dc, w, kit, drop, lights);

@@ -65,6 +65,34 @@ class Script {
     // Something has happened: the group of what was killed, the number of a broken door or the kind of what was picked up.
     function notice(what as Number, which as Number, world as World) as Void {}
 
+    // What an app's own weapons, those after LAUNCHER, do. Returns how many ms the one in hand takes to be ready again.
+    function shoot(world as World) as Number {
+        return 0;
+    }
+
+    function hasLoads(weapon as Number, world as World) as Boolean {
+        return true;
+    }
+
+    // Whether the player can go on into a wall at some place.
+    function opens(world as World, x as Float, y as Float) as Boolean {
+        return false;
+    }
+
+    // Whether a rocket that a wall stops has gone on elsewhere.
+    function passes(r as Rocket) as Boolean {
+        return false;
+    }
+
+    function shine(lights as Lights, world as World) as Void {}
+
+    // Where whatever it draws by itself among the walls is, each its x, y and height.
+    function extras() as Array<Array<Float> > {
+        return [] as Array<Array<Float> >;
+    }
+
+    function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {}
+
     // A shot has hit no monster.
     function hit(world as World) as Void {}
 

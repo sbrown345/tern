@@ -74,7 +74,13 @@ class Stage extends WatchUi.View {
     private var mHall as Hall?;
     protected var mKit as Kit?;
     protected var mCast as Cast?;
-    private var mLights as Lights?;
+    protected var mLights as Lights?;
+    // For what shows through a hole in a wall, made when there first is one.
+    protected var mThrough as Cast?;
+    private var mWas as Array<Float> = [] as Array<Float>;
+    // By heading, the walls that show through the hole of which `mPastOf` tells the square and the side.
+    private var mPasts as Dictionary<Number, Array<Number> > = {} as Dictionary<Number, Array<Number> >;
+    private var mPastOf as Number = -1;
     // One for each of the level's floors and ceilings, in Kit's order.
     private var mHasWater as Boolean = false;
     private var mDrops as Number = 0;
@@ -82,7 +88,7 @@ class Stage extends WatchUi.View {
     private var mDropY as Array<Float> = [0.0, 0.0] as Array<Float>;
     private var mDropAt as Array<Number> = [-RING_MS.toNumber(), -RING_MS.toNumber()] as Array<Number>;
     private var mPlans as Array<Plan> = [] as Array<Plan>;
-    private var mFloors as Array<Strips> = [] as Array<Strips>;
+    protected var mFloors as Array<Strips> = [] as Array<Strips>;
     private var mRamp as Strips?;
     private var mSunk as Strips?;
     private var mShone as Float = 0.0;
@@ -185,6 +191,7 @@ class Stage extends WatchUi.View {
         mKit = null;
         mLights = null;
         mCast = null;
+        mThrough = null;
         forgetWords();
     }
 
@@ -215,6 +222,7 @@ class Stage extends WatchUi.View {
         if (world != null && number != n) {
             walls = null;
             mCast = null;
+            mThrough = null;
             strike();
             world = null;
             number = n;
@@ -238,7 +246,7 @@ class Stage extends WatchUi.View {
         var w = world;
         if (at != AT_PLAY || w == null || walls == null) { return; }
         w.change();
-        if (!mKnowsSwipe && w.weapon == LAUNCHER) {
+        if (!mKnowsSwipe && w.weapon != GUN) {
             mKnowsSwipe = true;
             w.knowsSwipe = true;
             Application.Storage.setValue(SWIPED_KEY, true);
@@ -322,6 +330,7 @@ class Stage extends WatchUi.View {
             } else {
                 play(world as World);
                 picture(dc, world as World);
+                rest(dc, world as World);
                 if (mHall != null) { (mHall as Hall).draw(dc, walls as Walls, mCast as Cast, mLights as Lights); }
                 (mOverlay as Overlay).over(dc, self, world as World, mKit as Kit, mLights as Lights);
                 end(world as World);
@@ -375,8 +384,8 @@ class Stage extends WatchUi.View {
         var lights = mLights;
         if (lights == null) { lights = new Lights(); }
         mLights = lights;
-        if (w.level.cellar || w.level.story != null) { lights.kindle(); }
         mCast = new Cast(lights, mHall, kit);
+        mThrough = null;
         var made = new Walls(kit, w.level, lights, width, height);
         walls = made;
         for (var i = 0; i < mFloors.size(); i++) { mFloors[i].lantern = made.lantern; }
@@ -515,8 +524,10 @@ class Stage extends WatchUi.View {
             (mHall as Hall).book = book;
             return;
         }
-        far(dc, made, book, ajar == 1 ? 0 : 1);
-        low(dc, made, book, ajar == 1 ? 0 : 1);
+        if (!shuts(w)) {
+            far(dc, made, book, ajar == 1 ? 0 : 1);
+            low(dc, made, book, ajar == 1 ? 0 : 1);
+        }
         var sloping = book[5] >> 12;
         var upper = (flags & BOOK_UPPER) != 0;
         var ramp = BOOK_HEAD + (flags >> 4 & 1023);
@@ -547,7 +558,79 @@ class Stage extends WatchUi.View {
             above(dc, made, book, ajar == 1 ? 0 : 1);
             at = roof;
         }
+        if (holds(book, at, ajar)) { return; }
         made.draw(dc, book, at, book.size(), ajar, cast, -1);
+    }
+
+    // Whether walls near by hide all of the floor and ceiling, which then aren't drawn.
+    protected function shuts(w as World) as Boolean {
+        return false;
+    }
+
+    // Whether an app draws the last walls of a book itself, in `rest`, which has more of the stack left.
+    protected function holds(book as Array<Number>, from as Number, ajar as Number) as Boolean {
+        return false;
+    }
+
+    protected function rest(dc as Graphics.Dc, w as World) as Void {}
+
+    // Puts the camera behind a hole in a wall, in a level that is all at one height, and draws the floor and ceiling that show through it. Returns the walls to draw next, with `mThrough` among them, or null. `back` then has to follow. Any clip is the caller's.
+    protected function beyond(dc as Graphics.Dc, w as World, square as Number, x as Float, y as Float, heading as Float, past as Array<Float>, top as Number, foot as Number, open as Number) as Array<Number>? {
+        var made = walls as Walls;
+        var lights = mLights as Lights;
+        var books = w.level.books[square];
+        if (books == null) { return null; }
+        if (mThrough == null) { mThrough = new Cast(lights, null, mKit as Kit); }
+        var cast = mThrough as Cast;
+        mWas = [made.x, made.y, made.sin, made.cos, lights.reachesAhead] as Array<Float>;
+        made.x = x;
+        made.y = y;
+        made.sin = Math.sin(heading).toFloat();
+        made.cos = Math.cos(heading).toFloat();
+        made.past = past;
+        lights.turn(made.sin, made.cos, 2.0 * LEVEL_WIDE);
+        var over = mRoof - made.eye;
+        var wipe = w.level.pits.size() > 0 || mHasWater;
+        dc.setColor(GROUND_FOG, GROUND_FOG);
+        dc.fillRectangle(0, 0, dc.getWidth(), dc.getHeight());
+        var sector = (heading / (TURN / SECTORS)).toNumber() % SECTORS;
+        if (mPastOf != square * 4 + past[2] + 2 * past[3]) {
+            mPastOf = (square * 4 + past[2] + 2 * past[3]).toNumber();
+            mPasts = {} as Dictionary<Number, Array<Number> >;
+        }
+        var book = mPasts[sector];
+        if (book == null) {
+            book = made.before(books[sector], past);
+            mPasts[sector] = book;
+        }
+        // The book's own strips are for a camera in that square.
+        var gap = 1 - (x - past[0]) * past[2] - (y - past[1]) * past[3];
+        for (var i = 0; i < 2; i++) {
+            var strips = book[(i == 0 ? 3 : 1) + open];
+            var floor = mFloors[1 - i];
+            var drop = i == 0 ? over : made.eye;
+            var first = floor.since(mPlans[1 - i].edges[strips & 63] + gap);
+            var end = floor.until(drop, i == 0 ? made.horizon - top : foot - made.horizon);
+            if (strips == 0 || first >= end) { continue; }
+            mPlans[1 - i].turn(made, first, end, i == 1 && wipe);
+            floor.lay(dc, drop, first, end);
+        }
+        lights.pools(dc, made, 0.0, RAISED);
+        cast.beyond = square;
+        cast.hole = past;
+        cast.gather(w, made, false);
+        return book;
+    }
+
+    protected function back() as Void {
+        var made = walls as Walls;
+        var was = mWas;
+        made.past = null;
+        made.x = was[0];
+        made.y = was[1];
+        made.sin = was[2];
+        made.cos = was[3];
+        (mLights as Lights).turn(was[2], was[3], was[4]);
     }
 
     private function upstairs(dc as Graphics.Dc, made as Walls, book as Array<Number>, outside as Boolean) as Void {

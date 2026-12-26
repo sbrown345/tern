@@ -1508,7 +1508,8 @@ def bake(n, pool):
         hall_check(level["name"], spots)
     else:
         spots = [(at(x, y), (x, y)) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in ".~cC=oKfv◤◥◣◢"]
-        check(level["name"], spots)
+        # A level can name what nobody walks to, as another way leads there.
+    check(level["name"], [(c, q) for c, q in spots if c not in level.get("apart", "")])
     boxes = []
     for name, plane, pixels in planes(level):
         picture = (hall_ground if STOREY else ground)(pixels, plane)

@@ -138,6 +138,7 @@ Each blue wall you broke without needing to leaves one lamp amber.
 
 ## What changed from the last plan
 
+- **Four more drums for the gun,** which are built and wait in Wren's Workshop: arc, rivets, flares and the linker. The plan is to hand them out in Waterworks, The Tram, The Drain and The Loop.
 - **Upside Down is out.** An old canteen bolted on the wrong way up looks good, but nothing in the story needs it. The Drain takes its place.
 - **The Drain is new.** It gives us the torch, the quiet and a proper entrance for the heavy.
 - **The Loop and the Watch Room are one level,** so the maze has an answer.

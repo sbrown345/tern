@@ -281,6 +281,18 @@ class Strips {
         return mSeen;
     }
 
+    // The first strip that is no farther off than `far`, and how many there are until one starts more than so many rows from the horizon.
+    function since(far as Float) as Number {
+        var n = (far * STEPS_PER_SQUARE).toNumber() + 1;
+        return n < mStripAt.size() ? mStripAt[n] : 0;
+    }
+
+    function until(drop as Float, rows as Float) as Number {
+        if (rows < 1) { return 0; }
+        var n = (mFocal * drop / rows * STEPS_PER_SQUARE).toNumber();
+        return n < mStripAt.size() ? mStripAt[n] + 1 : 0;
+    }
+
     function gap(drop as Float) as Number {
         return (mFrom[0] * drop / mBase).toNumber();
     }

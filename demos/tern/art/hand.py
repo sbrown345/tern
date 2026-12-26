@@ -1,4 +1,4 @@
-"""Makes the watch's pictures of the finished gun, of its drum with a charge and without, of the opening, from its renders and Star Deck's, of the name and of steam, and its fonts. `bake.py` runs this first."""
+"""Makes the watch's pictures of the finished gun, of its drum lit in white and dark, of the opening, from its renders and Star Deck's, of the name and of steam, and its fonts. `bake.py` runs this first."""
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -42,15 +42,15 @@ def box(solid):
 
 
 def gun():
-    held, charge, spent = (opened(f"gun-{name}") for name in ("held", "charge", "spent"))
+    held, white, spent = (opened(f"gun-{name}") for name in ("held", "white", "spent"))
     size = round(held.shape[1] * GRAIN), round(held.shape[0] * GRAIN)
-    drum = np.max([abs(charge - held).max(2), abs(spent - held).max(2)], 0) > CHANGED / 255
-    held, charge, spent = (small(a, size) for a in (held, charge, spent))
+    drum = np.max([abs(white - held).max(2), abs(spent - held).max(2)], 0) > CHANGED / 255
+    held, white, spent = (small(a, size) for a in (held, white, spent))
     drum = np.asarray(Image.fromarray(drum).resize(size, Image.BOX)) & (held[..., 3] > 0)
     left, top, right, foot = box(held[..., 3])
     save(held[top:foot, left:right], K.MADE / "gun.png")
     x0, y0, x1, y1 = box(drum)
-    for a, name in ((spent, "launcher0"), (charge, "launcher1")):
+    for a, name in ((spent, "launcher0"), (white, "launcher1")):
         save((a * drum[..., None])[y0:y1, x0:x1], K.MADE / f"{name}.png")
     (K.APP / "source" / "Held.mc").write_text(f"""// Written by art/hand.py.
 import Toybox.Lang;
@@ -60,6 +60,8 @@ const DRUM_LEFT = {x0 - left};
 const DRUM_TOP = {y0 - top};
 const DRUM_WIDE = {x1 - x0};
 const DRUM_TALL = {y1 - y0};
+// The night outside, among the parts of a wall.
+const SPACE_PART = {K.NAMES.index('space')};
 """)
 
 

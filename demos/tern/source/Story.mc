@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.WatchUi;
@@ -30,11 +31,13 @@ const PACE_MOST = 15.6;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS }
 
 // The level whose opening has been seen, so that a second try starts at once.
 var told as Number = -1;
+// The gun's drums that the player has, from one level to the next.
+var owned as Array<Number> = [GUN, LAUNCHER] as Array<Number>;
 
 // Tells a level's story by the rules in its file.
 class Story extends Script {
@@ -57,6 +60,7 @@ class Story extends Script {
     var lids as Array<Number> = [0, 0, 0] as Array<Number>;
     var blinkMs as Number = -1;
     var scene as Array?;
+    var arms as Arms?;
     private var mAt as Number = 0;
     private var mCue as Number = 0;
     private var mHere as Array<Float> = [] as Array<Float>;
@@ -92,6 +96,14 @@ class Story extends Script {
         // The level may have been played before.
         for (var i = 0; i < mProps.size(); i++) { turn(i, 0); }
         findPresses();
+        arms = new Arms(self);
+    }
+
+    function isProp(column as Number, row as Number) as Boolean {
+        for (var i = 0; i < mProps.size(); i++) {
+            if (mProps[i][0] == column && mProps[i][1] == row) { return true; }
+        }
+        return false;
     }
 
     private function findPresses() as Void {
@@ -128,6 +140,8 @@ class Story extends Script {
         world.armed = (mOptions[HAS_ARMS] as Number) == 1;
         if (world.ammo < mOptions[HAS_CELLS] as Number) { world.ammo = mOptions[HAS_CELLS] as Number; }
         if (world.rockets < mOptions[HAS_CHARGES] as Number) { world.rockets = mOptions[HAS_CHARGES] as Number; }
+        if ((mOptions[HAS_DRUMS] as Array).size() > 0) { owned = mOptions[HAS_DRUMS] as Array<Number>; }
+        world.carries = owned;
         world.survey();
         happen(ON_START, 0, world);
         if (told == world.level.number) { cut(world); }
@@ -138,6 +152,7 @@ class Story extends Script {
         if (!mStarted) { begin(world); }
         hand = false;
         Script.advance(step, world);
+        (arms as Arms).advance(step, world);
         wordsFor -= step;
         captionFor -= step;
         spaceFor -= step;
@@ -238,7 +253,40 @@ class Story extends Script {
         crewFor = LAMP_DROPS_MS;
     }
 
+    function shoot(world as World) as Number {
+        return (arms as Arms).shoot(world);
+    }
+
+    function hasLoads(weapon as Number, world as World) as Boolean {
+        return world.ammo >= TAKES[weapon];
+    }
+
+    function opens(world as World, x as Float, y as Float) as Boolean {
+        return (arms as Arms).opens(world, x, y);
+    }
+
+    function passes(r as Rocket) as Boolean {
+        return (arms as Arms).passes(r);
+    }
+
+    function shine(lights as Lights, world as World) as Void {
+        (arms as Arms).shine(lights, world);
+    }
+
+    function extras() as Array<Array<Float> > {
+        return (arms as Arms).extras();
+    }
+
+    function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
+        (arms as Arms).show(dc, walls, lights, i);
+    }
+
     function hit(world as World) as Void {
+        (arms as Arms).through(world, GUN);
+    }
+
+    // A shot of any kind has gone past every machine.
+    function struck(world as World) as Void {
         var s = Math.sin(world.heading).toFloat() * AIM_STEP;
         var c = Math.cos(world.heading).toFloat() * AIM_STEP;
         var x = world.x;
@@ -359,7 +407,21 @@ class Story extends Script {
         } else if (what == DO_DRAW) {
             // Only its second half, in which it comes up.
             world.swapFor = SWAP_MS / 2;
+        } else if (what == DO_DRUM) {
+            give(one as Number, world);
         }
+    }
+
+    // Puts a new drum on the gun at once.
+    private function give(drum as Number, world as World) as Void {
+        if (owned.indexOf(drum) < 0) { owned = owned.slice(0, null).add(drum); }
+        world.carries = owned;
+        world.last = world.weapon;
+        world.weapon = drum;
+        world.swapFor = SWAP_MS;
+        world.ammo = world.ammo + BOX_AMMO > FULL_AMMO ? FULL_AMMO : world.ammo + BOX_AMMO;
+        world.say(DRUM_NAMES[drum]);
+        world.sound(CUE_ROCKETS);
     }
 
     // Gives a prop's walls the part of another of its states.

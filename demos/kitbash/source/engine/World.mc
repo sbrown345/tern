@@ -217,6 +217,12 @@ class World {
     // The one in hand, or coming up while `swapFor` lasts.
     var weapon as Number = GUN;
     var swapFor as Number = 0;
+    // The one that goes down as `weapon` comes up.
+    var last as Number = GUN;
+    // The weapons that a swipe goes through.
+    var carries as Array<Number> = [GUN, LAUNCHER] as Array<Number>;
+    // The kind of light that the last shot threw.
+    var flashes as Number = MUZZLE_LIGHT;
     var sinceLaunch as Number = ROCKET_RELOAD_MS;
     var flying as Array<Rocket> = [] as Array<Rocket>;
     var blasts as Array<Remains> = [] as Array<Remains>;
@@ -362,7 +368,12 @@ class World {
             return;
         }
         if (mReload > 0) { return; }
+        if (weapon > LAUNCHER) {
+            mReload = (script as Script).shoot(self);
+            return;
+        }
         mReload = RELOAD_MS;
+        flashes = MUZZLE_LIGHT;
         var loaded = ammo > 0;
         if (loaded) {
             ammo--;
@@ -383,7 +394,7 @@ class World {
     }
 
     // The barrel in the sights, if it is nearer than what is aimed at.
-    private function barrelBefore(m as Monster?) as Barrel? {
+    function barrelBefore(m as Monster?) as Barrel? {
         var s = Math.sin(heading).toFloat();
         var c = Math.cos(heading).toFloat();
         var best = null as Barrel?;
@@ -410,7 +421,7 @@ class World {
         if (m.kind == WARDEN) { say("THE WAY OUT IS OPEN"); }
     }
 
-    private function hear() as Void {
+    function hear() as Void {
         if (!listens) { return; }
         var steps = field.steps;
         for (var i = 0; i < monsters.size(); i++) {
@@ -420,13 +431,20 @@ class World {
 
     function change() as Void {
         if (swapFor > 0 || over != OVER_NOT || staged || !armed) { return; }
-        if (weapon == GUN && rockets <= 0) {
+        var from = carries.indexOf(weapon);
+        var to = weapon;
+        for (var i = 1; i < carries.size() && to == weapon; i++) {
+            var next = carries[(from + i) % carries.size()];
+            if (next == GUN || (next == LAUNCHER ? rockets > 0 : (script as Script).hasLoads(next, self))) { to = next; }
+        }
+        if (to == weapon) {
             say(NO_ROCKETS);
             sound(CUE_EMPTY);
             return;
         }
         if (says.equals(SWIPE_HINT)) { saysFor = 0; }
-        weapon = weapon == GUN ? LAUNCHER : GUN;
+        last = weapon;
+        weapon = to;
         swapFor = SWAP_MS;
         sound(CUE_SWAP);
     }
@@ -498,6 +516,7 @@ class World {
                 if (r.z < least) { r.z = least; }
             }
             r.gone += free;
+            if (stopped && script != null && (script as Script).passes(r)) { continue; }
             if (stopped || struck != null) {
                 flying.remove(r);
                 explode(r.x, r.y, r.z, r.dx, r.dy, struck);
@@ -773,9 +792,10 @@ class World {
         // Without ledges to come down from, wherever the player already reaches is free.
         var even = level.flat || level.tall;
         var goes = even && (x + dx + side).toNumber() == (x + side).toNumber() || free(x + dx + side, y - RADIUS) && free(x + dx + side, y + RADIUS);
+        if (!goes && script != null) { goes = (script as Script).opens(self, x + dx + side, y); }
         if (goes) { x += dx; }
         side = dy < 0 ? -RADIUS : RADIUS;
-        if (even && (y + dy + side).toNumber() == (y + side).toNumber() || free(x - RADIUS, y + dy + side) && free(x + RADIUS, y + dy + side)) {
+        if (even && (y + dy + side).toNumber() == (y + side).toNumber() || free(x - RADIUS, y + dy + side) && free(x + RADIUS, y + dy + side) || script != null && (script as Script).opens(self, x, y + dy + side)) {
             y += dy;
         } else {
             goes = false;

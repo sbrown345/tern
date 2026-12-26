@@ -18,6 +18,7 @@ const LAST_LIGHT = 1 / (SOFT + LIGHT_REACH * LIGHT_REACH);
 // In a hall, which has twice the walls of a room, a shot lights no farther than its light is plain to see.
 const HALL_SHOT_REACH = 2.6;
 const MOST_LIGHTS = 4;
+// Of the smallest halo.
 const AURA_PIXELS = 64;
 // Farther out it is too faint to see, and takes the watch as long.
 const AURA_SHOWN = 54;
@@ -32,10 +33,10 @@ const GLOW_RINGS = 14;
 const GLOW_WIDE = [320, 160, 64] as Array<Number>;
 const GLOW_TALL = [104, 50, 20] as Array<Number>;
 
-enum { MUZZLE_LIGHT, FIRE_LIGHT, COLD_LIGHT, ROCKET_LIGHT }
-const LIGHT_RED = [255, 255, 40, 225] as Array<Number>;
-const LIGHT_GREEN = [140, 70, 110, 60] as Array<Number>;
-const LIGHT_BLUE = [35, 10, 255, 255] as Array<Number>;
+enum { MUZZLE_LIGHT, FIRE_LIGHT, COLD_LIGHT, ROCKET_LIGHT, ARC_LIGHT, FLARE_LIGHT }
+const LIGHT_RED = [255, 255, 40, 225, 90, 50] as Array<Number>;
+const LIGHT_GREEN = [140, 70, 110, 60, 200, 255] as Array<Number>;
+const LIGHT_BLUE = [35, 10, 255, 255, 255, 110] as Array<Number>;
 const HALO_WIDE = [128, 96, 64] as Array<Number>;
 const FLASH_WIDE = 128;
 const FLASH_RINGS = 24;
@@ -46,6 +47,8 @@ const FLAT_LEAST = 0.2;
 const LEAN_SHARE = 1.7;
 const RELIEF_REACH_SQUARED = 3.2;
 const CLOSE_SQUARED = 0.6;
+// A flare burns for long, so that it shows less relief.
+const FLARE_RELIEF_SQUARED = 2.0;
 // What `Lights` keeps of each: its place, how far it reaches and what is taken away there, its colour by its power, how near a wall shows its relief, squared, the floor under it, and how high a ceiling is over that, or 0.
 enum { L_X, L_Y, L_REACH, L_LAST, L_RED, L_GREEN, L_BLUE, L_RELIEF, L_FOOT, L_HEADROOM }
 // And of one that falls on the wall in hand: how far along that, how far out from it, squared, whether it is a rocket's, and the rest as above.
@@ -87,20 +90,17 @@ class Lights {
     // For the pictures of what leans left and right, or 0 when no light comes from there.
     var left as Number = 0;
     var right as Number = 0;
-    // By colour, then size.
-    private var mGlows as Array<Array<Graphics.BufferedBitmap> > = [] as Array<Array<Graphics.BufferedBitmap> >;
+    // Both white, by size, and tinted as they are drawn.
+    private var mGlows as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mFlash as Graphics.BufferedBitmap;
-    private var mAura as Graphics.BufferedBitmap?;
     private var mAuraMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
+    // Which of them is the flash of the player's own shot, or -1.
+    private var mMuzzle as Number = -1;
     private var mHalos as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
 
     function initialize() {
-        for (var c = 0; c < LIGHT_RED.size(); c++) {
-            var sizes = [] as Array<Graphics.BufferedBitmap>;
-            for (var i = 0; i < GLOW_WIDE.size(); i++) { sizes.add(glow(c, GLOW_WIDE[i], GLOW_TALL[i])); }
-            mGlows.add(sizes);
-        }
-        for (var i = 0; i < HALO_WIDE.size(); i++) { mHalos.add(glow(ROCKET_LIGHT, HALO_WIDE[i], HALO_WIDE[i])); }
+        for (var i = 0; i < GLOW_WIDE.size(); i++) { mGlows.add(glow(GLOW_WIDE[i], GLOW_TALL[i])); }
+        for (var i = 0; i < HALO_WIDE.size(); i++) { mHalos.add(glow(HALO_WIDE[i], HALO_WIDE[i])); }
         mFlash = Graphics.createBufferedBitmap({:width => FLASH_WIDE, :height => FLASH_WIDE, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         var dc = mFlash.getDc();
         dc.setColor(0x000000, 0x000000);
@@ -113,22 +113,22 @@ class Lights {
         }
     }
 
-    private function glow(colour as Number, wide as Number, tall as Number) as Graphics.BufferedBitmap {
+    private function glow(wide as Number, tall as Number) as Graphics.BufferedBitmap {
         var picture = Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         var dc = picture.getDc();
         dc.setColor(0x000000, 0x000000);
         dc.clear();
         for (var ring = 1; ring <= GLOW_RINGS; ring++) {
             var part = ring.toFloat() / GLOW_RINGS;
-            var bright = part * part * 0.85;
-            dc.setColor(((LIGHT_RED[colour] * bright).toNumber() << 16) | ((LIGHT_GREEN[colour] * bright).toNumber() << 8) | (LIGHT_BLUE[colour] * bright).toNumber(), Graphics.COLOR_TRANSPARENT);
+            dc.setColor((255 * part * part * 0.85).toNumber() * 0x010101, Graphics.COLOR_TRANSPARENT);
             dc.fillEllipse(wide / 2, tall / 2, wide / 2 * (1.04 - part), tall / 2 * (1.04 - part));
         }
         return picture;
     }
 
-    function kindle() as Void {
-        if (mAura == null) { mAura = glow(MUZZLE_LIGHT, AURA_PIXELS, AURA_PIXELS); }
+    // The colour of one of the kinds of light, or so much of it.
+    function hue(colour as Number, part as Float) as Number {
+        return (LIGHT_RED[colour] * part).toNumber() << 16 | (LIGHT_GREEN[colour] * part).toNumber() << 8 | (LIGHT_BLUE[colour] * part).toNumber();
     }
 
     function gather(world as World, sin as Float, cos as Float) as Void {
@@ -161,9 +161,12 @@ class Lights {
         reliefTo = (many > 0 ? FAR_RELIEF_TO : RELIEF_TO) * 2 / mCoarse;
         mBigs = many;
         if (many > 0) { mMost = MOST_WITH_ROCKET; }
+        mMuzzle = -1;
         if (world.lightFor > 0 && level.lantern == 0) {
-            add(world.x + 0.2 * sin, world.y + 0.2 * cos, world.z, MUZZLE_POWER * world.lightFor / LIGHT_MS, MUZZLE_LIGHT, LIGHT_REACH, world);
+            mMuzzle = many;
+            add(world.x + 0.2 * sin, world.y + 0.2 * cos, world.z, MUZZLE_POWER * world.lightFor / LIGHT_MS, world.flashes, LIGHT_REACH, world);
         }
+        if (world.script != null) { (world.script as Script).shine(self, world); }
         var monsters = world.monsters;
         for (var i = 0, end = monsters.size(); i < end; i++) {
             var m = monsters[i];
@@ -178,7 +181,7 @@ class Lights {
         }
     }
 
-    private function add(x as Float, y as Float, z as Float, power as Float, colour as Number, reach as Float, world as World) as Void {
+    function add(x as Float, y as Float, z as Float, power as Float, colour as Number, reach as Float, world as World) as Void {
         if (many >= mMost) { return; }
         var dx = x - world.x;
         var dy = y - world.y;
@@ -193,7 +196,7 @@ class Lights {
             if (level.tall || (lay & LAY_SKY) != 0) { headroom = 0.0; }
             if (level.tall && (foot > 0 || (lay & (LAY_SKY | LAY_RAISED)) == LAY_SKY)) { reachesUp = true; }
         }
-        mAll.add([x, y, reach, reach == LIGHT_REACH ? LAST_LIGHT : 1 / ((reach > LIGHT_REACH ? BIG_SOFT : SOFT) + reach * reach), LIGHT_RED[colour] * power, LIGHT_GREEN[colour] * power, LIGHT_BLUE[colour] * power, RELIEF_REACH_SQUARED * power, foot, headroom] as Array<Float>);
+        mAll.add([x, y, reach, reach == LIGHT_REACH ? LAST_LIGHT : 1 / ((reach > LIGHT_REACH ? BIG_SOFT : SOFT) + reach * reach), LIGHT_RED[colour] * power, LIGHT_GREEN[colour] * power, LIGHT_BLUE[colour] * power, colour == FLARE_LIGHT ? FLARE_RELIEF_SQUARED : RELIEF_REACH_SQUARED * power, foot, headroom] as Array<Float>);
         mPower.add(power);
         mColour.add(colour);
         var ahead = dx * mSin + dy * mCos + reach;
@@ -203,6 +206,13 @@ class Lights {
         if (y - reach < south) { south = y - reach; }
         if (y + reach > north) { north = y + reach; }
         many++;
+    }
+
+    // For what is seen from somewhere else. How far they reach ahead there isn't known.
+    function turn(sin as Float, cos as Float, ahead as Float) as Void {
+        mSin = sin;
+        mCos = cos;
+        reachesAhead = ahead;
     }
 
     // Whether any might reach into some squares.
@@ -354,7 +364,7 @@ class Lights {
     function halo(dc as Graphics.Dc, x as Float, y as Float, ahead as Float) as Void {
         var size = ahead < 2 ? 0 : ahead < 4.5 ? 1 : 2;
         dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
-        dc.drawBitmap(x - HALO_WIDE[size] / 2, y - HALO_WIDE[size] / 2, mHalos[size]);
+        dc.drawBitmap2(x - HALO_WIDE[size] / 2, y - HALO_WIDE[size] / 2, mHalos[size], {:tintColor => hue(ROCKET_LIGHT, 1.0)});
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }
 
@@ -366,11 +376,15 @@ class Lights {
 
     // The glow of a fire on whatever is behind it, `wide` squares across. Fires don't light the walls as shots do, which would cost several ms in every frame.
     function aura(dc as Graphics.Dc, walls as Walls, x as Float, y as Float, ahead as Float, wide as Float) as Void {
-        var grow = walls.focal * wide / ahead / AURA_PIXELS;
+        gleam(dc, x, y, walls.focal * wide / ahead, hue(MUZZLE_LIGHT, AURA_LIGHT * FLICKERS[System.getTimer() / FLAME_FLICKER_MS % FLICKERS.size()] / 255));
+    }
+
+    // A round glow of any colour, so many pixels wide.
+    function gleam(dc as Graphics.Dc, x as Float, y as Float, pixels as Float, colour as Number) as Void {
+        var grow = pixels / AURA_PIXELS;
         mAuraMatrix.setMatrix([grow, 0.0, x - grow * AURA_PIXELS / 2, 0.0, grow, y - grow * AURA_PIXELS / 2]);
-        var light = (AURA_LIGHT * FLICKERS[System.getTimer() / FLAME_FLICKER_MS % FLICKERS.size()]).toNumber();
         dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
-        dc.drawBitmap2(0, 0, mAura as Graphics.BufferedBitmap, {:bitmapX => (AURA_PIXELS - AURA_SHOWN) / 2, :bitmapY => (AURA_PIXELS - AURA_SHOWN) / 2, :bitmapWidth => AURA_SHOWN, :bitmapHeight => AURA_SHOWN, :transform => mAuraMatrix, :tintColor => light * 0x010101});
+        dc.drawBitmap2(0, 0, mHalos[HALO_WIDE.size() - 1], {:bitmapX => (AURA_PIXELS - AURA_SHOWN) / 2, :bitmapY => (AURA_PIXELS - AURA_SHOWN) / 2, :bitmapWidth => AURA_SHOWN, :bitmapHeight => AURA_SHOWN, :transform => mAuraMatrix, :tintColor => colour});
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }
 
@@ -386,13 +400,14 @@ class Lights {
             var foot = light[L_FOOT];
             var drop = eye - foot;
             if (foot < from || foot >= to || drop <= 0) { continue; }
-            var glows = mGlows[mColour[i]];
+            var glows = mGlows;
+            var look = {:tintColor => hue(mColour[i], 1.0)};
             var big = i < mBigs;
             var headroom = light[L_HEADROOM];
-            if (mColour[i] == MUZZLE_LIGHT && !big) {
+            if (i == mMuzzle) {
                 var size = mPower[i] > MUZZLE_POWER / 2 ? 0 : 1;
-                dc.drawBitmap(middle - GLOW_WIDE[size] / 2, horizon + walls.half * 0.42 - GLOW_TALL[size] / 2, glows[size]);
-                if (headroom > 0) { dc.drawBitmap(middle - GLOW_WIDE[size] / 2, horizon - walls.half * 0.5 - GLOW_TALL[size] / 2, glows[size]); }
+                dc.drawBitmap2(middle - GLOW_WIDE[size] / 2, horizon + walls.half * 0.42 - GLOW_TALL[size] / 2, glows[size], look);
+                if (headroom > 0) { dc.drawBitmap2(middle - GLOW_WIDE[size] / 2, horizon - walls.half * 0.5 - GLOW_TALL[size] / 2, glows[size], look); }
                 continue;
             }
             var dx = light[L_X] - walls.x;
@@ -403,8 +418,8 @@ class Lights {
             var scale = walls.focal / ahead;
             var left = middle + (dx * mCos - dy * mSin) * scale - GLOW_WIDE[size] / 2;
             var up = GLOW_TALL[size] / 2;
-            dc.drawBitmap(left, horizon + drop * scale - up, glows[size]);
-            if (big && drop < headroom) { dc.drawBitmap(left, horizon - (headroom - drop) * scale - up, glows[size]); }
+            dc.drawBitmap2(left, horizon + drop * scale - up, glows[size], look);
+            if (big && drop < headroom) { dc.drawBitmap2(left, horizon - (headroom - drop) * scale - up, glows[size], look); }
         }
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }

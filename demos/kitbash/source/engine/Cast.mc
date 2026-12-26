@@ -74,6 +74,10 @@ const THROWN_PART = 0.5;
 // Among the pieces of a train, after the two sides of the closed wagon that can show.
 const OPEN_WAGON = 2;
 const THE_LAMP = 3;
+// Among the shots, those of a script.
+const EXTRAS_FROM = 128;
+// Half of it, in squares.
+const MONSTER_WIDEST = 0.65;
 
 enum { A_DOOR, AN_ITEM, A_MONSTER, A_SHOT, A_ROCKET, A_BLAST, A_PUFF, A_BARREL, A_FLAME, AN_AURA, A_LAMP, A_BEAM, A_HEAD, THE_REST, A_PIECE, A_PROP }
 
@@ -90,6 +94,9 @@ class Cast {
     private var mWagons as Array<Number> = [] as Array<Number>;
     // As `Script.lamp` says.
     var falling as Array<Float>?;
+    // For a view through a hole in a wall: the square that it leads to, or -1, and the hole as in `Walls.past`. Nothing behind that shows.
+    var beyond as Number = -1;
+    var hole as Array<Float> = [] as Array<Float>;
     private var mWorld as World?;
     // Near to far: rank << 20 | how far off in its square << 12 | what it is << 8 | which of its kind, or of mWhich. The watch sorts numbers by itself, far faster than an app can.
     private var mOrder as Array<Number> = [] as Array<Number>;
@@ -186,6 +193,7 @@ class Cast {
         var storey = tall ? level.raised : NO_STOREY;
         mStorey = storey;
         if (tall && walls.eye > storey) { here += CELLS; }
+        if (beyond >= 0) { here = beyond; }
         var doors = world.doors;
         var items = world.items;
         var monsters = world.monsters;
@@ -235,7 +243,7 @@ class Cast {
             var ahead = dx * s + dy * c;
             if (ahead < NEAREST_THING) { continue; }
             var aside = dx * c - dy * s;
-            if (aside > ahead + 1 || -aside > ahead + 1) { continue; }
+            if (aside > ahead + 1 || -aside > ahead + 1 || beyond >= 0 && (aside - MONSTER_WIDEST > ahead * hole[5] || aside + MONSTER_WIDEST < ahead * hole[4] || behind(x, y))) { continue; }
             if (m != null) {
                 var cell = y.toNumber() * LEVEL_WIDE + x.toNumber();
                 if (tall && m.z >= storey) { cell += CELLS; }
@@ -270,6 +278,8 @@ class Cast {
             leave(A_PUFF, i, puff.x, puff.y, puff.height, sees);
         }
         var script = world.script;
+        var extras = script == null ? [] as Array<Array<Float> > : script.extras();
+        for (var i = 0; i < extras.size(); i++) { leave(A_SHOT, EXTRAS_FROM + i, extras[i][0], extras[i][1], extras[i][2], sees); }
         falling = script == null ? null : script.lamp(world);
         if (falling != null && (falling as Array<Float>)[2] >= 0) { leave(A_PIECE, THE_LAMP, (falling as Array<Float>)[0], (falling as Array<Float>)[1], (falling as Array<Float>)[2], null); }
         if (level.train != null) { couple(level.train as Train, sees); }
@@ -394,10 +404,14 @@ class Cast {
         }
     }
 
+    private function behind(x as Float, y as Float) as Boolean {
+        return (x - hole[0]) * hole[2] + (y - hole[1]) * hole[3] < 0;
+    }
+
     private function leave(what as Number, i as Number, x as Float, y as Float, z as Float, sees as Array<Number>?) as Void {
         var cell = y.toNumber() * LEVEL_WIDE + x.toNumber();
         if (z >= mStorey) { cell += CELLS; }
-        if (sees != null && (sees[cell / 32] >> (cell % 32) & 1) == 0) { return; }
+        if (sees != null && (sees[cell / 32] >> (cell % 32) & 1) == 0 || beyond >= 0 && behind(x, y)) { return; }
         mOrder.add((cell < CELLS ? rank(cell) : aloft(cell)) << 20 | depth(cell, x, y, (x - mX) * mSin + (y - mY) * mCos) << 12 | what << 8 | i);
     }
 
@@ -497,6 +511,8 @@ class Cast {
                     continue;
                 }
                 sprite(dc, walls, i, item.x, item.y, item.z + size / 2, mItemSprites[item.kind], size, mUnlit, flip);
+            } else if (what == A_MONSTER && world.monsters[mWhich[i]].dyingFor >= 0) {
+                dying(dc, walls, i, world.monsters[mWhich[i]]);
             } else if (what == A_MONSTER) {
                 monster(dc, walls, i, world.monsters[mWhich[i]], flip);
             } else if (what == A_HEAD || what == THE_REST) {
@@ -552,7 +568,11 @@ class Cast {
             } else if (what == A_PROP) {
                 prop(dc, walls, i, world.props[mWhich[i]], flip);
             } else if (what == A_SHOT) {
-                shot(dc, walls, world.shots[i]);
+                if (i >= EXTRAS_FROM) {
+                    (world.script as Script).show(dc, walls, mLights, i - EXTRAS_FROM);
+                } else {
+                    shot(dc, walls, world.shots[i]);
+                }
             } else if (what == A_ROCKET) {
                 rocket(dc, walls, world.flying[i]);
             } else {
@@ -644,7 +664,7 @@ class Cast {
         var size = MONSTER_SIZE[m.kind];
         var height = m.z + MONSTER_HEIGHT[m.kind];
         if (m.dyingFor >= 0) {
-            dying(dc, walls, i, m, height, size);
+            dying(dc, walls, i, m);
             return;
         }
         var which = mModelsOf[m.kind];
@@ -677,7 +697,9 @@ class Cast {
         mLeanSin = Math.sin(far).toFloat();
     }
 
-    private function dying(dc as Graphics.Dc, walls as Walls, i as Number, m as Monster, height as Float, size as Float) as Void {
+    private function dying(dc as Graphics.Dc, walls as Walls, i as Number, m as Monster) as Void {
+        var size = MONSTER_SIZE[m.kind];
+        var height = m.z + MONSTER_HEIGHT[m.kind];
         var part = m.dyingFor.toFloat() / m.dyingMs;
         if (m.dyingMs == THROWN_MS) {
             height += THROWN_UP * Math.sin(part * Math.PI).toFloat();

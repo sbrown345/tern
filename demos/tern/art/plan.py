@@ -86,7 +86,7 @@ STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24
 EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
 TELLS = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "waterworks", "tram")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "waterworks", "tram", "workshop")]
 
 
 def tag(n):
