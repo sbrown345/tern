@@ -81,7 +81,8 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 | 8 | The Breach | Triumph, then guilt | 10 | The hull tears open | The hardest fight |
 | 9 | Outside | Tiny and alone | 5 | The planet under your feet, only your breath | No walls |
 | 10 | Cold Store | Shame, then tenderness | 1 | A mirror floor, frost you wipe away | The gun won't fire |
-| 11 | Reactor | Urgent, then forgiven | 9 | One huge beating light | The Keeper |
+| 11 | Coolant Hall | Chased by yourself | 7 | Liquid metal that falls apart and gathers | A machine no shot kills |
+| 12 | Reactor | Urgent, then forgiven | 9 | One huge beating light | The Keeper |
 
 ### 1. Blackout Stores
 
@@ -164,9 +165,17 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 - **Why it's there:** the crew sleep through the long dark here.
 - **How it goes:** white, still, a floor like a mirror. The machines step aside. Your gun won't fire. One screen is whole, and it finishes every message you have only seen half of.
 - **Moment:** you wipe the frost from one capsule. It's Wren.
-- **Sends you on:** the air is nearly gone. The sleepers' section can be thrown clear to the Petrel, but only with power. The Reactor is right below.
+- **Sends you on:** the air is nearly gone. The sleepers' section can be thrown clear to the Petrel, but only with power. The Reactor is below, past the coolant hall.
 
-### 11. Reactor
+### 11. Coolant Hall
+
+- **Why it's there:** the Reactor can't start without coolant, and the main has burst.
+- **How it goes:** the metal that ran out of the main gets up in your shape. Shots only scatter it. Burst it near the leak and it runs into the break. You have seven seconds to reach the cold switch.
+- **Moment:** it freezes in the pipe, and the main holds.
+- **Clue:** it only ever wanted to mend the break. This is the first machine you help.
+- **Sends you on:** the coolant runs, and the way down opens.
+
+### 12. Reactor
 
 - **Why it's there:** it lights everything, and the rock's jolt put it out.
 - **How it goes:** three breakers on two floors, steam sweeping the gallery. The Keeper blocks you. It only knows that the one who keeps breaking its station has come with a gun.
@@ -231,4 +240,5 @@ A trick for speed goes in where a place needs it.
 6. **Test rooms** for the mirror floor and the changing rooms.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
 8. **The Breach. Playable,** with its holes and the hull's end.
-9. **Outside, Cold Store, Reactor, the end.**
+9. **Coolant Hall. Playable.** It is level 9 in the list until Outside and the Cold Store are built.
+10. **Outside, Cold Store, Reactor, the end.**

@@ -507,6 +507,10 @@ def model(part):
         import watch
         watch.model(part)
         return
+    if part in K.COOLANT:
+        import coolmain
+        coolmain.model(part)
+        return
     if part in K.STARDECK:
         import deck
         deck.model(part)

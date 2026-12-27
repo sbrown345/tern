@@ -9,7 +9,7 @@ import { LEVELS } from "./levels.ts";
 // bun demos/tern/bench/route.ts Tern.prg level [steps.txt] [loud]
 // Plays a level to its exit by where to go, not by recorded buttons, which end up elsewhere as soon as a frame takes a little longer. Writes what it did as steps for `mj record`.
 //
-// A route such as stores.txt has one move a line: to X Y, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, down, skip, wait MS, fight, blast X Y, which turns to a wall and sends charges at it until it is open, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge, or drum and which.
+// A route such as stores.txt has one move a line: to X Y, dash X Y, which does not stop to fight, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, down, skip, wait MS, fight, which can go on until PATH > NUMBER, blast X Y, which turns to a wall and sends charges at it until it is open, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge, or drum and which.
 
 const TICK_MS = 100;
 const PATIENCE = 200;
@@ -82,12 +82,14 @@ export class Player {
   #move(line: string): boolean {
     const [what, ...rest] = line.split(/\s+/);
     if (what === "to") return this.#go(Number(rest[0]), Number(rest[1]));
+    if (what === "dash") return this.#go(Number(rest[0]), Number(rest[1]), false);
     if (what === "round") return this.#until(() => this.world("script.rounds.many") >= Number(rest[0]) || (this.#toward(Math.PI / 2, 1), false));
     if (what === "face") return this.#until(() => this.#toward((Number(rest[0]) * Math.PI) / 180, 0) < FACED);
     if (what === "press") return this.run("press start"), true;
     if (what === "swipe") return this.run("call view.swipe"), true;
     if (what === "down") return this.run("call view.swipeDown"), true;
     if (what === "skip") return this.run("call view.skip"), true;
+    if (what === "fight" && rest.length > 0) return this.#until(() => this.world(rest[0]!) > Number(rest[2]) || (this.#fight(), false));
     if (what === "fight") return this.#fight();
     if (what === "blast") return this.#blast(Number(rest[0]), Number(rest[1]));
     if (what === "until") return this.#until(() => (rest[1] === "<" ? this.world(rest[0]!) < Number(rest[2]) : this.world(rest[0]!) > Number(rest[2])));
@@ -119,9 +121,9 @@ export class Player {
     return Math.abs(off);
   }
 
-  #go(x: number, y: number): boolean {
+  #go(x: number, y: number, fights = true): boolean {
     return this.#until(() => {
-      if (this.#nearest()) this.#fight();
+      if (fights && this.#nearest()) this.#fight();
       if (this.over || this.slow) return true;
       const [dx, dy] = [x - this.world("x"), y - this.world("y")];
       if (Math.hypot(dx, dy) < NEAR) return true;
@@ -189,7 +191,7 @@ export const routeOf = (level: string) => readFileSync(join(import.meta.dir, `${
 if (import.meta.main) {
   const [prg, level, out, loud] = process.argv.slice(2);
   if (!prg || !level || !LEVELS.includes(level)) throw new Error(`bun demos/tern/bench/route.ts Tern.prg ${LEVELS.join("|")} [steps.txt]`);
-  const player = new Player(play(prg, 77).session, LEVELS.indexOf(level));
+  const player = new Player(play(prg).session, LEVELS.indexOf(level));
   player.begin(loud === "loud");
   player.play(routeOf(level));
   if (out) writeFileSync(out, player.steps.join("; "));

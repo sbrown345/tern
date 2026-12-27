@@ -29,5 +29,9 @@
     <audio id="SayVisor" filename="visor.wav"/>
     <audio id="SaySummer" filename="summer.wav"/>
     <audio id="SayIvy" filename="ivy.wav"/>
+    <audio id="SayCoolant" filename="coolant.wav"/>
+    <audio id="SayMyshape" filename="myshape.wav"/>
+    <audio id="SayTomend" filename="tomend.wav"/>
+    <audio id="SayItheld" filename="itheld.wav"/>
 </audios>
 </resources>

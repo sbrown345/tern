@@ -12,7 +12,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | G | Cameras that open doors and set traps far away | The Loop | **In the story.** [How it works](#g-the-cameras) |
 | C | The Petrel fills the window, and its shadow crosses the room | Star Deck | **In the story.** [How it works](#c-the-petrel) |
 | I | A helmet that shows the same place at another time | Garden | **In the story.** [How it works](#i-the-visor) |
-| D | A machine of liquid metal that falls apart and gathers again | Waterworks | Open. That level has only 0.1 MB left, so it may need another place |
+| D | A machine of liquid metal that falls apart and gathers again | Coolant Hall | **In the story.** [How it works](#d-the-liquid-metal) |
 | J | A boss as large as the room | Reactor | Open |
 
 ## How each one gets in
@@ -114,6 +114,21 @@ It takes about 100 ms a frame there, up to 112, and the volley up to 125. The gu
 - Keep one picture of the frozen room and draw only what changes. It would take 0.41 MB, more than The Tram has free.
 - Its other places in the story.
 - Whether a hurried tap on a watch counts as a tap. If the finger slides, the watch may call it a drag, which now does nothing.
+
+## D. The liquid metal
+
+A pool on the floor of the coolant hall gets up in your shape and comes at you. Four shots tear it open, and it falls apart in up to 13 lumps that bounce, slide back together and get up again. No shot kills it. Burst it within 4.6 squares of the leak and it runs there instead, to fill the break. Freeze it there within seven seconds, or it comes out again.
+
+- **It is a set of pictures of one model,** nine sides of each pose: six of its walk, four of its rise, two of a strike and two in which it tears. Each lump and pool is a picture too. Where they fly and how they gather is worked out as you play.
+- **Its shine is painted in.** It doesn't mirror the room it is in.
+- **All of it shares one light a frame.** A light for each lump cost 0.5 ms a lump more.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The level, camera held | 55 ms | 70 ms | 83 ms |
+| The level, played, debug build | 61 ms | 102 ms | 36 of 638 frames over 100 ms |
+
+Its pictures take 5.07 of the 6.8 MB, about 1 MB of it for the metal.
 
 ## G. The cameras
 

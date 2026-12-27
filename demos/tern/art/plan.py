@@ -32,11 +32,13 @@ GARDEN = ["green", "greens", "mural", "murals", "hallgreen", "planter", "vines1"
 WATCH = ["watcha", "watchb", "live1", "live0", "watchup", "watchclue", "bunk", "locker", "table"]
 # The Star Deck's: finished walls, and a window that takes up one side of the room. Its squares go by turns, as a post stands between every two.
 STARDECK = ["deck", "deckup", "halldeck", "deckrib", "deckribup", "deckpipe", "deckpipeup", "glassl", "glasslup", "glassr", "glassrup", "deckswitch1", "deckswitch0"]
+# Of the hall with the coolant main: that, and the states of the place where it burst.
+COOLANT = ["coolpipe", "leak", "leakfull", "leakcold"]
 # What the torch lights, and nothing else can.
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + [*DERIVED]
-SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")))
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + COOLANT + [*DERIVED]
+SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")), *COOLANT)
 PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "wild": ("wilds", 2), "gloom": ("glooms", 2), "drain": ("drains", 2)}
 # What a part was, in a level that also shows another time.
 THEN = {"wild": "green", "wilds": "greens", "gloom": "mural", "glooms": "murals", "hallwild": "hallgreen", "wildbed": "planter", "ivylamp": "sunlamp", "vines1": "vines0"}
@@ -93,6 +95,12 @@ MODELS = {
     "you": dict(wide=50, scale=0.35, rise=1.2, poses=7, round=16),
 }
 # What the big machine is made of, for a level's `models`.
+def liquid():
+    import silver_sheets
+    return silver_sheets.pictures()
+
+
+MODELS["silver"] = dict(scale=1.0, poses=15, round=16, pictures=liquid)
 LIMBS = ("shin", "thigh", "foot", "arm", "hull")
 MODELS.update({n: dict(scale=1.0, poses=len(roles.LIMBS[n]["pitches"]), round=roles.LIMBS[n]["round"], pictures=lambda n=n: sheets().limb(n)) for n in LIMBS})
 # For a level that has it in its `small`, what a model is drawn with there, to save memory.
@@ -105,7 +113,7 @@ UNLIT = 0xE0D2BE
 
 LAMP = {"dusk": ([0.30, 0.52, 0.50], [0.45, 0.72, 0.62]), "sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0]), "planet": ([0.62, 0.80, 1.04], [0.7, 0.85, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK, *COOLANT)]
 RAIL_COLOUR = 0x40444C
 SELF_LIT = {"watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62)}
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
@@ -114,7 +122,7 @@ WOODEN_HATCH = False
 TELLS = True
 PACKED = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "stardeck", "breach", "workshop", "trial")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "stardeck", "breach", "coolant", "workshop", "trial")]
 
 
 def tag(n):

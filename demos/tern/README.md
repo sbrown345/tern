@@ -45,6 +45,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **The Garden.** `art/plants.py` has its walls, beds and plants, and `art/lawn.py` paints its sky and its floor. A level with `lawns` and `grass` gets that floor, and `torn` names the squares where the sky has come off. `haze` and `roofhaze` say how much darker walls and the high roof get for each square they are farther off.
 - **Specks and beams.** A level's `motes` is the box that specks drift in, and `beams` are the lamps that a script turns with `beam(n)`, or puts out with `beam(-1)`. `source/Motes.mc` and `source/Beams.mc` draw them. [FEATURES.md](FEATURES.md#f-the-specks) says how.
 - **Holes in walls.** `K` in a map is a cracked wall and `H` a panel of the hull. A level's `mends` names the group of machines that weld its holes shut, in `source/Mends.mc`. `gale(x, y)` pulls everything loose to a place, and `fall()` drops the crew's lamps. A level has at most 11 doors, and a run of them side by side counts as one.
+- **The liquid metal.** A level's `silver` says where it lies, and which prop is the leak it can fill, the square before that and what sprays from it. `metal(1)` wakes it and `freeze()` holds it in the leak. A rule on `plugged` or `frozen` runs when it gets there. `source/Silver.mc` moves it, and `art/cast/silver.py` makes its pictures.
 - **Open space.** `*` in a map is a square with nothing in it. It can't be walked on and can't touch the map's edge. `outlook` says which way the planet is, in degrees. `source/Outlook.mc` draws it.
 - **Another time.** `then` in a level is what its visor says, and `THEN` in `art/plan.py` what each part was. `alarm` lists that time's lamps, and `then=True` or `now=True` on a thing says that it is only there in one of them. `visor(1)` in a script gives the player the visor and `visor(0)` lifts it. A prop that is something else in the past can only be pressed there. `source/Visor.mc` moves it.
 - **A side of glass.** `deck` in a level says from where to where its window goes. `shutters(ms)`, `petrel()` and `adrift()` in a script open it, send the ship past and take away the weight. `source/Deck.mc` draws all of it. `glass` names the two halves of a pane, and `outlook_up` lifts the planet over the horizon.
@@ -124,6 +125,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | The Loop | 61.8 ms | 100.8 ms | 122.7 ms |
 | Star Deck | 63.5 ms | 84.9 ms | 105.7 ms |
 | The Breach | 60.7 ms | 90.4 ms | 108.1 ms |
+| Coolant | 54.9 ms | 70.2 ms | 82.9 ms |
 
 Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 

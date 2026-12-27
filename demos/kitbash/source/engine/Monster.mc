@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
@@ -141,6 +142,11 @@ class Monster {
         turned = facing;
         // So that they don't all look for the player in the same frame.
         mLook = turn * 47 % LOOK_MS;
+    }
+
+    // Draws it an app's own way, or returns false for the engine's pictures.
+    function show(dc as Graphics.Dc, walls as Walls, lights as Lights) as Boolean {
+        return false;
     }
 
     // Returns whether that killed it.

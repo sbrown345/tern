@@ -50,9 +50,9 @@ const STANDS_ASIDE = 0.2;
 const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
-enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR }
+enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -108,6 +108,14 @@ class Story extends Script {
     var outlook as Outlook?;
     var deck as Deck?;
     var visor as Visor?;
+    var silver as Silver?;
+    // The wall that it can fill, or -1.
+    private var mLeak as Number = -1;
+    // What sprays from it while it is open.
+    private var mSpray as Number = -1;
+    private var mRunning as Array = [];
+    // A rule that was of no use yet, and stays.
+    private var mAgain as Array?;
     // Machines that only a camera sees.
     var ghosts as Array<Monster> = [] as Array<Monster>;
     private var mPatrols as Array<Patrol> = [] as Array<Patrol>;
@@ -130,7 +138,7 @@ class Story extends Script {
     private var mRuns as Boolean = false;
     private var mPaces as Number = -1;
     private var mFaces as Number = FACES_MS;
-    // How many of its extras come before the giant's.
+    // How many of its extras come before the giant's or the metal's.
     private var mOwn as Number = 0;
     private var mDims as Float = 1.0;
     private var mDimTo as Float = 1.0;
@@ -180,6 +188,12 @@ class Story extends Script {
         if (from.size() > 0) { deck = new Deck(from as Array<Float>); }
         from = mOptions[HAS_VISOR] as Array;
         if (from.size() > 0) { visor = new Visor(from); }
+        from = mOptions[HAS_SILVER] as Array;
+        if (from.size() > 0) {
+            silver = new Silver(from);
+            mLeak = from[4] as Number;
+            mSpray = from[5] as Number;
+        }
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
         from = mOptions[HAS_PATROLS] as Array;
         for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
@@ -320,6 +334,7 @@ class Story extends Script {
             var shut = (mends as Mends).advance(step, world);
             if (shut >= 0) { happen(ON_MENDED, shut, world); }
         }
+        if (silver != null) { flow(step, world); }
         if (mSlides.size() > 0) { glide(step, world); }
         if (gale != null) { (gale as Gale).advance(step, world); }
         if (deck != null) { (deck as Deck).advance(step, world); }
@@ -344,6 +359,18 @@ class Story extends Script {
             enter(world);
         }
         if (!hand && !rides) { hand = within(world) >= 0; }
+    }
+
+    private function flow(step as Number, world as World) as Void {
+        var it = silver as Silver;
+        it.advance(step, world);
+        if (!it.changed) { return; }
+        it.changed = false;
+        var fills = it.state == SILVER_PLUGS;
+        turn(mLeak, fills ? 1 : 0);
+        put(mSpray, !fills, world);
+        world.say(fills ? "HIT THE COLD SWITCH" : "IT IS OUT AGAIN");
+        if (fills) { happen(ON_PLUGGED, 0, world); }
     }
 
     // The first claw to come at the player opens slowly, and again until they have stepped back from one.
@@ -510,12 +537,17 @@ class Story extends Script {
         if (mends != null) { at.addAll((mends as Mends).places()); }
         mOwn = at.size();
         if (giant != null) { at.addAll((giant as Giant).places()); }
+        if (silver != null) { at.addAll((silver as Silver).places()); }
         return at;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
         if (i >= mOwn) {
-            (giant as Giant).show(dc, walls, i - mOwn);
+            if (giant != null) {
+                (giant as Giant).show(dc, walls, i - mOwn);
+            } else {
+                (silver as Silver).show(dc, walls, lights, i - mOwn);
+            }
         } else if (i < (arms as Arms).burners.size()) {
             (arms as Arms).show(dc, walls, lights, i);
         } else if (i == (arms as Arms).burners.size() && (rush as Adrenaline).charge != null) {
@@ -577,11 +609,18 @@ class Story extends Script {
                 i = -1;
             }
         }
+        if (mAgain != null) {
+            mRules.add(mAgain as Array);
+            mAgain = null;
+            findPresses();
+        }
     }
 
     private function run(i as Number, world as World) as Void {
-        var acts = mRules[i][6] as Array<Array>;
-        mRules.remove(mRules[i]);
+        var rule = mRules[i];
+        var acts = rule[6] as Array<Array>;
+        mRules.remove(rule);
+        mRunning = rule;
         for (var k = 0; k < acts.size(); k++) { act(acts[k], 0, world); }
         findPresses();
     }
@@ -701,6 +740,17 @@ class Story extends Script {
                 (visor as Visor).down = true;
             } else {
                 (visor as Visor).off();
+            }
+        } else if (what == DO_METAL) {
+            (silver as Silver).wake();
+        } else if (what == DO_FREEZE) {
+            if ((silver as Silver).freeze()) {
+                turn(mLeak, 2);
+                happen(ON_FROZEN, 0, world);
+            } else {
+                world.say("NOTHING IN THE BREAK");
+                world.sound(CUE_EMPTY);
+                mAgain = mRunning;
             }
         } else if (what == DO_SPEAK) {
             if (spoken.indexOf(one) < 0) {

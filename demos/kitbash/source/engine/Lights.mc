@@ -333,8 +333,7 @@ class Lights {
             var light = near[i];
             var aside = light[N_ALONG] - part;
             var out = light[N_OUT];
-            var across = aside * aside;
-            var gap = across + out;
+            var gap = aside * aside + out;
             var big = light[N_BIG] > 0;
             var much = 1 / ((big ? BIG_SOFT : SOFT) + gap) - light[N_LAST];
             if (much <= 0) { continue; }
@@ -347,7 +346,7 @@ class Lights {
             green += g * share;
             blue += b * share;
             // Close to the sine of the angle, without a square root.
-            share = across / gap;
+            share = aside * aside / gap;
             share *= LEAN_SHARE * (2 - share);
             if (aside > 0) {
                 rightRed += r * share;

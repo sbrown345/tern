@@ -784,6 +784,7 @@ class Cast {
     }
 
     private function monster(dc as Graphics.Dc, walls as Walls, i as Number, m as Monster, flip as Float) as Void {
+        if (m.show(dc, walls, mLights)) { return; }
         var size = MONSTER_SIZE[m.kind];
         var height = m.z + MONSTER_HEIGHT[m.kind];
         if (m.dyingFor >= 0) {
