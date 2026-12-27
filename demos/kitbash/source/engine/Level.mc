@@ -121,6 +121,8 @@ class Level {
     var lows as Array<Array<Number> > = [] as Array<Array<Number> >;
     // How much darker a high roof gets for each square that it is farther off.
     var haze as Float = HAZE_A_SQUARE;
+    // Whether the whole level is under the sky, where the floor gets no darker from afar than `haze` says.
+    var roofless as Boolean = false;
     // Whether only the emergency lamps burn.
     var alarmed as Boolean = false;
     // The tints, and which row of them each wall has, by the lamps that don't burn now. Empty if there are no others.
@@ -189,6 +191,7 @@ class Level {
             lows = a[33] as Array<Array<Number> >;
             mOther = a[34] as Array<Array<Number> >;
             haze = a[35] as Float;
+            roofless = shaft.size() > 0 && shaft[0] == 0;
             mGlows = a[36] as Array<Number>;
             glows = mGlows.size() > 0;
             then = a[37] as Array<Number>;

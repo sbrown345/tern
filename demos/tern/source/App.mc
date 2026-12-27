@@ -310,6 +310,11 @@ class TernView extends Stage {
 
     protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
         var story = (world as World).script as Story;
+        if (story.sunside != null) {
+            (story.sunside as Sunside).beyond(dc, made);
+            (story.sunside as Sunside).farther(dc, made);
+            return true;
+        }
         var outlook = story.outlook;
         if (outlook == null) { return false; }
         if (story.deck != null) {
@@ -321,8 +326,9 @@ class TernView extends Stage {
     }
 
     protected function underfoot(dc as Graphics.Dc, made as Walls) as Void {
-        var deck = ((world as World).script as Story).deck;
-        if (deck != null) { deck.shine(dc, made); }
+        var story = (world as World).script as Story;
+        if (story.deck != null) { (story.deck as Deck).shine(dc, made); }
+        if (story.sunside != null) { (story.sunside as Sunside).shade(dc, made); }
     }
 
     protected function shuts(w as World) as Boolean {

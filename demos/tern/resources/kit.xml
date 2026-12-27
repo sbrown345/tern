@@ -357,6 +357,27 @@
     <bitmap id="corelever1_10" filename="kit/corelever1-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="corelever1_11" filename="kit/corelever1-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="corelever1_12" filename="kit/corelever1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skin_10" filename="kit/skin-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skin_11" filename="kit/skin-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skin_12" filename="kit/skin-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skinup_10" filename="kit/skinup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skinup_11" filename="kit/skinup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skinup_12" filename="kit/skinup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="torn_10" filename="kit/torn-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="torn_11" filename="kit/torn-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="torn_12" filename="kit/torn-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tornup_10" filename="kit/tornup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tornup_11" filename="kit/tornup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tornup_12" filename="kit/tornup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank1_10" filename="kit/crank1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank1_11" filename="kit/crank1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank1_12" filename="kit/crank1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank0_10" filename="kit/crank0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank0_11" filename="kit/crank0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank0_12" filename="kit/crank0-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mastup_10" filename="kit/mastup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mastup_11" filename="kit/mastup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mastup_12" filename="kit/mastup-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -642,6 +663,27 @@
     <bitmap id="corelever1_20" filename="kit/corelever1-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="corelever1_21" filename="kit/corelever1-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="corelever1_22" filename="kit/corelever1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skin_20" filename="kit/skin-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skin_21" filename="kit/skin-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skin_22" filename="kit/skin-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skinup_20" filename="kit/skinup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skinup_21" filename="kit/skinup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="skinup_22" filename="kit/skinup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="torn_20" filename="kit/torn-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="torn_21" filename="kit/torn-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="torn_22" filename="kit/torn-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tornup_20" filename="kit/tornup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tornup_21" filename="kit/tornup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="tornup_22" filename="kit/tornup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank1_20" filename="kit/crank1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank1_21" filename="kit/crank1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank1_22" filename="kit/crank1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank0_20" filename="kit/crank0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank0_21" filename="kit/crank0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="crank0_22" filename="kit/crank0-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mastup_20" filename="kit/mastup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mastup_21" filename="kit/mastup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="mastup_22" filename="kit/mastup-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -765,6 +807,8 @@
     <bitmap id="floorBreach" filename="kit/floorBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingBreach" filename="kit/ceilingBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofBreach" filename="kit/roofBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorOutside" filename="kit/floorOutside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingOutside" filename="kit/ceilingOutside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorCoolant" filename="kit/floorCoolant.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingCoolant" filename="kit/ceilingCoolant.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofCoolant" filename="kit/roofCoolant.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -789,6 +833,7 @@
 <jsonData id="LevelLoop" filename="levelLoop.json"/>
 <jsonData id="LevelStardeck" filename="levelStardeck.json"/>
 <jsonData id="LevelBreach" filename="levelBreach.json"/>
+<jsonData id="LevelOutside" filename="levelOutside.json"/>
 <jsonData id="LevelCoolant" filename="levelCoolant.json"/>
 <jsonData id="LevelReactor" filename="levelReactor.json"/>
 <jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
@@ -817,6 +862,9 @@
 <jsonData id="BooksBreach0" filename="booksBreach0.json"/>
 <jsonData id="BooksBreach1" filename="booksBreach1.json"/>
 <jsonData id="BooksBreach2" filename="booksBreach2.json"/>
+<jsonData id="BooksOutside0" filename="booksOutside0.json"/>
+<jsonData id="BooksOutside1" filename="booksOutside1.json"/>
+<jsonData id="BooksOutside2" filename="booksOutside2.json"/>
 <jsonData id="BooksCoolant0" filename="booksCoolant0.json"/>
 <jsonData id="BooksCoolant1" filename="booksCoolant1.json"/>
 <jsonData id="BooksCoolant2" filename="booksCoolant2.json"/>

@@ -5,5 +5,7 @@
         <audio id="Heart" filename="heart.wav"/>
         <audio id="Stomp" filename="stomp.wav"/>
         <audio id="Servo" filename="servo.wav"/>
+        <audio id="Breath" filename="breath.wav"/>
+        <audio id="Gasp" filename="gasp.wav"/>
     </audios>
 </resources>

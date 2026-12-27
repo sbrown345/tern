@@ -44,3 +44,10 @@ save("servo", 0.74, 0.5, (_, u) => {
   low += (saw - low) * 0.35;
   return low * (0.55 + 0.45 * Math.sin(2 * Math.PI * turned * 0.125)) * Math.min(1, u * 8);
 });
+
+// Breath in a helmet: in through the valve, a rest, out against the glass. The second is short of air.
+const band = (hz: number) => { let a = 0, b = 0; return (v: number) => { const k = 2 * Math.sin(Math.PI * hz / RATE); a += k * (v - a - 0.7 * b); b += k * a; return a; }; };
+for (const [name, seconds, peak] of [["breath", 2.2, 0.32], ["gasp", 0.95, 0.5]] as const) {
+  const into = band(1500), out = band(800);
+  save(name, seconds, peak, (_, u) => (u < 0.42 ? into(noise()) * Math.sin(Math.PI * u / 0.42) ** 1.5 * 0.8 : u > 0.5 ? out(noise()) * Math.sin(Math.PI * ((u - 0.5) / 0.5) ** 0.7) ** 1.3 : 0));
+}

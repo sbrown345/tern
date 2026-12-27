@@ -155,8 +155,8 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 9. Outside
 
 - **Why it's there:** masts and sun panels.
-- **How it goes:** no fight and no sound but your breath, which gets quicker as you near the edge. Turn a panel to shade your way across.
-- **Moment:** the view tips down to the planet under your feet. From here you see the whole ring, the rock's one hole, and all of yours beside it.
+- **How it goes:** no fight and no sound but your breath, which gets quicker in the sun. The sun burns. Turn the sun panels so that their shadows make a way across. Two share a motor, and one is loose and swings.
+- **Moment:** you jump off the end of the gantry, and the view tips down to the planet under your feet. From here you see the whole ring, the rock's one hole, and all of yours beside it.
 - **Clue:** this is the clue. Every one of your holes has a patch.
 - **Sends you on:** in through the rock's hole, to the sleepers.
 
@@ -240,6 +240,7 @@ A trick for speed goes in where a place needs it.
 6. **Test rooms** for the mirror floor and the changing rooms.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
 8. **The Breach. Playable,** with its holes and the hull's end.
-9. **Coolant Hall. Playable.** It is level 9 in the list until Outside and the Cold Store are built.
-10. **Reactor. Playable,** as level 10 until those two are built. Still to come: the ending.
-11. **Outside, Cold Store, the end.**
+9. **Coolant Hall. Playable.** It is level 10 in the list until the Cold Store is built.
+10. **Reactor. Playable,** as level 11 until then. Still to come: the ending.
+11. **Outside. Playable.**
+12. **Cold Store, the end.**

@@ -334,6 +334,7 @@ class Screens extends Overlay {
 
     // What a scene shows over the view, some of which goes on after it.
     private function tell(dc as Graphics.Dc, w as World, story as Story, holes as Number) as Void {
+        if (story.sunside != null) { (story.sunside as Sunside).over(dc); }
         if (story.spaceFor > 0) { space(dc, story); }
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }

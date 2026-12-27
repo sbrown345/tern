@@ -223,6 +223,16 @@ class Depths {
       const glass = (u: number) => { const z = (number("self.mAt") - eye.y) / (eye.cos - u * eye.sin); return z > 0 ? z : Infinity; };
       return ["the window", (u, v) => (v > 0 && v < (2 * FLOOR_FOG) / this.canvas!.h ? Math.min(eye.z / v, glass(u)) : glass(u))];
     }
+    if (of === "Sunside") {
+      if (fn === "beyond") return ["the sky", () => Infinity];
+      if (fn === "lie") return ["the low floor", (_, v) => (v > 0 ? eye.z / v : Infinity)];
+      // A sail, by the line that it stands on.
+      if (fn === "show") {
+        const ahead = number("ahead"), aside = number("aside"), deeper = number("deeper"), over = number("over");
+        return ["a thing", (u) => { const at = (u * ahead - aside) / (over - u * deeper || 1e-9); return ahead + deeper * Math.min(1, Math.max(-1, at)); }];
+      }
+      return null;
+    }
     if (of === "Hall" && fn === "plain") return ["a ceiling", (_, v) => (v < 0 ? (number("view.world.level.raised") - eye.z) / -v : Infinity)];
     if (fn === "lean" || fn === "between") {
       const foot = (resolvePath(this.sim, "view.world.level.ramp") as number[])[1]!, rise = number("view.world.level.rise");
@@ -316,7 +326,8 @@ class Depths {
       }).sort((a, b) => a.z - b.z), hits = walled.filter(({ t }) => t > 0.03 && t < 0.97);
       for (let y = 0; y < h; y += EVERY_PIXELS) {
         const v = (y + 0.5 - horizon) / (h / 2);
-        const cell = (z: number) => Math.floor(ey + dy * z) * WIDE + Math.floor(ex + dx * z);
+        // Outside, where no walls end it, a line goes on past the map's own edge.
+        const cell = (z: number) => { const x = Math.floor(ex + dx * z); return x < 0 || x >= WIDE ? -1 : Math.floor(ey + dy * z) * WIDE + x; };
         let near = hits.find((f) => ez - v * f.z > f.base + 0.04 && ez - v * f.z < f.top - 0.12)?.z ?? Infinity;
         if (v > 0) {
           const low = ez / v, high = (ez - raised) / v;

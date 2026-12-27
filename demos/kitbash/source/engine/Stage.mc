@@ -463,7 +463,7 @@ class Stage extends WatchUi.View {
             // Nobody sees both the gallery's floor and its underside, and under one roof each is on the screen before the next is turned, unless water mirrors the ceiling later.
             var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar && !snug, (snug ? !mHasWater : i == 3) || !up && i == 2 && (level.tall || level.cellar && !mHasWater) ? mPlans[1].picture : null);
             mPlans.add(plan);
-            mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : up && !snug ? level.haze : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
+            mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : up && !snug || level.roofless ? level.haze : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
         }
         if (level.flat && !level.cellar) { return; }
         if (level.tall) {
@@ -951,7 +951,7 @@ class Stage extends WatchUi.View {
             var last = slope >> 6 > strips >> 6 ? slope >> 6 : strips >> 6;
             mPlans[0].turn(made, first, last, wet);
             if (strips > 0) { mFloors[0].lay(dc, made.eye, strips & 63, strips >> 6); }
-            if (wet) { banks(dc, made); }
+            if (wet || made.level.roofless) { banks(dc, made); }
         }
     }
 

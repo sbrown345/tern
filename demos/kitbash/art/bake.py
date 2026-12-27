@@ -253,9 +253,13 @@ def edge(x, y, side):
 
 def edge_over(x, y, side):
     """The walls between an open square and the one beside it: part, how high its foot is, and whether it can hide something on the raised floor."""
-    if is_void(x, y):
-        return []
     dx, dy = SIDES[side][0]
+    if is_void(x, y):
+        # Outside, what stands beside nothing is seen from there too. The map's own edge is never there.
+        if "sides" not in LEVEL or side > 3 or is_open(x + dx, y + dy) or not (0 < x + dx < WIDE - 1 and 0 < y + dy < HIGH - 1):
+            return []
+        part = part_of(at(x + dx, y + dy))
+        return [(part, 0.0, False)] + over_low(None, part, False)
     if "glass" in LEVEL and is_void(x + dx, y + dy):
         part = LEVEL["glass"][(x + y) % 2]
         return [(part, 0.0, False)] + over_low(None, part, False)
@@ -316,7 +320,7 @@ def faces():
                 for part, base, over in edge(x, y, side):
                     # A wall across the square is lit in front of its middle.
                     out_ = 0.3 if side < 4 else -0.15
-                    light = np.array(K.SELF_LIT[part]) if part in K.SELF_LIT else light_at(x + 0.5 + dx * out_, y + 0.5 + dy * out_, MOONLIGHT[side])
+                    light = np.array(K.SELF_LIT[part]) if part in K.SELF_LIT else np.array(LEVEL["sides"][side]) if "sides" in LEVEL else light_at(x + 0.5 + dx * out_, y + 0.5 + dy * out_, MOONLIGHT[side])
                     out.append(dict(cells=[(x, y)], side=side, x=x + dx + ax, y=y + dy + ay, part=NAMES.index(part), light=light, base=base, top=base + K.height(part), over=over, slope=is_ramp(x, y)))
     return joined(out)
 
@@ -623,7 +627,7 @@ def follow(seen, cell, ox, oy, eye, look, index):
         hidden = max(hidden, start, last)
         over = ceiling(x, y)
         if over is None:
-            seen.sky |= headings if roofed > 0 and not ROOF else 0
+            seen.sky |= headings if roofed > 0 and (not ROOF or "sides" in LEVEL) else 0
         elif over > eye:
             first, last = (over - eye) / max(t, 0.01), (over - eye) / end
             if last < roofed and first > hidden:
@@ -834,10 +838,10 @@ def shows(plane, x, y):
 
 
 def box(plane):
-    """The squares a plane's picture covers: left, foot, right and top."""
+    """The squares a plane's picture covers: left, foot, right and top. One square for a plane that a level hasn't."""
     cells = [(x, y) for y in range(HIGH) for x in range(WIDE) if shows(plane, x, y)]
     xs, ys = [x for x, _ in cells], [y for _, y in cells]
-    return (min(xs), min(ys), max(xs) + 1, max(ys) + 1) if cells else None
+    return (min(xs), min(ys), max(xs) + 1, max(ys) + 1) if cells else (1, 1, 2, 2)
 
 
 def solid_rim(p, left, foot, shape):
@@ -853,8 +857,8 @@ def water_box():
 
 
 def banks():
-    """The longer edges between water or a pit and floor: where each starts, and how far on it goes east and north. A line along each costs about 0.7 ms."""
-    wet = lambda x, y: is_water(x, y) or is_pit(x, y)
+    """The longer edges between water or a pit and floor, or outside all of those between floor and nothing: where each starts, and how far on it goes east and north. A line along each costs about 0.7 ms."""
+    wet = lambda x, y: is_water(x, y) or is_pit(x, y) or "sides" in LEVEL and is_void(x, y)
     dry = lambda x, y: is_open(x, y) and not wet(x, y) and not (is_raised(x, y) and not ROOF)
     out = []
     for across in (0, 1):
@@ -866,7 +870,7 @@ def banks():
                 if max(here[0], there[0]) < WIDE and max(here[1], there[1]) < HIGH and (wet(*here) and dry(*there) or wet(*there) and dry(*here)):
                     run += 1
                 elif run:
-                    if run > 1:
+                    if run > 1 or "sides" in LEVEL:
                         out.append([*at_(line, i - run), *((run, 0) if across else (0, run))])
                     run = 0
     return out
@@ -1653,7 +1657,7 @@ def bake(n, pool):
     paired(walls)
     hilly = "zones" in level
     tints, nearest = tinted(walls)
-    places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv*" and not is_water(x, y) or (x, y) in WIRE or is_track(x, y)]
+    places = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_open(x, y) and at(x, y) not in "cCfv*" and not is_water(x, y) or (x, y) in WIRE or is_track(x, y) or (x, y) in LEVEL.get("flown", ())]
     squares = [(x, y) for y in range(HIGH) for x in range(WIDE)]
     if STOREY:
         storeys = [(*q, layer) for layer in (0, 1) for q in squares]

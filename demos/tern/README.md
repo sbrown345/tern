@@ -2,7 +2,7 @@
 
 > **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
 
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Eight levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram, The Loop, the Star Deck and The Breach, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain, the Star Deck and the station from outside are finished. The mechanic is a real rigged body. The other walls and things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Eleven levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram, The Loop, the Star Deck, The Breach, Outside, the Coolant Hall and the Reactor, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain, the Star Deck and the station from outside are finished. The mechanic is a real rigged body. The other walls and things are simple stand-ins.
 
 | Control | What it does |
 | --- | --- |
@@ -48,6 +48,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **The liquid metal.** A level's `silver` says where it lies, and which prop is the leak it can fill, the square before that and what sprays from it. `metal(1)` wakes it and `freeze()` holds it in the leak. A rule on `plugged` or `frozen` runs when it gets there. `source/Silver.mc` moves it, and `art/cast/silver.py` makes its pictures.
 - **The Keeper.** A level's `keeper` is the middle of the core that it hangs round. `keeper("hangs")`, `"seeks"`, `"gazes"` and `"yields"` say what it does. A rule that starts with `blinded()` only holds while its eye is shut, and waits for another try if not. `source/Keeper.mc` moves it, and `art/cast/great.py` makes its pictures. A prop such as `5up` is the wall over prop `5`.
 - **Open space.** `*` in a map is a square with nothing in it. It can't be walked on and can't touch the map's edge. `outlook` says which way the planet is, in degrees. `source/Outlook.mc` draws it.
+- **Outside.** A level whose `shaft` covers all of it has no roof anywhere, and `sides` gives the walls' light by which way they face. `sails` lists the sun panels: where each mast stands, its width, foot and head, and whether it is shut, open or loose. `sail(n, 1)` in a script turns one across the sun. `source/Sunside.mc` draws the planet, the station, the sails and their shadows on the floor, and burns whoever is out of the shade for more than 1.5 seconds. The sails and shadows are real polygons. The station and the planet are one picture all the way round, which `art/afar.py` renders in Blender, so they don't shift as you walk. `flown` names the empty squares that a film flies over.
 - **Another time.** `then` in a level is what its visor says, and `THEN` in `art/plan.py` what each part was. `alarm` lists that time's lamps, and `then=True` or `now=True` on a thing says that it is only there in one of them. `visor(1)` in a script gives the player the visor and `visor(0)` lifts it. A prop that is something else in the past can only be pressed there. `source/Visor.mc` moves it.
 - **A side of glass.** `deck` in a level says from where to where its window goes. `shutters(ms)`, `petrel()` and `adrift()` in a script open it, send the ship past and take away the weight. `source/Deck.mc` draws all of it. `glass` names the two halves of a pane, and `outlook_up` lifts the planet over the horizon.
 - **Speech.** `speak("NAME")` in a script says a line of [`voice/lines.json`](voice/lines.json) once in a game, with subtitles. The watch plays one sound at a time, so other sounds are left out meanwhile. The recordings are stand-ins, made by [`voice/speak.ts`](voice/speak.ts) with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model (Apache 2.0). A better recording saved as `voice/takes/NAME.wav` replaces one the next time that runs. After adding a line, bake everything, as the levels know lines by their number.
@@ -126,12 +127,15 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | The Loop | 61.8 ms | 100.8 ms | 122.7 ms |
 | Star Deck | 63.5 ms | 84.9 ms | 105.7 ms |
 | The Breach | 60.7 ms | 90.4 ms | 108.1 ms |
+| Outside | 70.9 ms | 90.2 ms | 100.7 ms |
 | Coolant | 54.9 ms | 70.2 ms | 82.9 ms |
 | Reactor | 71.1 ms | 96.9 ms | 116.7 ms |
 
 Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
 The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. The Garden takes 70 and 110 ms played, with 284 of 1,147 frames over 100 ms. It has no fights. A low doorway seen in its lake is black, as in Waterworks. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+
+Outside takes 71 and 96 ms played, with 13 of 826 frames over 100 ms and 4.48 MB for pictures. `depth.ts` marks 0.133% of its pixels, over the limit of 0.05%: nearly all are steps along the floor's far edges against space.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 

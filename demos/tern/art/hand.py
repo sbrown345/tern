@@ -3,6 +3,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 import letters
+import horizon
 import plan as K
 
 # The planet from a window: how many pixels of it, and how many times as wide all of it would be.
@@ -190,6 +191,7 @@ def main():
     gun()
     outside()
     planet()
+    horizon.main()
     logo()
     letters.main(K.APP / "resources" / "fonts")
     steam()
