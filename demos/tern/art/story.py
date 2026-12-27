@@ -96,28 +96,33 @@ def caption(words, ms):
 
 
 def film(ms, eyes=(), cues=()):
-    """A scene: where the camera is at each time (x, y, degrees from north, and how far the view tips), then what happens when. HERE is where the player stands, and the camera goes back there by itself at the end."""
+    """A scene: where the camera is at each time (x, y, degrees from north, and how far the view tips), then what happens when. HERE is where the player stands, and the camera goes back there by itself at the end. A place can end with how much higher than the player's eyes it is."""
     return ms, eyes, cues
 
 
+ALWAYS = 10 ** 7
+
+
 class flight:
-    """The camera out in the room behind the player, then into their eyes. `keys` are where it is before that, as in a film but by the time since the flight's own start, and it takes `glide` ms from the last of them. A film takes in its `eyes`, and the level names it as its `flight`."""
+    """The camera out in the room behind the player, then into their eyes. `keys` are where it is before that, as in a film but by the time since the flight's own start, and it takes `glide` ms from the last of them. A player who sits opens their eyes so `low`, and takes `up` ms for that and to stand up. `does` is what the mechanic does meanwhile. A film takes in its `eyes`, and the level names it as its `flight`."""
     SHUT, DARK, OPEN = 90, 170, 330
     # How far behind the eyes all is dark. Nearer, the body would no longer be drawn.
     BEHIND = 0.32
+    # A tip that nobody sees, for which the engine draws the floor out to the screen's sides. Lower down they show.
+    WHOLE = 0.01
 
-    def __init__(self, keys, glide=1200):
-        self.keys, self.dark = keys, keys[-1][0] + glide
+    def __init__(self, keys, glide=1200, low=0, up=0, does=(("ready", ALWAYS),)):
+        self.keys, self.dark, self.low, self.up, self.does = keys, keys[-1][0] + glide, low, up, does
         self.ms = self.dark + self.DARK
 
     def eyes(self, start, at=0):
         _, x, y, *_ = self.keys[-1]
         x0, y0, facing = start
         by = self.BEHIND / math.hypot(x - x0, y - y0)
-        return [(at + t, *key) for t, *key in self.keys] + [(at + self.dark, x0 + (x - x0) * by, y0 + (y - y0) * by, facing, 0), (at + self.ms, HERE)]
+        return [(at + t, *key) for t, *key in self.keys] + [(at + self.dark, x0 + (x - x0) * by, y0 + (y - y0) * by, facing, 0)] + ([(at + self.ms, x0, y0, facing, self.WHOLE, self.low)] if self.up else []) + [(at + self.ms + self.up, HERE)]
 
     def cues(self, at=0):
-        return [(at, thing("body", 1)), (at + self.dark - self.SHUT, blink(self.SHUT, self.DARK, self.OPEN)), (at + self.dark + 20, thing("body", 0)), (at + self.ms, draw())]
+        return [(at, thing("body", 1)), (at + self.dark - self.SHUT, blink(self.SHUT, self.DARK, self.up or self.OPEN)), (at + self.dark + 20, thing("body", 0)), (at + self.ms, draw())]
 
 
 def began(level):
@@ -178,15 +183,14 @@ def sunside(level):
     return gantry.told(level)
 
 
-# What a mechanic in a room can do: wait for so many breaths, walk to a place, turn to so many degrees, or fix something, hold the tool ready or stand without it for so many ms.
-DOES = ["wait", "walk", "turn", "fix", "ready", "bare"]
-ALWAYS = 10 ** 7
+# What a mechanic in a room can do: wait for so many breaths, walk to a place, turn to so many degrees, or fix something, hold the tool ready or sleep on the floor for so many ms, or wake and sit up.
+DOES = ["wait", "walk", "turn", "fix", "ready", "sleep", "rise"]
 
 
 def worker(level, things):
-    """Where a mechanic is, which way they face, what they do over and over, and which thing they are there for as long as it shows, or -1. The first level's has nothing in their hands yet."""
+    """Where a mechanic is, which way they face, what they do over and over, and which thing they are there for as long as it shows, or -1. Whoever a flight goes into holds the tool ready, unless the flight says what they do."""
     if "flight" in level:
-        at, does, body = began(level), [("bare" if level["tag"] == "Stores" else "ready", ALWAYS)], things.index("body")
+        at, does, body = began(level), level["flight"].does, things.index("body")
     elif "worker" in level:
         at, does, body = level["worker"]["at"], level["worker"]["does"], -1
     else:

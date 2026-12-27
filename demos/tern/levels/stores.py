@@ -2,7 +2,8 @@
 from story import *
 
 # Every number that is a place is a square, counted from the south-west corner.
-INTO = flight([(0, 1.45, 4.4, 158, 0), (900, 1.55, 4.3, 158, 0)], glide=1400)
+# Beside the mechanic, who sleeps on the floor by the bench, then round behind them as they sit up. The player opens their eyes and stands up.
+INTO = flight([(0, 3.36, 2.27, 285, 0), (2500, 3.34, 2.42, 275, 0), (3900, 2.95, 3.5, 205, 0)], glide=1100, low=-0.37, up=1400, does=[("sleep", 1300), ("rise",)])
 # The emergency lamps, in the order they come on: up the middle aisle, then by the stairs and on the way to the wall that breaks.
 RED = [(5.5, 4.1), (4.1, 6.4), (6.9, 8.4), (1.12, 7.4), (9.88, 7.5), (11.5, 4.1)]
 
@@ -52,7 +53,6 @@ PPPPPPPPPPPPPPPPPP
     hull={(16, 5): "3"},
     looks={(1, 7): 0, (9, 7): 200},
     groups={(14, 8): "first", (13, 7): "second"},
-    # Over the mechanic's shoulder at the bench, with the way north still ahead.
     flight=INTO,
     things=dict(
         bench=dict(at=(2.5, 1.2, 0.0), sprite="bench", solid=True),
@@ -65,9 +65,11 @@ PPPPPPPPPPPPPPPPPP
     light=100, armed=False,
     scenes=dict(
         opening=film(
-            15000,
-            eyes=[(0, 1.45, 4.4, 158, 0), (5600, INTO), (15000, HERE)],
-            cues=[(0, space(5600)), (9000, shake()), (9000, sound("BOOM")), (9100, slide("yours", 0.2, 0.0, 800)), (9600, lamps(55, 60)), (9800, lamps(100, 60)), (10000, sound("POWER")), (10000, lamps(30, 500)), (10600, crew(4400)), (11800, speak("stores")), (13000, caption("NIGHT 61", 2000))],
+            17800,
+            eyes=[(0, 3.36, 2.27, 285, 0), (4800, INTO), (17800, HERE)],
+            # A first knock wakes them, and the second takes the power.
+            cues=[(0, space(4800)), (5700, sound("STOMP")), (5700, shake()), (5750, lamps(60, 80)), (5950, lamps(100, 200)),
+                  (11800, shake()), (11800, sound("BOOM")), (11900, slide("yours", 0.2, 0.0, 800)), (12400, lamps(55, 60)), (12600, lamps(100, 60)), (12800, sound("POWER")), (12800, lamps(30, 500)), (13400, crew(4400)), (14600, speak("stores")), (15800, caption("NIGHT 61", 2000))],
         ),
         # Black, then one red lamp after the other. The last ones show who came in meanwhile.
         blackout=film(

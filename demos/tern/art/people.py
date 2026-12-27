@@ -22,11 +22,11 @@ FLOOR, PIXELS_A_CM, STANDS = (512, 933), 5.03, 0.876 * TAKEN
 # As the player's eyes are 0.64 squares up, 164 cm.
 CM_A_SQUARE = 164 / K.EYE
 SPEED_CM = 112
-# In a room, where the first level's opening goes right up to him: how tall, and the frames of each move, after those that lead into it. The watch gets to show half of the 16 of a stride.
-TALL = {"idle": 128, "walk": 128, "fix": 128, "ready": 128, "capsule": 220}
+# In a room, where the first level's opening goes near him as he wakes: how tall he would stand, and the frames of each move, after those that lead into it. The watch gets to show half of the 16 of a stride.
+TALL = {"idle": 128, "walk": 128, "fix": 128, "ready": 128, "wake": 170}
 # How many frames lie side by side in a file. An app can have 2047 bitmaps, and more at once would hold up the frame that loads them.
 TOGETHER = 2
-MOVES = {"idle": [("idle", range(1, 13))], "walk": [("walk", range(1, 17, 2))], "fix": [("to-fix", range(1, 4)), ("fix", range(1, 9))], "ready": [("to-ready", range(1, 4)), ("ready", range(1, 2))], "capsule": [("capsule", range(1, 2))]}
+MOVES = {"idle": [("idle", range(1, 13))], "walk": [("walk", range(1, 17, 2))], "fix": [("to-fix", range(1, 4)), ("fix", range(1, 9))], "ready": [("to-ready", range(1, 4)), ("ready", range(1, 2))], "wake": [("wake", range(1, 7))]}
 STEP_CM = SPEED_CM / len(MOVES["walk"][0][1])
 
 

@@ -949,7 +949,7 @@ class Story extends Script {
     }
 
     private function open(next as Array, world as World) as Void {
-        if (scene == null) { mHere = [world.x, world.y, Math.toDegrees(world.heading).toFloat(), 0.0] as Array<Float>; }
+        if (scene == null) { mHere = [world.x, world.y, Math.toDegrees(world.heading).toFloat(), 0.0, 0.0] as Array<Float>; }
         scene = next;
         mAt = 0;
         mCue = 0;
@@ -992,19 +992,22 @@ class Story extends Script {
             var part = smooth((mAt - eyes[i][0]) / (eyes[i + 1][0] - eyes[i][0]));
             var turn = to[2] - from[2];
             turn = turn > 180 ? turn - 360 : turn < -180 ? turn + 360 : turn;
-            from = [from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part, from[2] + turn * part, from[3] + (to[3] - from[3]) * part] as Array<Float>;
+            from = [from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part, from[2] + turn * part, from[3] + (to[3] - from[3]) * part, from[4] + (to[4] - from[4]) * part] as Array<Float>;
         }
         world.x = from[0];
         world.y = from[1];
-        world.z = world.level.height(from[0], from[1], 0.0);
+        world.z = world.level.height(from[0], from[1], 0.0) + from[4];
         var way = Math.toRadians(from[2]).toFloat();
         world.heading = way < 0 ? way + TURN : way >= TURN ? way - TURN : way;
         tip = from[3];
     }
 
-    // Of a key with only a time, where the player stands.
+    // Of a key with only a time, where the player stands. How much higher than their eyes it is comes last, if at all.
     private function place(key as Array<Float>) as Array<Float> {
-        return key.size() == 1 ? mHere : key.slice(1, 5);
+        if (key.size() == 1) { return mHere; }
+        var at = key.slice(1, null);
+        if (at.size() == 4) { at.add(0.0); }
+        return at;
     }
 
     private function shut(world as World) as Void {

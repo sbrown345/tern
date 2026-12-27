@@ -3,18 +3,27 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.WatchUi;
 
-enum { DOES_WAIT, DOES_WALK, DOES_TURN, DOES_FIX, DOES_READY, DOES_BARE }
+enum { DOES_WAIT, DOES_WALK, DOES_TURN, DOES_FIX, DOES_READY, DOES_SLEEP, DOES_RISE }
 const MAN_WAITS_MS = 250;
 const MAN_MOVES_MS = 125;
 const MAN_TURNS = 2.4;
+// When each frame of his waking starts. He stays on his elbow for a while.
+const MAN_RISES_MS = [0, 250, 500, 1300, 1550, 1800] as Array<Number>;
 const MAN_NEAR = 0.02;
 // He stops for whoever stands so close in his way.
 const MAN_YIELDS = 0.55;
 const MAN_NEAREST = 0.25;
+// How far before him the tool reaches while he fixes something.
+const MAN_REACH = 0.33;
 const MAN_LEAST = 0x5A5248;
 const MAN_SHADE = 0x60000000;
-// How many files stay loaded, which is the longest of his moves.
+// How far his shadow reaches from the middle, on his feet and on the floor. His pictures there are from lower down than the player's eyes, so that one is flat and higher up.
+const MAN_SHADES = 0.13;
+const MAN_LIES = 0.21;
+const MAN_LIES_FLAT = 0.25;
+// How many files stay loaded, which is the longest of his moves that he does more than once.
 const MAN_KEEPS = 12 / MAN_TOGETHER;
+const MAN_KEEPS_WAKING = 2;
 
 // The mechanic in a room, who does the same few things over and over. It is also the player, before the camera is in their eyes.
 (:extendedCode)
@@ -54,9 +63,32 @@ class Worker {
         } else if (what == DOES_TURN) {
             stand();
             if (turn(Math.toRadians(does[1]).toFloat(), step / 1000.0)) { next(); }
+        } else if (what == DOES_SLEEP) {
+            move = MAN_WAKES;
+            frame = 0;
+            if (mMs >= does[1]) { next(); }
+        } else if (what == DOES_RISE) {
+            // Then he stays as he is.
+            move = MAN_WAKES;
+            while (frame + 1 < MAN_RISES_MS.size() && mMs >= MAN_RISES_MS[frame + 1]) { frame++; }
         } else {
-            act(what == DOES_FIX ? MAN_FIXS : what == DOES_READY ? MAN_READYS : MAN_CAPSULES, does[1].toNumber());
+            if (what == DOES_FIX && nothing(world)) {
+                if (move != MAN_FIXS) {
+                    next();
+                    return;
+                }
+                var done = MAN_LEADS[MAN_FIXS] * MAN_MOVES_MS + does[1].toNumber();
+                if (mMs < done) { mMs = done; }
+            }
+            act(what == DOES_FIX ? MAN_FIXS : MAN_READYS, does[1].toNumber());
         }
+    }
+
+    // Whether what he was to fix is gone.
+    private function nothing(world as World) as Boolean {
+        var toX = x + MAN_REACH * Math.sin(facing).toFloat();
+        var toY = y + MAN_REACH * Math.cos(facing).toFloat();
+        return world.level.cells[toY.toNumber() * LEVEL_WIDE + toX.toNumber()] == CELL_FLOOR;
     }
 
     private function next() as Void {
@@ -154,9 +186,15 @@ class Worker {
         var left = middle - grow * (MAN_FLOORS[move][0] - cut / 256);
         if (left > 2 * walls.middle || 2 * middle - left < 0) { return; }
         dc.setFill(MAN_SHADE);
-        dc.fillEllipse(middle, foot, 0.13 * scale, 0.13 * scale * walls.eye / ahead);
+        var wide = MAN_SHADES * scale;
+        if (move == MAN_WAKES) {
+            wide = MAN_LIES * scale;
+            dc.fillEllipse(middle, foot - wide * MAN_LIES_FLAT, wide, wide * MAN_LIES_FLAT);
+        } else {
+            dc.fillEllipse(middle, foot, wide, wide * walls.eye / ahead);
+        }
         var from = picture(view, MAN_FIRSTS[move] + frame / MAN_TOGETHER);
-        var wide = from.getWidth() / MAN_TOGETHER;
+        wide = from.getWidth() / MAN_TOGETHER;
         var column = frame % MAN_TOGETHER * wide;
         mMatrix.setMatrix([grow, 0.0, left - grow * column, 0.0, grow, foot - grow * (MAN_FLOORS[move][1] - cut % 256)]);
         mLook[:bitmapX] = column;
@@ -188,7 +226,7 @@ class Worker {
             mPictures.remove(made);
             mKeys.remove(key);
         } else {
-            if (mKeys.size() >= MAN_KEEPS) {
+            if (mKeys.size() >= (move == MAN_WAKES ? MAN_KEEPS_WAKING : MAN_KEEPS)) {
                 mPictures = mPictures.slice(1, null);
                 mKeys = mKeys.slice(1, null);
             }

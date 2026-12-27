@@ -18,7 +18,9 @@
     <bitmap id="man_fix_00_05" filename="people/fix-00-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_00_00" filename="people/ready-00-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_00_01" filename="people/ready-00-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_00_00" filename="people/capsule-00-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_00_00" filename="people/wake-00-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_00_01" filename="people/wake-00-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_00_02" filename="people/wake-00-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_01_00" filename="people/idle-01-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_01_01" filename="people/idle-01-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_01_02" filename="people/idle-01-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -37,7 +39,9 @@
     <bitmap id="man_fix_01_05" filename="people/fix-01-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_01_00" filename="people/ready-01-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_01_01" filename="people/ready-01-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_01_00" filename="people/capsule-01-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_01_00" filename="people/wake-01-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_01_01" filename="people/wake-01-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_01_02" filename="people/wake-01-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_02_00" filename="people/idle-02-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_02_01" filename="people/idle-02-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_02_02" filename="people/idle-02-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -56,7 +60,9 @@
     <bitmap id="man_fix_02_05" filename="people/fix-02-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_02_00" filename="people/ready-02-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_02_01" filename="people/ready-02-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_02_00" filename="people/capsule-02-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_02_00" filename="people/wake-02-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_02_01" filename="people/wake-02-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_02_02" filename="people/wake-02-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_03_00" filename="people/idle-03-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_03_01" filename="people/idle-03-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_03_02" filename="people/idle-03-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -75,7 +81,9 @@
     <bitmap id="man_fix_03_05" filename="people/fix-03-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_03_00" filename="people/ready-03-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_03_01" filename="people/ready-03-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_03_00" filename="people/capsule-03-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_03_00" filename="people/wake-03-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_03_01" filename="people/wake-03-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_03_02" filename="people/wake-03-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_04_00" filename="people/idle-04-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_04_01" filename="people/idle-04-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_04_02" filename="people/idle-04-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -94,7 +102,9 @@
     <bitmap id="man_fix_04_05" filename="people/fix-04-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_04_00" filename="people/ready-04-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_04_01" filename="people/ready-04-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_04_00" filename="people/capsule-04-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_04_00" filename="people/wake-04-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_04_01" filename="people/wake-04-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_04_02" filename="people/wake-04-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_05_00" filename="people/idle-05-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_05_01" filename="people/idle-05-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_05_02" filename="people/idle-05-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -113,7 +123,9 @@
     <bitmap id="man_fix_05_05" filename="people/fix-05-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_05_00" filename="people/ready-05-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_05_01" filename="people/ready-05-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_05_00" filename="people/capsule-05-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_05_00" filename="people/wake-05-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_05_01" filename="people/wake-05-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_05_02" filename="people/wake-05-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_06_00" filename="people/idle-06-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_06_01" filename="people/idle-06-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_06_02" filename="people/idle-06-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -132,7 +144,9 @@
     <bitmap id="man_fix_06_05" filename="people/fix-06-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_06_00" filename="people/ready-06-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_06_01" filename="people/ready-06-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_06_00" filename="people/capsule-06-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_06_00" filename="people/wake-06-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_06_01" filename="people/wake-06-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_06_02" filename="people/wake-06-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_07_00" filename="people/idle-07-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_07_01" filename="people/idle-07-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_07_02" filename="people/idle-07-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -151,7 +165,9 @@
     <bitmap id="man_fix_07_05" filename="people/fix-07-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_07_00" filename="people/ready-07-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_07_01" filename="people/ready-07-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_07_00" filename="people/capsule-07-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_07_00" filename="people/wake-07-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_07_01" filename="people/wake-07-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_07_02" filename="people/wake-07-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_08_00" filename="people/idle-08-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_08_01" filename="people/idle-08-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_08_02" filename="people/idle-08-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -170,7 +186,9 @@
     <bitmap id="man_fix_08_05" filename="people/fix-08-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_08_00" filename="people/ready-08-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_08_01" filename="people/ready-08-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_08_00" filename="people/capsule-08-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_08_00" filename="people/wake-08-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_08_01" filename="people/wake-08-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_08_02" filename="people/wake-08-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_09_00" filename="people/idle-09-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_09_01" filename="people/idle-09-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_09_02" filename="people/idle-09-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -189,7 +207,9 @@
     <bitmap id="man_fix_09_05" filename="people/fix-09-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_09_00" filename="people/ready-09-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_09_01" filename="people/ready-09-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_09_00" filename="people/capsule-09-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_09_00" filename="people/wake-09-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_09_01" filename="people/wake-09-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_09_02" filename="people/wake-09-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_10_00" filename="people/idle-10-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_10_01" filename="people/idle-10-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_10_02" filename="people/idle-10-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -208,7 +228,9 @@
     <bitmap id="man_fix_10_05" filename="people/fix-10-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_10_00" filename="people/ready-10-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_10_01" filename="people/ready-10-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_10_00" filename="people/capsule-10-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_10_00" filename="people/wake-10-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_10_01" filename="people/wake-10-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_10_02" filename="people/wake-10-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_11_00" filename="people/idle-11-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_11_01" filename="people/idle-11-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_11_02" filename="people/idle-11-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -227,7 +249,9 @@
     <bitmap id="man_fix_11_05" filename="people/fix-11-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_11_00" filename="people/ready-11-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_11_01" filename="people/ready-11-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_11_00" filename="people/capsule-11-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_11_00" filename="people/wake-11-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_11_01" filename="people/wake-11-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_11_02" filename="people/wake-11-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_12_00" filename="people/idle-12-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_12_01" filename="people/idle-12-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_12_02" filename="people/idle-12-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -246,7 +270,9 @@
     <bitmap id="man_fix_12_05" filename="people/fix-12-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_12_00" filename="people/ready-12-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_12_01" filename="people/ready-12-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_12_00" filename="people/capsule-12-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_12_00" filename="people/wake-12-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_12_01" filename="people/wake-12-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_12_02" filename="people/wake-12-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_13_00" filename="people/idle-13-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_13_01" filename="people/idle-13-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_13_02" filename="people/idle-13-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -265,7 +291,9 @@
     <bitmap id="man_fix_13_05" filename="people/fix-13-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_13_00" filename="people/ready-13-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_13_01" filename="people/ready-13-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_13_00" filename="people/capsule-13-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_13_00" filename="people/wake-13-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_13_01" filename="people/wake-13-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_13_02" filename="people/wake-13-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_14_00" filename="people/idle-14-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_14_01" filename="people/idle-14-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_14_02" filename="people/idle-14-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -284,7 +312,9 @@
     <bitmap id="man_fix_14_05" filename="people/fix-14-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_14_00" filename="people/ready-14-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_14_01" filename="people/ready-14-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_14_00" filename="people/capsule-14-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_14_00" filename="people/wake-14-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_14_01" filename="people/wake-14-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_14_02" filename="people/wake-14-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_15_00" filename="people/idle-15-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_15_01" filename="people/idle-15-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_15_02" filename="people/idle-15-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -303,7 +333,9 @@
     <bitmap id="man_fix_15_05" filename="people/fix-15-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_15_00" filename="people/ready-15-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_15_01" filename="people/ready-15-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_15_00" filename="people/capsule-15-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_15_00" filename="people/wake-15-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_15_01" filename="people/wake-15-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_15_02" filename="people/wake-15-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_16_00" filename="people/idle-16-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_16_01" filename="people/idle-16-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_16_02" filename="people/idle-16-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -322,7 +354,9 @@
     <bitmap id="man_fix_16_05" filename="people/fix-16-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_16_00" filename="people/ready-16-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_16_01" filename="people/ready-16-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_16_00" filename="people/capsule-16-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_16_00" filename="people/wake-16-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_16_01" filename="people/wake-16-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_16_02" filename="people/wake-16-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_17_00" filename="people/idle-17-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_17_01" filename="people/idle-17-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_17_02" filename="people/idle-17-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -341,7 +375,9 @@
     <bitmap id="man_fix_17_05" filename="people/fix-17-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_17_00" filename="people/ready-17-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_17_01" filename="people/ready-17-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_17_00" filename="people/capsule-17-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_17_00" filename="people/wake-17-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_17_01" filename="people/wake-17-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_17_02" filename="people/wake-17-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_18_00" filename="people/idle-18-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_18_01" filename="people/idle-18-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_18_02" filename="people/idle-18-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -360,7 +396,9 @@
     <bitmap id="man_fix_18_05" filename="people/fix-18-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_18_00" filename="people/ready-18-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_18_01" filename="people/ready-18-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_18_00" filename="people/capsule-18-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_18_00" filename="people/wake-18-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_18_01" filename="people/wake-18-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_18_02" filename="people/wake-18-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_19_00" filename="people/idle-19-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_19_01" filename="people/idle-19-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_19_02" filename="people/idle-19-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -379,7 +417,9 @@
     <bitmap id="man_fix_19_05" filename="people/fix-19-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_19_00" filename="people/ready-19-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_19_01" filename="people/ready-19-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_19_00" filename="people/capsule-19-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_19_00" filename="people/wake-19-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_19_01" filename="people/wake-19-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_19_02" filename="people/wake-19-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_20_00" filename="people/idle-20-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_20_01" filename="people/idle-20-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_20_02" filename="people/idle-20-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -398,7 +438,9 @@
     <bitmap id="man_fix_20_05" filename="people/fix-20-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_20_00" filename="people/ready-20-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_20_01" filename="people/ready-20-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_20_00" filename="people/capsule-20-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_20_00" filename="people/wake-20-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_20_01" filename="people/wake-20-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_20_02" filename="people/wake-20-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_21_00" filename="people/idle-21-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_21_01" filename="people/idle-21-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_21_02" filename="people/idle-21-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -417,7 +459,9 @@
     <bitmap id="man_fix_21_05" filename="people/fix-21-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_21_00" filename="people/ready-21-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_21_01" filename="people/ready-21-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_21_00" filename="people/capsule-21-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_21_00" filename="people/wake-21-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_21_01" filename="people/wake-21-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_21_02" filename="people/wake-21-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_22_00" filename="people/idle-22-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_22_01" filename="people/idle-22-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_22_02" filename="people/idle-22-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -436,7 +480,9 @@
     <bitmap id="man_fix_22_05" filename="people/fix-22-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_22_00" filename="people/ready-22-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_22_01" filename="people/ready-22-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_22_00" filename="people/capsule-22-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_22_00" filename="people/wake-22-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_22_01" filename="people/wake-22-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_22_02" filename="people/wake-22-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_23_00" filename="people/idle-23-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_23_01" filename="people/idle-23-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_23_02" filename="people/idle-23-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -455,7 +501,9 @@
     <bitmap id="man_fix_23_05" filename="people/fix-23-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_23_00" filename="people/ready-23-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_23_01" filename="people/ready-23-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_23_00" filename="people/capsule-23-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_23_00" filename="people/wake-23-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_23_01" filename="people/wake-23-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_23_02" filename="people/wake-23-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_24_00" filename="people/idle-24-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_24_01" filename="people/idle-24-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_24_02" filename="people/idle-24-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -474,7 +522,9 @@
     <bitmap id="man_fix_24_05" filename="people/fix-24-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_24_00" filename="people/ready-24-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_24_01" filename="people/ready-24-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_24_00" filename="people/capsule-24-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_24_00" filename="people/wake-24-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_24_01" filename="people/wake-24-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_24_02" filename="people/wake-24-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_25_00" filename="people/idle-25-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_25_01" filename="people/idle-25-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_25_02" filename="people/idle-25-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -493,7 +543,9 @@
     <bitmap id="man_fix_25_05" filename="people/fix-25-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_25_00" filename="people/ready-25-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_25_01" filename="people/ready-25-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_25_00" filename="people/capsule-25-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_25_00" filename="people/wake-25-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_25_01" filename="people/wake-25-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_25_02" filename="people/wake-25-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_26_00" filename="people/idle-26-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_26_01" filename="people/idle-26-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_26_02" filename="people/idle-26-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -512,7 +564,9 @@
     <bitmap id="man_fix_26_05" filename="people/fix-26-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_26_00" filename="people/ready-26-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_26_01" filename="people/ready-26-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_26_00" filename="people/capsule-26-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_26_00" filename="people/wake-26-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_26_01" filename="people/wake-26-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_26_02" filename="people/wake-26-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_27_00" filename="people/idle-27-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_27_01" filename="people/idle-27-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_27_02" filename="people/idle-27-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -531,7 +585,9 @@
     <bitmap id="man_fix_27_05" filename="people/fix-27-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_27_00" filename="people/ready-27-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_27_01" filename="people/ready-27-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_27_00" filename="people/capsule-27-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_27_00" filename="people/wake-27-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_27_01" filename="people/wake-27-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_27_02" filename="people/wake-27-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_28_00" filename="people/idle-28-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_28_01" filename="people/idle-28-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_28_02" filename="people/idle-28-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -550,7 +606,9 @@
     <bitmap id="man_fix_28_05" filename="people/fix-28-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_28_00" filename="people/ready-28-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_28_01" filename="people/ready-28-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_28_00" filename="people/capsule-28-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_28_00" filename="people/wake-28-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_28_01" filename="people/wake-28-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_28_02" filename="people/wake-28-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_29_00" filename="people/idle-29-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_29_01" filename="people/idle-29-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_29_02" filename="people/idle-29-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -569,7 +627,9 @@
     <bitmap id="man_fix_29_05" filename="people/fix-29-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_29_00" filename="people/ready-29-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_29_01" filename="people/ready-29-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_29_00" filename="people/capsule-29-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_29_00" filename="people/wake-29-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_29_01" filename="people/wake-29-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_29_02" filename="people/wake-29-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_30_00" filename="people/idle-30-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_30_01" filename="people/idle-30-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_30_02" filename="people/idle-30-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -588,7 +648,9 @@
     <bitmap id="man_fix_30_05" filename="people/fix-30-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_30_00" filename="people/ready-30-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_30_01" filename="people/ready-30-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_30_00" filename="people/capsule-30-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_30_00" filename="people/wake-30-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_30_01" filename="people/wake-30-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_30_02" filename="people/wake-30-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_31_00" filename="people/idle-31-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_31_01" filename="people/idle-31-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_idle_31_02" filename="people/idle-31-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -607,6 +669,8 @@
     <bitmap id="man_fix_31_05" filename="people/fix-31-05.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_31_00" filename="people/ready-31-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="man_ready_31_01" filename="people/ready-31-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="man_capsule_31_00" filename="people/capsule-31-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_31_00" filename="people/wake-31-00.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_31_01" filename="people/wake-31-01.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="man_wake_31_02" filename="people/wake-31-02.png" dithering="none" automaticPalette="false" packingFormat="png"/>
 </drawables>
 </resources>
