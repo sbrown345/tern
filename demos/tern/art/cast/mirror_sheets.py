@@ -1,5 +1,7 @@
 """What the watch gets of the liquid metal that mirrors its room: the sheet of model-silver.png as numbers of directions, and for each way you can look at it the colour of all of them.
 
+It needs the photographs of mirror.py and hall.ts, and goes after bake.py, which writes that sheet in plain colours.
+
 uv run demos/tern/art/cast/mirror_sheets.py
 """
 # /// script

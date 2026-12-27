@@ -138,6 +138,7 @@ class Silver {
     private var mMirrored as Boolean = false;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as Strip;
+    private var mFrost as Frost?;
 
     // `from` is its square, its model's number and the square before the leak.
     function initialize(from as Array) {
@@ -376,11 +377,14 @@ class Silver {
         var out = [] as Array<Array<Float> >;
         for (var i = 0; i < drops.size(); i++) { out.add([drops[i].x, drops[i].y, drops[i].z] as Array<Float>); }
         if (state == SILVER_LIES || state == SILVER_RUNS || state == SILVER_RISES || state == SILVER_TEARS || state == SILVER_BURSTS && mPooled > 0) { out.add([x, y, 0.0] as Array<Float>); }
+        if (state >= SILVER_PLUGS) {
+            for (var i = 0; i < FROST_SQUARES; i++) { out.add([mLeak[0] - 0.5 + i, mLeak[1] + 0.95, 0.0] as Array<Float>); }
+        }
         return out;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
-        if (mUnlit) {
+        if (mUnlit && state < SILVER_PLUGS) {
             mUnlit = false;
             reflect(walls, lights, state == SILVER_TEARS ? mTurned : Math.atan2(walls.x - x, walls.y - y).toFloat());
         }
@@ -391,6 +395,12 @@ class Silver {
             } else {
                 drop(dc, walls, d);
             }
+            return;
+        }
+        if (state >= SILVER_PLUGS) {
+            // Loaded early, so that the freeze doesn't stutter.
+            if (mFrost == null) { mFrost = new Frost(walls.kit.numbered(Rez.Drawables.LeakIce), mLeak[0] + 0.5, mLeak[1] + 1.0); }
+            if (state == SILVER_FROZEN) { (mFrost as Frost).draw(dc, walls, i - drops.size(), mFor); }
             return;
         }
         if (state == SILVER_TEARS) {

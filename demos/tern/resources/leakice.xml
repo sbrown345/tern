@@ -1,0 +1,3 @@
+<resources>
+    <bitmap id="LeakIce" filename="kit/leakice.png" dithering="none" automaticPalette="false"/>
+</resources>

@@ -175,7 +175,7 @@ class Kit {
     }
 
     // A picture of numbers up to 255, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
-    private function numbered(id as ResourceId) as Graphics.BufferedBitmap {
+    function numbered(id as ResourceId) as Graphics.BufferedBitmap {
         var numbers = [] as Array<Number>;
         for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
         var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
