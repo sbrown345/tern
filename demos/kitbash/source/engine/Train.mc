@@ -31,6 +31,7 @@ const DECK_NEAREST = 0.12;
 const DECK_FOOT = 0.07;
 
 // A closed wagon and an open one behind it, to the west, on a track from west to east.
+(:extendedCode)
 class Train {
     var row as Number;
     // Where its east end is.

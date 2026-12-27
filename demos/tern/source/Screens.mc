@@ -192,7 +192,7 @@ class Screens extends Overlay {
         dc.drawText(mWidth / 2, mHeight * 0.06, mSmall, mTimeWords, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // The level, where the player is, then of LOGGED frames: their mean, the longest, and how many were slow.
+    // The level, where the player is, then of LOGGED frames: their mean, the longest and how many were slow, and the memory in use in KB.
     private function log(level as Number, w as World) as Void {
         var now = System.getTimer();
         var ms = now - mLoggedAt;
@@ -203,7 +203,7 @@ class Screens extends Overlay {
         if (ms > mLogs[2] % 10000) { mLogs[2] += ms - mLogs[2] % 10000; }
         if (ms > 80) { mLogs[2] += 10000; }
         if (mLogs[0] < LOGGED) { return; }
-        System.println("T " + (level + 1) + " " + w.x.toNumber() + "," + w.y.toNumber() + " " + (mLogs[1] / LOGGED) + " " + mLogs[2] % 10000 + " " + mLogs[2] / 10000);
+        System.println("T " + (level + 1) + " " + w.x.toNumber() + "," + w.y.toNumber() + " " + (mLogs[1] / LOGGED) + " " + mLogs[2] % 10000 + " " + mLogs[2] / 10000 + " " + System.getSystemStats().usedMemory / 1024);
         mLogs = [0, 0, 0] as Array<Number>;
     }
 

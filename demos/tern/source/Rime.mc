@@ -19,6 +19,7 @@ const STROKES = [[0.22, 0.30, 0.78, 0.36], [0.80, 0.48, 0.20, 0.52], [0.24, 0.68
 const STROKE_MS = 480;
 
 // Frost on a capsule's glass, close up, that a finger wipes off whoever sleeps behind it.
+(:extendedCode)
 class Rime {
     var ready as Boolean = false;
     var ms as Number = 0;

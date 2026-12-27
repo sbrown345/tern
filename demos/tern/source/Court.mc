@@ -6,6 +6,7 @@ const COURT_NEAR = 2.9;
 const COURT_SPEED = 1.15;
 
 // Machines that mean no harm. They look at the player, and each goes to a place of its own when they come near.
+(:extendedCode)
 class Court {
     private var mGroup as Number;
     // x and y for each, in the order of the group.

@@ -48,6 +48,7 @@ enum { MARK_PLACE, MARK_CHARGE, MARK_MACHINE, MARK_BARREL, MARK_SHOT }
 var lived as Boolean = false;
 
 // A charge that a machine has sent at the player. It welds a plate over whatever it hits.
+(:extendedCode)
 class Charge {
     var x as Float;
     var y as Float;
@@ -69,6 +70,7 @@ class Charge {
 }
 
 // Where the player has tapped, or what: a mark on a thing goes with it.
+(:extendedCode)
 class Mark {
     var kind as Number;
     var on as Monster or Charge or Barrel or Shot or Null;
@@ -92,6 +94,7 @@ class Mark {
 }
 
 // The moment before a hit that would kill: time nearly stops, the player taps what to shoot, and then the gun fires at each in turn.
+(:extendedCode)
 class Adrenaline {
     var phase as Number = RUSH_IDLE;
     var charge as Charge?;

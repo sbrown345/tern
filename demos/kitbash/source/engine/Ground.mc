@@ -19,6 +19,7 @@ const JOIN_PIXELS = 3;
 typedef Strip as { :bitmapX as Number, :bitmapY as Number, :bitmapWidth as Number, :bitmapHeight as Number, :transform as Graphics.AffineTransform, :tintColor as Graphics.ColorType, :filterMode as Graphics.FilterMode };
 
 // A floor's or a ceiling's picture, turned once a frame into a plan of what lies ahead.
+(:extendedCode)
 class Plan {
     var picture as Graphics.BufferedBitmap;
     // Where the far half meets the near one, in squares ahead: at the edge of a strip, so that none takes from both, nor any that is two in one.

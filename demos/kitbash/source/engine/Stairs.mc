@@ -23,6 +23,7 @@ const IRON = 0.42;
 const IRON_LIT = 0.8;
 
 // A flight of steps in the place of a level's ramp. Each step is two pictures as wide as the flight: its top and its front.
+(:extendedCode)
 class Stairs {
     private var mTread as Graphics.BufferedBitmap;
     private var mRiser as Graphics.BufferedBitmap;

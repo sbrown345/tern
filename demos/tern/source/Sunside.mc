@@ -39,6 +39,7 @@ const BREATH_SLOW_MS = 3600;
 const BREATH_QUICK_MS = 1300;
 
 // Outside of the station: all of it and the planet round the player, sails that turn, the shade they throw, and the sun wherever there is none.
+(:extendedCode)
 class Sunside {
     private var mSails as Array<Array<Numeric> >;
     // Of each sail how far round it is, from edge on to the sun, at 0, to across it, at 1, and where it turns to.

@@ -79,6 +79,7 @@ const BLIND_MS = 2300;
 const UNBLINDABLE_MS = 5200;
 
 // The big machine of The Drain. It walks on four legs that are pictures from every side hung on joints that are really there, so each is seen from where the player stands and bends as it steps.
+(:extendedCode)
 class Giant {
     var state as Number = GIANT_ASLEEP;
     var x as Float;

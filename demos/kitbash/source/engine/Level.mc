@@ -41,6 +41,7 @@ const SIGHT_STEP = 0.2;
 const HALL_SIGHT_STEP = 0.35;
 
 // One level as art/bake.py wrote it.
+(:extendedCode)
 class Level {
     var number as Number;
     var name as String;

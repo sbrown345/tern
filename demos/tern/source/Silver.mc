@@ -44,6 +44,7 @@ const PLUG_MS = 7000;
 const SILVER_LEAST = 0x5A6068;
 
 // A piece of it. `size` is a part of the whole.
+(:extendedCode)
 class Drop {
     var x as Float;
     var y as Float;
@@ -66,6 +67,7 @@ class Drop {
 }
 
 // The body it takes. It fights as a heavy does, but nothing kills it.
+(:extendedCode)
 class SilverBody extends Monster {
     var hits as Number = 0;
     var thrownX as Float = 0.0;
@@ -98,6 +100,7 @@ class SilverBody extends Monster {
 }
 
 // Liquid metal: a shot makes it fall to drops, which find each other again.
+(:extendedCode)
 class Silver {
     var state as Number = SILVER_LIES;
     var x as Float;

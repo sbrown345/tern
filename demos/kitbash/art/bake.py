@@ -1839,7 +1839,11 @@ def main(asked):
     def refs(kind, names):
         return ", ".join(f"Rez.{kind}.{n.replace('-', '_')}" if n else "null" for n in names)
 
-    sheets = ",\n    ".join(refs("Drawables", [has(p, n) and f"{p}-{n}{s}" for s in range(3)]) for n in range(3) for p in NAMES)
+    rows = [refs("Drawables", [has(p, n) and f"{p}-{n}{s}" for s in range(3)]) for n in range(3) for p in NAMES]
+    # The compiler stops at an extended function whose one statement is over 4 KB.
+    pieces = [",\n    ".join(rows[i:i + 60]) for i in range(0, len(rows), 60)]
+    more = "".join(f"    all.addAll(sheets{i}());\n" for i in range(1, len(pieces)))
+    sheets = f"function sheets() as Array<ResourceId?> {{\n    var all = sheets0();\n{more}    return all;\n}}\n" + "".join(f"\n(:extendedCode)\nfunction sheets{i}() as Array<ResourceId?> {{\n    return [\n    {piece}\n    ] as Array<ResourceId?>;\n}}\n" for i, piece in enumerate(pieces))
     shone = refs("Drawables", [has(p, 0) and f"{p}-lit" for p in NAMES])
     (APP / "source" / "Baked.mc").write_text(f"""// Written by art/bake.py.
 import Toybox.Lang;
@@ -1925,44 +1929,48 @@ const EYE_SPRITE = {sprites.index(K.EYES) if K.EYES else -1};
 const EYE_PIXELS = {sizes[sprites.index(K.EYES)][0] if K.EYES else 1};
 
 // By size, then part, then slant. A slight part has no large ones.
-function sheets() as Array<ResourceId?> {{
-    return [
-    {sheets}
-    ] as Array<ResourceId?>;
-}}
-
+(:extendedCode)
+{sheets}
 // For each part, what light from the left catches at every other slant, above the same for the right.
+(:extendedCode)
 function litSheets() as Array<ResourceId?> {{
     return [{shone}] as Array<ResourceId?>;
 }}
 
+(:extendedCode)
 function sprites() as Array<ResourceId> {{
     return [{refs("Drawables", sprites)}] as Array<ResourceId>;
 }}
 
+(:extendedCode)
 function modelSheets() as Array<ResourceId> {{
     return [{refs("Drawables", [f"model-{name}" for name in K.MODELS])}] as Array<ResourceId>;
 }}
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
+(:extendedCode)
 function grounds() as Array<Array<ResourceId> > {{
     return [{", ".join("[" + refs("Drawables", [f"{g}{K.tag(n)}" for g, *_ in twice(K.LEVELS[n])]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
 }}
 
+(:extendedCode)
 function levelNames() as Array<String> {{
     return {json.dumps([level["name"] for level in K.LEVELS])} as Array<String>;
 }}
 
+(:extendedCode)
 function levels() as Array<ResourceId> {{
     return [{refs("JsonData", [f"Level{K.tag(n)}" for n in range(len(K.LEVELS))])}] as Array<ResourceId>;
 }}
 
 // For each of MODELS its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
+(:extendedCode)
 function modelCells() as Array<ResourceId> {{
     return [{refs("JsonData", [f"Cells{i}" for i in range(len(models))])}] as Array<ResourceId>;
 }}
 
 // Each level's books in pieces, as loading one takes twice its size.
+(:extendedCode)
 function shelves() as Array<Array<ResourceId> > {{
     return [{", ".join("[" + refs("JsonData", [f"Books{K.tag(n)}{i}" for i in range(BOOK_FILES)]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
 }}

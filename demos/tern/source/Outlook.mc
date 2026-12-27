@@ -10,6 +10,7 @@ const PANE_PLANET_ASIDE = 8;
 const STAR_COLOURS = [0xFFFFFF, 0xB8C8E8, 0x7888A8] as Array<Number>;
 
 // What is outside of the station, so far off that it only turns: stars, and the planet one way.
+(:extendedCode)
 class Outlook {
     private var mPlanet as Graphics.BufferedBitmap;
     // Which way the first star is that can be in view, from the middle of it, and how far from there the last one is.

@@ -42,6 +42,7 @@ const FINALE_CUES = [[FINALE_LID_MS, CUE_DOOR], [FINALE_WINDOW_MS + 500, CUE_LOC
 const FINALE_LINES = [[900, SAY_OWNNAME], [14500, SAY_ALLPOWER], [32500, SAY_STOPPING], [FINALE_WORDS_MS, SAY_GOODNIGHT]] as Array<Array<Number> >;
 
 // The end, as the player sees it from their own capsule: Tern falls away, the Petrel comes, and the sleepers' lamps turn green.
+(:extendedCode)
 class Finale {
     var ms as Number = 0;
     // The line that is said, or -1, and for how much longer.

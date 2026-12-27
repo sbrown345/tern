@@ -12,6 +12,7 @@ const BOT_CROWD = 1.6;
 const BOT_FETCHES = 7;
 
 // Plays the game by itself behind the title.
+(:extendedCode)
 class Bot {
     private var mField as Field;
     private var mThink as Number = 0;

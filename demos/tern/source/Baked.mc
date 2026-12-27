@@ -82,7 +82,19 @@ const EYE_SPRITE = 38;
 const EYE_PIXELS = 20;
 
 // By size, then part, then slant. A slight part has no large ones.
+(:extendedCode)
 function sheets() as Array<ResourceId?> {
+    var all = sheets0();
+    all.addAll(sheets1());
+    all.addAll(sheets2());
+    all.addAll(sheets3());
+    all.addAll(sheets4());
+    all.addAll(sheets5());
+    return all;
+}
+
+(:extendedCode)
+function sheets0() as Array<ResourceId?> {
     return [
     Rez.Drawables.panel_00, Rez.Drawables.panel_01, Rez.Drawables.panel_02,
     Rez.Drawables.ribs_00, Rez.Drawables.ribs_01, Rez.Drawables.ribs_02,
@@ -143,7 +155,13 @@ function sheets() as Array<ResourceId?> {
     null, null, null,
     null, null, null,
     null, null, null,
-    null, null, null,
+    null, null, null
+    ] as Array<ResourceId?>;
+}
+
+(:extendedCode)
+function sheets1() as Array<ResourceId?> {
+    return [
     null, null, null,
     null, null, null,
     null, null, null,
@@ -203,7 +221,13 @@ function sheets() as Array<ResourceId?> {
     null, null, null,
     null, null, null,
     null, null, null,
-    Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12,
+    Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12
+    ] as Array<ResourceId?>;
+}
+
+(:extendedCode)
+function sheets2() as Array<ResourceId?> {
+    return [
     Rez.Drawables.ribs_10, Rez.Drawables.ribs_11, Rez.Drawables.ribs_12,
     Rez.Drawables.pipes_10, Rez.Drawables.pipes_11, Rez.Drawables.pipes_12,
     Rez.Drawables.shelves_10, Rez.Drawables.shelves_11, Rez.Drawables.shelves_12,
@@ -263,7 +287,13 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.wilds_10, Rez.Drawables.wilds_11, Rez.Drawables.wilds_12,
     Rez.Drawables.gloom_10, Rez.Drawables.gloom_11, Rez.Drawables.gloom_12,
     Rez.Drawables.glooms_10, Rez.Drawables.glooms_11, Rez.Drawables.glooms_12,
-    Rez.Drawables.hallwild_10, Rez.Drawables.hallwild_11, Rez.Drawables.hallwild_12,
+    Rez.Drawables.hallwild_10, Rez.Drawables.hallwild_11, Rez.Drawables.hallwild_12
+    ] as Array<ResourceId?>;
+}
+
+(:extendedCode)
+function sheets3() as Array<ResourceId?> {
+    return [
     Rez.Drawables.wildbed_10, Rez.Drawables.wildbed_11, Rez.Drawables.wildbed_12,
     Rez.Drawables.ivylamp_10, Rez.Drawables.ivylamp_11, Rez.Drawables.ivylamp_12,
     Rez.Drawables.watcha_10, Rez.Drawables.watcha_11, Rez.Drawables.watcha_12,
@@ -323,7 +353,13 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.told0up_10, Rez.Drawables.told0up_11, Rez.Drawables.told0up_12,
     Rez.Drawables.chasm_10, Rez.Drawables.chasm_11, Rez.Drawables.chasm_12,
     Rez.Drawables.panel_20, Rez.Drawables.panel_21, Rez.Drawables.panel_22,
-    Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22,
+    Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22
+    ] as Array<ResourceId?>;
+}
+
+(:extendedCode)
+function sheets4() as Array<ResourceId?> {
+    return [
     Rez.Drawables.pipes_20, Rez.Drawables.pipes_21, Rez.Drawables.pipes_22,
     Rez.Drawables.shelves_20, Rez.Drawables.shelves_21, Rez.Drawables.shelves_22,
     Rez.Drawables.arrow_20, Rez.Drawables.arrow_21, Rez.Drawables.arrow_22,
@@ -383,7 +419,13 @@ function sheets() as Array<ResourceId?> {
     Rez.Drawables.gloom_20, Rez.Drawables.gloom_21, Rez.Drawables.gloom_22,
     Rez.Drawables.glooms_20, Rez.Drawables.glooms_21, Rez.Drawables.glooms_22,
     Rez.Drawables.hallwild_20, Rez.Drawables.hallwild_21, Rez.Drawables.hallwild_22,
-    Rez.Drawables.wildbed_20, Rez.Drawables.wildbed_21, Rez.Drawables.wildbed_22,
+    Rez.Drawables.wildbed_20, Rez.Drawables.wildbed_21, Rez.Drawables.wildbed_22
+    ] as Array<ResourceId?>;
+}
+
+(:extendedCode)
+function sheets5() as Array<ResourceId?> {
+    return [
     Rez.Drawables.ivylamp_20, Rez.Drawables.ivylamp_21, Rez.Drawables.ivylamp_22,
     Rez.Drawables.watcha_20, Rez.Drawables.watcha_21, Rez.Drawables.watcha_22,
     Rez.Drawables.watchb_20, Rez.Drawables.watchb_21, Rez.Drawables.watchb_22,
@@ -445,37 +487,45 @@ function sheets() as Array<ResourceId?> {
 }
 
 // For each part, what light from the left catches at every other slant, above the same for the right.
+(:extendedCode)
 function litSheets() as Array<ResourceId?> {
     return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, Rez.Drawables.drain_lit, Rez.Drawables.drainpipe_lit, Rez.Drawables.draingate_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.planter_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.bunk_lit, Rez.Drawables.locker_lit, Rez.Drawables.table_lit, Rez.Drawables.deck_lit, null, null, Rez.Drawables.deckrib_lit, null, null, null, Rez.Drawables.glassl_lit, null, Rez.Drawables.glassr_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null] as Array<ResourceId?>;
 }
 
+(:extendedCode)
 function sprites() as Array<ResourceId> {
     return [Rez.Drawables.drone0, Rez.Drawables.drone1, Rez.Drawables.brute0, Rez.Drawables.brute1, Rez.Drawables.brute2, Rez.Drawables.warden0, Rez.Drawables.warden1, Rez.Drawables.health, Rez.Drawables.ammo, Rez.Drawables.key, Rez.Drawables.barrel, Rez.Drawables.gun, Rez.Drawables.rockets, Rez.Drawables.launcher0, Rez.Drawables.launcher1, Rez.Drawables.rocket0, Rez.Drawables.rocket1, Rez.Drawables.turned0, Rez.Drawables.turned1, Rez.Drawables.boom0, Rez.Drawables.boom1, Rez.Drawables.boom2, Rez.Drawables.boom3, Rez.Drawables.boom4, Rez.Drawables.boom5, Rez.Drawables.boom6, Rez.Drawables.boom7, Rez.Drawables.boom8, Rez.Drawables.puff, Rez.Drawables.steam0, Rez.Drawables.steam1, Rez.Drawables.steam2, Rez.Drawables.steam3, Rez.Drawables.grip0, Rez.Drawables.grip1, Rez.Drawables.hand, Rez.Drawables.spark0, Rez.Drawables.spark1, Rez.Drawables.eye0, Rez.Drawables.eye1, Rez.Drawables.blades, Rez.Drawables.shade, Rez.Drawables.brazier0, Rez.Drawables.brazier1, Rez.Drawables.brazier2, Rez.Drawables.lamp] as Array<ResourceId>;
 }
 
+(:extendedCode)
 function modelSheets() as Array<ResourceId> {
     return [Rez.Drawables.model_flyer, Rez.Drawables.model_heavy, Rez.Drawables.model_heavysmall, Rez.Drawables.model_canister, Rez.Drawables.model_medkit, Rez.Drawables.model_cells, Rez.Drawables.model_charges, Rez.Drawables.model_cup, Rez.Drawables.model_gunlying, Rez.Drawables.model_bush, Rez.Drawables.model_tree, Rez.Drawables.model_mechanic, Rez.Drawables.model_armed, Rez.Drawables.model_helmet, Rez.Drawables.model_chair, Rez.Drawables.model_chairdown, Rez.Drawables.model_you, Rez.Drawables.model_silver, Rez.Drawables.model_greathead, Rez.Drawables.model_greatneck, Rez.Drawables.model_shin, Rez.Drawables.model_thigh, Rez.Drawables.model_foot, Rez.Drawables.model_arm, Rez.Drawables.model_hull] as Array<ResourceId>;
 }
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
+(:extendedCode)
 function grounds() as Array<Array<ResourceId> > {
     return [[Rez.Drawables.floorStores, Rez.Drawables.ceilingStores, Rez.Drawables.raisedStores, Rez.Drawables.roofStores], [Rez.Drawables.floorGarden, Rez.Drawables.ceilingGarden, Rez.Drawables.roofGarden, Rez.Drawables.floorthenGarden, Rez.Drawables.ceilingthenGarden, Rez.Drawables.roofthenGarden], [Rez.Drawables.floorDrain, Rez.Drawables.ceilingDrain], [Rez.Drawables.floorWaterworks, Rez.Drawables.ceilingWaterworks, Rez.Drawables.raisedWaterworks, Rez.Drawables.roofWaterworks], [Rez.Drawables.floorTram, Rez.Drawables.ceilingTram, Rez.Drawables.roofTram], [Rez.Drawables.floorLoop, Rez.Drawables.ceilingLoop, Rez.Drawables.roofLoop], [Rez.Drawables.floorStardeck, Rez.Drawables.ceilingStardeck, Rez.Drawables.roofStardeck], [Rez.Drawables.floorBreach, Rez.Drawables.ceilingBreach, Rez.Drawables.roofBreach], [Rez.Drawables.floorOutside, Rez.Drawables.ceilingOutside], [Rez.Drawables.floorCold, Rez.Drawables.ceilingCold, Rez.Drawables.roofCold], [Rez.Drawables.floorCoolant, Rez.Drawables.ceilingCoolant, Rez.Drawables.roofCoolant], [Rez.Drawables.floorReactor, Rez.Drawables.ceilingReactor, Rez.Drawables.roofReactor], [Rez.Drawables.floorWorkshop, Rez.Drawables.ceilingWorkshop], [Rez.Drawables.floorTrial, Rez.Drawables.ceilingTrial]] as Array<Array<ResourceId> >;
 }
 
+(:extendedCode)
 function levelNames() as Array<String> {
     return ["1  BLACKOUT STORES", "2  GARDEN", "3  THE DRAIN", "4  WATERWORKS", "5  THE TRAM", "6  THE LOOP", "7  STAR DECK", "8  THE BREACH", "9  OUTSIDE", "10  COLD STORE", "11  COOLANT", "12  REACTOR", "WREN'S WORKSHOP", "TRIAL ROOM"] as Array<String>;
 }
 
+(:extendedCode)
 function levels() as Array<ResourceId> {
     return [Rez.JsonData.LevelStores, Rez.JsonData.LevelGarden, Rez.JsonData.LevelDrain, Rez.JsonData.LevelWaterworks, Rez.JsonData.LevelTram, Rez.JsonData.LevelLoop, Rez.JsonData.LevelStardeck, Rez.JsonData.LevelBreach, Rez.JsonData.LevelOutside, Rez.JsonData.LevelCold, Rez.JsonData.LevelCoolant, Rez.JsonData.LevelReactor, Rez.JsonData.LevelWorkshop, Rez.JsonData.LevelTrial] as Array<ResourceId>;
 }
 
 // For each of MODELS its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
+(:extendedCode)
 function modelCells() as Array<ResourceId> {
     return [Rez.JsonData.Cells0, Rez.JsonData.Cells1, Rez.JsonData.Cells2, Rez.JsonData.Cells3, Rez.JsonData.Cells4, Rez.JsonData.Cells5, Rez.JsonData.Cells6, Rez.JsonData.Cells7, Rez.JsonData.Cells8, Rez.JsonData.Cells9, Rez.JsonData.Cells10, Rez.JsonData.Cells11, Rez.JsonData.Cells12, Rez.JsonData.Cells13, Rez.JsonData.Cells14, Rez.JsonData.Cells15, Rez.JsonData.Cells16, Rez.JsonData.Cells17, Rez.JsonData.Cells18, Rez.JsonData.Cells19, Rez.JsonData.Cells20, Rez.JsonData.Cells21, Rez.JsonData.Cells22, Rez.JsonData.Cells23, Rez.JsonData.Cells24] as Array<ResourceId>;
 }
 
 // Each level's books in pieces, as loading one takes twice its size.
+(:extendedCode)
 function shelves() as Array<Array<ResourceId> > {
     return [[Rez.JsonData.BooksStores0, Rez.JsonData.BooksStores1, Rez.JsonData.BooksStores2], [Rez.JsonData.BooksGarden0, Rez.JsonData.BooksGarden1, Rez.JsonData.BooksGarden2], [Rez.JsonData.BooksDrain0, Rez.JsonData.BooksDrain1, Rez.JsonData.BooksDrain2], [Rez.JsonData.BooksWaterworks0, Rez.JsonData.BooksWaterworks1, Rez.JsonData.BooksWaterworks2], [Rez.JsonData.BooksTram0, Rez.JsonData.BooksTram1, Rez.JsonData.BooksTram2], [Rez.JsonData.BooksLoop0, Rez.JsonData.BooksLoop1, Rez.JsonData.BooksLoop2], [Rez.JsonData.BooksStardeck0, Rez.JsonData.BooksStardeck1, Rez.JsonData.BooksStardeck2], [Rez.JsonData.BooksBreach0, Rez.JsonData.BooksBreach1, Rez.JsonData.BooksBreach2], [Rez.JsonData.BooksOutside0, Rez.JsonData.BooksOutside1, Rez.JsonData.BooksOutside2], [Rez.JsonData.BooksCold0, Rez.JsonData.BooksCold1, Rez.JsonData.BooksCold2], [Rez.JsonData.BooksCoolant0, Rez.JsonData.BooksCoolant1, Rez.JsonData.BooksCoolant2], [Rez.JsonData.BooksReactor0, Rez.JsonData.BooksReactor1, Rez.JsonData.BooksReactor2], [Rez.JsonData.BooksWorkshop0, Rez.JsonData.BooksWorkshop1, Rez.JsonData.BooksWorkshop2], [Rez.JsonData.BooksTrial0, Rez.JsonData.BooksTrial1, Rez.JsonData.BooksTrial2]] as Array<Array<ResourceId> >;
 }

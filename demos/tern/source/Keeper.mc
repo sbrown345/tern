@@ -55,6 +55,7 @@ const LENS_GLOW = 0xC89048;
 const LENS_ANGRY = 0xE03018;
 
 // What looks after the station: a lamp as wide as a door is high, on a neck that hangs from a rail round the Reactor's core. Head and neck are pictures by their angle to the eye, turned as each lies, so that both can bend and point anywhere.
+(:extendedCode)
 class Keeper {
     var state as Number = KEEPER_HANGS;
     var x as Float;

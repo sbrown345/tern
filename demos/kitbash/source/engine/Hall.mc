@@ -11,6 +11,7 @@ const BEAM_NEAREST = 0.6;
 const PLAIN_NEAREST = 0.4;
 
 // Draws a level with a gallery. A line of sight goes through the gallery's height once at the most, so whatever is on the other side of it from the eye comes first, then the gallery's floor or its underside, then what is on the eye's own side.
+(:extendedCode)
 class Hall {
     var book as Array<Number> = [] as Array<Number>;
     private var mPlans as Array<Plan>;

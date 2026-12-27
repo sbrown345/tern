@@ -31,6 +31,7 @@ const RUNS_X = [1, -1, 0, 0] as Array<Number>;
 const RUNS_Y = [0, 0, -1, 1] as Array<Number>;
 
 // One end of a link: an oval on the wall of a square, through which the other end's room shows.
+(:extendedCode)
 class Gate {
     var which as Number;
     // The square in front of it, and the solid one that it is on.

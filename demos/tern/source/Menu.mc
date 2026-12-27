@@ -14,6 +14,7 @@ const ROWS_DOWN = 0.29;
 const TITLE_ROWS_DOWN = 0.72;
 
 // What the title and the pause offer, or the list of levels over either.
+(:extendedCode)
 class Menu {
     var pick as Number = 0;
     // Whether it lists the levels.
@@ -84,6 +85,7 @@ class Menu {
     }
 }
 
+(:extendedCode)
 class MenuControls extends Controls {
     private var mGame as TernView;
 

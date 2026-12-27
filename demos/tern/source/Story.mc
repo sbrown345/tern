@@ -65,6 +65,7 @@ var spoken as Array<Number> = [] as Array<Number>;
 var owned as Array<Number> = [GUN, LAUNCHER] as Array<Number>;
 
 // Tells a level's story by the rules in its file.
+(:extendedCode)
 class Story extends Script {
     // Whether START would press something.
     var hand as Boolean = false;

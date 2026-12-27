@@ -152,7 +152,7 @@ With both ends of a link open, whatever shows through the nearer one is a second
 
 Pictures hold at most 6.6 of the graphics pool's 8 MB, in The Tram. A real watch restarted once with 6.8 MB held, so `whole.ts` fails from there on.
 
-The app has 764 KB of memory. A play through the whole story takes up to 724 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
+The app has 764 KB of memory. A play through the whole story takes up to 604 KB in mj, and the watch needs more: a build that took 724 in mj ran out of memory on a fēnix 9 Pro (firmware 8.26) in the first level. So whatever belongs to one level, a menu or loading is marked `(:extendedCode)`, which the watch keeps out of app memory. The code that draws every frame is not. The story leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
 
 The film at the end takes 33 ms a frame at p50 and 47 ms at p95, and 5.6 MB for pictures. It loads one picture a frame while the capsule is in view, so 40 of its 1,528 frames take over 100 ms.
 

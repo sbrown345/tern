@@ -35,6 +35,7 @@ const STUCK_MS = 2500;
 const PACK_NEAREST = 2;
 
 // A hole that a blast has left in a wall.
+(:extendedCode)
 class Tear {
     var door as Door;
     var which as Number;
@@ -131,6 +132,7 @@ class Tear {
 }
 
 // The holes of a level, and the machines that shut them. Those mind nothing else.
+(:extendedCode)
 class Mends {
     var tears as Array<Tear> = [] as Array<Tear>;
     private var mGroup as Number;

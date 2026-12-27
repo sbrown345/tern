@@ -41,6 +41,7 @@ const FLOATS_APART_MS = 260;
 const FLOATS_LEAST = 0.55;
 
 // A room with one side of glass: its shutters, the ship that passes beyond it, and the sun on the floor, which the ship takes away.
+(:extendedCode)
 class Deck {
     // The window goes from west to east at one y.
     private var mWest as Float;

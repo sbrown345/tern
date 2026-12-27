@@ -10,6 +10,7 @@ const GALE_OUT = 0.3;
 const GALE_SPINS = 5.0;
 
 // The air going out through a hole in the hull, and what it takes along: loose machines and the level's things.
+(:extendedCode)
 class Gale {
     private var mX as Float;
     private var mY as Float;

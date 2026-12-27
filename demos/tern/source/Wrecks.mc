@@ -41,6 +41,7 @@ const WRECK_COLOURS = [[0xE8DCC4, 0xE05A28, 0x6A6660, 0xE8DCC4], [0xD8CCB4, 0x8A
 enum { BIT_X, BIT_Y, BIT_Z, BIT_GOES_X, BIT_GOES_Y, BIT_GOES_Z, BIT_WIDE, BIT_TALL, BIT_TURN, BIT_SPIN, BIT_TIPS, BIT_LIES, BIT_LEFT }
 
 // What an explosion leaves besides its fireball: sparks, pieces that fly and then lie there, smoke, and a burnt floor.
+(:extendedCode)
 class Wreck {
     var x as Float;
     var y as Float;
@@ -260,6 +261,7 @@ class Wreck {
 }
 
 // A hole blown in the hull: torn plates round the stars and the planet, and the air that goes out of it.
+(:extendedCode)
 class Gash {
     const SPIKES = 3;
     const STREAKS = 6;
@@ -430,6 +432,7 @@ class Gash {
 }
 
 // All that has blown up in a level.
+(:extendedCode)
 class Wrecks {
     private var mWrecks as Array<Wreck> = [] as Array<Wreck>;
     private var mGashes as Array<Gash> = [] as Array<Gash>;

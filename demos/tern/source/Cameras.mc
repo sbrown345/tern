@@ -26,6 +26,7 @@ const FEED_STRAIGHT = 0.0001;
 const FEED_LEVEL = 1;
 
 // What one camera sees: a picture of the room without anyone, taken once, and one with them.
+(:extendedCode)
 class Camera {
     // As `Stage.still` takes it.
     var at as Array<Float>;
@@ -133,6 +134,7 @@ class Camera {
 }
 
 // A screen on a wall, with what a camera sees.
+(:extendedCode)
 class Feed {
     var camera as Camera;
     // Its wall's left end, which way that faces as `Walls` numbers them, how far along it the screen goes and how high.
