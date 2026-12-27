@@ -413,15 +413,19 @@ class TernView extends Stage {
         }
         if (at != AT_TITLE) {
             Stage.onUpdate(dc);
-            if (mSaving != null) {
-                // Here and without a local, as drawing leaves no room on the stack.
-                if ((mSaving as Saving).tape == null) { sketch(world as World); } else { keep(mSaving as Saving); }
-            }
+            goOnSaving();
             return;
         }
         if (walls != null) { pack(); }
         (mOverlay as Screens).title(dc, self);
         WatchUi.requestUpdate();
+    }
+
+    // Apart from onUpdate, whose own names take stack from all that is drawn.
+    private function goOnSaving() as Void {
+        var it = mSaving;
+        if (it == null) { return; }
+        if (it.tape == null) { sketch(world as World); } else { keep(it); }
     }
 
     private function keep(it as Saving) as Void {

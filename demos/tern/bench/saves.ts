@@ -27,7 +27,7 @@ const LEFT_OUT = new Set([
   "mesh", "meshes", "cameras", "mFeeds", "motes", "outlook", "mWrecks", "kept", "mRunning", "mHealth", "mSwings", "mHere", "mAt", "mCue", "lids", "blinkMs", "words", "hint", "wordsFor", "wordsMs", "caption", "captionFor", "line", "lineFor", "next", "spaceFor", "spaceMs", "hand",
   "punch", "hits", "burners", "mTicksFor", "mFatal", "mLaunched", "mBolt", "mBoltFor", "mBoltKind", "mTracers", "mTracersFor", "mFresh", "rush", "mWrecksFrom", "mHitsFrom", "mOwn", "mMan", "mBurns", "hole", "mHoles", "box", "mPoints", "mManyPoints", "mFewPoints", "mMiddle", "wall",
   "ways", "welds", "mFinds", "mWorld", "ready", "mBreath", "mHullDue", "mFree", "mFlinch", "mSeesFor", "mStrike", "mPair", "mStepMs", "mSpeedX", "mSpeedY", "claw", "mTint", "mTints", "mUnlit", "mLook", "mDisc", "mPictures", "mKeys", "mShades", "changed", "mAge", "mPooled", "mThrownX", "mThrownY", "mTurned", "hits", "mHits", "thrownX", "thrownY", "drops", "mSince",
-  "mShown", "mShownLight", "mWanted", "books", "sees", "mBook", "mBookOf", "mirrors", "pits", "links", "story", "lay", "mGlows", "mOther", "tints",
+  "mShown", "mShownLight", "mWanted", "books", "sees", "mBook", "mBookOf", "mWall", "mDawn", "mDawns", "mirrors", "pits", "links", "story", "lay", "mGlows", "mOther", "tints",
 ]);
 
 // Of a ride that is over, and of a giant: its claw starts again, and a foot in the air is put down.

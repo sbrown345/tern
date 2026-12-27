@@ -359,7 +359,7 @@ class Story extends Script {
     }
 
     private function parts() as Array<Kept?> {
-        return [arms, beams, court, rounds, visor, deck, giant, keeper, silver, sunside, worker, mWrecks] as Array<Kept?>;
+        return [arms, beams, court, rounds, visor, deck, giant, keeper, silver, sunside, worker, mWrecks, heart, descent] as Array<Kept?>;
     }
 
     // All that a saved game needs of the level but its number.

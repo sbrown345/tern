@@ -24,12 +24,20 @@ class Heart {
     private var mMs as Number = -1;
 
     function initialize() {
-        mRoom = numbered(Rez.Drawables.HeartBeat);
-        mFire = numbered(Rez.Drawables.HeartFire);
+        mRoom = numbered(Rez.Drawables.HeartBeat, HEART_BANDS * HEART_LEVELS);
+        mFire = numbered(Rez.Drawables.HeartFire, HEART_CELLS + 1);
         var from = WatchUi.loadResource(Rez.JsonData.HeartWaves) as Array<Array<Number> >;
         mAt = from[0];
         mWaves = from[1];
         mFires = WatchUi.loadResource(Rez.JsonData.HeartFires) as Array<Array<Number> >;
+    }
+
+    function keep() as Array {
+        return [mMs];
+    }
+
+    function take(a as Array, world as World) as Void {
+        mMs = a[0] as Number;
     }
 
     function start() as Void {

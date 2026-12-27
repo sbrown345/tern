@@ -28,6 +28,16 @@ class Descent {
         for (var i = 3 + mMany; i < from.size(); i++) { mParts.add(level.parts.indexOf(from[i])); }
     }
 
+    function keep() as Array {
+        return [runs, mFor, mDeep];
+    }
+
+    function take(a as Array, world as World) as Void {
+        runs = a[0] as Boolean;
+        mFor = a[1] as Number;
+        mDeep = a[2] as Float;
+    }
+
     function advance(step as Number) as Void {
         if (!runs) { return; }
         mFor += step;

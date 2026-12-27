@@ -12,6 +12,9 @@ const DAWN_RAYS = 4;
 const DAWN_WAVES = 8;
 const DAWN_LEVELS = 6;
 const DAWN_AIRS = 24 * DAWN_LEVELS;
+const DAWN_SHADES = 224;
+const DAWN_GLOWS = DAWN_AIRS + DAWN_CELLS * DAWN_FLASHES + DAWN_FOLDS * DAWN_RAYS;
+const DAWN_FIRES = 64;
 // From which step on the night's lights fade, and by which they are gone.
 const DAWN_FADES = 8;
 const DAWN_DARK = 16;
@@ -20,10 +23,10 @@ const BOLT_LEAST_MS = 240;
 const BOLT_MORE_MS = 700;
 const BOLT_COLOURS = [0x2A3050, 0x7078B0, 0xE0E4FF, 0x101428, 0x30365C, 0x7078A8] as Array<Number>;
 
-// A picture of numbers from 0 to 255, which setPalette gives their colours.
-function numbered(id as ResourceId) as Graphics.BufferedBitmap {
+// A picture of numbers under `many`, which setPalette gives their colours. The watch takes only as many as it was made with.
+function numbered(id as ResourceId, many as Number) as Graphics.BufferedBitmap {
     var numbers = [] as Array<Number>;
-    for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | ((i >> 2) & 7) << 13 | (i & 3) << 6); }
+    for (var i = 0; i < many; i++) { numbers.add((i >> 5) << 21 | ((i >> 2) & 7) << 13 | (i & 3) << 6); }
     var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
     var made = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
     made.getDc().drawBitmap(0, 0, picture);
@@ -54,9 +57,9 @@ class Dawn {
     private var mBoltMs as Number = 0;
 
     function initialize() {
-        mShade = numbered(Rez.Drawables.DawnShade);
-        mGlow = numbered(Rez.Drawables.DawnGlow);
-        mSun = numbered(Rez.Drawables.DawnSun);
+        mShade = numbered(Rez.Drawables.DawnShade, DAWN_SHADES);
+        mGlow = numbered(Rez.Drawables.DawnGlow, DAWN_GLOWS);
+        mSun = numbered(Rez.Drawables.DawnSun, DAWN_FIRES);
         mShades = WatchUi.loadResource(Rez.JsonData.DawnShades0) as Array<Array<Number> >;
         mShades.addAll(WatchUi.loadResource(Rez.JsonData.DawnShades1) as Array<Array<Number> >);
         mAirs = WatchUi.loadResource(Rez.JsonData.DawnAirs) as Array<Array<Number> >;
