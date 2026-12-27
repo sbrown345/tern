@@ -26,6 +26,8 @@ PPPPPPPPPPPPPPPPPP
 """,
     lamps=[(2, 3, "amber"), (2, 9, "amber"), (6, 9, "blue"), (12, 9, "blue"), (6, 4, "blue"), (12, 3, "blue"), (13, 6, "amber"), (16, 5, "amber"), (16, 9, "amber")],
     props={"2": ["deckswitch1", "deckswitch0"], "3": ["leak", "leakfull", "leakcold"]},
+    # The way down is a lift, and this is the wall that goes by.
+    descent=((17, 2, 7), [0x93A3CC, 0x93A3CC, 0xD3B99E, 0xFEEFDF, 0xFEEFDF], ["deck", "coolpipe"]),
     models=("silver",), silver=dict(at=(9, 7), leak=("3", (9, 10), "spray")),
     flight=flight([(0, 1.4, 3.5, 120, 0), (900, 1.5, 3.2, 105, 0)], glide=1200),
     gives=dict(cells=30, charges=3),
@@ -36,6 +38,11 @@ PPPPPPPPPPPPPPPPPP
         chill2=dict(at=(9.8, 10.75, 0.7), sprite="steam0", size=1.1, shown=False),
     ),
     scenes=dict(
+        ride=film(
+            5200,
+            eyes=[(0, HERE), (700, 16.0, 4.5, 90, 0), (5200, 16.0, 4.5, 90, 0)],
+            cues=[(700, sound("SERVO")), (900, descend()), (900, shake()), (1500, caption("TO THE REACTOR", 3000)), (4800, sound("LOCKED")), (5050, leave())],
+        ),
         # The pool gets up.
         rises=film(
             5200,
@@ -56,6 +63,7 @@ PPPPPPPPPPPPPPPPPP
         when(done("near"), scene("rises")),
         when(plugged, sound("LOCKED"), speak("tomend")),
         when(press("2"), freeze()),
+        when(enter(15, 3, 16, 3), scene("ride")),
         when(frozen, prop("2", 1), scene("held")),
     ],
 )

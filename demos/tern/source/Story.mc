@@ -52,8 +52,8 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN, ON_WIPED, ON_CLICKED, ON_PARTED }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE, DO_DAWN, DO_HEART }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK, HAS_PANE, HAS_WORKER }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE, DO_DAWN, DO_HEART, DO_DESCEND }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK, HAS_PANE, HAS_WORKER, HAS_DESCENT }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -120,6 +120,7 @@ class Story extends Script {
     var heart as Heart?;
     var sunside as Sunside?;
     var worker as Worker?;
+    var descent as Descent?;
     // The thing in whose place a worker is, or -1.
     private var mBody as Number = -1;
     var court as Court?;
@@ -157,6 +158,8 @@ class Story extends Script {
     // How many of its extras come before the giant's, the metal's, the Keeper's or the sails.
     private var mOwn as Number = 0;
     private var mMan as Number = 0;
+    // How many come before those of a ride down.
+    private var mWall as Number = 0;
     private var mDims as Float = 1.0;
     private var mDimTo as Float = 1.0;
     private var mDimMs as Number = 0;
@@ -225,6 +228,8 @@ class Story extends Script {
             mBody = from[4] as Number;
             if (mBody < 0) { worker = new Worker(from); }
         }
+        from = mOptions[HAS_DESCENT] as Array;
+        if (from.size() > 0) { descent = new Descent(from as Array<Number>, level); }
         from = mOptions[HAS_COURT] as Array;
         if (from.size() > 0) { court = new Court(from); }
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
@@ -377,6 +382,7 @@ class Story extends Script {
         if (heart != null) { (heart as Heart).advance(step); }
         if (sunside != null) { (sunside as Sunside).advance(step, world); }
         if (worker != null) { (worker as Worker).advance(step, world); }
+        if (descent != null) { (descent as Descent).advance(step); }
         if (court != null && (court as Court).advance(step, world)) { happen(ON_PARTED, 0, world); }
         if (rime != null) {
             thaw(step, world);
@@ -614,11 +620,15 @@ class Story extends Script {
         if (silver != null) { at.addAll((silver as Silver).places()); }
         if (keeper != null) { at.addAll((keeper as Keeper).places()); }
         if (sunside != null) { at.addAll((sunside as Sunside).places()); }
+        mWall = at.size();
+        if (descent != null) { at.addAll((descent as Descent).places()); }
         return at;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
-        if (i >= mOwn) {
+        if (i >= mWall) {
+            slab = (descent as Descent).show(dc, walls, i - mWall);
+        } else if (i >= mOwn) {
             if (giant != null) {
                 (giant as Giant).show(dc, walls, i - mOwn);
             } else if (keeper != null) {
@@ -855,6 +865,8 @@ class Story extends Script {
             }
         } else if (what == DO_SAIL) {
             (sunside as Sunside).turn(one as Number, (a[at + 2] as Number) == 1);
+        } else if (what == DO_DESCEND) {
+            (descent as Descent).runs = true;
         } else if (what == DO_WIPE) {
             world.halt();
             world.staged = true;

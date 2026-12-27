@@ -695,7 +695,13 @@ class Cast {
                 prop(dc, walls, i, world.props[mWhich[i]], flip);
             } else if (what == A_SHOT) {
                 if (i >= EXTRAS_FROM) {
-                    (world.script as Script).show(dc, walls, mLights, i - EXTRAS_FROM);
+                    var script = world.script as Script;
+                    script.show(dc, walls, mLights, i - EXTRAS_FROM);
+                    if (script.slab != null) {
+                        leaf = script.slab as Array<Float>;
+                        script.slab = null;
+                        break;
+                    }
                 } else {
                     shot(dc, walls, world.shots[i]);
                 }
