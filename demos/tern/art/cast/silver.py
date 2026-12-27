@@ -141,7 +141,7 @@ def build(pose, metal):
     else:
         clip, up = ("walk", 0), 1.0 if kind in ("strike", "tear") else 0.0
     if up > 0:
-        machines.body(*clip, TALL / machines.TALL, 0, armed=False)
+        machines.body(*clip, TALL / machines.TALL, 0)
     made = [o for o in bpy.data.objects if o not in before]
     if kind == "tear":
         made += torn(made[0], S.TEARS[n])

@@ -1,6 +1,6 @@
 """The breaching gun: two ivory jaws round a glowing drum, a ribbed neck, a boxy body and a copper handle on top. It points north, and its drum is about 1.5 long lengths ahead of 0.
 
-blender -b --factory-startup --python demos/tern/art/star/gun.py -- [look | body | a head of HEADS | lying | solid]
+blender -b --factory-startup --python demos/tern/art/star/gun.py -- [look | body | a head of HEADS | lying]
 """
 import math
 import sys
@@ -337,33 +337,14 @@ def lying():
         S.shoot(folder / f"gunlying0-{view}.png", 512, 512)
 
 
-def solid():
-    """The whole of it as one mesh in a file, for the mechanic in ../machines.py to hold."""
-    scene = S.fresh(64)
-    gun()
-    for o in [o for o in scene.objects if o.type not in ("MESH", "CURVE")]:
-        bpy.data.objects.remove(o)
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.context.view_layer.objects.active = next(o for o in scene.objects if o.type == "MESH")
-    bpy.ops.object.convert(target="MESH")
-    bpy.ops.object.join()
-    bpy.ops.object.transform_apply()
-    held = bpy.context.object
-    held.name = "gun"
-    print("gun", [[round(c, 2) for c in v] for v in held.bound_box][::6], len(held.data.polygons))
-    bpy.data.libraries.write(str(S.K.OUT.parent / "tern" / "raw" / "gun.blend"), {held})
-
-
 if __name__ == "__main__":
     import plan as K
     K.RAW.mkdir(parents=True, exist_ok=True)
     asked = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if not asked or "lying" in asked:
         lying()
-    if not asked or "solid" in asked:
-        solid()
     quick = "quick" in asked
-    asked = [a for a in asked if a not in ("lying", "quick", "solid")]
+    asked = [a for a in asked if a not in ("lying", "quick")]
     for look in [a for a in HEADS if a in asked or not asked and not quick]:
         # What shines by itself, for hand.py to tell it from what a room lights.
         scene = S.fresh(24)

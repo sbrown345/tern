@@ -865,8 +865,6 @@
     <bitmap id="model_gunlying" filename="kit/model-gunlying.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_bush" filename="kit/model-bush.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_tree" filename="kit/model-tree.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="model_mechanic" filename="kit/model-mechanic.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="model_armed" filename="kit/model-armed.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_helmet" filename="kit/model-helmet.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_chair" filename="kit/model-chair.png" dithering="none" automaticPalette="false"/>
     <bitmap id="model_chairdown" filename="kit/model-chairdown.png" dithering="none" automaticPalette="false"/>
@@ -1007,6 +1005,4 @@
 <jsonData id="Cells20" filename="cells20.json"/>
 <jsonData id="Cells21" filename="cells21.json"/>
 <jsonData id="Cells22" filename="cells22.json"/>
-<jsonData id="Cells23" filename="cells23.json"/>
-<jsonData id="Cells24" filename="cells24.json"/>
 </resources>

@@ -937,11 +937,6 @@ class Cast {
         return flip < 0 ? dimmed(tint, MURK) : tint;
     }
 
-    // Lets go of the pictures of one of MODELS.
-    function drop(which as Number) as Void {
-        mKnown[which][0] = null;
-    }
-
     // Of one of MODELS, all that `model` reads.
     private function known(which as Number, kit as Kit) as Array {
         var from = MODELS[which];
@@ -970,6 +965,11 @@ class Cast {
             mirror = !mirror;
         }
         var at = (apart + 0.5).toNumber();
+        if ((from[5] as Number) * 2 > round) {
+            // It has a view of its own from everywhere.
+            if (mirror && at > 0) { at = from[5] as Number + 1 - at; }
+            mirror = false;
+        }
         round = from[5] as Number;
         if (at > round) { at = round; }
         var first = from[6] as Number;

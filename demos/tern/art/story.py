@@ -128,14 +128,14 @@ def began(level):
 def things(level):
     """Those of the level's own, then the player, if it has a flight into their eyes."""
     x, y, facing = began(level)
-    return {**level.get("things", {}), **feeds(level), **({"body": dict(at=(x, y, K.EYE), sprite="mechanic" if level["tag"] == "Stores" else "armed", facing=facing, shown=False)} if "flight" in level else {})}
+    return {**level.get("things", {}), **feeds(level), **({"body": dict(at=(x, y, 0.0), shown=False)} if "flight" in level else {})}
 
 
 def feeds(level):
     """The screens that show what a camera sees, each a thing in the square before its wall, and who stands for the player in their pictures."""
     if "cameras" not in level:
         return {}
-    return {**{name: dict(at=(f["at"][0] + 0.5, f["at"][1] + 0.5, 0.0), feed=i, shown=f.get("shown", True)) for i, (name, f) in enumerate(level["feeds"].items())}, "you": dict(at=(1.5, 1.5, 0.35), sprite="you", shown=False)}
+    return {**{name: dict(at=(f["at"][0] + 0.5, f["at"][1] + 0.5, 0.0), feed=i, shown=f.get("shown", True)) for i, (name, f) in enumerate(level["feeds"].items())}, "you": dict(at=(1.5, 1.5, 0.0), sprite="you", shown=False)}
 
 
 # By the side of its square that a wall is on, as Gate.mc numbers them: where its left end is.
@@ -176,6 +176,22 @@ def great(level):
 def sunside(level):
     import gantry
     return gantry.told(level)
+
+
+# What a mechanic in a room can do: wait for so many breaths, walk to a place, turn to so many degrees, or fix something, hold the tool ready or stand without it for so many ms.
+DOES = ["wait", "walk", "turn", "fix", "ready", "bare"]
+ALWAYS = 10 ** 7
+
+
+def worker(level, things):
+    """Where a mechanic is, which way they face, what they do over and over, and which thing they are there for as long as it shows, or -1. The first level's has nothing in their hands yet."""
+    if "flight" in level:
+        at, does, body = began(level), [("bare" if level["tag"] == "Stores" else "ready", ALWAYS)], things.index("body")
+    elif "worker" in level:
+        at, does, body = level["worker"]["at"], level["worker"]["does"], -1
+    else:
+        return []
+    return [float(at[0]), float(at[1]), math.radians(at[2]), [[DOES.index(what), *map(float, more)] for what, *more in does], body]
 
 
 def silver(level, props):
@@ -279,4 +295,4 @@ def story(level, props, doors):
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
             [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
-             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else [], silver(level, props), great(level), sunside(level), [group_names.index(level["court"][0]), [float(k) for at in level["court"][1] for k in at]] if "court" in level else [], bool(level.get("locked")), [*map(float, level.get("pane", ()))]]]
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else [], silver(level, props), great(level), sunside(level), [group_names.index(level["court"][0]), [float(k) for at in level["court"][1] for k in at]] if "court" in level else [], bool(level.get("locked")), [*map(float, level.get("pane", ()))], worker(level, thing_names)]]

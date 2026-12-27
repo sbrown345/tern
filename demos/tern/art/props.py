@@ -6,7 +6,6 @@ from mathutils import Matrix, Vector
 
 import plants
 import look as L
-import machines
 import parts as P
 import plan as K
 import things as T
@@ -185,7 +184,7 @@ def chairdown():
 
 FRONT, MIDDLE, ASIDE = (0, -5, 0.2), (0, 0, 0.05), (0.9, -4, 1.5)
 ALONG = (0, -5, 0)
-MODELS = {**machines.BUILDS, **{name: (lambda pose, build=build: build()) for name, build in (("canister", canister), ("medkit", medkit), ("cells", cells), ("charges", charges), ("cup", cup), ("helmet", helmet), ("chair", chair), ("chairdown", chairdown))}, **{name: (lambda pose, build=build: (plants.materials(), build())) for name, build in (("bush", plants.bush), ("tree", plants.tree))}}
+MODELS = {**{name: (lambda pose, build=build: build()) for name, build in (("canister", canister), ("medkit", medkit), ("cells", cells), ("charges", charges), ("cup", cup), ("helmet", helmet), ("chair", chair), ("chairdown", chairdown))}, **{name: (lambda pose, build=build: (plants.materials(), build())) for name, build in (("bush", plants.bush), ("tree", plants.tree))}}
 JOBS = {
     # Of what the engine knows by one picture but Tern has a model of, or has none of.
     **{name: (made(lambda: spark(0)), ALONG, (0, 0, 0), 2.2, (64, 64)) for name in ("drone0", "drone1", "brute0", "brute1", "brute2", "warden0", "warden1", "health", "ammo", "key", "barrel", "rockets")},

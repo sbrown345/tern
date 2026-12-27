@@ -58,7 +58,6 @@ class TernView extends Stage {
     var loud as Boolean = false;
     var times as Boolean = false;
     var safe as Boolean = false;
-    private var mFreed as Boolean = false;
     // Whether what is drawn is the level at its other time.
     private var mThen as Boolean = false;
     // While the visor moves, the room as it was drawn last, then at the other time.
@@ -284,13 +283,6 @@ class TernView extends Stage {
     }
 
     protected function enter(n as Number) as Void {
-        // The player's own pictures are gone by now, and this time they are to be seen.
-        if (mFreed && told != n && number == n) {
-            walls = null;
-            mCast = null;
-            strike();
-        }
-        mFreed = false;
         mViews = [] as Array<Graphics.BufferedBitmap>;
         if (world != null) {
             part();
@@ -735,23 +727,8 @@ class TernView extends Stage {
         enter(number);
     }
 
-    // Lets go of the player's own pictures, which only the opening shows.
-    private function free() as Void {
-        var kit = mKit as Kit;
-        for (var i = 0; i < MODELS.size(); i++) {
-            // They are what has no view from the front.
-            if (MODELS[i][4] > 0) {
-                kit.models[i] = null;
-                (mCast as Cast).drop(i);
-            }
-        }
-        kit.wanted = -1;
-        mFreed = true;
-    }
-
     protected function end(w as World) as Void {
         if (safe && w.over == OVER_NOT) { w.health = FULL_HEALTH; }
-        if (at == AT_PLAY && !mFreed && !w.staged) { free(); }
         if (w.over == OVER_NOT || at != AT_TITLE && at != AT_PLAY) { return; }
         if (at == AT_TITLE) {
             enter(number);
