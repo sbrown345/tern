@@ -2,6 +2,7 @@
 import math
 import random
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector, noise
 
@@ -142,6 +143,35 @@ def leakcold():
     for i in range(11):
         x = 0.10 + i * 0.08 + chance.uniform(-0.02, 0.02)
         round_((x, 0.02, UP - THICK * 0.9), (0, 0, -1), 0.020, 0.002, chance.uniform(0.07, 0.24) * (1.2 - abs(x - 0.5)), "ice", 12)
+
+
+def lofty():
+    """What of the plain wall is over the main."""
+    those = bpy.context.scene.objects
+    before = {*those}
+    D.deck()
+    bpy.context.view_layer.update()
+    for o in {*those} - before:
+        tops = [(o.matrix_world @ Vector(c)).z for c in o.bound_box]
+        if o.type != "MESH":
+            if sum(tops) / 8 < D.LOW:
+                bpy.data.objects.remove(o)
+            continue
+        m = bmesh.new()
+        m.from_mesh(o.data)
+        m.transform(o.matrix_world)
+        bmesh.ops.bisect_plane(m, geom=[*m.verts, *m.edges, *m.faces], plane_co=(0, 0, D.LOW), plane_no=(0, 0, 1), clear_inner=True)
+        m.to_mesh(o.data)
+        m.free()
+        o.matrix_world = Matrix.Identity(4)
+
+
+def hallcool():
+    """Two squares of the main, and of the wall over it."""
+    def one():
+        coolpipe()
+        lofty()
+    D.pair(one)
 
 
 def model(part):

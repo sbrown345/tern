@@ -214,6 +214,10 @@ def model(part):
         light()
     if part == "halldeck":
         pair(deck)
+    elif part == "decks":
+        pair(deck)
+    elif part == "deckups":
+        pair(lambda: raised(deck, -LOW))
     elif part == "halldeckrib":
         pair(deckrib)
     elif part.endswith("up"):

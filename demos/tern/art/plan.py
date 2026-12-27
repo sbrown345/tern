@@ -24,7 +24,7 @@ PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button
 HIGH = ["upper", "footing", "flight", "rail", "panels"]
 # What goes on over a wall in a hall that is 3.5 squares high, where some rooms have a low ceiling.
 LOFTS = ["loft", "lofts", "loftribs", "loftwin", "racks", "hallwalls", "hallracks"]
-STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural"), "wild": ("hallwild", "gloom"), "deck": ("halldeck", "deckup"), "cold": ("hallcold", "coldup"), "capsule": ("hallcapsule", "capsuleup")}
+STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural"), "wild": ("hallwild", "gloom"), "deck": ("halldeck", "deckup"), "cold": ("hallcold", "coldup"), "capsule": ("hallcapsule", "capsuleup"), "coolpipe": ("hallcool", "deckup")}
 TRAIN = ["cabside", "cabnose", "cabback"]
 # The Garden's: plants and painted sky.
 GARDEN = ["green", "greens", "mural", "murals", "hallgreen", "planter", "vines1", "vines0", "sunlamp", "wild", "wilds", "gloom", "glooms", "hallwild", "wildbed", "ivylamp"]
@@ -40,12 +40,14 @@ HEART = ["core0", "core0up", "core1", "core1up", "corelever0", "corelever1"]
 SKIN = ["skin", "skinup", "torn", "tornup", "crank1", "crank0", "mastup"]
 # The Cold Store: white shells, the sleepers' capsules, one under frost, one that is empty, and the screen that is whole.
 WHITE = ["cold", "coldup", "hallcold", "hallcapsule", "coldrib", "coldribup", "capsule", "capsuleup", "frozen1", "frozen0", "own", "ownup", "told1", "told0", "told1up", "told0up"]
+# Two squares of a wall as one, from afar. Last, so that the levels that were baked before them still know the others by their numbers.
+TWOS = ["decks", "deckups", "hallcool"]
 # What the torch lights, and nothing else can.
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + COOLANT + HEART + SKIN + WHITE + [*DERIVED]
-SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")), *COOLANT, *HEART, *SKIN, *WHITE)
-PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "wild": ("wilds", 2), "gloom": ("glooms", 2), "drain": ("drains", 2)}
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + COOLANT + HEART + SKIN + WHITE + [*DERIVED] + TWOS
+SLIGHT = (*TWOS, "panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")), *COOLANT, *HEART, *SKIN, *WHITE)
+PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "wild": ("wilds", 2), "gloom": ("glooms", 2), "drain": ("drains", 2), "deck": ("decks", 2), "deckup": ("deckups", 2)}
 # What a part was, in a level that also shows another time.
 THEN = {"wild": "green", "wilds": "greens", "gloom": "mural", "glooms": "murals", "hallwild": "hallgreen", "wildbed": "planter", "ivylamp": "sunlamp", "vines1": "vines0"}
 CLIFFS = {}
@@ -55,7 +57,7 @@ OPEN = ("rail", "flight", "glassl", "glasslup", "glassr", "glassrup")
 PANES = ("vines1", "vines0")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, "planter": EYE, "wildbed": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "gloom": 2.0, "glooms": 2.0, "hallgreen": 3.5, "hallwild": 3.5, "halldeck": 3.5, "hallcold": 3.5, "hallcapsule": 3.5, **{p: 2.0 for p in STARDECK + HEART + SKIN + WHITE if p.endswith("up")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+HEIGHTS.update({"crate": EYE, "planter": EYE, "wildbed": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "gloom": 2.0, "glooms": 2.0, "hallgreen": 3.5, "hallwild": 3.5, "halldeck": 3.5, "hallcold": 3.5, "hallcapsule": 3.5, **{p: 2.0 for p in STARDECK + HEART + SKIN + WHITE if p.endswith("up")}, "deckups": 2.0, "hallcool": 3.5, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 
 # The fireball, from blast.py.
 BLAST_PICTURES, BLAST_PIXELS = 9, 60
@@ -134,7 +136,7 @@ UNLIT = 0xE0D2BE
 
 LAMP = {"dusk": ([0.30, 0.52, 0.50], [0.45, 0.72, 0.62]), "sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0]), "white": ([0.92, 0.98, 1.05], [0.92, 0.97, 1.0]), "planet": ([0.62, 0.80, 1.04], [0.7, 0.85, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK, *COOLANT, *HEART, *SKIN, *WHITE)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK, *COOLANT, *HEART, *SKIN, *WHITE, *TWOS)]
 RAIL_COLOUR = 0x40444C
 SELF_LIT = {**{p: (1.0, 0.98, 0.94) for p in ("own", "ownup", "told0", "told0up")}, "told1": (0.8, 0.86, 0.92), "told1up": (0.8, 0.86, 0.92), "watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62), **{p: (0.70, 0.62, 0.52) for p in ("core0", "core0up", "corelever0")}}
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
