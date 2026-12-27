@@ -6,6 +6,8 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 const SPEAKER_ZONE = 100;
+// How far down the top corners reach.
+const BEND_PART = 0.33;
 const SKIRT_PIECES = 4;
 const NOT_IN_BOOK = 1023;
 const DECK_TINT = 0x5A6270;
@@ -122,6 +124,19 @@ class TernView extends Stage {
         return left;
     }
 
+    // As in Kitbash, but the top corners walk round a bend.
+    private function hold(width as Number, height as Number) as Void {
+        var side = (width * SIDE_PART).toNumber();
+        var low = (height * LOW_PART).toNumber();
+        var bend = (height * BEND_PART).toNumber();
+        setLayout([
+            zone("bend left", 0, 0, side, bend), zone("bend right", width - side, 0, side, bend),
+            zone("left", 0, bend, side, low - bend), zone("right", width - side, bend, side, low - bend),
+            zone("strafe left", 0, low, side, height - low), zone("strafe right", width - side, low, side, height - low),
+            zone("walk", side, 0, width - 2 * side, low), zone("back", side, low, width - 2 * side, height - low)
+        ] as Array<WatchUi.Drawable>);
+    }
+
     // Lays out the menu's rows for a finger, or what it can do in play.
     private function listen() as Void {
         if (mWidth == 0) { return; }
@@ -131,7 +146,7 @@ class TernView extends Stage {
             return;
         }
         if (!chooses()) {
-            Stage.hear(mWidth, mHeight);
+            hold(mWidth, mHeight);
             return;
         }
         var rows = [] as Array<WatchUi.Drawable>;
@@ -305,6 +320,14 @@ class TernView extends Stage {
         enter(chosen);
         menu.open(false);
         listen();
+    }
+
+    // While a level loads that nobody has played yet, goes back to the title. One that comes back after a notification stays.
+    function quits() as Boolean {
+        if (at != AT_PLAY || finale != null || !loads() || world != null && (world as World).ms > 0) { return false; }
+        leave();
+        pack();
+        return true;
     }
 
     private function refill(n as Number) as Void {

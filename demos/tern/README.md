@@ -11,11 +11,12 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | START | Pick the row. In a level, fire. When a hand shows, press what is in front of you, or take the zip line |
 | UP, DOWN | Walk, step back, or stop |
 | Hold a finger on the left or right | Turn |
+| Hold a finger in a top corner | Walk and turn at once, round a bend. If UP already walks, only steer |
 | Hold a finger in the middle, or in a bottom corner | Walk, or strafe |
 | Swipe up | Turn the gun to its next drum, or take the visor off |
 | Swipe down | Put the visor on, once you have it |
 | Any button in a scene | Skip it |
-| BACK | Pause, or go on. On the title, leave |
+| BACK | Pause, or go on. While a level loads, go to the title. On the title, leave |
 
 Walls with a blue stripe are the hull. A charge opens them too, but each hole costs the sleepers some of their air.
 
@@ -175,6 +176,7 @@ bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody 
 bun demos/tern/bench/whole.ts out/new.prg out/steps.txt   # the whole story from start to end, played as one game
 bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
 bun demos/tern/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands
+bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 ```
 
 Kitbash's checks take Tern's builds too:

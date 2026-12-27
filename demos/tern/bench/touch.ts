@@ -3,11 +3,11 @@ import { play } from "../../kitbash/state.ts";
 import { Player } from "./route.ts";
 
 const TRIAL_ROOM = 13;
-const CONTROLS = ["left", "right", "strafe left", "strafe right", "walk", "back"];
+const CONTROLS = ["left", "right", "strafe left", "strafe right", "walk", "back", "bend left", "bend right"];
 let stuck = 0;
 for (const first of CONTROLS) for (const second of CONTROLS) {
   const player = new Player(play(process.argv[2]!, 77).session, TRIAL_ROOM);
-  const moves = () => ["turn", "strafe", "walk"].map((way) => Number(player.world(way))).join(" ");
+  const moves = () => ["turn", "strafe", "walk"].map((way) => Number(player.world(way).toFixed(2))).join(" ");
   player.begin(true);
   player.run("wait 1s");
   for (const between of ["", "wait 150ms;"]) {
@@ -25,7 +25,7 @@ const wrong = (what: string, steps: string[], want: string) => {
   const player = new Player(play(process.argv[2]!, 77).session, TRIAL_ROOM);
   player.begin(true);
   player.run(`wait 1s; ${steps.join("; wait 200ms; ")}; wait 200ms`);
-  const got = ["turn", "strafe", "walk"].map((way) => Number(player.world(way))).join(" ");
+  const got = ["turn", "strafe", "walk"].map((way) => Number(player.world(way).toFixed(2))).join(" ");
   if (got === want) return;
   console.log(`${what}: ${got}, not ${want}`);
   stuck++;
@@ -37,6 +37,10 @@ wrong("UP while a finger walks", [land("walk"), "press up"], "0 0 1");
 wrong("lifting after that", [land("walk"), "press up", LIFT], "0 0 0");
 wrong("a swipe from a turn during a button walk", ["press up", land("right"), SWIPE], "0 0 1");
 wrong("a swipe from a turn", [land("right"), SWIPE], "0 0 0");
+wrong("a top corner", [land("bend left")], "-1 0 0.65");
+wrong("lifting from a top corner", [land("bend right"), LIFT], "0 0 0");
+wrong("a top corner during a button walk", ["press up", land("bend right")], "1 0 1");
+wrong("lifting after that", ["press up", land("bend right"), LIFT], "0 0 1");
 wrong("UP twice", ["press up", "press up"], "0 0 0");
 console.log(`${stuck} wrong`);
 process.exit(stuck ? 1 : 0);

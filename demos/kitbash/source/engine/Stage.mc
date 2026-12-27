@@ -174,6 +174,11 @@ class Stage extends WatchUi.View {
     // Back to the title, from any other screen.
     function leave() as Void {}
 
+    // Whether the loading card is up.
+    function loads() as Boolean {
+        return walls == null || mWallsBehindCard != null;
+    }
+
     // Whether a button has cut something short, and so does nothing else.
     function skip() as Boolean {
         return false;

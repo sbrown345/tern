@@ -81,7 +81,7 @@ class Menu {
         if (what == ROW_TIMES) { return view.times ? "FRAME TIMES ON" : "FRAME TIMES OFF"; }
         if (what == ROW_SAFE) { return view.safe ? "NO HARM ON" : "NO HARM OFF"; }
         if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "DEBUG" : what == ROW_FILL ? "FILL UP" : "NEXT LEVEL"; }
-        return what == ROW_PLAY ? "PLAY" : what == ROW_GO_ON ? "GO ON" : what == ROW_LEVELS ? "LEVELS" : what == ROW_AGAIN ? "START AGAIN" : "TITLE";
+        return what == ROW_PLAY ? "PLAY" : what == ROW_GO_ON ? "GO ON" : what == ROW_LEVELS ? "LEVELS" : what == ROW_AGAIN ? "START AGAIN" : "EXIT TO TITLE";
     }
 }
 
@@ -96,6 +96,8 @@ class MenuControls extends Controls {
 
     function onKeyPressed(event as WatchUi.KeyEvent) as Boolean {
         var key = event.getKey();
+        // onBack comes next, and must find the opening uncut.
+        if (key == WatchUi.KEY_ESC && mGame.loads()) { return false; }
         if (mGame.rushes()) {
             if (key == WatchUi.KEY_ENTER && mGame.rush().marks.size() > 0) { mGame.rush().release(); }
             return true;
@@ -106,6 +108,7 @@ class MenuControls extends Controls {
     }
 
     function onBack() as Boolean {
+        if (mGame.quits()) { return true; }
         if (mGame.rushes() && mGame.rush().undo()) { return true; }
         if (mGame.finale != null && mGame.skip()) { return true; }
         if (!mGame.chooses()) { return Controls.onBack(); }
