@@ -357,7 +357,7 @@ class TernView extends Stage {
             return true;
         }
         var outlook = story.outlook;
-        if (outlook == null) { return false; }
+        if (outlook == null || story.pane.size() > 0) { return false; }
         if (story.deck != null) {
             (story.deck as Deck).beyond(dc, made, outlook);
         } else {
@@ -369,6 +369,7 @@ class TernView extends Stage {
     protected function underfoot(dc as Graphics.Dc, made as Walls) as Void {
         var story = (world as World).script as Story;
         if (story.deck != null) { (story.deck as Deck).shine(dc, made); }
+        if (story.pane.size() > 0) { (story.outlook as Outlook).through(dc, made, story.pane); }
         if (story.sunside != null) { (story.sunside as Sunside).shade(dc, made); }
     }
 

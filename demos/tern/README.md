@@ -41,8 +41,9 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 
 - **The zip line in Waterworks.** Steam from two pipes shuts it off. Close both valves, one on the wall of the ledge and one down by the start. Its handle's lamp then turns green, and START near it takes hold.
 - **The dark in The Drain.** The level has a `lantern` and no lamps, so all its light is the torch on your shoulder. Only parts in `CELLAR` can be used there. `LANTERN_DIES` in `source/Tuning.mc` says how far it reaches.
-- **The hunt in The Drain.** `gaze` in a level's script says what the machine does. `gazes`: it stands, and its head turns to you while you can't see it. `gone`: it isn't there. `stalks`: it walks only while its lamp is out of your sight. `hunts`: it walks all the time. Near enough, it stops and drops its claw where you stood a moment before. A shot in its lamp blinds it for about two seconds. It can't follow you under the low roof.
+- **The hunt in The Drain.** `gaze` in a level's script says what the machine does. `gazes`: it stands, and its head turns to you while you can't see it. `gone`: it isn't there, which the story no longer uses. `stalks`: it walks only while its lamp is out of your sight. `hunts`: it walks all the time. Near enough, it stops and drops its claw where you stood a moment before. Without a place in its `gaze` it stays where it stands. A shot in its lamp blinds it for about two seconds. It can't follow you under the low roof.
 - **The Garden.** `art/plants.py` has its walls, beds and plants, and `art/lawn.py` paints its sky and its floor. A level with `lawns` and `grass` gets that floor, and `torn` names the squares where the sky has come off. `haze` and `roofhaze` say how much darker walls and the high roof get for each square they are farther off.
+- **A window in a wall.** `pane` in a level says where a round window is: its square, the way it faces, its height and width, and how high the planet stands. `PANES` in `art/plan.py` names the wall parts whose glass is cut out, and `Outlook.through` draws the live stars and planet there.
 - **Specks and beams.** A level's `motes` is the box that specks drift in, and `beams` are the lamps that a script turns with `beam(n)`, or puts out with `beam(-1)`. `source/Motes.mc` and `source/Beams.mc` draw them. [FEATURES.md](FEATURES.md#f-the-specks) says how.
 - **Holes in walls.** `K` in a map is a cracked wall and `H` a panel of the hull. A level's `mends` names the group of machines that weld its holes shut, in `source/Mends.mc`. `gale(x, y)` pulls everything loose to a place, and `fall()` drops the crew's lamps. A level has at most 11 doors, and a run of them side by side counts as one.
 - **The liquid metal.** A level's `silver` says where it lies, and which prop is the leak it can fill, the square before that and what sprays from it. `metal(1)` wakes it and `freeze()` holds it in the leak. A rule on `plugged` or `frozen` runs when it gets there. `source/Silver.mc` moves it, and `art/cast/silver.py` makes its pictures.
@@ -56,7 +57,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Explosions.** `art/blast.py` works out the fireball as a volume of burning gas and draws its nine pictures, in about 12 s. `source/Wrecks.mc` adds what is different each time: sparks, pieces that bounce and shrink away, smoke, and under a canister a burnt floor.
 - **Holes in the hull.** A door `H` that `hull` lists opens on the live sky when something explodes beside it, with the planet, torn plates that glow for a while and air that drags loose pieces out. `Gash` in `source/Wrecks.mc` draws it. A level with an `outlook` shows space by itself instead.
 - **Speech.** `speak("NAME")` in a script says a line of [`voice/lines.json`](voice/lines.json) once in a game, with subtitles. The watch plays one sound at a time, so other sounds are left out meanwhile. The recordings are [ElevenLabs](https://elevenlabs.io) voices in `voice/takes`, and [`voice/speak.ts`](voice/speak.ts) gets them ready for the watch. A line without one is spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model (Apache 2.0). After adding a line, bake everything, as the levels know lines by their number.
-- **Sounds.** ElevenLabs made these too, from the words in [`audio/sounds.json`](audio/sounds.json). [`art/sounds.ts`](art/sounds.ts) trims and evens out `audio/takes`. Between other sounds each level plays a quiet bed of its own, which also keeps the watch's speaker warm. A sound that is often heard, such as the gun, has two or three takes that are played in turn.
+- **Sounds.** ElevenLabs made these too, from the words in [`audio/sounds.json`](audio/sounds.json). [`art/sounds.ts`](art/sounds.ts) trims and evens out `audio/takes`. Between other sounds each level plays a quiet bed of its own, which also keeps the watch's speaker warm. A sound that is often heard, such as the gun, has two or three takes that are played in turn. The watch plays only one sound at a time, so a shot, the hit and the kill are mixed into one clip beforehand: `layers` lists the parts of each, and [`audio/layers.json`](audio/layers.json) the words they were made from.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
 
@@ -88,7 +89,7 @@ A level alone needs neither Blender nor its renders to have changed: `uv run dem
 
 ## The gun's drums
 
-**LEVELS**, then **WREN'S WORKSHOP**, has all six to try, on machines that sleep. The story itself gives out only bolts, charges and flares so far. `source/Arms.mc` runs the others.
+**LEVELS**, then **WREN'S WORKSHOP**, has all six to try, on machines that sleep. `source/Arms.mc` runs all but the charges.
 
 **LEVELS**, then **TRIAL ROOM**, is where new ideas are tried. Walk north for the first, Adrenaline. [FEATURES.md](FEATURES.md) says which are in and what each costs.
 
@@ -100,6 +101,8 @@ A level alone needs neither Blender nor its renders to have changed: `uv run dem
 | Rivets | 2 cells | Five at once, which push back what they hit |
 | Flares | 3 cells | Stick to a wall or a machine and burn there for 11 seconds, with green light |
 | Linker | Nothing | Joins two walls. See, walk and shoot through |
+
+`source/Punch.mc` has how each drum feels: how the gun jumps, its flash and its buzz on the wrist, and what a shot leaves where it lands. A wall keeps a dent that glows, for 7 seconds and seven dents at most. Doors and windows keep none. White strokes in the middle of the view mean a hit, and red ones a kill. As mj predicts it, a bolt into a near wall takes 92 ms a frame for two frames, 82 before it had all that, and rivets about 110 ms, 84 before.
 
 What shows in a link is the other room itself, drawn from where the eye would be behind its wall. The wall in front is then drawn again with an oval cut out of its picture (`Hole.mc` in the engine). A link holds on any bare wall of a level that is all on one height, but not on glass, on what a hand can press, or over a crate. Only the nearer end shows its room when both are in view. The other one is dark.
 
@@ -149,7 +152,7 @@ With both ends of a link open, whatever shows through the nearer one is a second
 
 Pictures hold at most 6.6 of the graphics pool's 8 MB, in The Tram. A real watch restarted once with 6.8 MB held, so `whole.ts` fails from there on.
 
-The app has 764 KB of memory. A play through the whole story takes up to 729 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
+The app has 764 KB of memory. A play through the whole story takes up to 758 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
 
 The film at the end takes 33 ms a frame at p50 and 47 ms at p95, and 5.6 MB for pictures. It loads one picture a frame while the capsule is in view, so 40 of its 1,528 frames take over 100 ms.
 

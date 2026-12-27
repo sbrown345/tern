@@ -52,6 +52,7 @@ CLIFFS = {}
 LONG = ()
 DRAWN = ("rail",)
 OPEN = ("rail", "flight", "glassl", "glasslup", "glassr", "glassrup")
+PANES = ("vines1", "vines0")
 WAGON = TRAIN
 ICON = "door"
 HEIGHTS.update({"crate": EYE, "planter": EYE, "wildbed": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "gloom": 2.0, "glooms": 2.0, "hallgreen": 3.5, "hallwild": 3.5, "halldeck": 3.5, "hallcold": 3.5, "hallcapsule": 3.5, **{p: 2.0 for p in STARDECK + HEART + SKIN + WHITE if p.endswith("up")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})

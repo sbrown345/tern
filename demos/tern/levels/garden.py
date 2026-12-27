@@ -12,7 +12,7 @@ LEVEL = dict(
     parts={"P": "wild", "c": "wildbed"}, coarse=("greens", "door", "ribs", "shelves", "panel", "wilds", "planter"), then="214 DAYS AGO",
     # Which squares have a floor of its own, and where in them grass grows.
     lawns=[(4, 4, 15, 12)], grass=[(3.9, 9.7, 7.6, 12.1), (11.4, 9.7, 15.1, 12.1), (3.9, 3.9, 5.6, 5.8), (13.0, 3.9, 15.1, 5.8), (3.9, 5.2, 4.5, 7.8), (14.5, 5.2, 15.1, 7.8)],
-    torn=[(11, 9)],
+    torn=[(11, 9)], pane=(9.5, 12, 0, 0.84, 0.42, 0.1),
     map="""
 PPPPPPPPPPPPPPPPPP
 PPPPPPPPP9PPPPPPPP

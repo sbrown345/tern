@@ -59,7 +59,7 @@ const DRUM_DOWN = 0.755;
 // The pictures that each weapon needs.
 const HEADS_OF = [[HEAD_BOLTS], [HEAD_CHARGES, HEAD_SPENT], [HEAD_ARC], [HEAD_RIVETS], [HEAD_FLARES], [HEAD_LINKBLUE, HEAD_LINKORANGE]] as Array<Array<Number> >;
 const LOWERED = 0.35;
-const SHOT_KICK = 14;
+const PLAIN_TO = 1.012;
 const GUN_IN_DARK = 0.35;
 const GUN_BY_LANTERN = 0.6;
 // Both numbers are on the gun's left.
@@ -93,6 +93,9 @@ class Screens extends Overlay {
     private var mTurn as Graphics.AffineTransform = new Graphics.AffineTransform();
     // Of the gun, which is darker in a dark room.
     private var mTint as Number = 0xFFFFFF;
+    // How it is turned and how large it is while it jumps.
+    private var mLean as Float = 0.0;
+    private var mGrow as Float = 1.0;
     // Those of the gun's pictures that may soon be seen, as all of them would take a level's room.
     private var mHeld as Dictionary<Number, Graphics.BufferedBitmap> = {} as Dictionary<Number, Graphics.BufferedBitmap>;
     private var mStrafed as Number = 0;
@@ -224,7 +227,7 @@ class Screens extends Overlay {
             var lantern = (view.walls as Walls).lantern;
             mTint = lantern != null ? dimmed(lantern.at(IN_HAND), GUN_BY_LANTERN) : bright < 1 ? dimmed(0xFFFFFF, GUN_IN_DARK + (1 - GUN_IN_DARK) * bright) : 0xFFFFFF;
             var from = MUZZLES[HEADS_OF[w.weapon][0]];
-            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, gunAcross(w), gunDown(w) + (w.flash > 0 ? SHOT_KICK : 0));
+            (story.arms as Arms).over(dc, view.walls as Walls, lights, w.ms, gunAcross(w), gunDown(w));
             var rush = story.rush as Adrenaline;
             if (rush.lowered() < 1) { weapon(dc, w, kit, lights); }
             if (at == AT_PLAY && (story.rush as Adrenaline).phase != RUSH_IDLE) {
@@ -294,28 +297,35 @@ class Screens extends Overlay {
 
     // Where the gun is held, as it sways with the player's steps.
     private function gunAcross(w as World) as Float {
-        return mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9;
+        return mWidth * DRUM_ACROSS + Math.sin(w.stride * 3.2).toFloat() * 9 + punchOf(w).aside();
     }
 
     private function gunDown(w as World) as Float {
-        return mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4;
+        return mHeight * DRUM_DOWN + (Math.sin(w.stride * 6.4).toFloat() + 1) * 4 + punchOf(w).down();
+    }
+
+    private function punchOf(w as World) as Punch {
+        return ((w.script as Story).arms as Arms).punch;
     }
 
     protected function drawGun(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
         var x = gunAcross(w);
-        var y = gunDown(w) + (w.flash > 0 ? SHOT_KICK : 0) + drop;
+        var y = gunDown(w) + drop;
         var which = mInHand == LINKER ? HEAD_LINKBLUE + ((w.script as Story).arms as Arms).end : HEADS_OF[mInHand][0];
-        if (w.flash > 0) { lights.flash(dc, x + MUZZLES[which][0], y + MUZZLES[which][1]); }
-        held(dc, which, x, y);
+        fires(dc, w, which, x, y, lights);
     }
 
     // Its chambers are dark until it has loaded again.
-    protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float) as Void {
-        var since = w.sinceLaunch;
-        var kick = since < KICK_MS ? 1 - since / KICK_MS : 0.0;
-        var x = gunAcross(w);
-        var y = gunDown(w) + drop + KICK * kick;
-        held(dc, w.rockets > 0 && since >= ROCKET_RELOAD_MS ? HEAD_CHARGES : HEAD_SPENT, x, y);
+    protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
+        fires(dc, w, w.rockets > 0 && w.sinceLaunch >= ROCKET_RELOAD_MS ? HEAD_CHARGES : HEAD_SPENT, gunAcross(w), gunDown(w) + drop, lights);
+    }
+
+    private function fires(dc as Graphics.Dc, w as World, which as Number, x as Float, y as Float, lights as Lights) as Void {
+        var punch = punchOf(w);
+        if (punch.drum == mInHand && punch.flashes()) { punch.flash(dc, lights, x + MUZZLES[which][0], y + MUZZLES[which][1]); }
+        mLean = punch.turn();
+        mGrow = punch.grow();
+        held(dc, which, x, y);
     }
 
     private function held(dc as Graphics.Dc, which as Number, x as Float, y as Float) as Void {
@@ -329,6 +339,17 @@ class Screens extends Overlay {
     private function lay(dc as Graphics.Dc, which as Number, x as Float, y as Float, tint as Number) as Void {
         var made = picture(which);
         if (made == null) { return; }
+        // A turned picture costs more, and so little a turn doesn't show.
+        if (mGrow > PLAIN_TO || mLean.abs() > PLAIN_TO - 1) {
+            // About its head.
+            var s = Math.sin(mLean).toFloat() * mGrow;
+            var c = Math.cos(mLean).toFloat() * mGrow;
+            var left = HELD_AT[which][0];
+            var top = HELD_AT[which][1];
+            mTurn.setMatrix([c, -s, x + c * left - s * top, s, c, y + s * left + c * top]);
+            dc.drawBitmap2(0, 0, made, {:transform => mTurn, :tintColor => tint});
+            return;
+        }
         x += HELD_AT[which][0];
         y += HELD_AT[which][1];
         if (tint == 0xFFFFFF) {

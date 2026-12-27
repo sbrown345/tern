@@ -1134,7 +1134,7 @@ def cut(part, k):
     for w, h in K.SIZES:
         h = K.tall(part, h)
         solid = outline(part, k, w, h)
-        if part in K.OPEN:
+        if part in K.OPEN or part in K.PANES:
             solid = solid & holes(part, k, w, h)
         out.append(np.dstack([np.clip(small(a, w, h) * fades(part, k, w) * gloom(part, k, w, h), 0, 1) * solid[..., None], solid]))
     return out

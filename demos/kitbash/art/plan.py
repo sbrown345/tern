@@ -26,6 +26,8 @@ LONG = ("flank", "naves", "runes", "railing", "cliff")
 DRAWN = ("rail",)
 # With holes in them, so they hide nothing. A flight's side has the shape of its steps, which hide what they do by themselves.
 OPEN = ("girder", "rail", "flight", "balusters", "railing", "flank")
+# With a window in them that an app shows something through. They hide what is behind them.
+PANES = ()
 # `zones` says how high each square is. A space is a room, and _ the open yard, both at 0. ^ is open and U a room, both at RAISED. n is a ramp that rises to the north, or a flight of steps in a level with a `roof`.
 # A level with a `storey` has a second floor that high over some of the first. There a space is a square with a low ceiling and nothing over it, g one with the gallery over it, o one that is open to the top of the hall, and n the steps. `above` is the map of what is on the gallery. `windows` are the squares of wall with one over the gallery's height, `chains` the lamps that hang from the dark, and `beam` the light that falls from a window to a place on the floor.
 # ◤ ◥ ◣ ◢ are squares cut in half by a wall at 45 degrees, solid where the letter is. `slant` is the letter of that wall's part, and `slants` those of single squares. Only the player can walk into their open half.

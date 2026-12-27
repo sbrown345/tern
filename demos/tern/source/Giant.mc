@@ -68,7 +68,7 @@ const CLAW_DONE_AT = 1900;
 const CLAW_RISES = 0.55;
 const CLAW_LIES = 0.42;
 const CLAW_WITHIN = 0.62;
-const CLAW_HURTS = 24;
+const CLAW_HURTS = 16;
 const CLAW_WAITS_MS = 1100;
 
 // Its head is in view from this far, for each square that it hangs over the eye.
@@ -161,10 +161,11 @@ class Giant {
         hang();
     }
 
+    // It stays where it is unless it is given a place.
     function turnTo(next as Number, toX as Float, toY as Float) as Void {
         if (mAwake < 0) { mAwake = 0; }
         if (next > GIANT_GONE) {
-            stand(toX, toY);
+            if (toX > 0) { stand(toX, toY); }
             mWaits = CLAW_WAITS_MS;
         }
         state = next;

@@ -4,6 +4,9 @@ import Toybox.Math;
 import Toybox.WatchUi;
 
 const OUTLOOK_STARS = 70;
+const WINDOW_NEAREST = 0.1;
+// In degrees, from straight out of a window.
+const PANE_PLANET_ASIDE = 8;
 const STAR_COLOURS = [0xFFFFFF, 0xB8C8E8, 0x7888A8] as Array<Number>;
 
 // What is outside of the station, so far off that it only turns: stars, and the planet one way.
@@ -36,6 +39,35 @@ class Outlook {
             seed = (seed * 1103 + 12345) & 0xFFFF;
             mStars.add(1.4 * seed / 0x10000 - 0.5);
         }
+    }
+
+    // Through a round window: its place, which way it faces in degrees, how high its middle is and how far it goes to each side.
+    function through(dc as Graphics.Dc, walls as Walls, pane as Array<Float>) as Void {
+        var way = Math.toRadians(pane[2]);
+        var outX = Math.sin(way).toFloat();
+        var outY = Math.cos(way).toFloat();
+        var dx = pane[0] - walls.x;
+        var dy = pane[1] - walls.y;
+        var ahead = dx * walls.sin + dy * walls.cos;
+        // How near its nearer side is.
+        var near = ahead - pane[4] * (outY * walls.sin - outX * walls.cos).abs();
+        if (dx * outX + dy * outY <= 0 || near < WINDOW_NEAREST) { return; }
+        var scale = walls.focal / near;
+        var half = pane[4] * scale;
+        var middle = walls.middle + (dx * walls.cos - dy * walls.sin) * walls.focal / ahead;
+        var left = middle - half;
+        var right = middle + half;
+        var width = dc.getWidth();
+        if (right <= 0 || left >= width) { return; }
+        var top = walls.horizon + (walls.eye - pane[3] - pane[4]) * scale;
+        var foot = walls.horizon + (walls.eye - pane[3] + pane[4]) * scale;
+        if (left < 0) { left = 0.0; }
+        if (right > width) { right = width.toFloat(); }
+        if (top < 0) { top = 0.0; }
+        dc.setClip(left, top, right - left + 1, foot - top + 1);
+        between(left, right, walls);
+        draw(dc, walls);
+        dc.clearClip();
     }
 
     // Only the stars from one place across the screen to another are drawn from now on.

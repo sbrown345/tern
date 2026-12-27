@@ -177,13 +177,13 @@ class Overlay {
         var drop = (part > 1 ? 2 - part : part) * DROPS;
         mInHand = part > 1 ? w.last : w.weapon;
         if (mInHand == LAUNCHER) {
-            launcher(dc, w, kit, drop);
+            launcher(dc, w, kit, drop, lights);
         } else {
             drawGun(dc, w, kit, drop, lights);
         }
     }
 
-    protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float) as Void {
+    protected function launcher(dc as Graphics.Dc, w as World, kit as Kit, drop as Float, lights as Lights) as Void {
         var since = w.sinceLaunch;
         var kick = since < KICK_MS ? 1 - since / KICK_MS : 0.0;
         var reload = since > RELOAD_FROM_MS && since < ROCKET_RELOAD_MS && w.rockets > 0 ? (since - RELOAD_FROM_MS).toFloat() / (ROCKET_RELOAD_MS - RELOAD_FROM_MS) : 0.0;

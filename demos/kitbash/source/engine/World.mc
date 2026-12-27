@@ -388,7 +388,7 @@ class World {
             return;
         }
         if (mReload > 0) { return; }
-        if (weapon > LAUNCHER) {
+        if (weapon > LAUNCHER || script != null && (script as Script).owns(weapon)) {
             mReload = (script as Script).shoot(self);
             return;
         }
@@ -407,8 +407,6 @@ class World {
             barrel.fuse = 0;
         } else if (m != null) {
             strike(m, 1);
-        } else if (loaded && script != null) {
-            (script as Script).hit(self);
         }
         if (loaded) { hear(); }
     }

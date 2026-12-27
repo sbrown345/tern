@@ -30,6 +30,12 @@
         <audio id="Flare" filename="flare.wav"/>
         <audio id="Link" filename="link.wav"/>
         <audio id="Through" filename="through.wav"/>
+        <audio id="Struck" filename="struck.wav"/>
+        <audio id="Slain" filename="slain.wav"/>
+        <audio id="Riddled" filename="riddled.wav"/>
+        <audio id="Fried" filename="fried.wav"/>
+        <audio id="Sticks" filename="sticks.wav"/>
+        <audio id="Linked" filename="linked.wav"/>
         <audio id="Silence" filename="bedstores.wav"/>
         <audio id="Bedgarden" filename="bedgarden.wav"/>
         <audio id="Beddrain" filename="beddrain.wav"/>
@@ -54,5 +60,7 @@
         <audio id="Breath2" filename="breath2.wav"/>
         <audio id="Arc2" filename="arc2.wav"/>
         <audio id="Rivets2" filename="rivets2.wav"/>
+        <audio id="Struck2" filename="struck2.wav"/>
+        <audio id="Slain2" filename="slain2.wav"/>
     </audios>
 </resources>

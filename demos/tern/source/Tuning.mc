@@ -30,6 +30,12 @@ const CUE_RIVETS = CUE_MORE + 9;
 const CUE_FLARE = CUE_MORE + 10;
 const CUE_LINK = CUE_MORE + 11;
 const CUE_THROUGH = CUE_MORE + 12;
+const CUE_STRUCK = CUE_MORE + 13;
+const CUE_SLAIN = CUE_MORE + 14;
+const CUE_RIDDLED = CUE_MORE + 15;
+const CUE_FRIED = CUE_MORE + 16;
+const CUE_STICKS = CUE_MORE + 17;
+const CUE_LINKED = CUE_MORE + 18;
 
 // From about this many squares off the player's lantern leaves things dark, or 0 if it only fades.
 const LANTERN_DIES = 4.6;

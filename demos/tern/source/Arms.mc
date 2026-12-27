@@ -29,9 +29,9 @@ const RIVETS_MANY = 5;
 const RIVETS_APART = 0.065;
 const RIVETS_WAIT_MS = 760;
 const RIVETS_PUSH = 0.22;
-const TRACER_MS = 90;
-const SPARKS_MS = 320;
-const SPARKS_EACH = 3;
+const BOLT_PUSH = 0.09;
+const TRACER_MS = 150;
+const DRIPS = 3;
 
 const FLARE_SPEED = 5.5;
 const FLARE_BURNS_MS = 11000;
@@ -92,13 +92,19 @@ class Arms {
     private var mStory as Story;
     // Which end the next shot puts up.
     var end as Number = 0;
-    // What a shot went through or hit, each x, y and height, and for how much longer it shows. Of `mBolt` each is joined to the one before it and the first to the gun, of `mSparks` each to the gun.
+    var punch as Punch = new Punch();
+    var hits as Array<Hit> = [] as Array<Hit>;
+    // How much longer the sights show that a shot has landed, and whether it was the last that its machine took.
+    private var mTicksFor as Number = 0;
+    private var mFatal as Boolean = false;
+    private var mLaunched as Number = 0;
+    // What a shot went through or hit, each x, y and height, and for how much longer it shows. Of `mBolt` each is joined to the one before it and the first to the gun, of `mTracers` each to the gun.
     private var mBolt as Array<Array<Float> > = [] as Array<Array<Float> >;
     private var mBoltFor as Number = 0;
     private var mBoltKind as Number = ARC;
-    private var mSparks as Array<Array<Float> > = [] as Array<Array<Float> >;
-    private var mSparksFor as Number = 0;
-    // Whether the rivets are yet to be seen, however long the frame since they left.
+    private var mTracers as Array<Array<Float> > = [] as Array<Array<Float> >;
+    private var mTracersFor as Number = 0;
+    // Whether the shot is yet to be seen, however long the frame since it left.
     private var mFresh as Boolean = false;
 
     function initialize(story as Story) {
@@ -114,7 +120,12 @@ class Arms {
         var weapon = world.weapon;
         if (world.ammo < TAKES[weapon]) {
             world.sound(CUE_EMPTY);
-            return EMPTY_WAIT_MS;
+            // The gun itself is a club.
+            var m = weapon == GUN ? world.aimed() : null;
+            if (m == null) { return EMPTY_WAIT_MS; }
+            world.strike(m, 1);
+            punch.start(LINKER, false, 1);
+            return RELOAD_MS;
         }
         if (weapon == LINKER) {
             link(world);
@@ -125,16 +136,49 @@ class Arms {
             if (burners.size() >= FLARES_MOST) { burners.remove(burners[0]); }
             burners.add(new Burner(world.x, world.y, world.z + FLIGHT_HEIGHT, Math.sin(world.heading).toFloat(), Math.cos(world.heading).toFloat()));
             world.sound(CUE_FLARE);
+            world.flashes = FLARE_LIGHT;
+            world.lightFor = LIGHT_MS;
+            punch.start(FLARE, false, 1);
             world.hear();
             return FLARE_WAIT_MS;
         }
         world.lightFor = LIGHT_MS;
         world.flashes = weapon == ARC ? ARC_LIGHT : MUZZLE_LIGHT;
-        if (weapon == RIVETS) { world.flash = FLASH_MS; }
-        world.sound(weapon == ARC ? CUE_ARC : CUE_RIVETS);
+        var kills = world.kills;
+        mFresh = true;
+        mTicksFor = 0;
         through(world, weapon);
+        var lands = mTicksFor > 0;
+        mFatal = world.kills > kills;
+        world.sound(weapon == ARC ? (mFatal ? CUE_FRIED : CUE_ARC) : weapon == RIVETS ? (mFatal ? CUE_RIDDLED : CUE_RIVETS) : mFatal ? CUE_SLAIN : lands ? CUE_STRUCK : CUE_SHOT);
+        punch.start(weapon, lands, 1);
         world.hear();
-        return weapon == ARC ? ARC_WAIT_MS : RIVETS_WAIT_MS;
+        return weapon == ARC ? ARC_WAIT_MS : weapon == RIVETS ? RIVETS_WAIT_MS : RELOAD_MS;
+    }
+
+    // Leaves sparks where a shot landed, and on a wall a dent. `side` is as `cast` has it.
+    function land(x as Float, y as Float, z as Float, weapon as Number, side as Number) as Void {
+        if (hits.size() >= HITS_MOST) { hits.remove(hits[0]); }
+        hits.add(new Hit(x, y, z, weapon, side, weapon != RIVETS || hits.size() == 0 || hits[hits.size() - 1].age > 0));
+    }
+
+    // On a machine, on the side of it that the player sees.
+    private function lands(world as World, x as Float, y as Float, z as Float, weapon as Number) as Void {
+        var dx = world.x - x;
+        var dy = world.y - y;
+        var far = Math.sqrt(dx * dx + dy * dy).toFloat() + 0.01;
+        land(x + 0.2 * dx / far, y + 0.2 * dy / far, z, weapon, -1);
+        mTicksFor = TICKS_MS;
+    }
+
+    // On whatever ends a ray, as `cast` found it. What opens on space keeps no dent, nor does a door, which moves.
+    private function scars(world as World, ray as Array<Float>, s as Float, c as Float, z as Float, weapon as Number) as Void {
+        if (ray[0] >= RAY_MOST) { return; }
+        var side = ray[1].toNumber();
+        if (side >= 0 && world.level.parts.indexOf(SPACE_PART) >= 0 && faces(world.level, ray[2].toNumber(), ray[3].toNumber(), side) == null) { side = -1; }
+        // A little to one side of the last, along the wall.
+        var off = weapon == GUN && side >= 0 ? (Math.rand() % 100 - 50) / 900.0 * ray[0] : 0.0;
+        land(world.x + s * (ray[0] - 0.02) + (side < 2 ? off : 0.0), world.y + c * (ray[0] - 0.02) + (side < 2 ? 0.0 : off), z, weapon, side);
     }
 
     // Shoots from the player, or from the other end of a link that they aim into.
@@ -158,37 +202,57 @@ class Arms {
             arc(world);
         } else if (weapon == RIVETS) {
             scatter(world);
-        } else if (goes) {
+        } else {
             bolt(world);
         }
-        if (goes && weapon != GUN) {
+        if (goes) {
             // Only as far as the link shows from here.
             mBolt = [[x + s * ray[0], y + c * ray[0], GATE_UP] as Array<Float>] as Array<Array<Float> >;
-            mSparks = mBolt;
+            mTracers = mBolt;
         }
         world.x = x;
         world.y = y;
         world.heading = heading;
-        if (weapon == GUN && !goes) { mStory.struck(world); }
     }
 
+    // It meets the first of a canister, a machine and a wall.
     private function bolt(world as World) as Void {
+        mBoltFor = TRACER_MS;
+        mBoltKind = GUN;
         var m = world.aimed();
-        if (m != null) {
-            world.strike(m, 1);
-        } else {
-            blow(world);
+        if (m == null || world.barrelBefore(m) != null) {
+            mBolt = [blow(world, m, GUN)] as Array<Array<Float> >;
+            return;
         }
+        var dx = m.x - world.x;
+        var dy = m.y - world.y;
+        var far = Math.sqrt(dx * dx + dy * dy).toFloat() + 0.01;
+        var up = m.z + MONSTER_HEIGHT[m.kind];
+        world.strike(m, 1);
+        m.push(dx / far, dy / far, BOLT_PUSH);
+        lands(world, m.x, m.y, up, GUN);
+        mBolt = [[m.x, m.y, up] as Array<Float>] as Array<Array<Float> >;
     }
 
-    // Sets off the canister in the sights, or tells the story what was hit instead.
-    private function blow(world as World) as Void {
-        var b = world.barrelBefore(null);
+    // Sets off the canister in the sights, or tells the story what was hit instead. Returns where the shot ended.
+    private function blow(world as World, before as Monster?, weapon as Number) as Array<Float> {
+        var b = world.barrelBefore(before);
         if (b != null) {
             b.fuse = 0;
-        } else {
-            mStory.struck(world);
+            return [b.x, b.y, b.z + 0.35] as Array<Float>;
         }
+        var at = mStory.struck(world);
+        if (at != null) {
+            lands(world, at[0], at[1], at[2], weapon);
+            return at;
+        }
+        var s = Math.sin(world.heading).toFloat();
+        var c = Math.cos(world.heading).toFloat();
+        var ray = cast(world, world.x, world.y, s, c, RAY_MOST);
+        // Each a little beside the last.
+        var up = world.z + EYE + (Math.rand() % 100 - 50) / 900.0 * ray[0];
+        if (weapon == GUN) { scars(world, ray, s, c, up, weapon); }
+        return [world.x + s * ray[0], world.y + c * ray[0], up] as Array<Float>;
     }
 
     // Lightning, from one machine on to the next.
@@ -200,9 +264,11 @@ class Arms {
         var c = Math.cos(world.heading).toFloat();
         var m = world.aimed();
         if (m == null || (m.x - world.x) * s + (m.y - world.y) * c > ARC_REACH) {
-            var far = cast(world, world.x, world.y, s, c, ARC_REACH)[0];
+            var ray = cast(world, world.x, world.y, s, c, ARC_REACH);
+            var far = ray[0];
             mBolt.add([world.x + s * far, world.y + c * far, world.z + EYE] as Array<Float>);
-            blow(world);
+            blow(world, null, ARC);
+            if (far < ARC_REACH) { scars(world, ray, s, c, world.z + EYE, ARC); }
             return;
         }
         var struck = [] as Array<Monster>;
@@ -210,6 +276,7 @@ class Arms {
             mBolt.add([m.x, m.y, m.z + MONSTER_HEIGHT[m.kind]] as Array<Float>);
             struck.add(m);
             world.strike(m, struck.size() == 1 ? ARC_FIRST : 1);
+            lands(world, m.x, m.y, m.z + MONSTER_HEIGHT[m.kind], ARC);
             m.painFor = ARC_STUNS_MS;
             var next = null as Monster?;
             var nearest = ARC_JUMPS;
@@ -227,16 +294,16 @@ class Arms {
 
     // A handful of rivets, which throw back what they hit.
     private function scatter(world as World) as Void {
-        mSparks = [] as Array<Array<Float> >;
-        mSparksFor = SPARKS_MS;
-        mFresh = true;
+        mTracers = [] as Array<Array<Float> >;
+        mTracersFor = TRACER_MS;
         var struck = [] as Array<Monster>;
         var times = [] as Array<Number>;
         for (var i = 0; i < RIVETS_MANY; i++) {
             var way = world.heading + (i - RIVETS_MANY / 2 + (Math.rand() % 100 - 50) / 160.0) * RIVETS_APART;
             var s = Math.sin(way).toFloat();
             var c = Math.cos(way).toFloat();
-            var far = cast(world, world.x, world.y, s, c, RAY_MOST)[0];
+            var ray = cast(world, world.x, world.y, s, c, RAY_MOST);
+            var far = ray[0];
             var hit = null as Monster?;
             for (var k = 0; k < world.monsters.size(); k++) {
                 var m = world.monsters[k];
@@ -245,12 +312,17 @@ class Arms {
                 far = ahead;
                 hit = m;
             }
-            mSparks.add([world.x + s * far, world.y + c * far, world.z + EYE + (i * 2 % 5 - 2) * 0.035 * far] as Array<Float>);
-            if (hit == null) { continue; }
+            var up = world.z + EYE + (i * 2 % 5 - 2) * 0.035 * far;
+            mTracers.add([world.x + s * far, world.y + c * far, up] as Array<Float>);
+            if (hit == null) {
+                scars(world, ray, s, c, up, RIVETS);
+                continue;
+            }
             var known = struck.indexOf(hit);
             if (known < 0) {
                 struck.add(hit);
                 times.add(1);
+                lands(world, hit.x, hit.y, up, RIVETS);
             } else {
                 times[known]++;
             }
@@ -263,7 +335,7 @@ class Arms {
             world.strike(m, times[i]);
             m.push(dx / far, dy / far, RIVETS_PUSH * times[i]);
         }
-        if (struck.size() == 0) { blow(world); }
+        if (struck.size() == 0) { blow(world, null, RIVETS); }
     }
 
     // Puts the next end of the link on the wall ahead.
@@ -289,9 +361,10 @@ class Arms {
         leave(gates[end], world);
         gates[end] = made;
         end = 1 - end;
-        world.flashes = ARC_LIGHT;
+        world.flashes = end == 1 ? ARC_LIGHT : MUZZLE_LIGHT;
         world.lightFor = LIGHT_MS;
-        world.sound(CUE_LINK);
+        world.sound(linked() ? CUE_LINKED : CUE_LINK);
+        punch.start(LINKER, linked(), end == 1 ? 1 : -1);
     }
 
     // Puts a player who stands in either end back in front of its wall.
@@ -314,6 +387,12 @@ class Arms {
     private function gate(level as Level, column as Number, row as Number, side as Number) as Gate? {
         var held = gates[1 - end];
         if (held != null && held.inside == row * LEVEL_WIDE + column && held.side == side || mStory.isProp(column, row)) { return null; }
+        var all = faces(level, column, row, side);
+        return all == null || all.size() == 0 ? null : new Gate(end, column, row, side, all, level);
+    }
+
+    // Which of the level's walls are on one side of a solid square, or null if space is.
+    private function faces(level as Level, column as Number, row as Number, side as Number) as Array<Number>? {
         // One wall can be in the lists alone, with the loft over it and with the wall beside it.
         var all = [] as Array<Number>;
         for (var i = 0; i < level.walls.size(); i++) {
@@ -327,7 +406,7 @@ class Arms {
             if (level.parts[f >> 14 & 31] == SPACE_PART) { return null; }
             all.add(i);
         }
-        return all.size() == 0 ? null : new Gate(end, column, row, side, all, level);
+        return all;
     }
 
     function other(gate as Gate) as Gate {
@@ -405,7 +484,15 @@ class Arms {
 
     function advance(step as Number, world as World) as Void {
         mBoltFor -= step;
-        mSparksFor -= step;
+        mTracersFor -= step;
+        mTicksFor -= step;
+        punch.advance(step);
+        if (world.sinceLaunch < mLaunched) { punch.start(LAUNCHER, false, 1); }
+        mLaunched = world.sinceLaunch;
+        for (var i = hits.size() - 1; i >= 0; i--) {
+            hits[i].age += step;
+            if (hits[i].gone()) { hits.remove(hits[i]); }
+        }
         if (linked()) { walk(step, world); }
         for (var i = burners.size() - 1; i >= 0; i--) {
             var b = burners[i];
@@ -473,10 +560,14 @@ class Arms {
         b.bites -= step;
         if (b.bites > 0) { return; }
         b.bites = FLARE_BITES_MS;
+        // Each bite is no news, but a kill is.
+        var cue = world.cue;
+        var kills = world.kills;
         for (var i = 0; i < world.monsters.size(); i++) {
             var m = world.monsters[i];
             if (m.dyingFor < 0 && (m.x - b.x).abs() + (m.y - b.y).abs() < FLARE_NEAR) { world.strike(m, 1); }
         }
+        if (world.kills == kills) { world.cue = cue; }
     }
 
     private function fly(b as Burner, far as Float, world as World) as Void {
@@ -490,6 +581,8 @@ class Arms {
             b.gone = SETTLES_IN;
             b.stuck = true;
             b.bites = 0;
+            world.sound(CUE_STICKS);
+            land(b.x, b.y, b.z, FLARE, -1);
             return;
         }
         b.x += b.dx * free;
@@ -499,7 +592,8 @@ class Arms {
         var into = met(ray, b.x, b.y);
         if (into == null) {
             b.stuck = true;
-            world.sound(CUE_LOCKED);
+            world.sound(CUE_STICKS);
+            land(b.x, b.y, b.z, FLARE, -1);
             return;
         }
         var to = into.carry(other(into), b.x, b.y, b.dx, b.dy, true);
@@ -523,6 +617,17 @@ class Arms {
         return at;
     }
 
+    // Where shots have landed, for their order among the walls. Of those equally far off the first shows over the rest, so the newest is first.
+    function marks(at as Array<Array<Float> >) as Void {
+        for (var i = hits.size() - 1; i >= 0; i--) { at.add([hits[i].x, hits[i].y, hits[i].z] as Array<Float>); }
+    }
+
+    function mark(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
+        var hit = hits[hits.size() - 1 - i];
+        var at = place(walls, hit.x, hit.y, hit.z);
+        if (at != null) { hit.show(dc, lights, at, walls.focal / at[2], walls.sin, walls.cos); }
+    }
+
     // One of the flares, among the walls.
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
         var b = burners[i];
@@ -544,7 +649,7 @@ class Arms {
         if (!b.stuck) { return; }
         // It drips.
         dc.setColor(0x90FFB0, Graphics.COLOR_TRANSPARENT);
-        for (var k = 0; k < SPARKS_EACH; k++) {
+        for (var k = 0; k < DRIPS; k++) {
             var part = (b.age + 230 * k) % 690 / 690.0;
             dc.fillRectangle(at[0] + scale * 0.12 * Math.sin(k * 2.1 + b.age / 690), at[1] + scale * b.z * part * part, scale * 0.012 + 1, scale * 0.03 + 1);
         }
@@ -624,8 +729,9 @@ class Arms {
 
     // What the last shot leaves in the air, over the view and under the gun, which is held at x, y.
     function over(dc as Graphics.Dc, walls as Walls, lights as Lights, ms as Number, x as Float, y as Float) as Void {
-        if (mBoltFor > 0) {
-            var tip = mBoltKind == ARC ? ARC_TIPS[0] : MUZZLES[HEAD_LINKBLUE];
+        if (mTicksFor > 0) { ticks(dc, walls); }
+        if (mBoltFor > 0 || mFresh && mBoltKind == GUN) {
+            var tip = mBoltKind == ARC ? ARC_TIPS[0] : MUZZLES[mBoltKind == GUN ? HEAD_BOLTS : HEAD_LINKBLUE];
             var from = [x + tip[0], y + tip[1]] as Array<Float>;
             for (var i = 0; i < mBolt.size(); i++) {
                 var to = place(walls, mBolt[i][0], mBolt[i][1], mBolt[i][2]);
@@ -637,6 +743,8 @@ class Arms {
                     }
                     lightning(dc, from, to, i == 0 ? 11.0 : 40 / to[2], 40 / to[2], ms / ARC_FLICKER_MS + 7 * i);
                     lights.gleam(dc, to[0], to[1], walls.focal * 1.1 / to[2], lights.hue(ARC_LIGHT, 0.9 * mBoltFor / ARC_MS));
+                } else if (mBoltKind == GUN) {
+                    tracer(dc, from, to, mBoltFor, 11.0);
                 } else {
                     streak(dc, from, to, 13.0, 3.0, GATE_COLOURS[1 - end]);
                     streak(dc, from, to, 5.0, 1.0, GATE_CORES[1 - end]);
@@ -644,25 +752,52 @@ class Arms {
                 from = to;
             }
         }
-        if (mSparksFor <= 0) { return; }
-        var since = SPARKS_MS - mSparksFor;
-        for (var i = 0; i < mSparks.size(); i++) {
-            var to = place(walls, mSparks[i][0], mSparks[i][1], mSparks[i][2]);
-            if (to == null) { continue; }
-            if (mFresh || since < TRACER_MS) {
-                var barrel = BARRELS[i];
-                streak(dc, [x + barrel[0], y + barrel[1]] as Array<Float>, to, 4.0, 1.5, 0xFFD070);
-                lights.gleam(dc, to[0], to[1], walls.focal * 0.5 / to[2], 0xC08030);
-            }
-            var scale = walls.focal / to[2];
-            dc.setColor(since < 150 ? 0xFFF0B0 : 0xFF9030, Graphics.COLOR_TRANSPARENT);
-            for (var k = 0; k < SPARKS_EACH; k++) {
-                var way = 2.4 * k + i;
-                var far = since / 1000.0;
-                dc.fillRectangle(to[0] + scale * far * Math.sin(way), to[1] + scale * far * (3 * far - 0.9 - 0.4 * Math.cos(way)), 2 + scale * 0.012, 2 + scale * 0.012);
-            }
+        if (mTracersFor > 0 || mFresh && punch.drum == RIVETS) {
+            volley(dc, walls, x, y);
         }
         mFresh = false;
+    }
+
+    // The rivets, as thick lines, which cost far less than bolts do.
+    private function volley(dc as Graphics.Dc, walls as Walls, x as Float, y as Float) as Void {
+        var gone = mFresh ? 0.0 : 1 - mTracersFor.toFloat() / TRACER_MS;
+        var lines = [] as Array<Array<Float> >;
+        for (var i = 0; i < mTracers.size(); i++) {
+            var to = place(walls, mTracers[i][0], mTracers[i][1], mTracers[i][2]);
+            if (to == null) { continue; }
+            var fromX = x + BARRELS[i][0];
+            var fromY = y + BARRELS[i][1];
+            lines.add([fromX + (to[0] - fromX) * gone, fromY + (to[1] - fromY) * gone, to[0], to[1]] as Array<Float>);
+        }
+        for (var pass = 0; pass < 2; pass++) {
+            dc.setPenWidth(pass == 0 ? 9 : 4);
+            dc.setColor(pass == 0 ? 0xFF8C1C : 0xFFF6D0, Graphics.COLOR_TRANSPARENT);
+            for (var i = 0; i < lines.size(); i++) { dc.drawLine(lines[i][0], lines[i][1], lines[i][2], lines[i][3]); }
+        }
+        dc.setPenWidth(1);
+    }
+
+    // A glowing bolt on its way: all of it in the first frame, then what is left of its way.
+    private function tracer(dc as Graphics.Dc, from as Array<Float>, to as Array<Float>, left as Number, wide as Float) as Void {
+        var gone = mFresh ? 0.0 : 1 - left.toFloat() / TRACER_MS;
+        var narrow = 14 / to[2] + 1.5;
+        if (narrow > wide) { narrow = wide; }
+        var tail = [from[0] + (to[0] - from[0]) * gone, from[1] + (to[1] - from[1]) * gone] as Array<Float>;
+        wide = wide + (narrow - wide) * gone;
+        streak(dc, tail, to, wide, narrow, 0xFF8C1C);
+        streak(dc, tail, to, wide * 0.5, narrow * 0.5, 0xFFF6D0);
+    }
+
+    // Four short strokes round the sights.
+    private function ticks(dc as Graphics.Dc, walls as Walls) as Void {
+        var from = mFatal ? 15 : 11;
+        var to = mFatal ? 34 : 22;
+        dc.setPenWidth(mFatal ? 5 : 3);
+        dc.setColor(mFatal ? 0xFF5030 : 0xFFFFFF, Graphics.COLOR_TRANSPARENT);
+        for (var i = -1; i < 2; i += 2) {
+            for (var k = -1; k < 2; k += 2) { dc.drawLine(walls.middle + i * from, walls.horizon + k * from, walls.middle + i * to, walls.horizon + k * to); }
+        }
+        dc.setPenWidth(1);
     }
 
     function streak(dc as Graphics.Dc, from as Array<Float>, to as Array<Float>, wide as Float, narrow as Float, colour as Number) as Void {

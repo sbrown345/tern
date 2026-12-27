@@ -76,6 +76,11 @@ class Script {
         return 0;
     }
 
+    // Whether the app does what one of the engine's own weapons does.
+    function owns(weapon as Number) as Boolean {
+        return false;
+    }
+
     function hasLoads(weapon as Number, world as World) as Boolean {
         return true;
     }
@@ -103,9 +108,6 @@ class Script {
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {}
-
-    // A shot has hit no monster.
-    function hit(world as World) as Void {}
 
     // START would do something here other than shoot.
     function offer(world as World, hint as String) as Void {

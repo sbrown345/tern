@@ -53,7 +53,7 @@ const FACES = 3.1;
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN, ON_WIPED, ON_CLICKED, ON_PARTED }
 enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK, HAS_PANE }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -91,6 +91,7 @@ class Story extends Script {
     var gale as Gale?;
     private var mWrecks as Wrecks?;
     private var mWrecksFrom as Number = 0;
+    private var mHitsFrom as Number = 0;
     // The player's eyelids: how long they take to shut, how long they stay so and how long they take to open, and for how long that has gone on, or -1.
     var lids as Array<Number> = [0, 0, 0] as Array<Number>;
     var blinkMs as Number = -1;
@@ -109,6 +110,8 @@ class Story extends Script {
     var rounds as Rounds?;
     var mends as Mends?;
     var outlook as Outlook?;
+    // Where a round window lets it be seen, as `Outlook.through` takes it.
+    var pane as Array<Float> = [] as Array<Float>;
     var deck as Deck?;
     var visor as Visor?;
     var silver as Silver?;
@@ -192,6 +195,8 @@ class Story extends Script {
         from = mOptions[HAS_ROUNDS] as Array;
         if (from.size() > 0) { rounds = new Rounds(from); }
         if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number, mOptions[HAS_OUTLOOK_UP] as Float, false); }
+        pane = mOptions[HAS_PANE] as Array<Float>;
+        if (pane.size() > 0) { outlook = new Outlook(pane[2].toNumber() + PANE_PLANET_ASIDE, pane[5], true); }
         from = mOptions[HAS_DECK] as Array;
         if (from.size() > 0) { deck = new Deck(from as Array<Float>); }
         from = mOptions[HAS_VISOR] as Array;
@@ -582,6 +587,8 @@ class Story extends Script {
         var charge = (rush as Adrenaline).charge;
         if (charge != null) { at.add([charge.x, charge.y, charge.z] as Array<Float>); }
         if (mends != null) { at.addAll((mends as Mends).places()); }
+        mHitsFrom = at.size();
+        (arms as Arms).marks(at);
         mWrecksFrom = at.size();
         if (mWrecks != null) { at.addAll((mWrecks as Wrecks).places()); }
         mOwn = at.size();
@@ -605,6 +612,8 @@ class Story extends Script {
             }
         } else if (i >= mWrecksFrom) {
             (mWrecks as Wrecks).show(dc, walls, lights, i - mWrecksFrom);
+        } else if (i >= mHitsFrom) {
+            (arms as Arms).mark(dc, walls, lights, i - mHitsFrom);
         } else if (i < (arms as Arms).burners.size()) {
             (arms as Arms).show(dc, walls, lights, i);
         } else if (i == (arms as Arms).burners.size() && (rush as Adrenaline).charge != null) {
@@ -619,17 +628,18 @@ class Story extends Script {
         return true;
     }
 
-    function hit(world as World) as Void {
-        (arms as Arms).through(world, GUN);
+    function owns(weapon as Number) as Boolean {
+        return weapon == GUN;
     }
 
-    // A shot of any kind has gone past every machine.
-    function struck(world as World) as Void {
+    // A shot of any kind has gone past every machine but the great ones. Returns where it hit one of those.
+    function struck(world as World) as Array<Float>? {
         if (giant != null && (giant as Giant).blinded(world)) {
             world.say("IT CAN'T SEE");
-            return;
+            var head = (giant as Giant).head;
+            return [head.x, head.y, head.z] as Array<Float>;
         }
-        if (keeper != null && (keeper as Keeper).struck(world)) { return; }
+        if (keeper != null && (keeper as Keeper).struck(world)) { return [(keeper as Keeper).x, (keeper as Keeper).y, (keeper as Keeper).z] as Array<Float>; }
         var s = Math.sin(world.heading).toFloat() * AIM_STEP;
         var c = Math.cos(world.heading).toFloat() * AIM_STEP;
         var x = world.x;
@@ -644,6 +654,7 @@ class Story extends Script {
         for (var i = 0; i < mProps.size(); i++) {
             if (mProps[i][0] == x.toNumber() && mProps[i][1] == y.toNumber()) { happen(ON_SHOT, i, world); }
         }
+        return null;
     }
 
     private function enter(world as World) as Void {

@@ -1,4 +1,4 @@
-"""Level 3, The Drain: a dark hall that you cross three times. A machine as high as four people stands in it. The second time it isn't there, and then it is behind you. The third time it comes for you."""
+"""Level 3, The Drain: a dark hall that you cross three times. A machine as high as four people stands in it. The second time it stirs, and creeps when nobody looks at it. The third time it comes for you."""
 from story import *
 
 SHUT, TURNED = ["shut"], ["turned"]
@@ -39,11 +39,8 @@ PPPPPPPPPPPPPPPPPP
         when(start, scene("opening"), listen(0), speak("drain")),
         when(enter(5, 3, 6, 6), scene("machine")),
         when(enter(13, 8, 14, 8), drum("flares"), thing("flares", 0)),
-        # Nobody sees it go.
-        when(enter(15, 8, 16, 8), gaze("gone"), prop("2", 1), thing("warm", 1), sound("LOCKED"), screen("GATE SHUT", 3200, "WHEEL AT THE INLET"), speak("gate"), mark("shut")),
-        when(enter(11, 9, 12, 11), scene("gone"), needs=SHUT, unless=TURNED),
-        # It comes down in the corner behind them.
-        when(enter(5, 3, 8, 10), gaze("stalks", 10.4, 10.4), sound("STOMP"), shake(), say("DON'T LOOK AWAY"), speak("still"), needs=SHUT, unless=TURNED),
+        when(enter(15, 8, 16, 8), prop("2", 1), thing("warm", 1), sound("LOCKED"), screen("GATE SHUT", 3200, "WHEEL AT THE INLET"), speak("gate"), mark("shut")),
+        when(enter(11, 9, 12, 11), scene("stirs"), needs=SHUT, unless=TURNED),
         when(press("1"), say("IT WON'T TURN YET"), sound("LOCKED"), unless=SHUT),
         when(press("1"), prop("1", 1), open_((16, 7)), mark("turned"), scene("behind"), needs=SHUT),
         when(enter(5, 3, 6, 5), say("SHOOT ITS LAMP"), needs=TURNED),
@@ -54,7 +51,9 @@ PPPPPPPPPPPPPPPPPP
         # The torch goes up it to the head, whose lamp comes on.
         machine=film(6400, [(0, HERE), (1100, 5.6, 4.2, 42, 0), (1700, 5.6, 4.2, 42, 0), (3200, 5.5, 4.1, 42, -0.42), (5700, 5.5, 4.1, 42, -0.42), (6400, HERE)],
                      [(3500, gaze("gazes")), (3500, sound("POWER"))]),
-        gone=film(3000, [(0, HERE), (700, 10.8, 10.4, 225, 0), (2400, 10.5, 10.1, 225, 0), (3000, HERE)]),
+        # It has heard them: a step or two their way, and it stops as they look.
+        stirs=film(4300, [(0, HERE), (700, 11.4, 10.6, 223, -0.30), (3300, 11.4, 10.6, 223, -0.30), (4300, HERE)],
+                   [(1100, gaze("hunts")), (1100, sound("SERVO")), (2300, gaze("stalks")), (3400, say("DON'T LOOK AWAY")), (3400, speak("still"))]),
         # Through the door, as it sets off.
         behind=film(4200, [(0, HERE), (1300, HERE), (1900, 3.2, 5.0, 108, 0), (3500, 3.2, 5.0, 108, 0), (4200, HERE)],
                     [(100, sound("DOOR")), (1500, gaze("hunts", 8.6, 7.6)), (1900, sound("POWER")), (3600, say("RUN FOR THE GATE"))]),

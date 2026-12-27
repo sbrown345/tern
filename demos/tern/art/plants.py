@@ -18,8 +18,11 @@ def materials():
     L.materials()
     for name, colour in (("leafdark", (0.09, 0.27, 0.13)), ("leaf", (0.20, 0.47, 0.17)), ("leaflight", (0.38, 0.64, 0.22)), ("leafyoung", (0.62, 0.78, 0.30)), ("earth", (0.20, 0.13, 0.09)), ("bark", (0.38, 0.27, 0.18)), ("vine", (0.24, 0.36, 0.14)), ("tomato", (0.88, 0.20, 0.10)), ("petal", (0.97, 0.62, 0.72)), ("lemon", (0.98, 0.80, 0.22)), ("stain", (0.20, 0.30, 0.31)), ("stainlow", (0.15, 0.24, 0.23)), ("rust", (0.36, 0.20, 0.11))):
         P.material(name, colour, 0.6, noise=0.15)
-    for name, colour, glow in (("sky0", (0.70, 0.84, 0.88), 0.22), ("sky1", (0.56, 0.76, 0.88), 0.22), ("sky2", (0.45, 0.68, 0.86), 0.22), ("sky3", (0.36, 0.60, 0.83), 0.22), ("cloud", (0.98, 0.98, 0.96), 0.3), ("far", (0.56, 0.72, 0.74), 0.2), ("hill", (0.44, 0.64, 0.46), 0.15), ("wood", (0.27, 0.48, 0.29), 0.1), ("sunlight", (1.0, 0.94, 0.70), 1.1), ("night", (0.0, 0.0, 0.01), 0.1), ("bloom", (0.30, 0.95, 1.0), 1.3), ("bloomdeep", (0.62, 0.45, 1.0), 1.0)):
+    for name, colour, glow in (("sky0", (0.70, 0.84, 0.88), 0.22), ("sky1", (0.56, 0.76, 0.88), 0.22), ("sky2", (0.45, 0.68, 0.86), 0.22), ("sky3", (0.36, 0.60, 0.83), 0.22), ("cloud", (0.98, 0.98, 0.96), 0.3), ("far", (0.56, 0.72, 0.74), 0.2), ("hill", (0.44, 0.64, 0.46), 0.15), ("wood", (0.27, 0.48, 0.29), 0.1), ("sunlight", (1.0, 0.94, 0.70), 1.1), ("bloom", (0.30, 0.95, 1.0), 1.3), ("bloomdeep", (0.62, 0.45, 1.0), 1.0)):
         P.material(name, colour, 1.0, glow=glow)
+    P.material("outside", (0, 0, 0))
+    nodes = bpy.data.materials["outside"].node_tree
+    nodes.links.new(nodes.nodes.new("ShaderNodeHoldout").outputs[0], next(n for n in nodes.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
 
 
 def leaves(spots, name):
@@ -150,14 +153,9 @@ def planter():
     bunch(chance, 150, lambda: ((chance.uniform(-0.1, 1.1), 0.0, chance.uniform(h - 0.12, h - 0.02)), (chance.uniform(-0.7, 0.7), chance.uniform(-0.8, -0.3), chance.uniform(-1.0, 0.1))), 0.15)
 
 
-def window(clear):
-    """The round window in the gate: the night outside, in a ring with bolts."""
-    L.disc(0.5, 0.84, 0.33, 0.015, 0.09, "night")
-    if clear:
-        chance = random.Random(4)
-        for _ in range(26):
-            a, r = chance.random() * 2 * math.pi, 0.31 * math.sqrt(chance.random())
-            P.stud(0.5 + r * math.cos(a), 0.84 + r * math.sin(a), "star", chance.choice((0.005, 0.007, 0.011)), 0.0)
+def window():
+    """The round window in the gate, in a ring with bolts. The watch draws what is outside."""
+    L.disc(0.5, 0.84, 0.33, 0.015, 0.09, "outside")
     L.ring(0.5, 0.84, 0.35, 0.045, 0.02, "steel")
     for i in range(10):
         a = i * math.pi / 5
@@ -169,7 +167,7 @@ def gate():
     P.frame(0, 1, 0, 1.5, 0.06, "steel")
     L.plate(0.06, 0.94, 0.05, 1.45, 0.03, 0.09, "gunmetal", 0.12, 0.015)
     P.box(0.06, 0.94, 0.26, 0.34, 0.0, 0.06, "copper", 0.012)
-    window(True)
+    window()
 
 
 def creeper(chance, x, z, long, way, thick=0.016):

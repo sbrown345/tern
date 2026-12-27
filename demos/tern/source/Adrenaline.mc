@@ -340,10 +340,11 @@ class Adrenaline {
     private function shoot(m as Mark, world as World) as Void {
         fired++;
         m.follow();
-        world.flash = FLASH_MS;
         world.lightFor = LIGHT_MS;
         world.flashes = MUZZLE_LIGHT;
-        world.sound(CUE_SHOT);
+        var kills = world.kills;
+        var arms = mStory.arms as Arms;
+        arms.land(m.x, m.y, m.z, GUN, -1);
         if (m.kind == MARK_CHARGE) {
             if (charge != null) { burst(world); }
         } else if (m.kind == MARK_MACHINE) {
@@ -359,6 +360,8 @@ class Adrenaline {
             mStory.struck(world);
             world.heading = was;
         }
+        world.sound(world.kills > kills ? CUE_SLAIN : m.kind == MARK_MACHINE ? CUE_STRUCK : CUE_SHOT);
+        arms.punch.start(GUN, false, 1);
     }
 
     // Where a place shows on the screen and how far ahead that is, or null behind the player.

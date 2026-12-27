@@ -3,11 +3,13 @@ import { join } from "node:path";
 import { encodeWav } from "../../../src/sim/sound.ts";
 
 // bun demos/tern/art/sounds.ts
-// Gets Tern's sounds ready for the watch: ../audio/takes, which ../audio/sounds.json says how to ask for again, into ../resources/audio and ../source/Heard.mc.
+// Gets Tern's sounds ready for the watch: ../audio/takes, which ../audio/sounds.json and ../audio/layers.json say how to ask for again, into ../resources/audio and ../source/Heard.mc.
 
 const EFFECT_RATE = 32000, BED_RATE = 24000;
 const here = import.meta.dir, takes = join(here, "..", "audio", "takes"), resources = join(here, "..", "resources", "audio");
-type Take = { bed?: number[]; loud: number; most_ms?: number; takes?: number; also?: string; asked: string };
+type Take = { bed?: number[]; loud: number; most_ms?: number; takes?: number; also?: string; asked?: string; layers?: Layer[][] };
+// A take, how many ms in it starts, how loud and how fast it is, and how long it goes on. The watch plays one sound at a time, so a shot and what it hits are one.
+type Layer = [string, number, number, number, number?];
 const sounds = JSON.parse(readFileSync(join(here, "..", "audio", "sounds.json"), "utf8")) as Record<string, Take>;
 mkdirSync(resources, { recursive: true });
 
@@ -33,12 +35,27 @@ function loudest(v: Float32Array, rate: number) {
 const soft = (x: number) => (Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28)));
 
 const LEAD_S = 0.004, QUIET = 0.012;
-function effect(name: string, { loud, most_ms = Infinity }: Take) {
+function trimmed(name: string, most_ms = Infinity) {
   const raw = decoded(name, EFFECT_RATE, "highpass=f=70");
   const quiet = QUIET * most(raw);
   const first = Math.max(0, raw.findIndex((x) => Math.abs(x) > 3 * quiet) - LEAD_S * EFFECT_RATE);
   const last = raw.findLastIndex((x) => Math.abs(x) > quiet);
-  const kept = raw.slice(first, Math.min(last, first + (most_ms / 1000) * EFFECT_RATE));
+  return raw.slice(first, Math.min(last, first + (most_ms / 1000) * EFFECT_RATE));
+}
+
+function mixed(layers: Layer[]) {
+  const all = layers.map(([name, at, gain, speed, most_ms]) => {
+    const v = trimmed(name, most_ms), much = gain / loudest(v, EFFECT_RATE);
+    const read = (i: number) => (v[Math.floor(i)] ?? 0) * (1 - (i % 1)) + (v[Math.floor(i) + 1] ?? 0) * (i % 1);
+    return { from: Math.round((at / 1000) * EFFECT_RATE), v: Float32Array.from({ length: Math.floor(v.length / speed) }, (_, i) => read(i * speed) * much) };
+  });
+  const out = new Float32Array(Math.max(...all.map(({ from, v }) => from + v.length)));
+  for (const { from, v } of all) v.forEach((x, i) => (out[from + i]! += x));
+  return out;
+}
+
+function effect(name: string, { loud, most_ms = Infinity, layers }: Take, take = 0) {
+  const kept = layers ? mixed(layers[take]!).slice(0, (most_ms / 1000) * EFFECT_RATE) : trimmed(name, most_ms);
   const gain = loud / loudest(kept, EFFECT_RATE), fadeIn = 0.002 * EFFECT_RATE, fadeOut = Math.min(0.12 * EFFECT_RATE, kept.length / 4);
   return kept.map((x, i) => soft(x * gain) * Math.min(1, i / fadeIn, (kept.length - 1 - i) / fadeOut));
 }
@@ -58,7 +75,7 @@ const names = Object.keys(sounds), lasts = new Map<string, number>();
 const id = (name: string) => (sounds[name]!.bed?.includes(0) ? "Silence" : name[0]!.toUpperCase() + name.slice(1));
 for (const name of names) {
   const it = sounds[name]!, rate = it.bed ? BED_RATE : EFFECT_RATE;
-  const made = it.bed ? bed(name, it) : effect(name, it);
+  const made = it.bed ? bed(name, it) : effect(name, it, it.also ? Number(name.slice(it.also.length)) - 1 : 0);
   writeFileSync(join(resources, `${name}.wav`), encodeWav(made, rate));
   lasts.set(name, Math.round((1000 * made.length) / rate));
   console.log(name.padEnd(12), `${lasts.get(name)} ms`.padStart(9), `peak ${most(made).toFixed(2)}`);
