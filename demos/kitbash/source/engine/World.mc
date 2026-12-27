@@ -320,6 +320,71 @@ class World {
         heading = (Math.PI * level.start[2] / 180).toFloat();
     }
 
+    // For a saved game, all but the machines and what the script knows. What flies is gone, and the player has a rocket that did again.
+    (:saves)
+    function keep() as Array {
+        var things = [[] as Array<Number>, [] as Array<Number>, [] as Array<Number>] as Array<Array<Number> >;
+        for (var i = 0; i < items.size(); i++) { things[0].add(items[i].kind).add(items[i].cell); }
+        for (var i = 0; i < barrels.size(); i++) { things[1].add(barrels[i].cell).add(barrels[i].fuse); }
+        for (var i = 0; i < level.cells.size(); i++) {
+            if (level.cells[i] == CELL_BARREL) { things[2].add(i); }
+        }
+        var ways = [] as Array;
+        for (var i = 0; i < doors.size(); i++) { ways.addAll([doors[i].open, doors[i].released, doors[i].leaf]); }
+        var loads = rockets + flying.size();
+        return [things, ways, x, y, z, heading, health, ammo, loads > FULL_ROCKETS ? FULL_ROCKETS : loads, weapon, hasKey, sprung, kills, many, ms, stride, warns, lamps, armed, watchful, listens, mHintFrom, mHinted, mSprungFor, mLeft, mGoo];
+    }
+
+    (:saves)
+    function take(a as Array) as Void {
+        var things = a[0] as Array<Array<Number> >;
+        items = [] as Array<Item>;
+        for (var i = 0; i < things[0].size(); i += 2) { items.add(new Item([things[0][i], things[0][i + 1] % LEVEL_WIDE, things[0][i + 1] / LEVEL_WIDE] as Array<Number>, level)); }
+        barrels = [] as Array<Barrel>;
+        for (var i = 0; i < things[1].size(); i += 2) {
+            barrels.add(new Barrel([things[1][i] % LEVEL_WIDE, things[1][i] / LEVEL_WIDE] as Array<Number>, level));
+            barrels[i / 2].fuse = things[1][i + 1];
+        }
+        for (var i = 0; i < level.cells.size(); i++) {
+            if (level.cells[i] == CELL_BARREL) { level.cells[i] = CELL_FLOOR; }
+        }
+        for (var i = 0; i < things[2].size(); i++) { level.cells[things[2][i]] = CELL_BARREL; }
+        var ways = a[1] as Array;
+        for (var i = 0; i < doors.size(); i++) {
+            doors[i].open = ways[3 * i] as Float;
+            doors[i].released = ways[3 * i + 1] as Boolean;
+            doors[i].leaf = ways[3 * i + 2] as Number;
+        }
+        x = a[2] as Float;
+        y = a[3] as Float;
+        z = a[4] as Float;
+        heading = a[5] as Float;
+        health = a[6] as Number;
+        ammo = a[7] as Number;
+        rockets = a[8] as Number;
+        weapon = a[9] as Number;
+        last = weapon;
+        hasKey = a[10] as Boolean;
+        sprung = a[11] as Boolean;
+        kills = a[12] as Number;
+        many = a[13] as Number;
+        ms = a[14] as Number;
+        stride = a[15] as Float;
+        warns = a[16] as Number;
+        lamps = a[17] as Float;
+        armed = a[18] as Boolean;
+        watchful = a[19] as Boolean;
+        listens = a[20] as Boolean;
+        mHintFrom = a[21] as Number;
+        mHinted = a[22] as Boolean;
+        mSprungFor = a[23] as Number;
+        mLeft = a[24] as Number;
+        mGoo = a[25] as Number;
+        saysFor = 0;
+        propsVersion++;
+        survey();
+    }
+
     private function hung(at as Array<Float>) as Barrel {
         var lamp = new Barrel([at[0].toNumber(), at[1].toNumber()] as Array<Number>, level);
         lamp.z = at[2];

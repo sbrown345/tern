@@ -20,6 +20,15 @@ class Court {
         for (var i = 0; i < mPlaces.size(); i += 2) { mGoes.add(false); }
     }
 
+    function keep() as Array {
+        return [mGoes, moved];
+    }
+
+    function take(a as Array, world as World) as Void {
+        mGoes = a[0] as Array<Boolean>;
+        moved = a[1] as Boolean;
+    }
+
     // Returns whether the first of them has just made way.
     function advance(step as Number, world as World) as Boolean {
         var before = moved;

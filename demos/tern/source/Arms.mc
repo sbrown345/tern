@@ -454,6 +454,25 @@ class Arms {
         return [most, -1.0, 0.0, 0.0] as Array<Float>;
     }
 
+    // For a saved game: which end is next, then each end's square and side, or -1 for none.
+    function keep() as Array {
+        var out = [end] as Array;
+        for (var i = 0; i < 2; i++) {
+            var g = gates[i];
+            out.add(g == null ? -1 : g.inside).add(g == null ? 0 : g.side);
+        }
+        return out;
+    }
+
+    function take(a as Array, world as World) as Void {
+        for (var i = 0; i < 2; i++) {
+            var inside = a[1 + 2 * i] as Number;
+            end = i;
+            if (inside >= 0) { gates[i] = gate(world.level, inside % LEVEL_WIDE, inside / LEVEL_WIDE, a[2 + 2 * i] as Number); }
+        }
+        end = a[0] as Number;
+    }
+
     // Whether the player can go on into the wall at some place, as there is an open end in it.
     function opens(world as World, x as Float, y as Float) as Boolean {
         if (!linked()) { return false; }

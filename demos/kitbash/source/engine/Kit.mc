@@ -152,6 +152,29 @@ class Kit {
         done++;
     }
 
+    // For a tape: which sheet one of its pictures is from, then from which of its pixels, right and down. Null if it isn't one of its own.
+    (:saves)
+    function origin(picture as Object) as Array<Number>? {
+        for (var size = 0; size < pictures.size(); size++) {
+            for (var part = 0; part < pictures[size].size(); part++) {
+                var at = (pictures[size][part] as Array).indexOf(picture);
+                if (at < 0) { continue; }
+                var sheet = at / SHEET_SLANTS;
+                var i = (size * TALLNESS.size() + part) * SHEETS + sheet;
+                if (size == 0) { return [i, 0, 0] as Array<Number>; }
+                var most = size == SMALL ? SMALL_MOST : steepest[part];
+                var slant = at - MOST;
+                if (slant < -most) { slant = -most; }
+                return [i, (slant + MOST - sheet * SHEET_SLANTS) * SHEET_WIDE[size], 0] as Array<Number>;
+            }
+        }
+        for (var part = 0; part < lit.size(); part++) {
+            var at = (lit[part] as Array).indexOf(picture);
+            if (at >= 0) { return [mSheets.size() + part, at % LIT_SLANTS * LIT_WIDE, at / LIT_SLANTS * LIT_TALL[part]] as Array<Number>; }
+        }
+        return null;
+    }
+
     private function shine(part as Number) as Void {
         var sheet = WatchUi.loadResource(mLitSheets[part] as ResourceId) as WatchUi.BitmapResource;
         var tall = LIT_TALL[part];

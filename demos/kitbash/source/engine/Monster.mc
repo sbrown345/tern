@@ -144,6 +144,35 @@ class Monster {
         mLook = turn * 47 % LOOK_MS;
     }
 
+    // For a saved game. One that is pushed or in pain is over that.
+    (:saves)
+    function keep() as Array {
+        return [kind, x, y, z, health, awake, goal, age, sees, trapped, group, deaf, facing, turned, risen, gone, aims, mCool, mWarned, mLook];
+    }
+
+    (:saves)
+    function take(a as Array) as Void {
+        x = a[1] as Float;
+        y = a[2] as Float;
+        z = a[3] as Float;
+        health = a[4] as Number;
+        awake = a[5] as Boolean;
+        goal = a[6] as Number;
+        age = a[7] as Number;
+        sees = a[8] as Boolean;
+        trapped = a[9] as Boolean;
+        group = a[10] as Number;
+        deaf = a[11] as Boolean;
+        facing = a[12] as Float;
+        turned = a[13] as Float;
+        risen = a[14] as Float;
+        gone = a[15] as Float;
+        aims = a[16] as Boolean;
+        mCool = a[17] as Number;
+        mWarned = a[18] as Number;
+        mLook = a[19] as Number;
+    }
+
     // Draws it an app's own way, or returns false for the engine's pictures.
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights) as Boolean {
         return false;

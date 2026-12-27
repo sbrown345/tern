@@ -15,6 +15,7 @@ const DECK_RIM = 0xC87840;
 // Leaves room for a piece of a link before the frame gets too long for play.
 const LINK_UNTIL_MS = 80;
 const QUIET_MS = 50;
+const NOTED_MS = 2500;
 const SWIPE_HINT = "SWIPE UP: NEXT DRUM";
 const NO_ROCKETS = "NO CHARGES";
 const MORE_ROCKETS = "CHARGES";
@@ -77,10 +78,19 @@ class TernView extends Stage {
     // Which way the player faces, and the clip, while what shows through an end is drawn.
     private var mTurn as Array<Float> = [] as Array<Float>;
     private var mClip as Array<Number> = [] as Array<Number>;
+    private var mSaving as Saving?;
+    // What a menu says over its rows for a moment, and until when.
+    var note as String = "";
+    private var mNoteUntil as Number = 0;
+    // The saved games, while they are looked through, and the picture of the one in view.
+    var saves as Array<Array<Number> > = [] as Array<Array<Number> >;
+    var seen as Shown?;
+    private var mKept as Array?;
 
     function initialize() {
         Stage.initialize();
         refill(0);
+        menu.open(false, savedGames().size() > 0);
     }
 
     protected function overlay(width as Number, height as Number) as Overlay {
@@ -113,6 +123,11 @@ class TernView extends Stage {
 
     protected function passes(w as World, ms as Number) as Number {
         var rush = (w.script as Story).rush as Adrenaline;
+        var kept = (w.script as Story).kept;
+        if (kept != null) {
+            restore(w, kept);
+            return 0;
+        }
         var was = rush.phase;
         if (was == RUSH_IDLE && rush.charge == null) { return ms; }
         var left = rush.pace(ms, w);
@@ -148,6 +163,10 @@ class TernView extends Stage {
             hold(mWidth, mHeight);
             return;
         }
+        if (menu.saves) {
+            setLayout([zone("0", 0, 0, mWidth, mHeight)] as Array<WatchUi.Drawable>);
+            return;
+        }
         var rows = [] as Array<WatchUi.Drawable>;
         var down = menu.down(at == AT_TITLE);
         for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + ROW_HIGH * i)).toNumber(), mWidth, (mHeight * ROW_HIGH).toNumber())); }
@@ -157,7 +176,7 @@ class TernView extends Stage {
 
     function pause() as Void {
         Stage.pause();
-        menu.open(true);
+        menu.open(true, savedGames().size() > 0);
         listen();
     }
 
@@ -168,7 +187,124 @@ class TernView extends Stage {
 
     function unlist() as Void {
         menu.close();
+        seen = null;
         listen();
+    }
+
+    private function save() as Void {
+        var w = world;
+        var why = w == null || loads() || w.over != OVER_NOT ? "NOT YET" : (w.script as Story).unsaved(w);
+        if (why.length() > 0) {
+            say(why);
+            return;
+        }
+        var it = w as World;
+        mSaving = new Saving(self, [stampOf(it.level), holes, pastMs, first, mCarryHealth, mCarryAmmo, mCarryRockets, owned, spoken, dodged, (it.script as Story).keep(it)], number, pastMs + it.ms);
+        note = "SAVING";
+    }
+
+    private function say(words as String) as Void {
+        note = words;
+        mNoteUntil = System.getTimer() + NOTED_MS;
+    }
+
+    function saving() as Boolean {
+        return mSaving != null;
+    }
+
+    // What the frame shows of the room, without the gun and all that lies over the view.
+    private function sketch(w as World) as Void {
+        tape = new Tape(mWidth, mHeight, [] as Array<Array>, [] as Array<Graphics.BufferedBitmap>, 0);
+        (mSaving as Saving).tape = tape;
+        var dc = (tape as Object) as Graphics.Dc;
+        try {
+            picture(dc, w);
+            linked(dc, w);
+            hang(dc, w);
+        } finally {
+            tape = null;
+        }
+    }
+
+    // Where a picture that was drawn is from, and which pixel of that it begins at. A camera's own has no place to come from. `many` is how many sheets there are, as counting them takes long.
+    function origin(picture as Object, surfaces as Array<Graphics.BufferedBitmap>, many as Number) as Array<Number> {
+        var kit = mKit as Kit;
+        var at = (surfaces as Array).indexOf(picture);
+        if (at >= 0) { return [FROM_SURFACE << 16 | at, 0, 0] as Array<Number>; }
+        var cut = kit.origin(picture);
+        if (cut != null) {
+            return [cut[0] < many ? FROM_SHEET << 16 | cut[0] : FROM_LIT << 16 | cut[0] - many, cut[1], cut[2]] as Array<Number>;
+        }
+        var those = [kit.planes, kit.sprites, kit.models, kit.steps, (mLights as Lights).pictures(), [kit.sky]] as Array<Array>;
+        var from = [FROM_PLANE << 16 | number << 8, FROM_SPRITE << 16, FROM_MODEL << 16, FROM_FIXED << 16 | FIXED_TREAD, FROM_LIGHT << 16, FROM_FIXED << 16 | FIXED_SKY] as Array<Number>;
+        for (var i = 0; i < those.size(); i++) {
+            at = those[i].indexOf(picture);
+            if (at >= 0) { return [from[i] + at, 0, 0] as Array<Number>; }
+        }
+        var meshes = (world as World).level.meshes;
+        var which = meshes.keys() as Array<Number>;
+        for (var i = 0; i < which.size(); i++) {
+            if ((meshes[which[i]] as Mesh).sheet == picture) { return [FROM_MESH << 16 | which[i], 0, 0] as Array<Number>; }
+        }
+        var own = ((world as World).script as Story).origin(picture);
+        return own != null ? own : [FROM_NOWHERE, 0, 0] as Array<Number>;
+    }
+
+    // Shows the saved games, the last one first. The level behind them gives its room to their pictures.
+    private function browse() as Void {
+        saves = savedGames().reverse() as Array<Array<Number> >;
+        if (saves.size() == 0) {
+            unlist();
+            menu.open(at == AT_PAUSE, false);
+            listen();
+            return;
+        }
+        if (walls != null) { pack(); }
+        menu.look(saves.size());
+        listen();
+    }
+
+    function turn(by as Number) as Void {
+        menu.move(by);
+        if (menu.saves) { seen = null; }
+    }
+
+    function scrap() as Void {
+        if (menu.saves) { menu.asks = true; }
+    }
+
+    private function load(it as Array<Number>) as Void {
+        var a = Application.Storage.getValue("s" + it[SAVE_ID]) as Array?;
+        if (a == null) { return; }
+        var n = it[SAVE_LEVEL];
+        seen = null;
+        refill(n);
+        holes = a[1] as Number;
+        pastMs = a[2] as Number;
+        first = a[3] as Number;
+        chosen = n;
+        mCarryHealth = a[4] as Number;
+        mCarryAmmo = a[5] as Number;
+        mCarryRockets = a[6] as Number;
+        owned = a[7] as Array<Number>;
+        spoken = a[8] as Array<Number>;
+        dodged = a[9] as Boolean;
+        told = n;
+        mKept = a;
+        menu.open(true, true);
+        resume();
+        enter(n);
+    }
+
+    // Before the first frame of play. A level that has changed since then starts from its beginning.
+    private function restore(w as World, kept as Array) as Void {
+        var story = w.script as Story;
+        story.kept = null;
+        if (kept[0] == stampOf(w.level)) {
+            story.take(kept[10] as Array, w);
+        } else {
+            w.say("LEVEL HAS CHANGED");
+        }
     }
 
     protected function voice() as Sound {
@@ -186,16 +322,28 @@ class TernView extends Stage {
     }
 
     function tap(row as Number?) as Void {
-        if (row == null) { return; }
+        if (row == null || mSaving != null) { return; }
         if (row == SPEAKER_ZONE) {
             turnSound();
             return;
         }
-        menu.pick = menu.top() + row;
+        if (!menu.saves) { menu.pick = menu.top() + row; }
         pick();
     }
 
     private function pick() as Void {
+        if (mSaving != null) { return; }
+        if (menu.saves) {
+            var it = saves[menu.pick];
+            if (!menu.asks) {
+                load(it);
+                return;
+            }
+            forgetSave(it);
+            seen = null;
+            browse();
+            return;
+        }
         if (menu.lists) {
             start(menu.pick);
             return;
@@ -208,6 +356,10 @@ class TernView extends Stage {
             listen();
         } else if (row == ROW_SOUND) {
             turnSound();
+        } else if (row == ROW_SAVE) {
+            save();
+        } else if (row == ROW_LOAD) {
+            browse();
         } else if (row == ROW_DEBUG) {
             menu.debug();
             listen();
@@ -253,12 +405,41 @@ class TernView extends Stage {
             film(dc, finale as Finale);
             return;
         }
+        if (note.length() > 0 && mSaving == null && System.getTimer() > mNoteUntil) { note = ""; }
+        if (chooses() && menu.saves) {
+            look(dc);
+            return;
+        }
         if (at != AT_TITLE) {
             Stage.onUpdate(dc);
+            if (mSaving != null) {
+                // Here and without a local, as drawing leaves no room on the stack.
+                if ((mSaving as Saving).tape == null) { sketch(world as World); } else { keep(mSaving as Saving); }
+            }
             return;
         }
         if (walls != null) { pack(); }
         (mOverlay as Screens).title(dc, self);
+        WatchUi.requestUpdate();
+    }
+
+    private function keep(it as Saving) as Void {
+        var over = it.advance();
+        if (over.length() == 0) { return; }
+        mSaving = null;
+        say(over);
+        if (at == AT_PAUSE) { menu.offerLoad(); }
+    }
+
+    private function look(dc as Graphics.Dc) as Void {
+        try {
+            if (seen == null) { seen = new Shown(saves[menu.pick][SAVE_ID], mWidth, mHeight); }
+            (seen as Shown).advance();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            pack();
+            seen = null;
+        }
+        (mOverlay as Screens).saved(dc, self);
         WatchUi.requestUpdate();
     }
 
@@ -282,6 +463,13 @@ class TernView extends Stage {
         WatchUi.requestUpdate();
     }
 
+    // The walls that come back are those of now, whatever the visor showed.
+    function pack() as Void {
+        Stage.pack();
+        mThen = false;
+        mViews = [] as Array<Graphics.BufferedBitmap>;
+    }
+
     protected function enter(n as Number) as Void {
         mViews = [] as Array<Graphics.BufferedBitmap>;
         if (world != null) {
@@ -293,6 +481,11 @@ class TernView extends Stage {
             if (walls != null) { goTo(false); }
         }
         Stage.enter(n);
+        if (mKept != null && world != null) {
+            var story = (world as World).script as Story;
+            story.kept = mKept;
+            mKept = null;
+        }
         if (sound != null) { (sound as Sound).quiet(beds()[n]); }
     }
 
@@ -303,6 +496,7 @@ class TernView extends Stage {
     }
 
     function leave() as Void {
+        mKept = null;
         chosen = at == AT_WON ? first : number;
         finale = null;
         choose(0);
@@ -310,7 +504,7 @@ class TernView extends Stage {
         touch.forget();
         refill(chosen);
         enter(chosen);
-        menu.open(false);
+        menu.open(false, savedGames().size() > 0);
         listen();
     }
 

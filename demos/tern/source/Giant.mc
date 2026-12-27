@@ -162,6 +162,24 @@ class Giant {
         hang();
     }
 
+    // For a saved game. A claw that is on its way down starts again.
+    function keep() as Array {
+        return [state, x, y, way, blindFor, mAwake, mStrike >= 0 ? CLAW_WAITS_MS : mWaits, mFeet, head.facing, head.light];
+    }
+
+    function take(a as Array, world as World) as Void {
+        state = a[0] as Number;
+        way = a[3] as Float;
+        stand(a[1] as Float, a[2] as Float);
+        blindFor = a[4] as Number;
+        mAwake = a[5] as Number;
+        mWaits = a[6] as Number;
+        mFeet = a[7] as Array<Array<Float> >;
+        for (var i = 0; i < LEGS; i++) { mFeet[i][2] = 0.0; }
+        head.facing = a[8] as Float;
+        head.light = a[9] as Number;
+    }
+
     // It stays where it is unless it is given a place.
     function turnTo(next as Number, toX as Float, toY as Float) as Void {
         if (mAwake < 0) { mAwake = 0; }

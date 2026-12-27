@@ -64,6 +64,21 @@ var spoken as Array<Number> = [] as Array<Number>;
 // The gun's drums that the player has, from one level to the next.
 var owned as Array<Number> = [GUN, LAUNCHER] as Array<Number>;
 
+typedef Kept as interface {
+    function keep() as Array;
+    function take(a as Array, world as World) as Void;
+};
+
+// The machines that a saved game keeps. The one of liquid metal is kept with that.
+function living(world as World) as Array<Monster> {
+    var out = [] as Array<Monster>;
+    for (var i = 0; i < world.monsters.size(); i++) {
+        var m = world.monsters[i];
+        if (m.dyingFor < 0 && !(m instanceof SilverBody)) { out.add(m); }
+    }
+    return out;
+}
+
 // Tells a level's story by the rules in its file.
 (:extendedCode)
 class Story extends Script {
@@ -99,6 +114,7 @@ class Story extends Script {
     var scene as Array?;
     var arms as Arms?;
     var rush as Adrenaline?;
+    var kept as Array?;
     private var mSwings as Monster?;
     private var mHealth as Number = 0;
     var giant as Giant?;
@@ -254,6 +270,13 @@ class Story extends Script {
     }
 
     private function begin(world as World) as Void {
+        ready(world);
+        happen(ON_START, 0, world);
+        if (told == world.level.number) { cut(world); }
+        told = world.level.number;
+    }
+
+    private function ready(world as World) as Void {
         mStarted = true;
         var things = (world.level.story as Array)[0] as Array<Array>;
         for (var i = 0; i < things.size(); i++) {
@@ -286,9 +309,149 @@ class Story extends Script {
         if ((mOptions[HAS_DRUMS] as Array).size() > 0) { owned = mOptions[HAS_DRUMS] as Array<Number>; }
         world.carries = owned;
         world.survey();
-        happen(ON_START, 0, world);
-        if (told == world.level.number) { cut(world); }
-        told = world.level.number;
+    }
+
+    // For a tape: where one of its own pictures is from, and which pixel of that it begins at.
+    function origin(picture as Object) as Array<Number>? {
+        if (motes != null && ((motes as Motes).pictures() as Array).indexOf(picture) >= 0) { return [FROM_MOTE << 16 | ((motes as Motes).pictures() as Array).indexOf(picture), 0, 0] as Array<Number>; }
+        if (beams != null && (beams as Beams).picture == picture) { return [FROM_BEAM << 16, 0, 0] as Array<Number>; }
+        if (worker != null && (worker as Worker).known(picture) >= 0) { return [FROM_MAN << 16 | (worker as Worker).known(picture), 0, 0] as Array<Number>; }
+        if (sunside != null) {
+            var at = ((sunside as Sunside).pictures() as Array).indexOf(picture);
+            if (at >= 0) { return [FROM_FIXED << 16 | FIXED_ROUND + at, 0, 0] as Array<Number>; }
+        }
+        if (deck != null) {
+            var ship = (deck as Deck).pictures();
+            for (var i = 0; i < ship.size(); i++) {
+                var at = (ship[i] as Array).indexOf(picture);
+                if (at >= 0) { return [FROM_FIXED << 16 | FIXED_PETREL_FAR + i, at * ship[i][0].getWidth(), 0] as Array<Number>; }
+            }
+        }
+        if (giant != null) {
+            for (var i = 0; i < 2; i++) {
+                var it = (i == AROUND_HEAD ? (giant as Giant).head : (giant as Giant).claw).painted();
+                if (it[0] == picture) { return [FROM_AROUND << 16 | i << 12 | (it[2] as Number) << 8 | it[1] as Number, 0, 0] as Array<Number>; }
+            }
+        }
+        var skies = (mWrecks as Wrecks).skies();
+        if (outlook != null) { skies.add(outlook as Outlook); }
+        for (var i = 0; i < skies.size(); i++) {
+            var it = skies[i].pictured();
+            if (it[0] == picture) { return [FROM_FIXED << 16 | (it[1] as Boolean ? FIXED_PLANET_FAR : FIXED_PLANET), 0, 0] as Array<Number>; }
+        }
+        return null;
+    }
+
+    function unsaved(world as World) as String {
+        if (scene != null || rime != null || rides || !mStarted) { return "NOT DURING A SCENE"; }
+        var it = rush as Adrenaline;
+        if (it.busy() || it.charge != null) { return "NOT IN A RUSH"; }
+        return visor != null && !(visor as Visor).rests() ? "NOT WHILE IT MOVES" : "";
+    }
+
+    private function parts() as Array<Kept?> {
+        return [arms, beams, court, rounds, visor, deck, giant, keeper, silver, sunside, worker, mWrecks] as Array<Kept?>;
+    }
+
+    // All that a saved game needs of the level but its number.
+    function keep(world as World) as Array {
+        var level = world.level;
+        var rules = [] as Array<Number>;
+        var all = (level.story as Array)[2] as Array<Array>;
+        for (var i = 0; i < all.size(); i++) {
+            if (mRules.indexOf(all[i]) >= 0) { rules.add(i); }
+        }
+        var things = [];
+        for (var i = 0; i < world.props.size(); i++) {
+            var it = world.props[i];
+            things.add([it.x, it.y, it.z, it.shown, it.facing, it.pose]);
+        }
+        var shows = [] as Array<Number>;
+        for (var i = 0; i < mProps.size(); i++) {
+            var own = mProps[i][2] as Array<Number>;
+            shows.add(own.size() == 0 ? -1 : mParts[own[0]] >> 14 & 31);
+        }
+        var machines = [];
+        var those = living(world);
+        for (var i = 0; i < those.size(); i++) { machines.add(those[i].keep()); }
+        var unseen = [];
+        for (var i = 0; i < ghosts.size(); i++) { unseen.add(ghosts[i].keep()); }
+        var ways = [];
+        for (var i = 0; i < mPatrols.size(); i++) { ways.add(mPatrols[i].keep()); }
+        var kept = [];
+        var of = parts();
+        for (var i = 0; i < of.size(); i++) { kept.add(of[i] == null ? [] : (of[i] as Kept).keep()); }
+        return [world.keep(), machines, unseen, things, shows, rules, kept, ways,
+            gale == null ? [] : (gale as Gale).keep(), mends == null ? [] : (mends as Mends).keep(world), train == null ? [] : (train as Train).keep(), keepTips(level),
+            [mMarks, mCell, mRuns, mPaces, mFaces, mDims, mDimTo, mDimMs, mFlickers, made, falls, crewFor, crewMs, level.alarmed], mSlides];
+    }
+
+    function take(a as Array, world as World) as Void {
+        var level = world.level;
+        ready(world);
+        var it = a[12] as Array;
+        if (visor == null) { level.alarm(it[13] as Boolean); }
+        var all = (level.story as Array)[2] as Array<Array>;
+        mRules = [] as Array<Array>;
+        for (var i = 0; i < (a[5] as Array).size(); i++) { mRules.add(all[(a[5] as Array<Number>)[i]]); }
+        for (var i = 0; i < world.props.size(); i++) {
+            var from = (a[3] as Array<Array>)[i];
+            var to = world.props[i];
+            to.x = from[0] as Float;
+            to.y = from[1] as Float;
+            to.z = from[2] as Float;
+            to.shown = from[3] as Boolean;
+            to.facing = from[4] as Float;
+            to.pose = from[5] as Number;
+        }
+        if (mBody >= 0 && world.props[mBody].shown) { worker = new Worker(mOptions[HAS_WORKER] as Array); }
+        for (var i = 0; i < mProps.size(); i++) { dress(mProps[i][2] as Array<Number>, (a[4] as Array<Number>)[i]); }
+        world.take(a[0] as Array);
+        world.monsters = machines(a[1] as Array<Array>, level);
+        ghosts = machines(a[2] as Array<Array>, level);
+        world.warden = null;
+        for (var i = 0; i < world.monsters.size(); i++) {
+            if (world.monsters[i].kind == WARDEN) { world.warden = world.monsters[i]; }
+        }
+        var of = parts();
+        for (var i = 0; i < of.size(); i++) {
+            if (of[i] != null) { (of[i] as Kept).take((a[6] as Array<Array>)[i], world); }
+        }
+        for (var i = 0; i < mPatrols.size(); i++) { mPatrols[i].take((a[7] as Array<Array>)[i], world); }
+        var from = a[8] as Array;
+        if (from.size() > 0) {
+            gale = new Gale(from[0] as Float, from[1] as Float);
+            (gale as Gale).take(from, world);
+        }
+        if (mends != null) { (mends as Mends).take(a[9] as Array, world); }
+        if (train != null) { (train as Train).take(a[10] as Array, world); }
+        takeTips(a[11] as Array, level);
+        mMarks = it[0] as Number;
+        mCell = it[1] as Number;
+        mRuns = it[2] as Boolean;
+        mPaces = it[3] as Number;
+        mFaces = it[4] as Number;
+        mDims = it[5] as Float;
+        mDimTo = it[6] as Float;
+        mDimMs = it[7] as Number;
+        mFlickers = it[8] as Number;
+        made = it[9] as Number;
+        falls = it[10] as Boolean;
+        crewFor = it[11] as Number;
+        crewMs = it[12] as Number;
+        mSlides = a[13] as Array<Array>;
+        findPresses();
+        world.unlock();
+    }
+
+    private function machines(from as Array<Array>, level as Level) as Array<Monster> {
+        var out = [] as Array<Monster>;
+        for (var i = 0; i < from.size(); i++) {
+            var m = new Monster([from[i][0], 0, 0] as Array<Number>, i, level);
+            m.take(from[i]);
+            out.add(m);
+        }
+        return out;
     }
 
     // Puts who stands for the player where they are, for a camera.
@@ -920,8 +1083,11 @@ class Story extends Script {
     // Gives a prop's walls the part of another of its states.
     private function turn(prop as Number, state as Number) as Void {
         var own = mProps[prop][2] as Array<Number>;
-        var part = (mProps[prop][3] as Array<Number>)[state] << 14;
-        for (var i = 0; i < own.size(); i++) { mParts[own[i]] = mParts[own[i]] & ~(31 << 14) | part; }
+        dress(own, (mProps[prop][3] as Array<Number>)[state]);
+    }
+
+    private function dress(own as Array<Number>, part as Number) as Void {
+        for (var i = 0; i < own.size(); i++) { mParts[own[i]] = mParts[own[i]] & ~(31 << 14) | part << 14; }
     }
 
     private function dim(step as Number, world as World) as Void {

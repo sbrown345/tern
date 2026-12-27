@@ -59,6 +59,21 @@ class Train {
         nose = mLeast;
     }
 
+    (:saves)
+    function keep() as Array {
+        return [nose, speed, fastest, aboard, mWay, mHitFor];
+    }
+
+    (:saves)
+    function take(a as Array, world as World) as Void {
+        nose = a[0] as Float;
+        speed = a[1] as Float;
+        fastest = a[2] as Float;
+        aboard = a[3] as Boolean;
+        mWay = a[4] as Number;
+        mHitFor = a[5] as Number;
+    }
+
     function moves() as Boolean {
         return mWay != 0;
     }

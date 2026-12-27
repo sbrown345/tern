@@ -24,6 +24,14 @@ class Rounds {
         mDoors = from[3] as Array<Number>;
     }
 
+    function keep() as Array {
+        return [many];
+    }
+
+    function take(a as Array, world as World) as Void {
+        many = a[0] as Number;
+    }
+
     // How far west of the player their picture is, for the camera that both rooms' screens show.
     function aside(world as World) as Float {
         return world.y < mBelow && world.x > world.doors[mDoors[1]].x + 1 ? mBack : 0.0;
@@ -61,6 +69,14 @@ class Patrol {
         mWay = from[1] as Array<Float>;
         // Each of the group sets off for another place.
         for (var i = 0; i < mWay.size() / 2; i++) { mNext.add(i); }
+    }
+
+    function keep() as Array {
+        return mNext as Array;
+    }
+
+    function take(a as Array, world as World) as Void {
+        mNext = a as Array<Number>;
     }
 
     function advance(step as Number, world as World) as Void {

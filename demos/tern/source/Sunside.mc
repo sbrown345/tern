@@ -86,6 +86,23 @@ class Sunside {
         return made;
     }
 
+    function pictures() as Array<Graphics.BufferedBitmap> {
+        return [mPicture, mGlare] as Array<Graphics.BufferedBitmap>;
+    }
+
+    function keep() as Array {
+        return [mTurns, mGoals, mSwings, mHeat, mHurts];
+    }
+
+    function take(a as Array, world as World) as Void {
+        mTurns = a[0] as Array<Float>;
+        mGoals = a[1] as Array<Float>;
+        mSwings = a[2] as Number;
+        mHeat = a[3] as Number;
+        mHurts = a[4] as Number;
+        for (var i = 0; i < mSails.size(); i++) { cast(i); }
+    }
+
     function turn(which as Number, open as Boolean) as Void {
         mGoals[which] = open ? 1.0 : 0.0;
     }

@@ -110,6 +110,14 @@ class Tear {
         cut();
     }
 
+    function set(age_ as Number, mended_ as Number, mender_ as Monster?) as Void {
+        age = age_;
+        mended = mended_;
+        mender = mender_;
+        mPlates = mended * PLATES / MEND_MS;
+        cut();
+    }
+
     // Which corner the weld is at, and how far on to the next.
     function weldAt() as Float {
         return (mended % (MEND_MS / PLATES)).toFloat() / (MEND_MS / PLATES) * 2 * TEAR_CORNERS;
@@ -149,6 +157,27 @@ class Mends {
         // The hull goes all at once.
         if (world.doors[which].kind == HULL) { return; }
         tears.add(new Tear(which, world));
+    }
+
+    // For a saved game: each hole's door, its age, how far it is mended and which machine does that.
+    function keep(world as World) as Array {
+        var out = [mStuckFor] as Array;
+        for (var i = 0; i < tears.size(); i++) {
+            var t = tears[i];
+            out.add([t.which, t.age, t.mended, t.mender == null || (t.mender as Monster).dyingFor >= 0 ? -1 : living(world).indexOf(t.mender)]);
+        }
+        return out;
+    }
+
+    function take(a as Array, world as World) as Void {
+        mWorld = world;
+        mStuckFor = a[0] as Number;
+        for (var i = 1; i < a.size(); i++) {
+            var from = a[i] as Array<Number>;
+            var made = new Tear(from[0], world);
+            made.set(from[1], from[2], from[3] < 0 ? null : world.monsters[from[3]]);
+            tears.add(made);
+        }
     }
 
     // Returns the door whose hole has just been shut, or -1.

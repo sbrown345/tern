@@ -116,6 +116,19 @@ class Impostor {
         return free;
     }
 
+    // For a tape: the picture that it draws with, which of its own that shows and in which light.
+    function painted() as Array {
+        return [mPaint, mShown, mShownLight];
+    }
+
+    function show(which as Number, light_ as Number) as Graphics.BufferedBitmap {
+        light = light_;
+        mWanted = which;
+        load();
+        paint();
+        return mPaint;
+    }
+
     private function within(value as Float, step as Float) as Float {
         var most = step * IMPOSTOR_MOST_BENT;
         return value > most ? most : value < -most ? -most : value;

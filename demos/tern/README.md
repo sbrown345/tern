@@ -17,6 +17,7 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | Swipe down | Put the visor on, once you have it |
 | Any button in a scene | Skip it |
 | BACK | Pause, or go on. While a level loads, go to the title. On the title, leave |
+| SAVE, LOAD in the menu | Keep the game as it is, or pick a saved one by its picture. UP, DOWN or a swipe turns to the next, START or a tap loads it, and a swipe left then START deletes it |
 
 Walls with a blue stripe are the hull. A charge opens them too, but each hole costs the sleepers some of their air.
 
@@ -57,6 +58,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **A side of glass.** `deck` in a level says from where to where its window goes. `shutters(ms)`, `petrel()` and `adrift()` in a script open it, send the ship past and take away the weight. `source/Deck.mc` draws all of it. `glass` names the two halves of a pane, and `outlook_up` lifts the planet over the horizon.
 - **Explosions.** `art/blast.py` works out the fireball as a volume of burning gas and draws its nine pictures, in about 12 s. `source/Wrecks.mc` adds what is different each time: sparks, pieces that bounce and shrink away, smoke, and under a canister a burnt floor.
 - **Holes in the hull.** A door `H` that `hull` lists opens on the live sky when something explodes beside it, with the planet, torn plates that glow for a while and air that drags loose pieces out. `Gash` in `source/Wrecks.mc` draws it. A level with an `outlook` shows space by itself instead.
+- **Saved games.** A save takes about 5 to 16 KB. `source/Saves.mc` stores what the level has come to, and a picture of the view. The watch lets no app store a picture that it drew, so `Tape.mc` in Kitbash's engine writes down one frame's drawing, and the list of saves draws that again from the game's own pictures without loading the level. The screens in The Loop are blank there, as their pictures come from no file. Shots, blasts and machines on their way down aren't kept, and no game can be saved during a scene, a ride or a rush. After a change to what `Story.keep` returns, or to a tape, raise `SAVE_VERSION`. A save of a level whose map has changed since starts that level again.
 - **Speech.** `speak("NAME")` in a script says a line of [`voice/lines.json`](voice/lines.json) once in a game, with subtitles. The watch plays one sound at a time, so other sounds are left out meanwhile. The recordings are [ElevenLabs](https://elevenlabs.io) voices in `voice/takes`, and [`voice/speak.ts`](voice/speak.ts) gets them ready for the watch. A line without one is spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model (Apache 2.0). After adding a line, bake everything, as the levels know lines by their number.
 - **Sounds.** ElevenLabs made these too, from the words in [`audio/sounds.json`](audio/sounds.json). [`art/sounds.ts`](art/sounds.ts) trims and evens out `audio/takes`. Between other sounds each level plays a quiet bed of its own, which also keeps the watch's speaker warm. A sound that is often heard, such as the gun, has two or three takes that are played in turn. The watch plays only one sound at a time, so a shot, the hit and the kill are mixed into one clip beforehand: `layers` lists the parts of each, and [`audio/layers.json`](audio/layers.json) the words they were made from.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
@@ -176,6 +178,7 @@ bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody 
 bun demos/tern/bench/whole.ts out/new.prg out/steps.txt   # the whole story from start to end, played as one game
 bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
 bun demos/tern/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands
+bun demos/tern/bench/saves.ts out/new.prg out/saves  # every level saved part of the way, loaded and played to its end
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 ```
 

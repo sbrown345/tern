@@ -23,12 +23,12 @@ class Beams {
     private var mAll as Array<Array<Float> >;
     // For how long each has been turning, or -1 before that.
     private var mTurns as Array<Number> = [] as Array<Number>;
-    private var mPicture as Graphics.BufferedBitmap;
+    var picture as Graphics.BufferedBitmap;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
 
     function initialize(all as Array<Array<Float> >) {
         mAll = all;
-        mPicture = paint();
+        picture = paint();
         for (var i = 0; i < all.size(); i++) { mTurns.add(-1); }
     }
 
@@ -47,10 +47,19 @@ class Beams {
         }
     }
 
+    function keep() as Array {
+        return [mAll.size() == 0, mTurns];
+    }
+
+    function take(a as Array, world as World) as Void {
+        if (a[0] as Boolean) { mAll = [] as Array<Array<Float> >; }
+        mTurns = a[1] as Array<Number>;
+    }
+
     // It comes twice side by side, so that any part of it as long as one can be drawn.
     private function paint() as Graphics.BufferedBitmap {
-        var picture = Graphics.createBufferedBitmap({:width => 2 * RAY_LONG, :height => RAY_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
-        var dc = picture.getDc();
+        var made = Graphics.createBufferedBitmap({:width => 2 * RAY_LONG, :height => RAY_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var dc = made.getDc();
         dc.setColor(0x000000, 0x000000);
         dc.clear();
         var seed = 11;
@@ -64,7 +73,7 @@ class Beams {
             dc.fillRectangle(x, y, 2, 2);
             dc.fillRectangle(x + RAY_LONG, y, 2, 2);
         }
-        return picture;
+        return made;
     }
 
     // With `unturned` also those of lamps that nobody has turned yet.
@@ -140,7 +149,7 @@ class Beams {
                 // The matrix counts from the whole picture's corner.
                 mMatrix.setMatrix([alongX, downX, x0 - drifts * alongX - downX * RAY_TALL / 2, alongY, downY, y0 - drifts * alongY - downY * RAY_TALL / 2]);
                 dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
-                dc.drawBitmap2(0, 0, mPicture, {:bitmapX => drifts, :bitmapY => 0, :bitmapWidth => window, :bitmapHeight => RAY_TALL, :transform => mMatrix, :tintColor => RAY_TINT});
+                dc.drawBitmap2(0, 0, picture, {:bitmapX => drifts, :bitmapY => 0, :bitmapWidth => window, :bitmapHeight => RAY_TALL, :transform => mMatrix, :tintColor => RAY_TINT});
                 dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
             }
             if (clear && to == 1.0 && ahead + deeper > RAY_NEAREST) {

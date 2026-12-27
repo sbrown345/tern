@@ -42,6 +42,11 @@ class Outlook {
         }
     }
 
+    // For a tape: its picture, and whether that is the small one.
+    function pictured() as Array {
+        return [mPlanet, mGrows != null];
+    }
+
     // Through a round window: its place, which way it faces in degrees, how high its middle is and how far it goes to each side.
     function through(dc as Graphics.Dc, walls as Walls, pane as Array<Float>) as Void {
         var way = Math.toRadians(pane[2]);

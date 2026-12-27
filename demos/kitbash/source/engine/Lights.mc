@@ -114,6 +114,10 @@ class Lights {
         }
     }
 
+    function pictures() as Array<Graphics.BufferedBitmap> {
+        return ([mFlash] as Array<Graphics.BufferedBitmap>).addAll(mGlows).addAll(mHalos) as Array<Graphics.BufferedBitmap>;
+    }
+
     private function glow(wide as Number, tall as Number) as Graphics.BufferedBitmap {
         var picture = Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         var dc = picture.getDc();

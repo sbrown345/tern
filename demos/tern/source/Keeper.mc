@@ -114,6 +114,31 @@ class Keeper {
         mCaught = -GRACE_MS;
     }
 
+    function keep() as Array {
+        return [state, x, y, z, spotX, spotY, mFor, mAge, mCaught, mAimX, mAimY, mWayX, mWayY, mWayZ, mOutX, mOutY, mShutter];
+    }
+
+    function take(a as Array, world as World) as Void {
+        state = a[0] as Number;
+        x = a[1] as Float;
+        y = a[2] as Float;
+        z = a[3] as Float;
+        spotX = a[4] as Float;
+        spotY = a[5] as Float;
+        mFor = a[6] as Number;
+        mAge = a[7] as Number;
+        mCaught = a[8] as Number;
+        mAimX = a[9] as Float;
+        mAimY = a[10] as Float;
+        mWayX = a[11] as Float;
+        mWayY = a[12] as Float;
+        mWayZ = a[13] as Float;
+        mOutX = a[14] as Float;
+        mOutY = a[15] as Float;
+        mShutter = a[16] as Number;
+        bend();
+    }
+
     // Whether it has shut its eye.
     function blind() as Boolean {
         return state == KEEPER_BLIND;

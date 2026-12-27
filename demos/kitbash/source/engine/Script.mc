@@ -114,6 +114,25 @@ class Script {
         if (world.saysFor <= 0) { world.say(hint); }
     }
 
+    // For a saved game: where the view is still to tip, and how far the tip that has begun is.
+    (:saves)
+    protected function keepTips(level as Level) as Array {
+        var left = [] as Array<Number>;
+        for (var i = 0; i < level.tips.size(); i++) {
+            if (mTips.indexOf(level.tips[i]) >= 0) { left.add(i); }
+        }
+        return [left, mNow == null ? -1 : level.tips.indexOf(mNow), mSince, tip];
+    }
+
+    (:saves)
+    protected function takeTips(a as Array, level as Level) as Void {
+        mTips = [] as Array<Array<Float> >;
+        for (var i = 0; i < (a[0] as Array).size(); i++) { mTips.add(level.tips[(a[0] as Array<Number>)[i]]); }
+        mNow = a[1] as Number < 0 ? null : level.tips[a[1] as Number];
+        mSince = a[2] as Number;
+        tip = a[3] as Float;
+    }
+
     protected function smooth(part as Float) as Float {
         return part <= 0 ? 0.0 : part >= 1 ? 1.0 : part * part * (3 - 2 * part);
     }

@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT }
 (:debug)
 const DEBUGS = true;
 (:release)
@@ -12,6 +12,7 @@ const ROWS_SHOWN = 5;
 const ROW_HIGH = 0.105;
 const ROWS_DOWN = 0.29;
 const TITLE_ROWS_DOWN = 0.72;
+const TITLE_ROW_UP = 0.08;
 
 // What the title and the pause offer, or the list of levels over either.
 (:extendedCode)
@@ -21,13 +22,20 @@ class Menu {
     var lists as Boolean = false;
     // Whether it is the page of tools for testing.
     var debugs as Boolean = false;
+    // Whether it goes through the saved games, how many there are, and whether it asks if the one in view may go.
+    var saves as Boolean = false;
+    var asks as Boolean = false;
+    private var mSaved as Number = 0;
     private var mRows as Array<Number> = [ROW_PLAY, ROW_LEVELS] as Array<Number>;
 
-    function open(paused as Boolean) as Void {
-        mRows = (paused ? [ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
+    function open(paused as Boolean, saved as Boolean) as Void {
+        mRows = (paused ? [ROW_GO_ON, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
+        if (saved) { offerLoad(); }
         if (paused && DEBUGS) { mRows.add(ROW_DEBUG); }
         lists = false;
         debugs = false;
+        saves = false;
+        asks = false;
         pick = 0;
     }
 
@@ -37,18 +45,33 @@ class Menu {
         pick = 0;
     }
 
+    function look(many as Number) as Void {
+        saves = true;
+        asks = false;
+        mSaved = many;
+        pick = 0;
+    }
+
+    function offerLoad() as Void {
+        if (mRows.indexOf(ROW_LOAD) >= 0) { return; }
+        var at = mRows.indexOf(ROW_LEVELS);
+        mRows = (mRows.slice(0, at) as Array<Number>).add(ROW_LOAD).addAll(mRows.slice(at, null)) as Array<Number>;
+    }
+
     function list(level as Number) as Void {
         lists = true;
         pick = level;
     }
 
     function close() as Void {
+        pick = mRows.indexOf(saves ? ROW_LOAD : ROW_LEVELS);
         lists = false;
-        pick = mRows.indexOf(ROW_LEVELS);
+        saves = false;
+        asks = false;
     }
 
     function size() as Number {
-        return lists ? listed() : mRows.size();
+        return saves ? mSaved : lists ? listed() : mRows.size();
     }
 
     function shown() as Number {
@@ -63,6 +86,7 @@ class Menu {
     }
 
     function move(by as Number) as Void {
+        asks = false;
         pick = (pick + by + size()) % size();
     }
 
@@ -71,13 +95,14 @@ class Menu {
     }
 
     function down(onTitle as Boolean) as Float {
-        return onTitle && !lists ? TITLE_ROWS_DOWN : ROWS_DOWN;
+        return onTitle && !lists ? TITLE_ROWS_DOWN - (mRows.size() > 2 ? TITLE_ROW_UP : 0.0) : ROWS_DOWN;
     }
 
     function label(row as Number, view as TernView) as String {
         if (lists) { return levelNames()[row]; }
         var what = mRows[row];
         if (what == ROW_SOUND) { return view.loud ? "SOUND ON" : "SOUND OFF"; }
+        if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "SAVE" : "LOAD"; }
         if (what == ROW_TIMES) { return view.times ? "FRAME TIMES ON" : "FRAME TIMES OFF"; }
         if (what == ROW_SAFE) { return view.safe ? "NO HARM ON" : "NO HARM OFF"; }
         if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "DEBUG" : what == ROW_FILL ? "FILL UP" : "NEXT LEVEL"; }
@@ -103,7 +128,7 @@ class MenuControls extends Controls {
             return true;
         }
         if (!mGame.chooses() || key != WatchUi.KEY_UP && key != WatchUi.KEY_DOWN) { return Controls.onKeyPressed(event); }
-        mGame.menu.move(key == WatchUi.KEY_UP ? -1 : 1);
+        mGame.turn(key == WatchUi.KEY_UP ? -1 : 1);
         return true;
     }
 
@@ -116,7 +141,12 @@ class MenuControls extends Controls {
             mGame.pause();
             return true;
         }
-        if (mGame.menu.lists) {
+        if (mGame.saving()) { return true; }
+        if (mGame.menu.asks) {
+            mGame.menu.asks = false;
+            return true;
+        }
+        if (mGame.menu.lists || mGame.menu.saves) {
             mGame.unlist();
             return true;
         }
@@ -152,8 +182,12 @@ class MenuControls extends Controls {
         if (mGame.rushes() || mGame.wipes()) { return true; }
         if (!mGame.chooses()) { return Controls.onSwipe(event); }
         var way = event.getDirection();
+        if (way == WatchUi.SWIPE_LEFT && mGame.menu.saves) {
+            mGame.scrap();
+            return true;
+        }
         if (way != WatchUi.SWIPE_UP && way != WatchUi.SWIPE_DOWN) { return false; }
-        mGame.menu.move(way == WatchUi.SWIPE_UP ? 1 : -1);
+        mGame.turn(way == WatchUi.SWIPE_UP ? 1 : -1);
         return true;
     }
 }

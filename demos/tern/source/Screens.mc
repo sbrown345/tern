@@ -2,12 +2,16 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 const AMBER = 0xFFB040;
 const GREEN = 0x60F088;
 const OUT = 0x302820;
 const BLACK = 0x08080C;
+const SAVED_SHADE = 0xB808080C;
+const SAVED_TOP = 0.17;
+const SAVED_FOOT = 0.74;
 // The sleepers' lamps along the top of the round screen.
 const LAMPS_FROM = -52;
 const LAMPS_APART = 104.0 / (HULL_LAMPS - 1);
@@ -593,7 +597,7 @@ class Screens extends Overlay {
         dc.fillRectangle(0, mHeight * top, mWidth, 3);
         if (!titled) {
             dc.fillRectangle(0, mHeight * foot, mWidth, 3);
-            text(dc, top + 0.02, mLarge, menu.lists ? "LEVELS" : menu.debugs ? "DEBUG" : "PAUSED", PALE);
+            text(dc, top + (view.note.length() > 0 ? 0.04 : 0.02), view.note.length() > 0 ? mMiddle : mLarge, view.note.length() > 0 ? view.note : menu.lists ? "LEVELS" : menu.debugs ? "DEBUG" : "PAUSED", view.note.length() > 0 ? AMBER : PALE);
         }
         var first = menu.top();
         for (var i = 0; i < menu.shown(); i++) {
@@ -609,6 +613,25 @@ class Screens extends Overlay {
         dc.setColor(PALE, Graphics.COLOR_TRANSPARENT);
         if (first > 0) { arrow(dc, down - 0.012, -1); }
         if (first + menu.shown() < menu.size()) { arrow(dc, foot - 0.012, 1); }
+    }
+
+    function saved(dc as Graphics.Dc, view as TernView) as Void {
+        var menu = view.menu;
+        var it = view.saves[menu.pick];
+        dc.setColor(BLACK, BLACK);
+        dc.clear();
+        if (view.seen != null) { dc.drawBitmap(0, 0, (view.seen as Shown).picture); }
+        dc.setFill(SAVED_SHADE);
+        dc.fillRectangle(0, 0, mWidth, mHeight * SAVED_TOP);
+        dc.fillRectangle(0, mHeight * SAVED_FOOT, mWidth, mHeight * (1 - SAVED_FOOT));
+        var when = Time.Gregorian.info(new Time.Moment(it[SAVE_AT]), Time.FORMAT_SHORT);
+        text(dc, 0.08, mSmall, when.day.format("%02d") + "." + (when.month as Number).format("%02d") + "  " + when.hour.format("%02d") + ":" + when.min.format("%02d"), PALE);
+        text(dc, SAVED_FOOT + 0.01, mMiddle, levelNames()[it[SAVE_LEVEL]], AMBER);
+        text(dc, SAVED_FOOT + 0.095, mSmall, menu.asks ? "START: DELETE" : clock(it[SAVE_MS]) + "   " + (menu.pick + 1) + " OF " + view.saves.size(), menu.asks ? 0xFF4030 : PALE);
+        if (menu.size() < 2) { return; }
+        dc.setColor(PALE, Graphics.COLOR_TRANSPARENT);
+        arrow(dc, 0.05, -1);
+        arrow(dc, 0.95, 1);
     }
 
     private function arrow(dc as Graphics.Dc, down as Float, way as Number) as Void {

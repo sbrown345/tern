@@ -50,18 +50,22 @@ class Motes {
     private var mBright as Float = -1.0;
 
     // From west, south to east, north, how low and high they hang, how many there are to a square, and their colour.
-    function initialize(level as Level, from as Array) {
+    function initialize(level as Level?, from as Array) {
         mColour = from[7] as Number;
         // Now, as it takes most of a second.
         for (var i = 0; i < CLOUD_PIXELS.size(); i++) { paint(i); }
         for (var y = from[1] as Number; y < from[3] as Number; y++) {
             for (var x = from[0] as Number; x < from[2] as Number; x++) {
                 var cell = y * LEVEL_WIDE + x;
-                if (level.cells[cell] == CELL_SOLID || chance() > from[6] as Float) { continue; }
-                var top = level.isLow(x + 0.5, y + 0.5) ? WALL : from[5] as Float;
+                if ((level as Level).cells[cell] == CELL_SOLID || chance() > from[6] as Float) { continue; }
+                var top = (level as Level).isLow(x + 0.5, y + 0.5) ? WALL : from[5] as Float;
                 mClouds.add([x + chance(), y + chance(), (from[4] as Float) + (top - (from[4] as Float)) * chance(), chance() * TURN, cell.toFloat(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] as Array<Float>);
             }
         }
+    }
+
+    function pictures() as Array<Graphics.BufferedBitmap> {
+        return mPictures;
     }
 
     private function chance() as Float {
@@ -194,4 +198,8 @@ class Motes {
         }
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }
+}
+
+function blankMotes() as Array<Graphics.BufferedBitmap> {
+    return (new Motes(null, [0, 0, 0, 0, 0.0, 0.0, 0.0, 0])).pictures();
 }

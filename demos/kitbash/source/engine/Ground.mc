@@ -82,7 +82,7 @@ class Plan {
 
     // Turns the halves that the strips from `first` to `end` take from. A picture with see-through squares needs last frame's wiped off.
     function turn(walls as Walls, first as Number, end as Number, wipe as Boolean) as Void {
-        var plan = mDc;
+        var plan = tape == null ? mDc : (tape as Tape).surface(picture);
         var rows = mRows;
         var top = rows[first];
         var foot = rows[end] + 2;

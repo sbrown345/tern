@@ -570,7 +570,7 @@ class Stage extends WatchUi.View {
         return strip <= fine ? strip : fine + (strip - fine + (after ? 1 : 0)) / 2;
     }
 
-    private function picture(dc as Graphics.Dc, w as World) as Void {
+    protected function picture(dc as Graphics.Dc, w as World) as Void {
         var made = walls as Walls;
         var cast = mCast as Cast;
         var lights = mLights as Lights;

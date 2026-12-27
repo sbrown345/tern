@@ -84,6 +84,27 @@ class Worker {
         }
     }
 
+    // For a tape: which of its pictures this is, as `picture` numbers them, or -1.
+    function known(picture as Object) as Number {
+        var at = (mPictures as Array).indexOf(picture);
+        return at < 0 ? -1 : mKeys[at];
+    }
+
+    function keep() as Array {
+        return [x, y, facing, move, frame, mAt, mMs, mGone];
+    }
+
+    function take(a as Array, world as World) as Void {
+        x = a[0] as Float;
+        y = a[1] as Float;
+        facing = a[2] as Float;
+        move = a[3] as Number;
+        frame = a[4] as Number;
+        mAt = a[5] as Number;
+        mMs = a[6] as Number;
+        mGone = a[7] as Float;
+    }
+
     // Whether what he was to fix is gone.
     private function nothing(world as World) as Boolean {
         var toX = x + MAN_REACH * Math.sin(facing).toFloat();

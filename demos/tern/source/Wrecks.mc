@@ -273,11 +273,11 @@ class Gash {
     private var mDoor as Door;
     private var mOutX as Number;
     private var mOutY as Number;
-    private var mAge as Number = 0;
+    var age as Number = 0;
     // Of each side's torn edge: its points, how far across the opening each is and how far up.
     private var mStrips as Array<Array<Float> > = [] as Array<Array<Float> >;
     // Null until the level's opening is over, as that has a large picture of its own.
-    private var mSky as Outlook?;
+    var sky as Outlook?;
 
     function initialize(door as Door, level as Level) {
         mDoor = door;
@@ -307,18 +307,18 @@ class Gash {
     }
 
     function pulls(fromX as Float, fromY as Float) as Boolean {
-        return open() && mAge < GASH_PULLS_MS && (fromX - x).abs() + (fromY - y).abs() < GASH_REACH;
+        return open() && age < GASH_PULLS_MS && (fromX - x).abs() + (fromY - y).abs() < GASH_REACH;
     }
 
     function advance(step as Number, films as Boolean) as Void {
-        if (mSky == null && !films) { mSky = new Outlook((Math.toDegrees(Math.atan2(mOutX, mOutY)) + 366).toNumber() % 360, GASH_PLANET_UP, true); }
-        if (open()) { mAge += step; }
+        if (sky == null && !films) { sky = new Outlook((Math.toDegrees(Math.atan2(mOutX, mOutY)) + 366).toNumber() % 360, GASH_PLANET_UP, true); }
+        if (open()) { age += step; }
     }
 
     // In front of the wall that stands behind the opening, and in the room before it.
     function places() as Array<Array<Float> > {
         var all = [[x, y, 0.7] as Array<Float>] as Array<Array<Float> >;
-        if (mAge < GASH_PULLS_MS) { all.add([x - mOutX * 1.1, y - mOutY * 1.1, 0.7] as Array<Float>); }
+        if (age < GASH_PULLS_MS) { all.add([x - mOutX * 1.1, y - mOutY * 1.1, 0.7] as Array<Float>); }
         return all;
     }
 
@@ -356,10 +356,10 @@ class Gash {
         var top = walls.horizon + (walls.eye - foot - WALL) * walls.focal / far;
         var bottom = walls.horizon + (walls.eye - foot) * walls.focal / far;
         dc.setClip(left < 0 ? 0 : left, top < 0 ? 0 : top, (right > width ? width : right) - (left < 0 ? 0 : left) + 1, (bottom > width ? width : bottom) - (top < 0 ? 0 : top) + 1);
-        var sky = mSky;
-        if (sky != null) {
-            sky.between(left, right, walls);
-            sky.draw(dc, walls);
+        var beyond = sky;
+        if (beyond != null) {
+            beyond.between(left, right, walls);
+            beyond.draw(dc, walls);
         }
         dc.clearClip();
         rim(dc, walls, left, right, z0, z1, foot);
@@ -372,7 +372,7 @@ class Gash {
         var lowBy = walls.horizon + (walls.eye - foot) * walls.focal / z1 - low;
         var tallBy = WALL * walls.focal / z1 - tall;
         var wide = right - left;
-        var hot = mAge < GLOWS_MS ? 1 - mAge / GLOWS_MS : 0.0;
+        var hot = age < GLOWS_MS ? 1 - age / GLOWS_MS : 0.0;
         for (var side = 0; side < mStrips.size(); side++) {
             var strip = mStrips[side];
             var points = [] as Array<Graphics.Point2D>;
@@ -399,14 +399,14 @@ class Gash {
 
     // Specks and scraps, faster the nearer they are to the hole.
     private function rush(dc as Graphics.Dc, walls as Walls) as Void {
-        var left = 1 - mAge / GASH_PULLS_MS.toFloat();
+        var left = 1 - age / GASH_PULLS_MS.toFloat();
         dc.setPenWidth(2);
         for (var i = 0; i < STREAKS; i++) {
-            var part = ((mAge + 131 * i) % 420) / 420.0;
+            var part = ((age + 131 * i) % 420) / 420.0;
             var near = part * part;
             var back = 2.6 * (1 - near);
             var spread = (1 - near) * 0.9 + 0.12;
-            var way = i * 2.4 + mAge / 420 * 1.3;
+            var way = i * 2.4 + age / 420 * 1.3;
             var aside = spread * Math.sin(way).toFloat();
             var up = 0.75 + 0.7 * spread * Math.cos(way).toFloat();
             var dx = x - mOutX * back + mOutY * aside - walls.x;
@@ -444,6 +444,26 @@ class Wrecks {
     function initialize(world as World, hull as Array<Number>) {
         mBarrels = world.barrels.size();
         for (var i = 0; i < hull.size(); i++) { mGashes.add(new Gash(world.doors[hull[i]], world.level)); }
+    }
+
+    // For a saved game: how long each opening has been one. What lay about is gone.
+    function keep() as Array {
+        var out = [];
+        for (var i = 0; i < mGashes.size(); i++) { out.add(mGashes[i].age); }
+        return out;
+    }
+
+    function take(a as Array, world as World) as Void {
+        mBarrels = world.barrels.size();
+        for (var i = 0; i < a.size(); i++) { mGashes[i].age = a[i] as Number; }
+    }
+
+    function skies() as Array<Outlook> {
+        var out = [] as Array<Outlook>;
+        for (var i = 0; i < mGashes.size(); i++) {
+            if (mGashes[i].sky != null) { out.add(mGashes[i].sky as Outlook); }
+        }
+        return out;
     }
 
     private function knows(it as Object) as Boolean {

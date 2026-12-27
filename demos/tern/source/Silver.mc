@@ -152,6 +152,25 @@ class Silver {
         if (state == SILVER_LIES) { turn(SILVER_RISES); }
     }
 
+    // For a saved game. What is in drops has run together again.
+    function keep() as Array {
+        var whole = state != SILVER_TEARS && state != SILVER_BURSTS;
+        return [whole ? state : SILVER_RUNS, x, y, whole ? mFor : 0, mGoal, state == SILVER_WALKS ? (body as SilverBody).keep() : []];
+    }
+
+    function take(a as Array, world as World) as Void {
+        state = a[0] as Number;
+        x = a[1] as Float;
+        y = a[2] as Float;
+        mFor = a[3] as Number;
+        mGoal = a[4] as Number;
+        if (state != SILVER_WALKS) { return; }
+        var made = new SilverBody(self, x.toNumber(), y.toNumber(), world.level);
+        made.take(a[5] as Array);
+        body = made;
+        world.monsters.add(made);
+    }
+
     // Returns whether there was any of it in the leak to freeze.
     function freeze() as Boolean {
         if (state != SILVER_PLUGS) { return false; }

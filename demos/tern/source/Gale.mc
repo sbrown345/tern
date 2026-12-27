@@ -21,6 +21,14 @@ class Gale {
         mY = y;
     }
 
+    function keep() as Array {
+        return [mX, mY, mAge];
+    }
+
+    function take(a as Array, world as World) as Void {
+        mAge = a[2] as Number;
+    }
+
     function advance(step as Number, world as World) as Void {
         mAge += step;
         for (var i = world.monsters.size() - 1; i >= 0; i--) {

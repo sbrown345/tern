@@ -31,7 +31,9 @@ class Hole {
 
     // The part of a sheet from `column` on with the hole in it. `key` tells its size and slant. The rest is as `Walls.face` knows it.
     function cut(key as Number, sheet as Graphics.BufferedBitmap, column as Number, wide as Number, tall as Number, eyeRow as Float, high as Float, slant as Float) as Graphics.BufferedBitmap {
-        var known = mCutKeys.indexOf(key);
+        // On tape it is cut again, and the one in hand isn't.
+        if (tape != null) { key = -1; }
+        var known = tape != null ? -1 : mCutKeys.indexOf(key);
         var picture = null as Graphics.BufferedBitmap?;
         if (known >= 0 || mCutKeys.size() >= MOST_HOLES) {
             var at = known < 0 ? 0 : known;
@@ -50,7 +52,7 @@ class Hole {
         }
         mCuts.add(picture);
         mCutKeys.add(key);
-        var dc = picture.getDc();
+        var dc = tape == null ? picture.getDc() : (tape as Tape).surface(picture);
         dc.clearClip();
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
         // The sheet's see-through edges would show the last picture made here.

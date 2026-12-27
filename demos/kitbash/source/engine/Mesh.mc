@@ -22,9 +22,9 @@ class Mesh {
     private var mShapes as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
     private var mColours as Array<Number>;
     private var mGlows as Array<Number>;
-    // Where in mSheet the picture of a face is, or null for one of a plain colour.
+    // Where in `sheet` the picture of a face is, or null for one of a plain colour.
     private var mPictures as Array<Array<Number>?>;
-    private var mSheet as WatchUi.BitmapResource;
+    var sheet as WatchUi.BitmapResource;
     // Of each half square: which of mBooks it has, and which for the stand-in.
     private var mWhere as Dictionary<Number, Array<Number> > = {} as Dictionary<Number, Array<Number> >;
     // The corners of the ground it stands on: x and y of each.
@@ -47,7 +47,7 @@ class Mesh {
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as Strip;
 
-    function initialize(from as Array, sheet as WatchUi.BitmapResource) {
+    function initialize(from as Array, sheet_ as WatchUi.BitmapResource) {
         var stacks = from[0] as Array<Array<Numeric> >;
         mFaces = from[1] as Array<Array<Number> >;
         mColours = from[2] as Array<Number>;
@@ -56,7 +56,7 @@ class Mesh {
         var where = from[5] as Array<Number>;
         for (var i = 0; i < where.size(); i += 3) { mWhere[where[i]] = [where[i + 1], where[i + 2]] as Array<Number>; }
         mBooks = from[6] as Array<Array<Array<Number> > >;
-        mSheet = sheet;
+        sheet = sheet_;
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         var west = stacks[0][0] as Float;
         var south = stacks[0][1] as Float;
@@ -221,7 +221,7 @@ class Mesh {
         leans /= from[2];
         high /= from[3];
         mMatrix.setMatrix([wide, 0.0, a[0] - from[0] * wide, leans, high, top - leans * (from[0] + from[2] / 2) - from[1] * high]);
-        dc.drawBitmap2(0, 0, mSheet, look);
+        dc.drawBitmap2(0, 0, sheet, look);
     }
 
     // A face that goes past the player, as far as MESH_NEAR.

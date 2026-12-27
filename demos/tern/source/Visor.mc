@@ -39,6 +39,16 @@ class Visor {
         return part == (down ? 1.0 : 0.0);
     }
 
+    function keep() as Array {
+        return [owned, down];
+    }
+
+    function take(a as Array, world as World) as Void {
+        owned = a[0] as Boolean;
+        down = a[1] as Boolean;
+        part = down ? 1.0 : 0.0;
+    }
+
     // Takes it off without a scene having to wait for it.
     function off() as Void {
         down = false;

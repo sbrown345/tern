@@ -77,6 +77,23 @@ class Deck {
         return out;
     }
 
+    // For a tape: the ship from afar, then near by, each in pieces side by side.
+    function pictures() as Array<Array<Graphics.BufferedBitmap> > {
+        return mShip;
+    }
+
+    function keep() as Array {
+        return [open, mOpensMs, mShipMs, mFloatMs, mRest];
+    }
+
+    function take(a as Array, world as World) as Void {
+        open = a[0] as Float;
+        mOpensMs = a[1] as Number;
+        mShipMs = a[2] as Number;
+        mFloatMs = a[3] as Number;
+        mRest = a[4] as Array<Float>;
+    }
+
     function rise(ms as Number) as Void {
         mOpensMs = ms;
     }
