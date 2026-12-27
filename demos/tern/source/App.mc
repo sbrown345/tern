@@ -672,6 +672,8 @@ class TernView extends Stage {
 
     // What hangs in the air of the whole room.
     private function hang(dc as Graphics.Dc, w as World) as Void {
+        var heart = (w.script as Story).heart;
+        if (heart != null) { heart.draw(dc, walls as Walls); }
         var beams = (w.script as Story).beams;
         if (beams != null) { beams.draw(dc, walls as Walls, w, mLights as Lights, (w.script as Story).visor == null || mThen); }
         var motes = (w.script as Story).motes;

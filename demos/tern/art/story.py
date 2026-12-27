@@ -9,7 +9,7 @@ import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces", "mended", "plugged", "frozen", "wiped", "clicked", "parted"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "keeper", "blinded", "sail", "wipe"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "keeper", "blinded", "sail", "wipe", "dawn", "heart", "descend"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO", "BREATH", "GASP", "RUB"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -83,7 +83,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak, visor, metal, freeze, blinded, sail, wipe = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "blinded", "sail", "wipe"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak, visor, metal, freeze, blinded, sail, wipe, dawn, heart, descend = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "blinded", "sail", "wipe", "dawn", "heart", "descend"))
 
 
 def screen(words, ms, hint=""):
@@ -198,6 +198,14 @@ def worker(level, things):
     return [float(at[0]), float(at[1]), math.radians(at[2]), [[DOES.index(what), *map(float, more)] for what, *more in does], body]
 
 
+def descent(level):
+    """The east wall that slides by on the way down: its x, its first y and the one after its last. Then the light on each of its squares, as it looks before it moves, and the parts that go by."""
+    if "descent" not in level:
+        return []
+    at, lights, parts = level["descent"]
+    return [*at, *lights, *map(K.NAMES.index, parts)]
+
+
 def silver(level, props):
     """The square where the liquid metal lies, its model's number, the square before the leak that it can fill, which prop that is, and which thing sprays from it."""
     if "silver" not in level:
@@ -299,4 +307,4 @@ def story(level, props, doors):
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
             [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
-             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else [], silver(level, props), great(level), sunside(level), [group_names.index(level["court"][0]), [float(k) for at in level["court"][1] for k in at]] if "court" in level else [], bool(level.get("locked")), [*map(float, level.get("pane", ()))], worker(level, thing_names)]]
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else [], silver(level, props), great(level), sunside(level), [group_names.index(level["court"][0]), [float(k) for at in level["court"][1] for k in at]] if "court" in level else [], bool(level.get("locked")), [*map(float, level.get("pane", ()))], worker(level, thing_names), descent(level)]]

@@ -31,6 +31,7 @@ enum { A_KILL, A_BREAK, A_PICKUP, A_LANDING, AN_ARRIVAL }
 
 // What a level does by itself: tips the view at some places, and takes the player down a zip line.
 class Script {
+    var slab as Array<Numeric>?;
     // How far down the middle of the view goes for each square ahead.
     var tip as Float = 0.0;
     var rides as Boolean = false;
@@ -107,6 +108,7 @@ class Script {
         return [] as Array<Array<Float> >;
     }
 
+    // Draws one of `extras`, or if that is a wall, leaves in `slab` what `Walls.stand` tells of it, then its part, its tint and its lift.
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {}
 
     // START would do something here other than shoot.

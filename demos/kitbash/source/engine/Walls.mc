@@ -14,6 +14,8 @@ const MOST_SLICES = 14;
 const SMEARED_FROM = 7;
 // Past these many squares the nearest slant is never wrong enough to need slices.
 const WHOLE_FROM = 3.1;
+// Where a script's wall has its part, after what `stand` tells of it.
+const SLAB_PART = 6;
 const WATER_WHOLE_FROM = 2.4;
 const HOLE_WHOLE_FROM = 1.7;
 // Past these many squares a lit wall only changes its tint.
@@ -422,6 +424,7 @@ class Walls {
         var at = cast.leaf as Array<Float>;
         cast.leaf = null;
         faces++;
+        if (at.size() > SLAB_PART) { return face(dc, at[SLAB_PART] as Number, at[0], at[1], at[2], at[3], at[4], at[5], at[SLAB_PART + 1] as Number, false, at[SLAB_PART + 2], 1, 1.0); }
         if (cast.ajar == null) { return face(dc, cast.wagon, at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye) * focal, 1, 1.0); }
         mHole = (cast.ajar as Door).hole;
         return face(dc, mLeaves[(cast.ajar as Door).leaf], at[0], at[1], at[2], at[3], at[4], at[5], cast.doorTint(lantern), cast.doorLit, (EYE - eye + (cast.ajar as Door).z) * focal, 1, 1.0);

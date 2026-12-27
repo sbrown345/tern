@@ -3,13 +3,13 @@ import Toybox.Lang;
 
 const EYE = 0.64;
 const WALL = 1.5;
-const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.0, 1.0, 1.0, 1.45, 1.5, 1.36, 1.36, 1.36, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.0, 2.0, 3.5, 3.5, 1.5, 1.5, 2.0, 2.0, 3.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 3.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 1.5, 1.5, 0.64, 1.5, 2.0, 3.5, 1.5, 2.0, 1.5, 2.0, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 2.0, 1.5, 2.0, 3.5, 3.5, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 1.5, 2.0, 1.5, 1.5, 2.0, 2.0, 1.0] as Array<Float>;
+const TALLNESS = [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.0, 1.0, 1.0, 1.45, 1.5, 1.36, 1.36, 1.36, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.0, 2.0, 3.5, 3.5, 1.5, 1.5, 2.0, 2.0, 3.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 3.5, 0.64, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 1.5, 1.5, 0.64, 1.5, 2.0, 3.5, 1.5, 2.0, 1.5, 2.0, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 2.0, 1.5, 2.0, 3.5, 3.5, 1.5, 2.0, 1.5, 2.0, 1.5, 1.5, 1.5, 2.0, 1.5, 1.5, 2.0, 2.0, 1.0, 1.5, 2.0, 3.5] as Array<Float>;
 const SHEET_WIDE = [72, 48, 24] as Array<Number>;
 const MIDDLE_WIDE = 48;
 const SMALL_WIDE = 24;
-const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 80, 80, 80, 116, 120, 109, 109, 109, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 80], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 53, 53, 77, 80, 73, 73, 73, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 27, 27, 39, 40, 36, 36, 36, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27]] as Array<Array<Number> >;
+const SHEET_TALL = [[120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 80, 80, 80, 116, 120, 109, 109, 109, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 51, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 80, 120, 120, 120], [80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 53, 53, 77, 80, 73, 73, 73, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 34, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 53, 80, 80, 80], [40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 27, 27, 39, 40, 36, 36, 36, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 17, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 27, 40, 40, 40]] as Array<Array<Number> >;
 const LIT_WIDE = 64;
-const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 43, 43, 62, 64, 58, 58, 58, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43] as Array<Number>;
+const LIT_TALL = [64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 43, 43, 62, 64, 58, 58, 58, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 27, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 43, 64, 64, 64] as Array<Number>;
 const LIT_EVERY = 2;
 const LIT_GAIN = 2.0;
 const RAIL_PART = 27;
@@ -29,9 +29,9 @@ const MOST = 10;
 const LEVEL_WIDE = 18;
 const LEVEL_HIGH = 14;
 const RAISED = 1.0;
-const FLOOR_EDGES = [7.5, 5.3731, 4.4454, 3.8071, 3.3171, 2.9217, 2.593, 2.3143, 2.0746, 1.8663, 1.6837, 1.5226, 1.3797, 1.2524, 1.1385, 1.0363, 0.9444, 0.8614, 0.7864, 0.7182, 0.64] as Array<Float>;
-const YARD_EDGES = [11.0, 7.7647, 5.481, 4.4702, 3.7966, 3.2866, 2.8786, 2.5418, 2.2578, 2.0147, 1.8045, 1.621, 1.4598, 1.3173, 1.1909, 1.0783, 0.9775, 0.8873, 0.8061, 0.7328, 0.6662, 0.6056, 0.5506, 0.5005, 0.47] as Array<Float>;
-const CEILING_EDGES = [7.5, 4.7368, 3.7494, 3.085, 2.5884, 2.1985, 1.8832, 1.6232, 1.4058, 1.2221, 1.0656, 0.9315, 0.86] as Array<Float>;
+const FLOOR_EDGES = [7.5, 4.6753, 3.6842, 3.0188, 2.5229, 2.1347, 1.8217, 1.5643, 1.3498, 1.1691, 1.0156, 0.8845, 0.7719, 0.6741, 0.64] as Array<Float>;
+const YARD_EDGES = [11.0, 6.6835, 4.3966, 3.4597, 2.8212, 2.344, 1.9709, 1.671, 1.4253, 1.2215, 1.0507, 0.9065, 0.7839, 0.6787, 0.5876, 0.5087, 0.47] as Array<Float>;
+const CEILING_EDGES = [7.5, 3.6735, 2.6634, 2.0172, 1.562, 1.2261, 0.9713, 0.86] as Array<Float>;
 const TIP_FLOOR_EDGES = [10.5, 6.8108, 4.6654, 3.7604, 3.1327, 2.6558, 2.277, 1.9676, 1.7102, 1.4933, 1.3085, 1.15, 1.0131, 0.8943, 0.7907, 0.6998, 0.6193, 0.548, 0.485, 0.4292, 0.3798, 0.33] as Array<Float>;
 const TIP_CEILING_EDGES = [7.5, 4.6154, 3.6209, 2.9549, 2.4599, 2.0734, 1.7628, 1.5082, 1.2965, 1.1188, 0.9684, 0.8403, 0.7306, 0.6353, 0.58] as Array<Float>;
 const STEEPEST_TIP = 0.466;
@@ -90,6 +90,7 @@ function sheets() as Array<ResourceId?> {
     all.addAll(sheets3());
     all.addAll(sheets4());
     all.addAll(sheets5());
+    all.addAll(sheets6());
     return all;
 }
 
@@ -221,13 +222,16 @@ function sheets1() as Array<ResourceId?> {
     null, null, null,
     null, null, null,
     null, null, null,
-    Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12
+    null, null, null
     ] as Array<ResourceId?>;
 }
 
 (:extendedCode)
 function sheets2() as Array<ResourceId?> {
     return [
+    null, null, null,
+    null, null, null,
+    Rez.Drawables.panel_10, Rez.Drawables.panel_11, Rez.Drawables.panel_12,
     Rez.Drawables.ribs_10, Rez.Drawables.ribs_11, Rez.Drawables.ribs_12,
     Rez.Drawables.pipes_10, Rez.Drawables.pipes_11, Rez.Drawables.pipes_12,
     Rez.Drawables.shelves_10, Rez.Drawables.shelves_11, Rez.Drawables.shelves_12,
@@ -284,16 +288,16 @@ function sheets2() as Array<ResourceId?> {
     Rez.Drawables.vines0_10, Rez.Drawables.vines0_11, Rez.Drawables.vines0_12,
     Rez.Drawables.sunlamp_10, Rez.Drawables.sunlamp_11, Rez.Drawables.sunlamp_12,
     Rez.Drawables.wild_10, Rez.Drawables.wild_11, Rez.Drawables.wild_12,
-    Rez.Drawables.wilds_10, Rez.Drawables.wilds_11, Rez.Drawables.wilds_12,
-    Rez.Drawables.gloom_10, Rez.Drawables.gloom_11, Rez.Drawables.gloom_12,
-    Rez.Drawables.glooms_10, Rez.Drawables.glooms_11, Rez.Drawables.glooms_12,
-    Rez.Drawables.hallwild_10, Rez.Drawables.hallwild_11, Rez.Drawables.hallwild_12
+    Rez.Drawables.wilds_10, Rez.Drawables.wilds_11, Rez.Drawables.wilds_12
     ] as Array<ResourceId?>;
 }
 
 (:extendedCode)
 function sheets3() as Array<ResourceId?> {
     return [
+    Rez.Drawables.gloom_10, Rez.Drawables.gloom_11, Rez.Drawables.gloom_12,
+    Rez.Drawables.glooms_10, Rez.Drawables.glooms_11, Rez.Drawables.glooms_12,
+    Rez.Drawables.hallwild_10, Rez.Drawables.hallwild_11, Rez.Drawables.hallwild_12,
     Rez.Drawables.wildbed_10, Rez.Drawables.wildbed_11, Rez.Drawables.wildbed_12,
     Rez.Drawables.ivylamp_10, Rez.Drawables.ivylamp_11, Rez.Drawables.ivylamp_12,
     Rez.Drawables.watcha_10, Rez.Drawables.watcha_11, Rez.Drawables.watcha_12,
@@ -350,16 +354,19 @@ function sheets3() as Array<ResourceId?> {
     Rez.Drawables.told1_10, Rez.Drawables.told1_11, Rez.Drawables.told1_12,
     Rez.Drawables.told0_10, Rez.Drawables.told0_11, Rez.Drawables.told0_12,
     Rez.Drawables.told1up_10, Rez.Drawables.told1up_11, Rez.Drawables.told1up_12,
-    Rez.Drawables.told0up_10, Rez.Drawables.told0up_11, Rez.Drawables.told0up_12,
-    Rez.Drawables.chasm_10, Rez.Drawables.chasm_11, Rez.Drawables.chasm_12,
-    Rez.Drawables.panel_20, Rez.Drawables.panel_21, Rez.Drawables.panel_22,
-    Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22
+    Rez.Drawables.told0up_10, Rez.Drawables.told0up_11, Rez.Drawables.told0up_12
     ] as Array<ResourceId?>;
 }
 
 (:extendedCode)
 function sheets4() as Array<ResourceId?> {
     return [
+    Rez.Drawables.chasm_10, Rez.Drawables.chasm_11, Rez.Drawables.chasm_12,
+    Rez.Drawables.decks_10, Rez.Drawables.decks_11, Rez.Drawables.decks_12,
+    Rez.Drawables.deckups_10, Rez.Drawables.deckups_11, Rez.Drawables.deckups_12,
+    Rez.Drawables.hallcool_10, Rez.Drawables.hallcool_11, Rez.Drawables.hallcool_12,
+    Rez.Drawables.panel_20, Rez.Drawables.panel_21, Rez.Drawables.panel_22,
+    Rez.Drawables.ribs_20, Rez.Drawables.ribs_21, Rez.Drawables.ribs_22,
     Rez.Drawables.pipes_20, Rez.Drawables.pipes_21, Rez.Drawables.pipes_22,
     Rez.Drawables.shelves_20, Rez.Drawables.shelves_21, Rez.Drawables.shelves_22,
     Rez.Drawables.arrow_20, Rez.Drawables.arrow_21, Rez.Drawables.arrow_22,
@@ -413,19 +420,19 @@ function sheets4() as Array<ResourceId?> {
     Rez.Drawables.planter_20, Rez.Drawables.planter_21, Rez.Drawables.planter_22,
     Rez.Drawables.vines1_20, Rez.Drawables.vines1_21, Rez.Drawables.vines1_22,
     Rez.Drawables.vines0_20, Rez.Drawables.vines0_21, Rez.Drawables.vines0_22,
-    Rez.Drawables.sunlamp_20, Rez.Drawables.sunlamp_21, Rez.Drawables.sunlamp_22,
-    Rez.Drawables.wild_20, Rez.Drawables.wild_21, Rez.Drawables.wild_22,
-    Rez.Drawables.wilds_20, Rez.Drawables.wilds_21, Rez.Drawables.wilds_22,
-    Rez.Drawables.gloom_20, Rez.Drawables.gloom_21, Rez.Drawables.gloom_22,
-    Rez.Drawables.glooms_20, Rez.Drawables.glooms_21, Rez.Drawables.glooms_22,
-    Rez.Drawables.hallwild_20, Rez.Drawables.hallwild_21, Rez.Drawables.hallwild_22,
-    Rez.Drawables.wildbed_20, Rez.Drawables.wildbed_21, Rez.Drawables.wildbed_22
+    Rez.Drawables.sunlamp_20, Rez.Drawables.sunlamp_21, Rez.Drawables.sunlamp_22
     ] as Array<ResourceId?>;
 }
 
 (:extendedCode)
 function sheets5() as Array<ResourceId?> {
     return [
+    Rez.Drawables.wild_20, Rez.Drawables.wild_21, Rez.Drawables.wild_22,
+    Rez.Drawables.wilds_20, Rez.Drawables.wilds_21, Rez.Drawables.wilds_22,
+    Rez.Drawables.gloom_20, Rez.Drawables.gloom_21, Rez.Drawables.gloom_22,
+    Rez.Drawables.glooms_20, Rez.Drawables.glooms_21, Rez.Drawables.glooms_22,
+    Rez.Drawables.hallwild_20, Rez.Drawables.hallwild_21, Rez.Drawables.hallwild_22,
+    Rez.Drawables.wildbed_20, Rez.Drawables.wildbed_21, Rez.Drawables.wildbed_22,
     Rez.Drawables.ivylamp_20, Rez.Drawables.ivylamp_21, Rez.Drawables.ivylamp_22,
     Rez.Drawables.watcha_20, Rez.Drawables.watcha_21, Rez.Drawables.watcha_22,
     Rez.Drawables.watchb_20, Rez.Drawables.watchb_21, Rez.Drawables.watchb_22,
@@ -479,17 +486,26 @@ function sheets5() as Array<ResourceId?> {
     Rez.Drawables.own_20, Rez.Drawables.own_21, Rez.Drawables.own_22,
     Rez.Drawables.ownup_20, Rez.Drawables.ownup_21, Rez.Drawables.ownup_22,
     Rez.Drawables.told1_20, Rez.Drawables.told1_21, Rez.Drawables.told1_22,
-    Rez.Drawables.told0_20, Rez.Drawables.told0_21, Rez.Drawables.told0_22,
+    Rez.Drawables.told0_20, Rez.Drawables.told0_21, Rez.Drawables.told0_22
+    ] as Array<ResourceId?>;
+}
+
+(:extendedCode)
+function sheets6() as Array<ResourceId?> {
+    return [
     Rez.Drawables.told1up_20, Rez.Drawables.told1up_21, Rez.Drawables.told1up_22,
     Rez.Drawables.told0up_20, Rez.Drawables.told0up_21, Rez.Drawables.told0up_22,
-    Rez.Drawables.chasm_20, Rez.Drawables.chasm_21, Rez.Drawables.chasm_22
+    Rez.Drawables.chasm_20, Rez.Drawables.chasm_21, Rez.Drawables.chasm_22,
+    Rez.Drawables.decks_20, Rez.Drawables.decks_21, Rez.Drawables.decks_22,
+    Rez.Drawables.deckups_20, Rez.Drawables.deckups_21, Rez.Drawables.deckups_22,
+    Rez.Drawables.hallcool_20, Rez.Drawables.hallcool_21, Rez.Drawables.hallcool_22
     ] as Array<ResourceId?>;
 }
 
 // For each part, what light from the left catches at every other slant, above the same for the right.
 (:extendedCode)
 function litSheets() as Array<ResourceId?> {
-    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, Rez.Drawables.drain_lit, Rez.Drawables.drainpipe_lit, Rez.Drawables.draingate_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.planter_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.bunk_lit, Rez.Drawables.locker_lit, Rez.Drawables.table_lit, Rez.Drawables.deck_lit, null, null, Rez.Drawables.deckrib_lit, null, null, null, Rez.Drawables.glassl_lit, null, Rez.Drawables.glassr_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null] as Array<ResourceId?>;
+    return [Rez.Drawables.panel_lit, Rez.Drawables.ribs_lit, Rez.Drawables.pipes_lit, Rez.Drawables.shelves_lit, null, null, null, null, Rez.Drawables.crate_lit, Rez.Drawables.door_lit, Rez.Drawables.crack_lit, Rez.Drawables.hull_lit, Rez.Drawables.cut_lit, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.footing_lit, Rez.Drawables.flight_lit, null, null, Rez.Drawables.cabside_lit, Rez.Drawables.cabnose_lit, Rez.Drawables.cabback_lit, Rez.Drawables.drain_lit, Rez.Drawables.drainpipe_lit, Rez.Drawables.draingate_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.planter_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Rez.Drawables.bunk_lit, Rez.Drawables.locker_lit, Rez.Drawables.table_lit, Rez.Drawables.deck_lit, null, null, Rez.Drawables.deckrib_lit, null, null, null, Rez.Drawables.glassl_lit, null, Rez.Drawables.glassr_lit, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null] as Array<ResourceId?>;
 }
 
 (:extendedCode)

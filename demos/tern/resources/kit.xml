@@ -925,6 +925,24 @@
     <bitmap id="riser" filename="kit/riser.png" dithering="none" automaticPalette="false"/>
     <bitmap id="risers" filename="kit/risers.png" dithering="none" automaticPalette="false"/>
     <bitmap id="Icon" filename="icon.png"/>
+    <bitmap id="decks_10" filename="kit/decks-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="decks_11" filename="kit/decks-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="decks_12" filename="kit/decks-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckups_10" filename="kit/deckups-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckups_11" filename="kit/deckups-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckups_12" filename="kit/deckups-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcool_10" filename="kit/hallcool-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcool_11" filename="kit/hallcool-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcool_12" filename="kit/hallcool-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="decks_20" filename="kit/decks-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="decks_21" filename="kit/decks-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="decks_22" filename="kit/decks-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckups_20" filename="kit/deckups-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckups_21" filename="kit/deckups-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckups_22" filename="kit/deckups-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcool_20" filename="kit/hallcool-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcool_21" filename="kit/hallcool-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcool_22" filename="kit/hallcool-22.png" dithering="none" automaticPalette="false"/>
 </drawables>
 <jsonData id="LevelStores" filename="levelStores.json"/>
 <jsonData id="LevelGarden" filename="levelGarden.json"/>

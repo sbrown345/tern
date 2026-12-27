@@ -507,7 +507,7 @@ def model(part):
         import watch
         watch.model(part)
         return
-    if part in K.COOLANT:
+    if part in K.COOLANT or part == "hallcool":
         import coolmain
         coolmain.model(part)
         return
@@ -523,7 +523,7 @@ def model(part):
         import heart
         heart.model(part)
         return
-    if part in K.STARDECK:
+    if part in K.STARDECK or part in K.TWOS:
         import deck
         deck.model(part)
         return
