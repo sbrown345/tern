@@ -314,9 +314,13 @@ class Walls {
             var lit = false;
             // The wall is `long` squares one way or the other from here.
             if (z < reachesAhead && (f & 31) - long < east && (f & 31) + long > west && (f >> 5 & 31) - long < north && (f >> 5 & 31) + long > south) {
-                var how = lights.face(f & 31, f >> 5 & 31, run, long);
-                lit = how == RELIEF_WALL && z < lights.reliefTo;
-                if (how != UNLIT_WALL && !lit) { tint = lights.whole(tint); }
+                var bright = lights.tinted(tint, f & 31, f >> 5 & 31, run, long, z < lights.reliefTo);
+                if (bright < 0) {
+                    lights.face(f & 31, f >> 5 & 31, run, long);
+                    lit = true;
+                } else {
+                    tint = bright;
+                }
             }
             if (z0 <= wholeFrom || z1 <= wholeFrom || lit) {
                 var from = 0.0;

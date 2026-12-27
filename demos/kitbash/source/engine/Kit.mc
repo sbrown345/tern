@@ -25,6 +25,7 @@ class Kit {
     var sprites as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     // By their place in MODELS.
     var models as Array<Graphics.BufferedBitmap?> = new Array<Graphics.BufferedBitmap?>[MODELS.size()];
+    var cells as Array<Array<Numeric>?> = new Array<Array<Numeric>?>[MODELS.size()];
     // The top of a step, its front, and the fronts of two.
     var steps as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mHasSky as Boolean = false;
@@ -71,6 +72,7 @@ class Kit {
         for (var i = 0; i < models.size(); i++) {
             if (level.models.indexOf(i) < 0) {
                 models[i] = null;
+                cells[i] = null;
             } else if (models[i] == null) {
                 mWanted.add(mSheets.size() + mLitSheets.size() + i);
             }
@@ -118,6 +120,7 @@ class Kit {
             if (i >= mSheets.size() + mLitSheets.size()) {
                 i -= mSheets.size() + mLitSheets.size();
                 models[i] = whole(modelSheets()[i]);
+                cells[i] = WatchUi.loadResource(modelCells()[i]) as Array<Numeric>;
                 done++;
                 return;
             }

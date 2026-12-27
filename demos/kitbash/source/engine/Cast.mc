@@ -178,7 +178,7 @@ class Cast {
         for (var i = 0; i < kit.sprites.size(); i++) { mSprites.add([kit.sprites[i], SPRITE_WIDE[i], SPRITE_TALL[i]]); }
         for (var i = 0; i < kit.models.size(); i++) {
             var from = kit.models[i] == null && MODEL_SMALLER[i] >= 0 ? MODEL_SMALLER[i] : i;
-            mKnown.add(known(from, kit.models[from]));
+            mKnown.add(known(from, kit));
         }
         mLights = lights;
         hall = hall_;
@@ -943,9 +943,9 @@ class Cast {
     }
 
     // Of one of MODELS, all that `model` reads.
-    private function known(which as Number, sheet as Graphics.BufferedBitmap?) as Array {
+    private function known(which as Number, kit as Kit) as Array {
         var from = MODELS[which];
-        return [sheet, MODEL_CELLS[which], from[0], from[1], from[2], from[3].toNumber() - 1, from[4].toNumber(), 6 * from[5].toNumber(), from[7], from[8], from[9], from[6]];
+        return [kit.models[which], kit.cells[which], from[0], from[1], from[2], from[3].toNumber() - 1, from[4].toNumber(), 6 * from[5].toNumber(), from[7], from[8], from[9], from[6]];
     }
 
     // The view of a thing that is the nearest to how it stands, whose front is `turned` from north. `eye` is 0 or 1 for its lamp, calm or angry, or -1. That is drawn by itself, so that it stays bright in the dark.

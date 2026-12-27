@@ -1830,7 +1830,10 @@ def main(asked):
         lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"{packed}/>')
     lines += ['    <bitmap id="Icon" filename="icon.png"/>', "</drawables>"]
     lines += [f'<jsonData id="Level{n}" filename="level{n}.json"/>' for n in map(K.tag, range(len(K.LEVELS)))]
-    lines += [f'<jsonData id="Books{n}{i}" filename="books{n}{i}.json"/>' for n in map(K.tag, range(len(K.LEVELS))) for i in range(BOOK_FILES)] + ["</resources>"]
+    lines += [f'<jsonData id="Books{n}{i}" filename="books{n}{i}.json"/>' for n in map(K.tag, range(len(K.LEVELS))) for i in range(BOOK_FILES)]
+    lines += [f'<jsonData id="Cells{i}" filename="cells{i}.json"/>' for i in range(len(models))] + ["</resources>"]
+    for i, (_, cells) in enumerate(models):
+        (APP / "resources" / f"cells{i}.json").write_text(json.dumps(cells, separators=(",", ":")))
     (APP / "resources" / "kit.xml").write_text("\n".join(lines) + "\n")
 
     def refs(kind, names):
@@ -1903,8 +1906,6 @@ enum {{ {", ".join(f"SPRITE_{n.upper()}" for n in sprites)} }}
 
 // Of each thing that is seen from every side: how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its first view, where the pictures of its lamp start or -1, how far its lowest point is below its middle, and its lamp if that has none: how high, how far to the front and how wide.
 const MODELS = {json.dumps([[*map(float, m)] for m, _ in models])} as Array<Array<Float> >;
-// Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
-const MODEL_CELLS = {json.dumps([cells for _, cells in models])} as Array<Array<Numeric> >;
 // For each of MODELS, the one that a level without its own pictures draws it with, or -1.
 const MODEL_SMALLER = {json.dumps([[*K.MODELS].index(K.SMALLER[m]) if m in K.SMALLER else -1 for m in K.MODELS])} as Array<Number>;
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
@@ -1954,6 +1955,11 @@ function levelNames() as Array<String> {{
 
 function levels() as Array<ResourceId> {{
     return [{refs("JsonData", [f"Level{K.tag(n)}" for n in range(len(K.LEVELS))])}] as Array<ResourceId>;
+}}
+
+// For each of MODELS its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
+function modelCells() as Array<ResourceId> {{
+    return [{refs("JsonData", [f"Cells{i}" for i in range(len(models))])}] as Array<ResourceId>;
 }}
 
 // Each level's books in pieces, as loading one takes twice its size.

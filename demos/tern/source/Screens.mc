@@ -333,7 +333,7 @@ class Screens extends Overlay {
         y = Math.round(y).toFloat();
         lay(dc, HELD_BODY, x, y, mTint);
         lay(dc, which, x, y, mTint);
-        if (mTint != 0xFFFFFF) { lay(dc, which + HELD_LIT, x, y, 0xFFFFFF); }
+        if (mTint != 0xFFFFFF && which != HEAD_SPENT) { lay(dc, which + HELD_LIT, x, y, 0xFFFFFF); }
     }
 
     private function lay(dc as Graphics.Dc, which as Number, x as Float, y as Float, tint as Number) as Void {

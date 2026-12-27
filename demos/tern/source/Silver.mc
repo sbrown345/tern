@@ -135,7 +135,7 @@ class Silver {
         mGoal = row * LEVEL_WIDE + column;
         mModel = from[2] as Number;
         mLeak = from[3] as Array<Number>;
-        mCells = MODEL_CELLS[mModel];
+        mCells = WatchUi.loadResource(modelCells()[mModel]) as Array<Numeric>;
         mUnit = MODELS[mModel][0];
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
     }

@@ -125,7 +125,7 @@ class Giant {
         mBox = [shaft[0] + GIANT_ROOM, shaft[1] + GIANT_ROOM, shaft[2] - GIANT_ROOM, shaft[3] - GIANT_ROOM] as Array<Float>;
         for (var i = 0; i < mLimbs.size(); i++) {
             var model = mLimbs[i][LIMB_MODEL] as Number;
-            var cells = MODEL_CELLS[model];
+            var cells = WatchUi.loadResource(modelCells()[model]) as Array<Numeric>;
             var looks = [] as Array<Strip>;
             var joints = [] as Array<Float>;
             for (var k = 0; k < cells.size(); k += 6) {

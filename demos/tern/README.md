@@ -102,7 +102,7 @@ A level alone needs neither Blender nor its renders to have changed: `uv run dem
 | Flares | 3 cells | Stick to a wall or a machine and burn there for 11 seconds, with green light |
 | Linker | Nothing | Joins two walls. See, walk and shoot through |
 
-`source/Punch.mc` has how each drum feels: how the gun jumps, its flash and its buzz on the wrist, and what a shot leaves where it lands. A wall keeps a dent that glows, for 7 seconds and seven dents at most. Doors and windows keep none. White strokes in the middle of the view mean a hit, and red ones a kill. As mj predicts it, a bolt into a near wall takes 92 ms a frame for two frames, 82 before it had all that, and rivets about 110 ms, 84 before.
+`source/Punch.mc` has how each drum feels: how the gun jumps, its flash and its buzz on the wrist, and what a shot leaves where it lands. A wall keeps a dent that glows, for 7 seconds and seven dents at most. Doors and windows keep none. White strokes in the middle of the view mean a hit, and red ones a kill. As mj predicts it, a bolt into a near wall takes about 93 ms a frame for two frames, 82 before it had all that, and rivets about 105 ms, 84 before.
 
 What shows in a link is the other room itself, drawn from where the eye would be behind its wall. The wall in front is then drawn again with an oval cut out of its picture (`Hole.mc` in the engine). A link holds on any bare wall of a level that is all on one height, but not on glass, on what a hand can press, or over a crate. Only the nearer end shows its room when both are in view. The other one is dark.
 
@@ -152,7 +152,7 @@ With both ends of a link open, whatever shows through the nearer one is a second
 
 Pictures hold at most 6.6 of the graphics pool's 8 MB, in The Tram. A real watch restarted once with 6.8 MB held, so `whole.ts` fails from there on.
 
-The app has 764 KB of memory. A play through the whole story takes up to 758 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
+The app has 764 KB of memory. A play through the whole story takes up to 724 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
 
 The film at the end takes 33 ms a frame at p50 and 47 ms at p95, and 5.6 MB for pictures. It loads one picture a frame while the capsule is in view, so 40 of its 1,528 frames take over 100 ms.
 

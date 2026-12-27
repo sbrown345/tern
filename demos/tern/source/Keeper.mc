@@ -452,7 +452,7 @@ class Keeper {
         var at = 0;
         while (at < turns.size() && faces < turns[at]) { at++; }
         at = 6 * (from + at);
-        var cells = MODEL_CELLS[model];
+        var cells = walls.kit.cells[model] as Array<Numeric>;
         var grow = scale * MODELS[model][0];
         // Seen from its end, it is no longer than it is thick.
         long = grow * (thick + (long - thick) * (1 - faces.abs()));

@@ -63,8 +63,6 @@ enum { SPRITE_DRONE0, SPRITE_DRONE1, SPRITE_BRUTE0, SPRITE_BRUTE1, SPRITE_BRUTE2
 
 // Of each thing that is seen from every side: how many squares a pixel is, its directions in a radian and in each part of a turn that looks alike, its views, its first view, where the pictures of its lamp start or -1, how far its lowest point is below its middle, and its lamp if that has none: how high, how far to the front and how wide.
 const MODELS = [] as Array<Array<Float> >;
-// Its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
-const MODEL_CELLS = [] as Array<Array<Numeric> >;
 // For each of MODELS, the one that a level without its own pictures draws it with, or -1.
 const MODEL_SMALLER = [] as Array<Number>;
 // For each of the flyer's pictures: where the hub of its blades is, then where their right and their front point, to the right and up in squares.
@@ -212,6 +210,11 @@ function levelNames() as Array<String> {
 
 function levels() as Array<ResourceId> {
     return [Rez.JsonData.Level0, Rez.JsonData.Level1, Rez.JsonData.Level2, Rez.JsonData.Level3, Rez.JsonData.Level4, Rez.JsonData.Level5, Rez.JsonData.Level6, Rez.JsonData.Level7, Rez.JsonData.Level8] as Array<ResourceId>;
+}
+
+// For each of MODELS its pictures, pose by pose and then its lamp's: where each is in the sheet, how wide and tall it is, and where in the sheet the thing's own middle is.
+function modelCells() as Array<ResourceId> {
+    return [] as Array<ResourceId>;
 }
 
 // Each level's books in pieces, as loading one takes twice its size.

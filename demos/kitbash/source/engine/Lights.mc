@@ -255,6 +255,53 @@ class Lights {
         return red.toNumber() << 16 | green.toNumber() << 8 | blue.toNumber();
     }
 
+    // The colour of a whole wall in this light, or -1 if it is `near` and a light so close that `face` has to light it piece by piece.
+    function tinted(tint as Number, x as Number, y as Number, side as Number, long as Number or Float, near as Boolean) as Number {
+        var all = mAll;
+        var red = tint >> 16;
+        var green = tint >> 8 & 255;
+        var blue = tint & 255;
+        var falls = false;
+        for (var i = 0, end = many; i < end; i++) {
+            var light = all[i];
+            var out;
+            var along;
+            if (side < 2) {
+                out = y - light[L_Y];
+                along = light[L_X] - x;
+            } else if (side < 4) {
+                out = x - light[L_X];
+                along = y - light[L_Y];
+            } else {
+                out = ((light[L_X] - x) * OUT_X[side - 4] + (light[L_Y] - y) * OUT_Y[side - 4]) * ROOT_HALF;
+                along = ((light[L_X] - x) * -OUT_Y[side - 4] + (light[L_Y] - y) * OUT_X[side - 4]) * ROOT_HALF;
+            }
+            if (side == 1 || side == 3) {
+                out = -out;
+                along = -along;
+            }
+            if (out <= 0) { continue; }
+            var reach = light[L_REACH];
+            if (out >= reach || along <= -reach || along >= long + reach) { continue; }
+            out *= out;
+            if (near) {
+                var beside = along < 0 ? along : along > long ? along - long : 0.0;
+                if (beside * beside + out < light[L_RELIEF]) { return -1; }
+            }
+            along -= long / 2.0;
+            var gap = along * along + out;
+            var big = reach > LIGHT_REACH;
+            var much = 1 / ((big ? BIG_SOFT : SOFT) + gap) - light[L_LAST];
+            if (much <= 0) { continue; }
+            much *= big ? (1 + out / gap) / 2 : FLAT_LEAST + FLAT_SHARE * out / gap;
+            red += light[L_RED] * much;
+            green += light[L_GREEN] * much;
+            blue += light[L_BLUE] * much;
+            falls = true;
+        }
+        return falls ? packed(red, green, blue) : tint;
+    }
+
     // Finds the lights that fall on a wall `long` squares long whose left end is at x, y, and says how it is lit.
     function face(x as Float or Number, y as Float or Number, side as Number, long as Number or Float) as Number {
         var all = mAll;
