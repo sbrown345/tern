@@ -37,11 +37,11 @@ PPPPPPPPPPPPPPPPPP
     light=70,
     things={f"loose{n}": dict(at=(x, y, HIGH[what]), sprite=what, facing=70 * n) for n, (what, x, y) in enumerate(DRIFTS)},
     scenes=dict(
-        # The machines hang at the glass, and are only shapes against the planet.
+        # The sun comes up behind the ship. The machines hang at the glass, and are only shapes against the planet.
         window=film(
-            11500,
-            eyes=[(0, HERE), (1300, 9.0, 6.0, 0, 0), (7000, 9.0, 6.4, 0, 0), (9500, 8.7, 6.4, 8, 0), (11500, 8.7, 6.4, 0, 0)],
-            cues=[(0, ghost("shoal", 0)), (0, sound("POWER")), (0, screen("", 0)), (600, shutters(4200)), (900, alarm(1)), (900, lamps(100, 3600)), (3800, petrel()), (4600, speak("petrel")), (7600, speak("notstopping")), (8000, lamps(50, 2600)), (10300, shake()), (10300, sound("BOOM")), (10500, adrift()), (10500, stay(8.7, 6.4, 0)), (11500, wake("shoal"))],
+            14300,
+            eyes=[(0, HERE), (1500, 9.0, 7.6, 0, 0), (5600, 9.0, 8.0, 0, 0), (8200, 9.0, 6.2, 0, 0), (9800, 9.0, 6.4, 0, 0), (12300, 8.7, 6.4, 8, 0), (14300, 8.7, 6.4, 0, 0)],
+            cues=[(0, ghost("shoal", 0)), (0, sound("POWER")), (0, screen("", 0)), (600, shutters(3200)), (2600, dawn(6200)), (4700, alarm(1)), (4700, lamps(100, 2600)), (6600, petrel()), (7400, speak("petrel")), (10400, speak("notstopping")), (10800, lamps(50, 2600)), (13100, shake()), (13100, sound("BOOM")), (13300, adrift()), (13300, stay(8.7, 6.4, 0)), (14300, wake("shoal"))],
         ),
     ),
     script=[

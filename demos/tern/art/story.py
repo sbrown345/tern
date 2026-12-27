@@ -9,7 +9,7 @@ import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces", "mended", "plugged", "frozen", "wiped", "clicked", "parted"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "keeper", "blinded", "sail", "wipe"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "keeper", "blinded", "sail", "wipe", "dawn"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO", "BREATH", "GASP", "RUB"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -83,7 +83,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak, visor, metal, freeze, blinded, sail, wipe = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "blinded", "sail", "wipe"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak, visor, metal, freeze, blinded, sail, wipe, dawn = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "blinded", "sail", "wipe", "dawn"))
 
 
 def screen(words, ms, hint=""):

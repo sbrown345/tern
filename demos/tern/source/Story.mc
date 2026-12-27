@@ -52,7 +52,7 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN, ON_WIPED, ON_CLICKED, ON_PARTED }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE, DO_DAWN }
 enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK, HAS_PANE, HAS_WORKER }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
@@ -379,7 +379,7 @@ class Story extends Script {
         }
         if (mSlides.size() > 0) { glide(step, world); }
         if (gale != null) { (gale as Gale).advance(step, world); }
-        if (deck != null) { (deck as Deck).advance(step, world); }
+        if (deck != null) { (deck as Deck).advance(step, world, scene != null); }
         if (scene != null) {
             film(step, world);
             return;
@@ -814,6 +814,8 @@ class Story extends Script {
             (deck as Deck).rise(one as Number);
         } else if (what == DO_PETREL) {
             (deck as Deck).pass();
+        } else if (what == DO_DAWN) {
+            (deck as Deck).dawn(one as Number);
         } else if (what == DO_ADRIFT) {
             (deck as Deck).lift();
         } else if (what == DO_STAY) {

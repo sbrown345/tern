@@ -21,6 +21,9 @@ class Outlook {
     private var mFaces as Float;
     // How far the planet's top edge is over the horizon, in the view's halves.
     private var mUp as Float;
+    // Where the planet's picture is on the screen.
+    var left as Float = 0.0;
+    var top as Float = 0.0;
     // Of each star which way it is, in their order round, and how high.
     private var mStars as Array<Float> = [] as Array<Float>;
 
@@ -100,7 +103,9 @@ class Outlook {
             dc.drawBitmap2(0, 0, mPlanet, {:transform => grows, :filterMode => Graphics.FILTER_MODE_BILINEAR});
             return;
         }
-        dc.drawBitmap(middle + focal * Math.tan(off) - mPlanet.getWidth() / 2, level - mUp * focal - mPlanet.getHeight() * PLANET_TOP, mPlanet);
+        left = middle + focal * Math.tan(off).toFloat() - mPlanet.getWidth() / 2;
+        top = level - mUp * focal - mPlanet.getHeight() * PLANET_TOP;
+        dc.drawBitmap(left, top, mPlanet);
     }
 
     private function turned(way as Float) as Float {

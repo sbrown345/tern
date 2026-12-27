@@ -24,7 +24,12 @@ const PANE_NEAREST = 0.2;
 // How far south and west the sun's light gets on its way down by one square.
 const SUN_ALONG = 1.32;
 const SUN_ASIDE = 0.35;
-const SUN_FILL = 0x40CFE6FF;
+const SUN_FILL = 0x40;
+// How much farther in it reaches while it is low.
+const SUN_LOW_ALONG = 3.4;
+const SUN_LOW_ASIDE = 0.8;
+const SUN_SHADES = 6;
+const BOLT_FILL = 0x207088C8;
 // How far beyond the glass the ship passes, its far side and its near one.
 const SHIP_FAR = 7.0;
 const SHIP_NEAR = 4.0;
@@ -54,6 +59,9 @@ class Deck {
     private var mShipMs as Number = -1;
     // Its far side and its near one, each in pieces from its nose on.
     private var mShip as Array<Array<Graphics.BufferedBitmap> > = [] as Array<Array<Graphics.BufferedBitmap> >;
+    // Null once the sun is up.
+    private var mDawn as Dawn?;
+    private var mDawns as Boolean = true;
     private var mFloatMs as Number = -1;
     private var mRest as Array<Float> = [] as Array<Float>;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
@@ -85,12 +93,17 @@ class Deck {
         mShipMs = 0;
     }
 
+    function dawn(ms as Number) as Void {
+        if (mDawn != null) { (mDawn as Dawn).rise(ms); }
+    }
+
     // From now on nothing in the room weighs anything.
     function lift() as Void {
         mFloatMs = 0;
     }
 
-    function advance(step as Number, world as World) as Void {
+    // `filmed` is whether a film still shows it. The dawn is only right from the film's own places.
+    function advance(step as Number, world as World, filmed as Boolean) as Void {
         if (mOpensMs > 0) {
             open += step.toFloat() / mOpensMs;
             if (open >= 1) {
@@ -98,6 +111,12 @@ class Deck {
                 mOpensMs = 0;
             }
         }
+        // Not while the level loads, as the last one's pictures still take up the memory then.
+        if (mDawns) {
+            mDawns = false;
+            mDawn = new Dawn();
+        }
+        if (mDawn != null && (!(mDawn as Dawn).advance(step) || open > 0 && !filmed)) { mDawn = null; }
         if (mShipMs >= 0) {
             mShipMs += step;
             if (nose() + SHIP_LONG < mWest - SHIP_LONG) {
@@ -132,13 +151,8 @@ class Deck {
 
     // What is beyond the glass, before any wall: the sky, the ship, then the shutters over both.
     function beyond(dc as Graphics.Dc, made as Walls, sky as Outlook) as Void {
-        if (open > 0) {
-            sky.draw(dc, made);
-            if (mShipMs >= 0 && made.y < mAt) {
-                layer(dc, made, mShip[0], SHIP_PIECE, nose(), mAt + SHIP_FAR);
-                layer(dc, made, mShip[1], RACKS_PIECE, nose() + RACKS_FROM, mAt + SHIP_NEAR);
-            }
-        }
+        dc.setColor(0x000000, 0x000000);
+        dc.fillRectangle(0, 0, dc.getWidth(), dc.getHeight());
         // The window's two ends, or as much of them as is ahead.
         var dy = mAt - made.y;
         var x0 = mWest - made.x;
@@ -163,6 +177,8 @@ class Deck {
         var right = made.middle + (x1 * made.cos - dy * made.sin) * far;
         var eye = made.eye;
         var level = made.horizon;
+        var foot = PANE_SILL + (PANE_HEAD - PANE_SILL) * open;
+        if (open > 0) { out(dc, made, sky, left, right, eye - foot, near > far ? near : far); }
         // The sill's panels have gaps between them, and the floor's pictures don't end quite where the wall does.
         dc.setFill(0xFF000000 | SLAT_LINE);
         var up = eye - PANE_SILL + 0.03;
@@ -173,7 +189,6 @@ class Deck {
         if (left > 0) { dc.fillRectangle(0, level, left, FLOOR_FOG); }
         if (right < 2 * made.middle) { dc.fillRectangle(right, level, 2 * made.middle - right, FLOOR_FOG); }
         if (open >= 1) { return; }
-        var foot = PANE_SILL + (PANE_HEAD - PANE_SILL) * open;
         dc.setFill(0xFF000000 | SLAT_COLOUR);
         up = eye - PANE_HEAD;
         under = eye - foot;
@@ -184,6 +199,26 @@ class Deck {
         dc.setColor(SLAT_EDGE, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(left, level + under * near, right, level + under * far);
         dc.setPenWidth(1);
+    }
+
+    // The sky and the ship, only where the glass can show them: its sides, how far its top is under the eye, and the scale of its nearer end.
+    private function out(dc as Graphics.Dc, made as Walls, sky as Outlook, left as Float, right as Float, up as Float, scale as Float) as Void {
+        var wide = dc.getWidth();
+        if (left < 0) { left = 0.0; }
+        if (right > wide) { right = wide.toFloat(); }
+        var top = made.horizon + up * scale;
+        if (top < 0) { top = 0.0; }
+        var foot = made.horizon + (made.eye - PANE_SILL) * scale;
+        if (foot > dc.getHeight()) { foot = dc.getHeight().toFloat(); }
+        if (right <= left || foot <= top) { return; }
+        dc.setClip(left, top, right - left + 1, foot - top + 1);
+        sky.draw(dc, made);
+        if (mDawn != null) { (mDawn as Dawn).draw(dc, sky.left, sky.top); }
+        if (mShipMs >= 0 && made.y < mAt) {
+            layer(dc, made, mShip[0], SHIP_PIECE, nose(), mAt + SHIP_FAR);
+            layer(dc, made, mShip[1], RACKS_PIECE, nose() + RACKS_FROM, mAt + SHIP_NEAR);
+        }
+        dc.clearClip();
     }
 
     // One of the ship's pictures, in upright strips as each is nearer or farther than the next.
@@ -240,25 +275,44 @@ class Deck {
     // The sun through each pane, on the floor before any wall.
     function shine(dc as Graphics.Dc, made as Walls) as Void {
         if (open <= 0) { return; }
+        var along = SUN_ALONG;
+        var aside = SUN_ASIDE;
+        var fill = SUN_FILL << 24 | 0xCFE6FF;
+        var dawn = mDawn;
+        if (dawn != null) {
+            // Low sun comes in far and gold.
+            var up = dawn.sun;
+            if (up <= 0 && dawn.flash <= 0) { return; }
+            if (up > 0) {
+                var strong = up > 0.3 ? 1.0 : up / 0.3;
+                along += SUN_LOW_ALONG * (1 - up) * (1 - up);
+                aside += SUN_LOW_ASIDE * (1 - up) * (1 - up);
+                // In steps, as 16 bits round each of many shades to another hue.
+                up = Math.round(up * SUN_SHADES).toFloat() / SUN_SHADES;
+                fill = (SUN_FILL * Math.ceil(strong * SUN_SHADES) / SUN_SHADES).toNumber() << 24 | (255 - 48 * up).toNumber() << 16 | (160 + 70 * up).toNumber() << 8 | (70 + 185 * up).toNumber();
+            } else {
+                fill = BOLT_FILL;
+            }
+        }
         var foot = PANE_SILL + (PANE_HEAD - PANE_SILL) * open;
         var sin = made.sin;
         var cos = made.cos;
         // Where the light through the window's west end lands, from over the sill and from under the shutters.
-        var x = mWest - SUN_ASIDE * PANE_SILL - made.x;
-        var y = mAt - SUN_ALONG * PANE_SILL - made.y;
+        var x = mWest - aside * PANE_SILL - made.x;
+        var y = mAt - along * PANE_SILL - made.y;
         var ahead0 = x * sin + y * cos;
         var aside0 = x * cos - y * sin;
-        x = mWest - SUN_ASIDE * foot - made.x;
-        y = mAt - SUN_ALONG * foot - made.y;
+        x = mWest - aside * foot - made.x;
+        y = mAt - along * foot - made.y;
         var ahead1 = x * sin + y * cos;
         var aside1 = x * cos - y * sin;
         var fall = made.eye * made.focal;
         var focal = made.focal;
         var middle = made.middle;
         var level = made.horizon;
-        dc.setFill(SUN_FILL);
+        dc.setFill(fill);
         // The ship's shadow comes in where its near side stands before the sun.
-        var from = mShipMs < 0 ? 0.0 : nose() - SUN_ASIDE * SHIP_NEAR / SUN_ALONG - mWest;
+        var from = mShipMs < 0 ? 0.0 : nose() - aside * SHIP_NEAR / along - mWest;
         for (var pane = 0.0; pane < mEast - mWest; pane += PANE_WIDE) {
             var a = pane + PANE_POST;
             var b = pane + PANE_WIDE - PANE_POST;
