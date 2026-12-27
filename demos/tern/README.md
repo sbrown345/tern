@@ -144,7 +144,7 @@ The Cold Store takes 59 and 99 ms played, with 65 of 1,390 frames over 100 ms an
 
 With both ends of a link open, whatever shows through the nearer one is a second view to draw. In random play on the levels after The Loop that takes 86 to 122 ms at p50 and 128 to 212 ms at p95, with single frames up to 274 ms in The Breach. An end more than three squares off shows only its glow.
 
-Pictures hold at most 6.6 of the graphics pool's 8 MB, in The Tram and Outside. A real watch restarted once with 6.8 MB held, so `whole.ts` fails from there on.
+Pictures hold at most 6.6 of the graphics pool's 8 MB, in The Tram. A real watch restarted once with 6.8 MB held, so `whole.ts` fails from there on.
 
 The app has 764 KB of memory. A play through the whole story takes up to 729 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
 
