@@ -17,7 +17,10 @@ const PIECE_NUMBERS = 5000;
 // So many entries of a tape are packed in a frame, and so many pictures looked for, as the watch stops a callback that runs too long.
 const PACKS_AT_ONCE = 40;
 const FOUND_AT_ONCE = 4;
-const DRAWS_FOR_MS = 60;
+// How long a frame goes on drawing the picture that is waited for, and one that may be next.
+const DRAWS_FOR_MS = 160;
+const EARLY_FOR_MS = 30;
+const APPEARS_MS = 220;
 // What an entry of a picture has, in the bits over its surface.
 const HAS_PLACE = 1 << 16;
 const HAS_BOX = 1 << 17;
@@ -212,10 +215,10 @@ class Shown {
     private var mOnto as Array<Graphics.Dc> = [] as Array<Graphics.Dc>;
     private var mPieces as Number = 0;
     private var mNext as Number = 1;
+    private var mDoneAt as Number = -APPEARS_MS;
     private var mPiece as Array = [];
     private var mAt as Number = 0;
     private var mLights as Array<Graphics.BufferedBitmap>?;
-    private var mMotes as Array<Graphics.BufferedBitmap>?;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
 
     function initialize(id as Number, width as Number, height as Number) {
@@ -242,9 +245,24 @@ class Shown {
         return mNext >= mPieces && mAt >= mPiece.size();
     }
 
-    function advance() as Void {
+    // Of 1.
+    function part() as Float {
+        return mPieces < 2 ? 1.0 : (mNext - 2 + (mPiece.size() == 0 ? 1.0 : mAt.toFloat() / mPiece.size())) / (mPieces - 1);
+    }
+
+    // How dark it still is, as it appears once it is whole: 255 to 0.
+    function dark() as Number {
+        var ms = System.getTimer() - mDoneAt;
+        return ms >= APPEARS_MS ? 0 : 255 - 255 * ms / APPEARS_MS;
+    }
+
+    function settled() as Boolean {
+        return dark() == 0;
+    }
+
+    function advance(forMs as Number) as Void {
         var from = System.getTimer();
-        while (!done() && System.getTimer() - from < DRAWS_FOR_MS) {
+        while (!done() && System.getTimer() - from < forMs) {
             if (mAt >= mPiece.size()) {
                 mPiece = Application.Storage.getValue(pieceKey(mId, mNext)) as Array;
                 mNext++;
@@ -254,13 +272,13 @@ class Shown {
             for (var i = 0; i < 8 && mAt < mPiece.size(); i++) { draw(); }
         }
         if (!done()) { return; }
+        mDoneAt = System.getTimer();
         mPiece = [];
         mAt = 0;
         mHas = [] as Array<Graphics.BufferedBitmap?>;
         mSurfaces = [] as Array<Graphics.BufferedBitmap>;
         mOnto = [] as Array<Graphics.Dc>;
         mLights = null;
-        mMotes = null;
     }
 
     private function draw() as Void {
@@ -383,10 +401,7 @@ class Shown {
             if (mLights == null) { mLights = (new Lights()).pictures(); }
             return (mLights as Array<Graphics.BufferedBitmap>)[which];
         }
-        if (from == FROM_MOTE) {
-            if (mMotes == null) { mMotes = blankMotes(); }
-            return (mMotes as Array<Graphics.BufferedBitmap>)[which];
-        }
+        if (from == FROM_MOTE) { return cloud(which); }
         if (from == FROM_BEAM) { return (new Beams([] as Array<Array<Float> >)).picture; }
         if (from == FROM_AROUND) { return (new Impostor(WatchUi.loadResource(aroundData()[which >> 12]) as Array, aroundPictures(which >> 12), [0.0, 0.0, 0.0, 0.0] as Array<Float>)).show(which & 255, which >> 8 & 15); }
         var soft = from == FROM_SPRITE && SOFT_SPRITES.indexOf(which) >= 0 || from == FROM_FIXED && which == FIXED_GLARE;

@@ -247,16 +247,21 @@ class Stage extends WatchUi.View {
         }
     }
 
+    // Lets go of the level, for the next one to be `n`.
+    protected function clear(n as Number) as Void {
+        walls = null;
+        mCast = null;
+        mThrough = null;
+        strike();
+        world = null;
+        number = n;
+    }
+
     protected function enter(n as Number) as Void {
         forgetWords();
         if (world != null && number != n) {
-            walls = null;
-            mCast = null;
-            mThrough = null;
-            strike();
-            world = null;
-            number = n;
             // The next update loads it. A caller may still hold the old one, and there's no room for two.
+            clear(n);
             return;
         }
         number = n;

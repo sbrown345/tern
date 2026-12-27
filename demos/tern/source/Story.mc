@@ -200,8 +200,6 @@ class Story extends Script {
         level.alarm(false);
         for (var i = 0; i < mProps.size(); i++) { turn(i, 0); }
         findPresses();
-        arms = new Arms(self);
-        rush = new Adrenaline(self);
         var from = mOptions[HAS_GIANT] as Array;
         if (from.size() > 0) { giant = new Giant(from, level.shaft); }
         from = mOptions[HAS_MOTES] as Array;
@@ -251,6 +249,9 @@ class Story extends Script {
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
         from = mOptions[HAS_PATROLS] as Array;
         for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
+        // Last, as these hold the story too: one that is left half made for want of graphics memory would never be freed.
+        arms = new Arms(self);
+        rush = new Adrenaline(self);
     }
 
     function isProp(column as Number, row as Number) as Boolean {
@@ -1088,6 +1089,7 @@ class Story extends Script {
         arms = null;
         rush = null;
         mends = null;
+        if (silver != null) { (silver as Silver).body = null; }
     }
 
     // Puts a new drum on the gun at once.

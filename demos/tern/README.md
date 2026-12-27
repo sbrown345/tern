@@ -182,6 +182,7 @@ bun demos/tern/bench/whole.ts out/new.prg out/steps.txt   # the whole story from
 bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
 bun demos/tern/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands
 bun demos/tern/bench/saves.ts out/new.prg out/saves  # every level saved part of the way, loaded and played to its end
+bun demos/tern/bench/memory.ts out/new.prg  # every level left and started again, looking for memory never given back
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 ```
 

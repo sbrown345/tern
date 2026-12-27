@@ -85,6 +85,9 @@ class TernView extends Stage {
     // The saved games, while they are looked through, and the picture of the one in view.
     var saves as Array<Array<Number> > = [] as Array<Array<Number> >;
     var seen as Shown?;
+    // Those of the saves looked at so far, by their number, and whether there is room to draw the next ones early.
+    private var mShown as Dictionary<Number, Shown> = {} as Dictionary<Number, Shown>;
+    private var mEarly as Boolean = true;
     private var mKept as Array?;
 
     function initialize() {
@@ -187,7 +190,7 @@ class TernView extends Stage {
 
     function unlist() as Void {
         menu.close();
-        seen = null;
+        forgetShown();
         listen();
     }
 
@@ -287,13 +290,16 @@ class TernView extends Stage {
             return;
         }
         if (walls != null) { pack(); }
+        mEarly = true;
         menu.look(saves.size());
         listen();
     }
 
     function turn(by as Number) as Void {
         menu.move(by);
-        if (menu.saves) { seen = null; }
+        if (!menu.saves) { return; }
+        seen = null;
+        dropHalves(saves[menu.pick][SAVE_ID]);
     }
 
     function scrap() as Void {
@@ -304,7 +310,7 @@ class TernView extends Stage {
         var a = Application.Storage.getValue("s" + it[SAVE_ID]) as Array?;
         if (a == null) { return; }
         var n = it[SAVE_LEVEL];
-        seen = null;
+        forgetShown();
         refill(n);
         holes = a[1] as Number;
         pastMs = a[2] as Number;
@@ -367,6 +373,7 @@ class TernView extends Stage {
                 return;
             }
             forgetSave(it);
+            mShown.remove(it[SAVE_ID]);
             seen = null;
             browse();
             return;
@@ -462,13 +469,53 @@ class TernView extends Stage {
         if (at == AT_PAUSE) { menu.offerLoad(); }
     }
 
+    private function shownAt(which as Number) as Shown {
+        var id = saves[which][SAVE_ID];
+        var known = mShown[id];
+        if (known == null) {
+            known = new Shown(id, mWidth, mHeight);
+            mShown.put(id, known);
+        }
+        return known;
+    }
+
+    // Draws some of the picture before this one or after it.
+    private function early() as Void {
+        for (var way = 1; way >= -1; way -= 2) {
+            var it = shownAt((menu.pick + way + saves.size()) % saves.size());
+            if (it.done()) { continue; }
+            it.advance(EARLY_FOR_MS);
+            return;
+        }
+    }
+
+    // One that is only half drawn holds many pictures.
+    private function dropHalves(but as Number) as Void {
+        var ids = mShown.keys() as Array<Number>;
+        for (var i = 0; i < ids.size(); i++) {
+            if (ids[i] != but && !(mShown[ids[i]] as Shown).done()) { mShown.remove(ids[i]); }
+        }
+    }
+
+    private function forgetShown() as Void {
+        seen = null;
+        mShown = {} as Dictionary<Number, Shown>;
+    }
+
     private function look(dc as Graphics.Dc) as Void {
         try {
-            if (seen == null) { seen = new Shown(saves[menu.pick][SAVE_ID], mWidth, mHeight); }
-            (seen as Shown).advance();
+            if (seen == null) { seen = shownAt(menu.pick); }
+            var it = seen as Shown;
+            if (!it.done()) { it.advance(DRAWS_FOR_MS); } else if (mEarly && it.settled()) { early(); }
         } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
             pack();
-            seen = null;
+            var it = seen;
+            forgetShown();
+            if (it != null && it.done()) {
+                mEarly = false;
+                seen = it;
+                mShown.put(saves[menu.pick][SAVE_ID], it);
+            }
         }
         (mOverlay as Screens).saved(dc, self);
         WatchUi.requestUpdate();
@@ -505,7 +552,10 @@ class TernView extends Stage {
         mViews = [] as Array<Graphics.BufferedBitmap>;
         if (world != null) {
             part();
-            mLeft = (world as World).script as Story;
+            var story = (world as World).script as Story;
+            mLeft = story;
+            // Its lists are the largest, and a level that starts again is there twice for a moment.
+            story.heart = null;
         }
         if (mThen) {
             mThen = false;
@@ -534,7 +584,14 @@ class TernView extends Stage {
         at = AT_TITLE;
         touch.forget();
         refill(chosen);
-        enter(chosen);
+        mViews = [] as Array<Graphics.BufferedBitmap>;
+        mThen = false;
+        if (world != null) {
+            part();
+            mLeft = (world as World).script as Story;
+        }
+        clear(chosen);
+        if (sound != null) { (sound as Sound).quiet(beds()[chosen]); }
         menu.open(false, savedGames().size() > 0);
         listen();
     }

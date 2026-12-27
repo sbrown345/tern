@@ -16,6 +16,9 @@ class Touch {
     // What the last finger still did when another landed before a frame had seen it lift.
     private var mLeft as String = "";
     private var mDown as Boolean = false;
+    // For a log: how many times a finger moved, and in how many frames one was down.
+    var moves as Number = 0;
+    var held as Number = 0;
     private var mHolds as Boolean = false;
     private var mSwiped as Boolean = false;
     private var mRising as Boolean = false;
@@ -58,6 +61,7 @@ class Touch {
 
     // Returns whether this is the moment it turned out to be a swipe.
     function drag(type as WatchUi.DragType, x as Number, y as Number) as Boolean {
+        moves++;
         var now = System.getTimer();
         if (type == WatchUi.DRAG_TYPE_START) {
             mFromX = x;
@@ -81,6 +85,7 @@ class Touch {
     }
 
     function step(world as World, now as Number) as Void {
+        if (mDown) { held++; }
         if (mZone.length() == 0) { return; }
         if (mLeft.length() > 0) {
             move(world, mLeft, 0.0);

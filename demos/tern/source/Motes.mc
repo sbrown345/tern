@@ -2,11 +2,11 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.WatchUi;
 
 // How wide a cloud is, in squares, and the pixels of its pictures, each for clouds that are farther off.
 const CLOUD_WIDE = 2.4;
 const CLOUD_PIXELS = [288, 144, 72] as Array<Number>;
-const CLOUD_SPECKS = [330, 240, 120] as Array<Number>;
 // Nearer than this a cloud isn't drawn, and from there on it comes in bit by bit.
 const CLOUD_NEAREST = 0.75;
 const CLOUD_WHOLE = 1.5;
@@ -43,22 +43,21 @@ class Motes {
     private var mClouds as Array<Array<Float> > = [] as Array<Array<Float> >;
     private var mPictures as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
-    private var mSeed as Number = 7;
+    private var mSeed as Number = 30391;
     private var mColour as Number;
     // The colour from none of it to all, in the lamps' light that there is.
     private var mTints as Array<Number> = [] as Array<Number>;
     private var mBright as Float = -1.0;
 
     // From west, south to east, north, how low and high they hang, how many there are to a square, and their colour.
-    function initialize(level as Level?, from as Array) {
+    function initialize(level as Level, from as Array) {
         mColour = from[7] as Number;
-        // Now, as it takes most of a second.
-        for (var i = 0; i < CLOUD_PIXELS.size(); i++) { paint(i); }
+        for (var i = 0; i < CLOUD_PIXELS.size(); i++) { mPictures.add(cloud(i)); }
         for (var y = from[1] as Number; y < from[3] as Number; y++) {
             for (var x = from[0] as Number; x < from[2] as Number; x++) {
                 var cell = y * LEVEL_WIDE + x;
-                if ((level as Level).cells[cell] == CELL_SOLID || chance() > from[6] as Float) { continue; }
-                var top = (level as Level).isLow(x + 0.5, y + 0.5) ? WALL : from[5] as Float;
+                if (level.cells[cell] == CELL_SOLID || chance() > from[6] as Float) { continue; }
+                var top = level.isLow(x + 0.5, y + 0.5) ? WALL : from[5] as Float;
                 mClouds.add([x + chance(), y + chance(), (from[4] as Float) + (top - (from[4] as Float)) * chance(), chance() * TURN, cell.toFloat(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] as Array<Float>);
             }
         }
@@ -71,23 +70,6 @@ class Motes {
     private function chance() as Float {
         mSeed = (mSeed * 1103 + 12345) % 65536;
         return mSeed / 65536.0;
-    }
-
-    private function paint(n as Number) as Void {
-        var wide = CLOUD_PIXELS[n];
-        var picture = Graphics.createBufferedBitmap({:width => wide, :height => wide, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
-        var dc = picture.getDc();
-        dc.setColor(0x000000, 0x000000);
-        dc.clear();
-        for (var i = 0; i < CLOUD_SPECKS[n]; i++) {
-            var turn = chance() * TURN;
-            var out = Math.sqrt(chance()) * (0.5 + 0.5 * chance());
-            var light = (70 + 185 * chance() * chance()).toNumber();
-            var size = light > 190 && n < 2 ? 3 : n < 2 ? 2 : 1;
-            dc.setColor(light * 0x010101, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(wide / 2 * (1 + out * Math.sin(turn)), wide / 2 * (1 + out * Math.cos(turn)), size, size);
-        }
-        mPictures.add(picture);
     }
 
     private function push(x as Float, y as Float, z as Float, from as Float, much as Float) as Void {
@@ -200,6 +182,11 @@ class Motes {
     }
 }
 
-function blankMotes() as Array<Graphics.BufferedBitmap> {
-    return (new Motes(null, [0, 0, 0, 0, 0.0, 0.0, 0.0, 0])).pictures();
+// The specks as art/motes.py draws them, from the nearest to the farthest.
+function cloud(which as Number) as Graphics.BufferedBitmap {
+    var ids = [Rez.Drawables.Motes0, Rez.Drawables.Motes1, Rez.Drawables.Motes2] as Array<ResourceId>;
+    var from = WatchUi.loadResource(ids[which]) as WatchUi.BitmapResource;
+    var picture = Graphics.createBufferedBitmap({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+    picture.getDc().drawBitmap(0, 0, from);
+    return picture;
 }

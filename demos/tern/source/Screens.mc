@@ -9,6 +9,8 @@ const AMBER = 0xFFB040;
 const GREEN = 0x60F088;
 const OUT = 0x302820;
 const BLACK = 0x08080C;
+const SAVED_BAR = 0.36;
+const SAVED_BAR_BACK = 0xFF24282E;
 const SAVED_SHADE = 0xB808080C;
 const SAVED_TOP = 0.17;
 const SAVED_FOOT = 0.74;
@@ -199,8 +201,8 @@ class Screens extends Overlay {
         dc.drawText(mWidth / 2, mHeight * 0.06, mSmall, mTimeWords, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // The level, where the player is, then of LOGGED frames: their mean, the longest and how many were slow, and the memory in use in KB.
-    private function log(level as Number, w as World) as Void {
+    // The level, where the player is, then of LOGGED frames: their mean, the longest and how many were slow, the memory in use in KB, how many times a finger moved and in how many of them one was down.
+    private function log(level as Number, w as World, touch as Touch) as Void {
         var now = System.getTimer();
         var ms = now - mLoggedAt;
         mLoggedAt = now;
@@ -210,7 +212,9 @@ class Screens extends Overlay {
         if (ms > mLogs[2] % 10000) { mLogs[2] += ms - mLogs[2] % 10000; }
         if (ms > 80) { mLogs[2] += 10000; }
         if (mLogs[0] < LOGGED) { return; }
-        System.println("T " + (level + 1) + " " + w.x.toNumber() + "," + w.y.toNumber() + " " + (mLogs[1] / LOGGED) + " " + mLogs[2] % 10000 + " " + mLogs[2] / 10000 + " " + System.getSystemStats().usedMemory / 1024);
+        System.println("T " + (level + 1) + " " + w.x.toNumber() + "," + w.y.toNumber() + " " + (mLogs[1] / LOGGED) + " " + mLogs[2] % 10000 + " " + mLogs[2] / 10000 + " " + System.getSystemStats().usedMemory / 1024 + " " + touch.moves + " " + touch.held);
+        touch.moves = 0;
+        touch.held = 0;
         mLogs = [0, 0, 0] as Array<Number>;
     }
 
@@ -218,7 +222,7 @@ class Screens extends Overlay {
         if ((w.script as Story).spaceFor <= 0) { mOutside = null; }
         cover(dc, view, w, kit, lights);
         if ((view as TernView).times) { clocked(dc); }
-        if (DEBUGS && view.at == AT_PLAY) { log(view.number, w); }
+        if (DEBUGS && view.at == AT_PLAY) { log(view.number, w, view.touch); }
     }
 
     private function cover(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
@@ -620,7 +624,20 @@ class Screens extends Overlay {
         var it = view.saves[menu.pick];
         dc.setColor(BLACK, BLACK);
         dc.clear();
-        if (view.seen != null) { dc.drawBitmap(0, 0, (view.seen as Shown).picture); }
+        var seen = view.seen;
+        if (seen != null && seen.done()) {
+            dc.drawBitmap(0, 0, seen.picture);
+            if (seen.dark() > 0) {
+                dc.setFill(seen.dark() << 24);
+                dc.fillRectangle(0, 0, mWidth, mHeight);
+            }
+        } else {
+            var wide = mWidth * SAVED_BAR;
+            dc.setFill(SAVED_BAR_BACK);
+            dc.fillRectangle((mWidth - wide) / 2, mHeight / 2 - 2, wide, 4);
+            dc.setFill(0xFF000000 | AMBER);
+            dc.fillRectangle((mWidth - wide) / 2, mHeight / 2 - 2, seen == null ? 0 : wide * seen.part(), 4);
+        }
         dc.setFill(SAVED_SHADE);
         dc.fillRectangle(0, 0, mWidth, mHeight * SAVED_TOP);
         dc.fillRectangle(0, mHeight * SAVED_FOOT, mWidth, mHeight * (1 - SAVED_FOOT));

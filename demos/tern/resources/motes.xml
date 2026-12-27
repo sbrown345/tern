@@ -1,0 +1,5 @@
+<drawables>
+    <bitmap id="Motes0" filename="kit/motes0.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Motes1" filename="kit/motes1.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="Motes2" filename="kit/motes2.png" dithering="none" automaticPalette="false"/>
+</drawables>

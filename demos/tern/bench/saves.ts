@@ -135,7 +135,7 @@ function check(prg: string, out: string, level: string, part: number) {
   const since = session.sim.clock;
   until(session, "the picture", () => at("view.seen") !== null && at("view.seen.mNext") === at("view.seen.mPieces") && (at("view.seen.mPiece") as Value[]).length === 0);
   const drawnMs = (session.sim.clock - since) / 1000;
-  session.run("wait 100ms");
+  session.run("wait 400ms");
   const now = session.sim.screenshot();
   session.shot(`${name}-saved.png`);
 
