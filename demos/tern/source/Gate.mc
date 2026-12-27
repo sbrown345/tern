@@ -10,6 +10,7 @@ const GATE_TALL = 0.53;
 const GATE_CORNERS = 16;
 const GATE_FEW = 12;
 const FEW_FROM = 2.4;
+const VEILED_FROM = 3.0;
 const FILLS_FROM = 0.85;
 const GATE_NEAREST = 0.05;
 const RING_PART = 0.075;
@@ -206,6 +207,11 @@ class Gate {
         var aside = dx * walls.cos - dy * walls.sin;
         var nearest = ahead - GATE_WIDE;
         return nearest < GATE_NEAREST || (aside < 0 ? -aside : aside) < ahead * (1 + 1 / nearest);
+    }
+
+    // Whether what is beyond can be made out. It takes as long to draw from far off as from close by.
+    function near(walls as Walls) as Boolean {
+        return (x - walls.x) * walls.sin + (y - walls.y) * walls.cos < VEILED_FROM;
     }
 
     // Lights the edge of what `outline` found.

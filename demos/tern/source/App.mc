@@ -19,8 +19,6 @@ const MORE_ROCKETS = "CHARGES";
 // The levels at the end of the list that no other leads to.
 const OFF_STORY = 2;
 // Each drum that a level hands out, and that level's number. Whoever starts at a later one has it already.
-// Of an end's width on the screen.
-const VEILED_TO = 62;
 const FOUND = [[FLARE, 2], [ARC, 3], [RIVETS, 4], [LINKER, 5]] as Array<Array<Number> >;
 
 function listed() as Number {
@@ -515,7 +513,7 @@ class TernView extends Stage {
             if (ranks[n + 1] < 0) { continue; }
             var to;
             var gate = ((w.script as Story).arms as Arms).gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
-            var opens = ((w.script as Story).arms as Arms).linked() && (n == 1 || ranks[2] < 0);
+            var opens = ((w.script as Story).arms as Arms).linked() && (n == 1 || ranks[2] < 0) && gate.near(walls as Walls);
             var own = upTo(book, mFrom, ranks[n + 1], gate);
             to = own >> 10;
             own &= NOT_IN_BOOK;
@@ -596,8 +594,7 @@ class TernView extends Stage {
         var left = box[0] < 0 ? 0 : box[0].toNumber();
         var right = box[2] > mWidth ? mWidth : box[2].toNumber() + 1;
         if (right <= left) { return null; }
-        // Too small for what is beyond to be made out, which would take as long to draw as from close by.
-        if (to == null || right - left < VEILED_TO && box[0] > 0 && box[2] < mWidth) {
+        if (to == null) {
             dc.setColor(dimmed(GATE_COLOURS[gate.which], 0.22), Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon(points);
             return null;
