@@ -1,0 +1,8 @@
+<resources>
+    <jsonData id="Mirror0" filename="mirror0.json"/>
+    <jsonData id="Mirror1" filename="mirror1.json"/>
+    <jsonData id="Mirror2" filename="mirror2.json"/>
+    <jsonData id="Mirror3" filename="mirror3.json"/>
+    <jsonData id="MirrorNearest" filename="mirrorNearest.json"/>
+    <jsonData id="MirrorRound" filename="mirrorRound.json"/>
+</resources>

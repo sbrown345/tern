@@ -223,6 +223,10 @@ class Lights {
         return many > 0 && toX > west && fromX < east && toY > south && fromY < north;
     }
 
+    function light(i as Number) as Array<Float> {
+        return mAll[i];
+    }
+
     function on(tint as Number, x as Float, y as Float) as Number {
         var red = tint >> 16;
         var green = tint >> 8 & 255;

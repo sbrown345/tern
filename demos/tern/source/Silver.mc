@@ -40,8 +40,11 @@ const RISES_OFF = 1.1;
 // From how near to the leak it runs there instead.
 const LEAK_PULLS = 4.6;
 const PLUG_MS = 7000;
-// How much light it throws back, whatever its place has.
-const SILVER_LEAST = 0x5A6068;
+// What it mirrors: a list of colours for each of these ways to look at it.
+const MIRROR_TURNS = 32;
+const MIRROR_NEAR = 14;
+const GLINT_LEAST = 24;
+enum { PLATE_BODY, PLATE_POOL, PLATE_DROP }
 
 // A piece of it. `size` is a part of the whole.
 (:extendedCode)
@@ -124,8 +127,15 @@ class Silver {
     private var mLeak as Array<Number>;
     private var mCells as Array<Numeric>;
     private var mUnit as Float;
-    private var mTint as Number = 0;
     private var mUnlit as Boolean = true;
+    private var mRooms as Array<Array<Number> > = [] as Array<Array<Number> >;
+    private var mNearest as Array<Number>;
+    private var mRound as Array<Number>;
+    // The pictures in hand with the room's colours on them, and which of the sheet's each is, or -1.
+    private var mPlates as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
+    private var mPlated as Array<Number> = [-1, -1, -1] as Array<Number>;
+    private var mSeen as Number = -1;
+    private var mMirrored as Boolean = false;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as Strip;
 
@@ -140,6 +150,20 @@ class Silver {
         mLeak = from[3] as Array<Number>;
         mCells = WatchUi.loadResource(modelCells()[mModel]) as Array<Numeric>;
         mUnit = MODELS[mModel][0];
+        mNearest = WatchUi.loadResource(Rez.JsonData.MirrorNearest) as Array<Number>;
+        mRound = WatchUi.loadResource(Rez.JsonData.MirrorRound) as Array<Number>;
+        var rooms = [Rez.JsonData.Mirror0, Rez.JsonData.Mirror1, Rez.JsonData.Mirror2, Rez.JsonData.Mirror3] as Array<ResourceId>;
+        for (var i = 0; i < rooms.size(); i++) { mRooms.addAll(WatchUi.loadResource(rooms[i]) as Array<Array<Number> >); }
+        var firsts = [0, SILVER_LYING, SILVER_DROP, SILVER_DROP + SILVER_POOLS] as Array<Number>;
+        for (var kind = PLATE_BODY; kind <= PLATE_DROP; kind++) {
+            var wide = 0;
+            var tall = 0;
+            for (var i = firsts[kind]; i < firsts[kind + 1]; i++) {
+                if ((mCells[6 * i + 2] as Number) > wide) { wide = mCells[6 * i + 2] as Number; }
+                if ((mCells[6 * i + 3] as Number) > tall) { tall = mCells[6 * i + 3] as Number; }
+            }
+            mPlates.add(Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap);
+        }
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
     }
 
@@ -356,17 +380,16 @@ class Silver {
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
-        // One light for all of it, once for each picture.
         if (mUnlit) {
             mUnlit = false;
-            light(walls, lights, x, y);
+            reflect(walls, lights, state == SILVER_TEARS ? mTurned : Math.atan2(walls.x - x, walls.y - y).toFloat());
         }
         if (i < drops.size()) {
             var d = drops[i];
             if (d.z <= 0) {
-                pool(dc, walls, d.x, d.y, Math.sqrt(d.size).toFloat() * 0.62, i);
+                pool(dc, walls, d.x, d.y, Math.sqrt(d.size).toFloat() * 0.62);
             } else {
-                drop(dc, walls, d, i);
+                drop(dc, walls, d);
             }
             return;
         }
@@ -375,7 +398,7 @@ class Silver {
             return;
         }
         if (state != SILVER_RISES) {
-            pool(dc, walls, x, y, Math.sqrt(mPooled).toFloat() * 0.62 + 0.03 * Math.sin(mAge / 190.0).toFloat(), 0);
+            pool(dc, walls, x, y, Math.sqrt(mPooled).toFloat() * 0.62 + 0.03 * Math.sin(mAge / 190.0).toFloat());
             return;
         }
         var part = mFor * SILVER_RISES_IN / RISES_IN_MS;
@@ -388,37 +411,83 @@ class Silver {
         var made = body as SilverBody;
         x = made.x;
         y = made.y;
-        light(walls, lights, x, y);
-        if (walls.flip > 0) { pool(dc, walls, x, y, 0.40, 1); }
+        reflect(walls, lights, made.turned);
+        if (walls.flip > 0) { pool(dc, walls, x, y, 0.40); }
         var pose = made.aims ? SILVER_STRIKE : made.poseFor > 0 ? SILVER_STRIKE + 1 : (made.gone * SILVER_STRIDE).toNumber() % SILVER_STRIDE;
         stands(dc, walls, pose, made.turned, made.painFor > 0 ? 0.10 * Math.sin(made.painFor / 24.0).toFloat() : 0.0);
     }
 
-    // What falls on it, and never so little that it is just black.
-    private function light(walls as Walls, lights as Lights, atX as Float, atY as Float) as Void {
-        var tint = walls.level.glows ? walls.level.glow(atX, atY) : UNLIT;
-        if (lights.many > 0) { tint = lights.on(tint, atX, atY); }
-        var out = 0;
-        for (var shift = 16; shift >= 0; shift -= 8) {
-            var least = SILVER_LEAST >> shift & 255;
-            out |= (least + (tint >> shift & 255) * (255 - least) / 255) << shift;
+    // Finds the room's colours as they show in it from here, once a frame. All of it is mirrored if its body is, so that one list does.
+    private function reflect(walls as Walls, lights as Lights, turned as Float) as Void {
+        var dx = x - walls.x;
+        var dy = y - walls.y;
+        var frontX = Math.sin(turned).toFloat() * walls.cos - Math.cos(turned).toFloat() * walls.sin;
+        var frontZ = Math.sin(turned).toFloat() * walls.sin + Math.cos(turned).toFloat() * walls.cos;
+        mMirrored = frontX * (dx * walls.sin + dy * walls.cos) > frontZ * (dx * walls.cos - dy * walls.sin);
+        var turn = (Math.atan2(dx, dy) / Math.PI * MIRROR_TURNS / 2 + MIRROR_TURNS + 0.5).toNumber() % MIRROR_TURNS;
+        var seen = mMirrored ? turn + MIRROR_TURNS : turn;
+        if (lights.many > 0) {
+            seen = -1;
+        } else if (seen == mSeen) {
+            return;
         }
-        mTint = out;
+        mSeen = seen;
+        var colours = [Graphics.COLOR_TRANSPARENT] as Array<Number>;
+        colours.addAll(mRooms[turn]);
+        colours.add(Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < lights.many; i++) { glint(colours, lights.light(i), walls); }
+        (walls.kit.models[mModel] as Graphics.BufferedBitmap).setPalette(mMirrored ? colours.reverse() : colours);
+        mPlated = [-1, -1, -1] as Array<Number>;
     }
 
-    private function put(dc as Graphics.Dc, walls as Walls, at as Number) as Void {
+    // Puts a light where it shows in it.
+    private function glint(colours as Array<Number>, light as Array<Float>, walls as Walls) as Void {
+        var dx = light[L_X] - x;
+        var dy = light[L_Y] - y;
+        var much = 1.6 * (1 / (SOFT + dx * dx + dy * dy) - light[L_LAST]);
+        var red = (light[L_RED] * much).toNumber();
+        var green = (light[L_GREEN] * much).toNumber();
+        var blue = (light[L_BLUE] * much).toNumber();
+        if (red + green + blue < 3 * GLINT_LEAST) { return; }
+        var colour = (red > 255 ? 255 : red) << 16 | (green > 255 ? 255 : green) << 8 | (blue > 255 ? 255 : blue);
+        var half = (colour & 0xFEFEFE) >> 1;
+        // The gun's light can lie past it, and still has to show on this side.
+        dx += walls.x - x;
+        dy += walls.y - y;
+        var right = dx * walls.cos - dy * walls.sin;
+        var ahead = dx * walls.sin + dy * walls.cos;
+        // A little above the middle, where hands and lamps are.
+        var from = mNearest[4 * 16 + ((Math.atan2(ahead, right) / Math.PI + 2) * 8).toNumber() % 16] * MIRROR_NEAR;
+        for (var i = 0; i < MIRROR_NEAR; i++) {
+            var k = mRound[from + i];
+            colours[k] = i < 6 ? colour | 0x404040 : ((colours[k] & 0xFEFEFE) >> 1) + half;
+        }
+    }
+
+    // Puts the room's colours on a picture, unless they are still on it. drawBitmap2 can't draw a picture of numbers itself.
+    private function put(dc as Graphics.Dc, walls as Walls, at as Number, kind as Number) as Void {
         var cells = mCells;
+        var plate = mPlates[kind];
+        var wide = cells[at + 2] as Number;
+        var tall = cells[at + 3] as Number;
+        if (mPlated[kind] != at) {
+            mPlated[kind] = at;
+            var on = plate.getDc();
+            on.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+            on.clear();
+            on.setClip(0, 0, wide, tall);
+            on.drawBitmap(-(cells[at] as Number), -(cells[at + 1] as Number), walls.kit.models[mModel] as Graphics.BufferedBitmap);
+            on.clearClip();
+        }
         var look = mLook;
-        look[:bitmapX] = cells[at] as Number;
-        look[:bitmapY] = cells[at + 1] as Number;
-        look[:bitmapWidth] = cells[at + 2] as Number;
-        look[:bitmapHeight] = cells[at + 3] as Number;
-        look[:tintColor] = walls.flip > 0 ? mTint : dimmed(mTint, MURK);
-        dc.drawBitmap2(0, 0, walls.kit.models[mModel] as Graphics.BufferedBitmap, look);
+        look[:bitmapWidth] = wide;
+        look[:bitmapHeight] = tall;
+        look[:tintColor] = walls.flip > 0 ? 0xFFFFFF : dimmed(0xFFFFFF, MURK);
+        dc.drawBitmap2(0, 0, plate, look);
     }
 
     // `wide` is how many times its picture's size it is.
-    private function pool(dc as Graphics.Dc, walls as Walls, atX as Float, atY as Float, wide as Float, which as Number) as Void {
+    private function pool(dc as Graphics.Dc, walls as Walls, atX as Float, atY as Float, wide as Float) as Void {
         var dx = atX - walls.x;
         var dy = atY - walls.y;
         var ahead = dx * walls.sin + dy * walls.cos;
@@ -426,13 +495,23 @@ class Silver {
         var scale = walls.focal / ahead;
         var grow = scale * mUnit * wide;
         var flat = grow * walls.eye / Math.sqrt(ahead * ahead + walls.eye * walls.eye).toFloat() / POOL_SEEN;
-        var at = 6 * (SILVER_LYING + (mAge / POOL_CHANGES_MS + which) % SILVER_POOLS);
-        mMatrix.setMatrix([grow, 0.0, walls.middle + (dx * walls.cos - dy * walls.sin) * scale - grow * (mCells[at + 4] as Float), 0.0, flat, walls.horizon + walls.eye * scale - flat * (mCells[at + 5] as Float)]);
-        put(dc, walls, at);
+        // All of them change at once, so that they share a plate.
+        var at = 6 * (SILVER_LYING + mAge / POOL_CHANGES_MS % SILVER_POOLS);
+        var side = mMirrored ? -grow : grow;
+        mMatrix.setMatrix([side, 0.0, walls.middle + (dx * walls.cos - dy * walls.sin) * scale - side * footX(at), 0.0, flat, walls.horizon + walls.eye * scale - flat * footY(at)]);
+        put(dc, walls, at, PLATE_POOL);
+    }
+
+    private function footX(at as Number) as Float {
+        return (mCells[at + 4] as Float) - (mCells[at] as Number);
+    }
+
+    private function footY(at as Number) as Float {
+        return (mCells[at + 5] as Float) - (mCells[at + 1] as Number);
     }
 
     // In the air, drawn out along its way over the screen.
-    private function drop(dc as Graphics.Dc, walls as Walls, d as Drop, which as Number) as Void {
+    private function drop(dc as Graphics.Dc, walls as Walls, d as Drop) as Void {
         var dx = d.x - walls.x;
         var dy = d.y - walls.y;
         var ahead = dx * walls.sin + dy * walls.cos;
@@ -445,15 +524,15 @@ class Silver {
         var c = fast > 0.05 ? -d.dz / fast : 1.0;
         var long = grow * (1 + 0.32 * fast);
         var thin = grow / (1 + 0.14 * fast);
-        var at = 6 * (SILVER_DROP + which % SILVER_POOLS);
+        var at = 6 * SILVER_DROP;
         // Drawn out without being turned, so that its light stays on top.
         var a = thin * c * c + long * s * s;
         var b = (long - thin) * s * c;
         var e = thin * s * s + long * c * c;
-        var u = (mCells[at + 4] as Float);
-        var v = (mCells[at + 5] as Float);
-        mMatrix.setMatrix([a, b, walls.middle + (dx * walls.cos - dy * walls.sin) * scale - a * u - b * v, b, e, walls.horizon + (walls.eye - d.z) * scale - b * u - e * v]);
-        put(dc, walls, at);
+        var u = mMirrored ? -footX(at) : footX(at);
+        var v = footY(at);
+        mMatrix.setMatrix([mMirrored ? -a : a, b, walls.middle + (dx * walls.cos - dy * walls.sin) * scale - a * u - b * v, mMirrored ? -b : b, e, walls.horizon + (walls.eye - d.z) * scale - b * u - e * v]);
+        put(dc, walls, at, PLATE_DROP);
     }
 
     // The view of a pose that is the nearest to how it stands, its feet on the floor.
@@ -469,7 +548,7 @@ class Silver {
         var frontZ = s * walls.sin + c * walls.cos;
         var across = frontX * ahead - frontZ * aside;
         var view = (Math.atan2(across.abs(), -frontX * aside - frontZ * ahead) * (SILVER_VIEWS - 1) / Math.PI + 0.5).toNumber();
-        var mirror = across > 0;
+        var mirror = mMirrored;
         // The other half of its stride is the first one mirrored.
         if (mirror && pose < SILVER_STRIDE) { pose = (pose + SILVER_STRIDE / 2) % SILVER_STRIDE; }
         var at = 6 * (pose * SILVER_VIEWS + view);
@@ -477,7 +556,7 @@ class Silver {
         var grow = scale * mUnit;
         var wide = mirror ? -grow : grow;
         var tall = walls.flip * grow;
-        mMatrix.setMatrix([wide, -lean * tall, walls.middle + aside * scale - wide * (mCells[at + 4] as Float) + lean * tall * (mCells[at + 5] as Float), 0.0, tall, walls.horizon + walls.eye * scale - tall * (mCells[at + 5] as Float)]);
-        put(dc, walls, at);
+        mMatrix.setMatrix([wide, -lean * tall, walls.middle + aside * scale - wide * footX(at) + lean * tall * footY(at), 0.0, tall, walls.horizon + walls.eye * scale - tall * footY(at)]);
+        put(dc, walls, at, PLATE_BODY);
     }
 }

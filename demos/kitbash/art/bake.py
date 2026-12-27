@@ -1924,6 +1924,7 @@ const SOFT_SPRITES = {json.dumps([sprites.index(n) for n in K.SOFT])} as Array<N
 const MONSTER_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.MONSTERS])} as Array<Number>;
 const ITEM_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.ITEMS])} as Array<Number>;
 const BARREL_MODEL = {[*K.MODELS].index(K.MODEL_OF["o"]) if "o" in K.MODEL_OF else -1};
+const MIRROR_MODEL = {[*K.MODELS].index("silver") if "silver" in K.MODELS else -1};
 const UNLIT = 0x{K.UNLIT:06X};
 const EYE_SPRITE = {sprites.index(K.EYES) if K.EYES else -1};
 const EYE_PIXELS = {sizes[sprites.index(K.EYES)][0] if K.EYES else 1};

@@ -119,7 +119,7 @@ class Kit {
             var i = mWanted[done - mAhead];
             if (i >= mSheets.size() + mLitSheets.size()) {
                 i -= mSheets.size() + mLitSheets.size();
-                models[i] = whole(modelSheets()[i]);
+                models[i] = i == MIRROR_MODEL ? numbered(modelSheets()[i]) : whole(modelSheets()[i]);
                 cells[i] = WatchUi.loadResource(modelCells()[i]) as Array<Numeric>;
                 done++;
                 return;
@@ -172,6 +172,16 @@ class Kit {
 
     private function whole(id as ResourceId) as Graphics.BufferedBitmap {
         return copied(id, Graphics.ALPHA_BLENDING_PARTIAL);
+    }
+
+    // A picture of numbers up to 255, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
+    private function numbered(id as ResourceId) as Graphics.BufferedBitmap {
+        var numbers = [] as Array<Number>;
+        for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
+        var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+        var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
+        out.getDc().drawBitmap(0, 0, picture);
+        return out;
     }
 
     private function copied(id as ResourceId, edges as Graphics.AlphaBlending) as Graphics.BufferedBitmap {

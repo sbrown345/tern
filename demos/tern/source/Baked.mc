@@ -77,6 +77,7 @@ const SOFT_SPRITES = [40, 41, 29, 30, 31, 32, 19, 20, 21, 22, 23, 24, 25, 26, 27
 const MONSTER_MODELS = [0, 1, -1] as Array<Number>;
 const ITEM_MODELS = [4, 5, -1, 6] as Array<Number>;
 const BARREL_MODEL = 3;
+const MIRROR_MODEL = 15;
 const UNLIT = 0xE0D2BE;
 const EYE_SPRITE = 38;
 const EYE_PIXELS = 20;
