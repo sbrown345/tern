@@ -33,8 +33,10 @@ module Tinker {
         private var mToastEnds as Number = 0;
         private var mRunning as Boolean = false;
         private var mShown as Boolean = true;
+        private var mDialogs as Number = 0;
         private var mOld as Boolean = (System.getDeviceSettings().monkeyVersion as Array<Number>)[0] < 4;
         private var mSaving as Boolean = false;
+        private var mSaveDue as Boolean = false;
         private var mRefreshing as Boolean = false;
         const SAVE_MS = 5000;
 
@@ -60,14 +62,16 @@ module Tinker {
 
         function stop() as Void {
             if (!mRunning) { return; }
-            if (error == null && !mVm.busy) {
+            if (error == null && mVm.busy) { saveKept(true); }
+            else if (error == null) {
                 var last = handlerOf(null, "onClose");
                 if (last != null) {
+                    mNatives.keeper.turnDay();
                     mVm.start(last, []);
                     mVm.run(SLICE);
                 }
                 if (mVm.error != null) { host.stopped(mVm.error as String, mVm.errorAt); }
-                else { saveKept(); }
+                else { saveKept(false); }
             }
             mRunning = false;
             mClock.stop();
@@ -82,15 +86,28 @@ module Tinker {
         function leave() as Void {
             if (!mRunning) { return; }
             stop();
-            // One of its menus or questions may be on top.
-            if (!mShown) { WatchUi.popView(WatchUi.SLIDE_IMMEDIATE); }
+            while (mDialogs > 0) { uncover(WatchUi.SLIDE_IMMEDIATE); }
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         }
+
+        function cover(view as WatchUi.Views, delegate as WatchUi.InputDelegates) as Void {
+            mDialogs++;
+            WatchUi.pushView(view, delegate, WatchUi.SLIDE_LEFT);
+        }
+        function uncover(slide as WatchUi.SlideType) as Void {
+            uncovered();
+            WatchUi.popView(slide);
+        }
+        // The watch closes a question and the keyboard by itself.
+        function uncovered() as Void { if (mDialogs > 0) { mDialogs--; } }
 
         // While another view covers it, its timers wait.
         function show(on as Boolean) as Void {
             mShown = on;
-            if (on) { arm(); } else { mClock.stop(); }
+            if (on) {
+                mDialogs = 0;
+                arm();
+            } else { mClock.stop(); }
         }
 
         private function handlerOf(own as Dictionary?, name as String) as Func? {
@@ -101,8 +118,8 @@ module Tinker {
         function handler(name as String) as Func? { return handlerOf(mNatives.widgets.handlers(), name); }
         function alarmed(name as String) as Void { post(handlerOf(null, "onAlarm"), [name]); }
 
-        private function saveKept() as Boolean {
-            var wrong = mNatives.keeper.save();
+        private function saveKept(held as Boolean) as Boolean {
+            var wrong = mNatives.keeper.save(held);
             if (wrong != null) {
                 mVm.fail(wrong);
                 halt();
@@ -110,8 +127,10 @@ module Tinker {
             return wrong == null;
         }
         function saveSoon() as Void {
+            mSaveDue = mVm.busy;
+            if (mVm.busy) { return; }
             mSaving = false;
-            if (!mVm.busy && error == null) { saveKept(); }
+            if (error == null) { saveKept(false); }
         }
         function refresh(ms as Number) as Void {
             if (mRefreshing) { return; }
@@ -172,14 +191,26 @@ module Tinker {
             if (mNatives.widgets.closeScreen()) { WatchUi.requestUpdate(); } else { leave(); }
         }
 
+        private function holdAndStart(f as Func, args as Array) as Number {
+            var keeper = mNatives.keeper, steps = 0;
+            keeper.turnDay();
+            if (mSaving) { steps = keeper.hold(); } else { keeper.letGo(); }
+            mVm.start(f, args);
+            return steps;
+        }
+
         function work() as Void {
             var steps = mOld ? SLICE / 2 : SLICE;
+            if (mSaveDue && !mVm.busy) {
+                saveSoon();
+                steps = 0;
+            }
             while (mRunning && steps > 0) {
                 if (!mVm.busy) {
-                    if (mWaiting.size() == 0) { break; }
+                    if (mSaveDue || mWaiting.size() == 0) { break; }
                     var next = mWaiting[0] as Array;
                     mWaiting = mWaiting.slice(1, null);
-                    mVm.start(next[0] as Func, next[1] as Array);
+                    steps -= holdAndStart(next[0] as Func, next[1] as Array);
                 }
                 if (!mVm.run(steps)) { break; }
                 if (mVm.error != null) { halt(); return; }
@@ -191,11 +222,12 @@ module Tinker {
                     then.invoke(mVm.result);
                 }
             }
-            if (!mRunning) { return; }
+            if (!mRunning || error != null) { return; }
             if (mVm.busy || mWaiting.size() > 0) { mSlices.start(method(:work), SHORTEST_MS, false); }
             else {
                 WatchUi.requestUpdate();
-                if (!mSaving && mNatives.keeper.busy()) {
+                if (mSaveDue) { mSlices.start(method(:work), SHORTEST_MS, false); }
+                else if (!mSaving && mNatives.keeper.busy()) {
                     mSaving = true;
                     timed(method(:saveSoon), SAVE_MS, false, []);
                 }
@@ -260,7 +292,7 @@ module Tinker {
                 if (!on || ms > 0) { kept.add(t); }
             }
             mTimers = kept;
-            for (var i = 0; i < calls.size(); i++) {
+            for (var i = 0; i < calls.size() && mRunning; i++) {
                 var f = (calls[i] as Array)[0], values = (calls[i] as Array)[1] as Array;
                 if (f == null) { WatchUi.requestUpdate(); }
                 else if (f instanceof Lang.Method) { if (values.size() > 0) { f.invoke(values[0]); } else { f.invoke(); } }
@@ -276,6 +308,7 @@ module Tinker {
 
         function tap(x as Number, y as Number) as Boolean {
             if (error != null) { return false; }
+            if (host.tapped(x, y)) { WatchUi.requestUpdate(); return true; }
             if (answer(mNatives.widgets.tap(x, y)) || answer(mNatives.tapCell(x, y))) { return true; }
             return send("onTap", [x, y]);
         }
@@ -298,6 +331,7 @@ module Tinker {
                 dc.drawText(wide / 2, tall / 2, Graphics.FONT_MEDIUM, "…", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             }
             if (error != null) { drawError(dc, wide, tall); return; }
+            host.drawOver(dc);
             var words = mToast;
             if (words == null) { return; }
             if (System.getTimer() >= mToastEnds) { mToast = null; return; }

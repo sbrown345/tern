@@ -1,8 +1,9 @@
+import { CannotSave } from "../sim/saved-state.ts";
 import type { Simulator } from "../sim/sim.ts";
 import type { NotificationLaunch } from "../toybox/background.ts";
 import { agentTools, offerTools } from "./agent.ts";
 import { boldParts } from "./bold.ts";
-import { Clip, homeScreenIcon, LONGEST_CLIP_S, type Look, takePicture, type Told } from "./capture.ts";
+import { Clip, homeScreenIcon, LONGEST_CLIP_S, type Look, takePicture } from "./capture.ts";
 import { openAppTabs } from "./debug/app-tabs.ts";
 import { CompanionPanel, readCompanion } from "./companion-panel.ts";
 import { DebugPanel } from "./debug/debugger.ts";
@@ -11,19 +12,27 @@ import { Gamepads } from "./gamepad.ts";
 import { readKnob } from "./knobs.ts";
 import type { Visitor } from "./launch.ts";
 import { capOf, isSwipe, type KeyTarget, pageKeys, SIDES } from "./keys.ts";
+import { KeptRun, type Left, textHash } from "./kept-run.ts";
 import { Keyboard, keyLabels } from "./keyboard.ts";
+import { connectTab } from "./live-tab.ts";
 import { WebLink } from "./link.ts";
-import { type Pose, Tilt } from "./motion.ts";
+import { FLAT_MG, type Pose, Tilt } from "./motion.ts";
 import { fromBase64 } from "./bundle.ts";
 import { openAside } from "./player.ts";
 import { recall, remember } from "./remember.ts";
+import { reportZip, type SavedTape } from "./debug/report.ts";
 import { ReportDialog, saveReport } from "./report-dialog.ts";
 import { ScreenLight } from "./screen-light.ts";
 import { Seat } from "./seat.ts";
 import { SimulatePanel } from "./simulate.ts";
 import { Speaker } from "./speaker.ts";
-import { type Action, Deck, type Entry, type Moment } from "./tape.ts";
+import { StateStore } from "./state-store.ts";
+import { type Action, Deck, type Entry, type Moment, tooLong } from "./tape.ts";
+import { fetchMoment, TalkPanel, triedInAddress } from "./talk.ts";
 import { TiltView } from "./tilt-view.ts";
+import { VoiceRecording } from "./voice.ts";
+
+declare const MJ_SERVE_TOKEN: string;
 
 const FRAME_BUDGET_MS = 24;
 const MAX_LAG_MS = 250;
@@ -38,9 +47,13 @@ const OFF_GRID_PX = 0.1;
 const TILT_PX = 104;
 const MARK_EVERY_US = 500_000;
 const KEEP_LINES = 200;
+const KEEP_RUN_EVERY_MS = 1000;
+const SAVE_STATE_EVERY_MS = 10_000;
+const TRY_AGAIN_MS = 250;
 const HIDDEN_SLICE_MS = 500;
 const FACE_AWAKE_MS = 1000;
 const SLEEP_DRAW_MS = 50;
+const LEAD_IN_MS = 3000;
 const STARTING_DRAWN_WITHIN_MS = 200;
 const VOLUME_STEPS: Record<string, number> = { "-": -10, _: -10, "=": 10, "+": 10 };
 
@@ -83,6 +96,9 @@ await showStarting();
 const packed = beside ?? fromBase64(build.text);
 const player = await openAside(packed);
 const { info } = player;
+const trying = MJ_SERVE_TOKEN ? triedInAddress() : null;
+// What the player only tries must not change what the app itself saved.
+if (trying) info.storageKey += ":trying";
 const { profile, kind } = info;
 const keys = pageKeys(info.keys);
 
@@ -121,8 +137,17 @@ const seats: Seat[] = [];
 const sims = () => seats.map((s) => s.sim).filter(Boolean);
 const said: { atMs: number; text: string }[] = [];
 const travelled = new WeakMap<Simulator, number>();
-const deck = new Deck(player.launch, { opened, ...(info.debug && { back: { restored: sit, also: [said] } }) });
-const act = (seat: Seat, ...action: Action) => (deck.replaying ? undefined : deck.act(seats.indexOf(seat), ...action));
+const deck = new Deck(player.launch, { opened, keepFrameTimes: !!MJ_SERVE_TOKEN, ...(info.debug && { back: { restored: sit, also: [said] } }) });
+let playedAgain = false;
+const act = (seat: Seat, ...action: Action) => {
+  if (deck.replaying) return undefined;
+  takeHold();
+  return deck.act(seats.indexOf(seat), ...action);
+};
+const run = (sim: Simulator, untilUs: number, stop: () => boolean) => {
+  takeHold();
+  deck.run(sims().indexOf(sim), untilUs, stop);
+};
 const actOnAll = (...action: Action) => { for (const seat of seats) if (seat.sim) act(seat, ...action); };
 const link = info.phone ? new WebLink(info.link, `${info.storageKey}:web`, info.web, info.companion !== undefined, (phone) => actOnAll("phone", phone)) : null;
 const simulate = new SimulatePanel(info.debug ? info.knobs.filter((key) => key !== "heading") : info.knobs, info.face, kind === "field", sims, actOnAll, info.debug ? undefined : link?.body, info.debug ? null : (open) => { byId("simulated", HTMLButtonElement).ariaPressed = String(open); });
@@ -142,7 +167,10 @@ const debug = info.debug && new DebugPanel({
   act: (...action) => act(selected, ...action),
   restart: (notification) => restart(selected, notification),
   halt: () => { speaker.halt(); releaseAll(); },
-  goTo,
+  goTo(...where) {
+    if (MJ_SERVE_TOKEN && !deck.replaying) voice?.startAnotherPart();
+    return goTo(...where);
+  },
   network: link?.body,
   sensors: { profile, tilt, reads: info.tilt, readsHeading: info.heading, turn: (deg) => simulate.turn("heading", String(deg)), play: (samples) => act(selected, "motion", samples), screen: () => selected.screen, values: simulate.root },
   freshTest: player.forTests,
@@ -158,11 +186,49 @@ const report = new ReportDialog({
 document.body.append(report.root);
 const reportProblem = () => { if (debug) debug.pauseOn("recorder"); else report.open(); };
 byId("problem", HTMLButtonElement).addEventListener("click", reportProblem);
+const talk = MJ_SERVE_TOKEN ? new TalkPanel(MJ_SERVE_TOKEN, {
+  opened: () => { speaker.halt(); releaseAll(); },
+  moment: () => ({ atMs: seats[0]!.sim.nowMs(), frame: seats[0]!.sim.frameCount, view: seats[0]!.sim.views.map((v) => v.view.cls.name).join(" > ") }),
+  run(text, spot) {
+    if (tooLong(deck.tape, deck.now)) throw new Error("The app has been open too long to play again. Restart it first.");
+    deck.flush();
+    return reportZip({ info, sim: seats[0]!.sim, tape: deck.tape, end: deck.now, said, shot: null, spot, wrong: text }, "run.zip", packed, []);
+  },
+  screen: () => seats[0]!.screen,
+  tell,
+}) : null;
+if (talk) {
+  byId("page", HTMLDivElement).append(talk.root, talk.look);
+  for (const type of ["pointerdown", "click"] as const) stage.addEventListener(type, (e) => {
+    if (!talk.isWriting) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (type === "pointerdown") talk.pointAt(e as PointerEvent);
+  }, true);
+}
 let startedAt = 0;
 let tickedAt = performance.now();
 let ticking = 0;
 let agentPlays = false;
+let voice: VoiceRecording | null = null;
+let asksForMicrophone = false;
+const voiceButton = MJ_SERVE_TOKEN ? makeVoiceButton() : null;
+if (talk) makeTalkButton();
 const companion = info.companion === undefined ? null : await openCompanion(info.companion);
+const place = info.debug?.tests?.run || trying ? null : await KeptRun.open(info.storageKey, build.dataset.build!);
+const keptRun = place instanceof KeptRun ? place : null;
+const left = keptRun?.read() ?? null;
+const states = keptRun && await StateStore.open(keptRun.key, build.dataset.build!);
+if (keptRun) {
+  keptRun.onRefuse = (why) => {
+    if (why !== "by hand") tell(`${why === "too long" ? "This has run too long" : "There's no room left in this browser"} to keep your place. If you reload, the app opens again with what it has saved.`);
+  };
+  keptRun.onDrop = (key) => { try { states?.drop(key); } catch (e) { console.warn(e); } };
+}
+let pickingUp: "now" | "skipped" | null = null;
+let keptAtMs = 0;
+let saveStateAtMs = performance.now() + SAVE_STATE_EVERY_MS;
+let refusedStates = 0;
 launch(selected);
 byId("debug", HTMLButtonElement).hidden = !debug;
 byId("debug", HTMLButtonElement).addEventListener("click", () => { debug?.toggle(); if (toolsBeside()) companion?.show(false); });
@@ -198,6 +264,10 @@ function addSeat(root: HTMLElement): Seat {
     touched: select,
     restart,
     openFromGlance: (s) => restart(s),
+    // Until a replay ends, the watch has older data than what is saved.
+    maySave: () => !deck.replaying && !pickingUp,
+    // After a crash, inputs that end before what the app saved couldn't be picked up.
+    saving: keepRun,
   });
   seats.push(seat);
   return seat;
@@ -243,6 +313,7 @@ function sleepingFace(): Simulator {
 
 function launch(seat: Seat, storage = seat.stored(info.storage), notification?: NotificationLaunch) {
   const again = !!seat.sim;
+  if (MJ_SERVE_TOKEN && again) voice?.startAnotherPart();
   act(seat, "open", { ...visitor(), ...(storage && { storage }), ...(notification && { notification }) });
   if (again) debug?.startedAgain(seats.indexOf(seat) ? "2: " : "");
   simulate.apply(seat.sim, (...action) => act(seat, ...action));
@@ -250,6 +321,15 @@ function launch(seat: Seat, storage = seat.stored(info.storage), notification?: 
   lie(seat);
   act(seat, "start");
   startedAt = performance.now() - seat.sim.clock / 1000;
+}
+
+// After a recording, nobody holds what was held in it, and each watch lies as the page shows it.
+function takeHold() {
+  if (!playedAgain) return;
+  playedAgain = false;
+  deck.letGo();
+  const accel = pose?.accel ?? FLAT_MG;
+  for (const [seat, sim] of deck.sims.entries()) if (sim.sensor.moves.at(-1)!.accel.some((mg, axis) => mg !== accel[axis])) deck.act(seat, "tilt", ...accel);
 }
 
 function lie(seat: Seat) {
@@ -299,14 +379,128 @@ async function goTo(tape: Entry[], end: Moment, stopAtFrame = Infinity): Promise
   }
   // An input in the list says when it was, not in which frame, so the first time through only finds the frame.
   if (!caught && drawn() > 0) return goTo(tape, { ...end, frame: drawn() });
+  arrived(() => debug?.rewound());
+}
+
+function arrived(tellTools: () => void) {
+  playedAgain = true;
   deck.resume();
   for (const seat of seats) { seat.sim.sounds.length = 0; seat.save(); }
   startedAt = performance.now() - seats[0]!.sim.clock / 1000;
   markedUs = seats[0]!.sim.clock;
   showSeats();
-  debug?.rewound();
+  tellTools();
   for (const seat of seats) afterRun(seat, true);
   nextTick();
+}
+
+// Plays what was kept before the page was reloaded, to where it was then.
+async function pickUp({ run, tape, end, selected: chosen, savedMs, behind, otherBuild, storage }: Left): Promise<boolean> {
+  pickingUp = "now";
+  keptRun!.trying();
+  let kept = otherBuild ? null : await states?.read(run).catch((e: unknown) => void console.warn(e)) ?? null;
+  if (kept && kept.saved.entries > tape.length) kept = null;
+  let wrong: unknown;
+  const showFar = (far: number) => seats[0]!.show(`${otherBuild ? "New build. Playing it to where you were" : "Picking up where you left off"}… ${Math.round(far * 100)}%\n\nTap to start again`);
+  showFar(0);
+  const playAgain = async (start?: Parameters<Deck["replay"]>[5]) => {
+    for (const far of deck.replay(tape, end, () => pickingUp === "skipped", undefined, undefined, start, otherBuild)) {
+      showFar(far);
+      await new Promise((done) => setTimeout(done));
+    }
+    if (deck.marks.some((m) => !m.same)) throw new Error("the screen isn't the one it was");
+  };
+  try {
+    if (kept) {
+      const { saved, said: before } = kept;
+      await playAgain({ saved, restored: () => { said.splice(0, said.length, ...before); } });
+    }
+  } catch (e) {
+    console.warn("The saved state couldn't be used, so the whole run plays again.", e);
+    kept = null;
+    deck.checkpoints?.forget();
+  }
+  try {
+    if (!kept) await playAgain();
+  } catch (e) { wrong = e; }
+  const skipped = pickingUp !== "now", newer = !skipped && !wrong && (otherBuild ? storage !== undefined && storage !== textHash(seats[0]!.storedNow) : deck.sims.some((_, i) => seats[i]!.savedIsOther(info.storage)));
+  pickingUp = null;
+  if (skipped || wrong || newer) {
+    if (wrong) console.error(wrong);
+    while (seats.length > 1) {
+      if (deck.sims.length > 1) act(seats.at(-1)!, "close");
+      dropSecond();
+    }
+    launch(seats[0]!);
+    keepRun();
+    debug?.restarted();
+    if (newer) tell("What the app saved is newer than where you left off, so it opened again with that.");
+    else if (wrong) tell("The page couldn't pick up where you left off, so the app opened again with what it had saved.");
+    return false;
+  }
+  if (kept) keptRun!.goOn(run, deck.tape);
+  while (seats.length > deck.sims.length) dropSecond();
+  for (const seat of seats) seat.use(seat.sim);
+  const awayS = (Date.now() - savedMs) / 1000;
+  if (!info.watch?.some(([key]) => key === "time")) for (const seat of seats) act(seat, "epoch", seat.sim.epochS + awayS);
+  simulate.takeUp(deck.tape, seats[0]!.sim);
+  arrived(() => debug?.restarted());
+  if (seats[chosen]) select(seats[chosen]);
+  if (seats[0]!.sim.crash) return true;
+  tell(otherBuild ? "This is the new build, where you were. If the edit changes how the game plays, your moves may lead somewhere else." : behind ? "Picked up a little before where you left off: this browser had no room for the rest." : "Picked up where you left off.", { label: "Start again", run: () => restartByHand(seats[0]!) });
+  return true;
+}
+
+// Plays a note's run on this build to just before the note, and hands over.
+async function playMoment({ tape, end }: SavedTape) {
+  const untilUs = Math.max(0, end.clockUs - LEAD_IN_MS * 1000), before = tape.filter(([, , clockUs, what], i) => i === 0 || clockUs <= untilUs || what === "frames");
+  pickingUp = "now";
+  try {
+    for (const far of deck.replay(before, { entries: 0, ticks: 0, clockUs: untilUs, frame: 0 }, () => pickingUp === "skipped", undefined, undefined, undefined, true)) {
+      seats[0]!.show(`Playing to your note… ${Math.round(far * 100)}%\n\nTap to start again`);
+      await new Promise((done) => setTimeout(done));
+    }
+  } finally {
+    const skipped = pickingUp !== "now";
+    pickingUp = null;
+    if (skipped) launch(seats[0]!);
+  }
+  while (seats.length > deck.sims.length) dropSecond();
+  for (const seat of seats) seat.use(seat.sim);
+  simulate.takeUp(deck.tape, seats[0]!.sim);
+  arrived(() => debug?.restarted());
+  if (!seats[0]!.sim.crash) tell("This is just before your note. Play on.");
+}
+
+function keepRun() {
+  if (!keptRun || deck.replaying || pickingUp) return;
+  keptAtMs = performance.now();
+  if (seats[0]!.down) keptRun.forget("ended");
+  else {
+    deck.flush();
+    keptRun.keep(deck.tape, deck.now, Date.now(), seats.indexOf(selected), textHash(seats[0]!.known));
+  }
+}
+
+function saveState() {
+  if (!states || performance.now() < saveStateAtMs) return;
+  keepRun();
+  if (!keptRun!.run) return;
+  let saved = null;
+  try {
+    saved = deck.save(states.has);
+  } catch (e) {
+    if (!(e instanceof CannotSave)) {
+      saveStateAtMs = Infinity;
+      return console.warn("The app's state can't be saved, so a reload plays the whole run again.", e);
+    }
+  }
+  refusedStates = saved ? 0 : refusedStates + 1;
+  saveStateAtMs = performance.now() + (saved ? SAVE_STATE_EVERY_MS : Math.min(SAVE_STATE_EVERY_MS, TRY_AGAIN_MS * 2 ** refusedStates));
+  if (!saved) return;
+  const saving = saveStateAtMs;
+  saveStateAtMs = Infinity;
+  states.save(keptRun!.run, saved, said.slice()).then(() => { saveStateAtMs = saving; }, (e: unknown) => console.warn("The app's state can't be saved here, so a reload plays the whole run again.", e));
 }
 
 function dropSecond() {
@@ -316,6 +510,7 @@ function dropSecond() {
 }
 
 function restart(seat: Seat, notification?: NotificationLaunch, storage = seat.storageNow()) {
+  if (pickingUp) pickingUp = "skipped";
   if (deck.replaying) return;
   speaker.halt();
   launch(seat, storage, notification);
@@ -324,6 +519,7 @@ function restart(seat: Seat, notification?: NotificationLaunch, storage = seat.s
 }
 
 function restartByHand(seat: Seat) {
+  if (pickingUp) pickingUp = "skipped";
   if (deck.replaying) return;
   const which = seats.length > 1 ? `Watch ${seats.indexOf(seat) + 1}` : info.title;
   if (seat.showsGlance) showGlance(seat);
@@ -361,6 +557,8 @@ function showSeats() {
 
 function toggleSecond() {
   if (deck.replaying) return;
+  if (voice) return tell("Stop recording your voice first.");
+  if (asksForMicrophone) return tell("Answer the browser's question about the microphone first.");
   const [first, other] = seats;
   if (clip) void film();
   if (other) {
@@ -390,14 +588,14 @@ function nextTick() {
 
 function stepFrame(sim: Simulator, now: number) {
   const from = sim.frameCount;
-  deck.run(sims().indexOf(sim), sim.clock + STEP_AT_MOST_US, () => sim.frameCount > from || !!debug?.paused);
+  run(sim, sim.clock + STEP_AT_MOST_US, () => sim.frameCount > from || !!debug?.paused);
   startedAt = now - sim.clock / 1000;
 }
 
 function play(sim: Simulator, now: number) {
   if (now - startedAt - sim.clock / 1000 > MAX_LAG_MS) startedAt = now - sim.clock / 1000;
   const deadline = performance.now() + FRAME_BUDGET_MS;
-  deck.run(sims().indexOf(sim), (now - startedAt) * 1000, () => performance.now() > deadline || !!debug?.frozen);
+  run(sim, (now - startedAt) * 1000, () => performance.now() > deadline || !!debug?.frozen);
 }
 
 function moveOn(seat: Seat) {
@@ -419,7 +617,11 @@ function mark() {
 function tick(now: number) {
   keepExact();
   if (deck.replaying) return;
-  if (report.isOpen) {
+  if (MJ_SERVE_TOKEN && voice) {
+    voice.tick();
+    voiceButton!.querySelector("span")!.textContent = voice.time;
+  }
+  if (report.isOpen || talk?.isWriting || talk?.look.open) {
     startedAt += now - tickedAt;
     tickedAt = now;
     return nextTick();
@@ -444,6 +646,7 @@ function tick(now: number) {
     else play(leading.sim, now);
   } catch (e) {
     console.error(e);
+    if (MJ_SERVE_TOKEN) voice?.tick();
     for (const seat of seats) seat.show(`The simulator stopped: ${e instanceof Error ? e.message : String(e)}\n\nTap to restart`);
     return;
   }
@@ -459,7 +662,10 @@ function settle(stepping: boolean) {
   if (debug?.paused) debug.update();
   for (const seat of seats) if (!seat.down) afterRun(seat, stepping);
   if (!stepping) for (const seat of seats) if (!seat.down) moveOn(seat);
+  if (MJ_SERVE_TOKEN) voice?.tick();
   mark();
+  if (performance.now() - keptAtMs > KEEP_RUN_EVERY_MS || seats[0]!.down) keepRun();
+  saveState();
 }
 
 // Runs the watch as fast as it goes, for an agent. A hidden tab gets no animation frames, and only one timer a second.
@@ -467,15 +673,18 @@ async function advance(ms: number) {
   const untilUs = selected.sim.clock + ms * 1000;
   while (!selected.down && !debug?.paused && selected.sim.clock < untilUs) {
     const slice = performance.now() + (document.hidden ? HIDDEN_SLICE_MS : FRAME_BUDGET_MS);
-    deck.run(seats.indexOf(selected), untilUs, () => performance.now() > slice || !!debug?.paused);
+    run(selected.sim, untilUs, () => performance.now() > slice || !!debug?.paused);
     settle(false);
     await new Promise((done) => setTimeout(done));
+    if (MJ_SERVE_TOKEN) liveTab?.check();
+    if (!agentPlays) throw new Error("the player took over");
   }
 }
 
 function playByAgent(on: boolean) {
   if (agentPlays === on) return;
   agentPlays = on;
+  if (!on) for (const seat of seats) seat.releaseAll();
   startedAt = performance.now() - selected.sim.clock / 1000;
   speaker.halt();
   tell(on ? "An agent is playing. The watch waits between its moves. Press a key or click to take over." : "");
@@ -542,10 +751,10 @@ byId("simulated", HTMLButtonElement).addEventListener("click", () => { if (debug
 
 let noted = 0;
 
-function tell(text: string, offer?: Told["offer"]) {
+function tell(text: string, ...offers: { label: string; run(): void }[]) {
   clearTimeout(noted);
   note.textContent = text;
-  if (offer) {
+  for (const offer of offers) {
     const button = document.createElement("button");
     button.textContent = offer.label;
     button.addEventListener("click", offer.run);
@@ -557,20 +766,81 @@ function tell(text: string, offer?: Told["offer"]) {
 
 const look: Look = { title: info.title, background: getComputedStyle(document.documentElement).getPropertyValue("--bg"), round: profile.round };
 const screens = () => seats.map((s) => s.screen);
-const picture = () => void takePicture(screens(), look).then(({ text, offer }) => tell(text, offer));
+const picture = () => void takePicture(screens(), look).then(({ text, offer }) => tell(text, ...(offer ? [offer] : [])));
 let clip: Clip | null = null;
+let clipEnds: ReturnType<typeof setTimeout> | undefined;
 
 function filming(now: Clip) {
   now.frame();
   record.querySelector("span")!.textContent = `${Math.floor(now.seconds / 60)}:${String(Math.floor(now.seconds % 60)).padStart(2, "0")}`;
-  if (now.seconds >= LONGEST_CLIP_S) void film();
 }
 
 async function film() {
   const done = clip;
+  clearTimeout(clipEnds);
   clip = done || !Clip.supported ? null : new Clip(screens, look, speaker.stream());
+  if (clip) clipEnds = setTimeout(() => void film(), LONGEST_CLIP_S * 1000);
   record.ariaPressed = String(!!clip);
   if (done) tell(await done.finish());
+}
+
+function makeVoiceButton() {
+  const button = record.cloneNode(true) as HTMLButtonElement;
+  Object.assign(button, { id: "voice", ariaLabel: "Record with your voice", title: "Record what you play and say, for your agent" });
+  button.querySelector("svg")!.innerHTML = '<path class="off" d="M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="on" d="M7 7h10v10H7z"/>';
+  button.addEventListener("click", () => void talkAloud());
+  record.after(button);
+  return button;
+}
+
+function makeTalkButton() {
+  const button = h("button", { id: "say", ariaLabel: "Say something", title: "Tell your agent something about this moment (N)" });
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-4.5 4v-4H4z"/></svg>';
+  button.append(h("span", { textContent: "Say something" }));
+  button.addEventListener("click", () => talk!.write());
+  byId("code", HTMLButtonElement).before(button);
+}
+
+async function talkAloud() {
+  if (voice) return voice.stop();
+  if (seats.length > 1) return tell("Close the second watch first. A voice recording follows one watch.");
+  if (tooLong(deck.tape, deck.now)) return tell("The app has been open too long to play again. Restart it, then record.");
+  voiceButton!.disabled = asksForMicrophone = true;
+  try {
+    voice = await VoiceRecording.start({
+      app: info.title, device: profile.id,
+      watchMs: () => seats[0]!.sim.nowMs(),
+      inputs: (file) => ({ name: file, bytes: reportZip({ info, sim: seats[0]!.sim, tape: deck.tape, end: deck.now, said, shot: null, spot: null, wrong: "Recorded with the player's voice. RECORDING.md beside this file has the times." }, file, packed, []) }),
+      ended: () => void keepVoice(),
+    });
+    voiceButton!.ariaPressed = "true";
+    nextTick();
+  } catch (e) {
+    tell(`Your voice can't be recorded. ${e instanceof Error ? e.message : String(e)}`);
+  } finally { voiceButton!.disabled = asksForMicrophone = false; }
+}
+
+async function keepVoice() {
+  const done = voice!;
+  voice = null;
+  voiceButton!.ariaPressed = "false";
+  voiceButton!.disabled = true;
+  tell("Saving the recording…");
+  try {
+    const saved = await done.save(MJ_SERVE_TOKEN);
+    if ("path" in saved) {
+      const play = `/play/${saved.path.split(/[\\/]/).at(-1)}`;
+      debug?.note(`Recording saved to ${saved.path}\nWatch it at ${location.origin}${play}`);
+      tell(`Saved to ${saved.path}${saved.missing && `. ${saved.missing}`}`, { label: "Watch it", run: () => void open(play) }, { label: "Copy the path", run: () => void navigator.clipboard.writeText(saved.path) }, { label: "Close", run: () => tell("") });
+      clearTimeout(noted);
+    } else tell(`mj serve didn't take the recording, so the browser downloaded ${saved.downloaded}. Unzip it for your agent. ${saved.missing}`);
+  } catch (e) {
+    console.error(e);
+    tell(`The recording couldn't be saved. ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    voiceButton!.disabled = false;
+    setTimeout(() => { if (!voice) VoiceRecording.release(); }, NOTE_MS);
+  }
 }
 
 record.hidden = !Clip.supported;
@@ -582,6 +852,7 @@ function drawKeyboard() {
   keyboard.show(labels, {
     p: "Picture", o: "1:1 pixels", e: "Expand", m: "Mute", "-": "Quieter", "=": "Louder",
     ...(Clip.supported && { r: "Record" }),
+    ...(talk && { n: "Say something" }),
     ...(document.fullscreenEnabled && { f: "Full screen" }),
     ...(tiltControl && { w: "Tilt", a: "Tilt", s: "Tilt", d: "Tilt" }),
     ...(seats.length > 1 && { 1: "Watch 1", 2: "Watch 2" }),
@@ -607,13 +878,17 @@ new ResizeObserver(fitKeyboard).observe(byId("page", HTMLDivElement));
 
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target !== volume && e.target.matches("input, textarea, select, #companion *");
 
+// Shift can change what a key types while it's down.
+const typedByCode = new Map<string, string>();
 document.addEventListener("keydown", (e) => {
-  if (typing(e) || report.isOpen) return;
+  if (talk?.isWriting && e.key === "Escape") return talk.cancel();
+  if (typing(e) || report.isOpen || talk?.isWriting || talk?.look.open) return;
   const key = e.key.toLowerCase(), own = key in info.keys, target = keys[key];
   // Ctrl is Start, so the watch's other keys have to work while it's down. Ctrl with a letter stays the browser's.
   const browserShortcut = e.ctrlKey && (key.length === 1 || !target);
   if (browserShortcut || e.metaKey || e.altKey) return;
   if (e.key.length === 1 && selected.focusText()) return;
+  if (e.code && !e.repeat) typedByCode.set(e.code, key);
   keyboard.press(key, true);
   if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement && e.target.closest("#bar, #row, #simulate")) return;
   const shortcut = own ? undefined : SHORTCUTS[key];
@@ -628,7 +903,8 @@ document.addEventListener("keydown", (e) => {
   if (!e.repeat) selected.keyDown(key, target);
 });
 document.addEventListener("keyup", (e) => {
-  const key = e.key.toLowerCase();
+  const key = typedByCode.get(e.code) ?? e.key.toLowerCase();
+  typedByCode.delete(e.code);
   tilt.key(key, false);
   keyboard.press(key, false);
   selected.keyUp(key);
@@ -637,14 +913,17 @@ document.addEventListener("keyup", (e) => {
 const menuPress = menuHeldOn === "esc" ? "back" : menuHeldOn ?? "menu";
 const seatOf = (number: number) => (number < seats.length && navigator.getGamepads().filter(Boolean).length > 1 ? seats[number]! : selected);
 const padTarget = (key: string): KeyTarget => SIDES[key] ?? { button: key === "menu" ? menuPress : key };
+const padSeats = new Map<string, Seat>();
 const pads = new Gamepads({
   press(number, key) {
+    if (MJ_SERVE_TOKEN) takeOver();
     const seat = seatOf(number);
     if (seat.down) return key === "enter" ? restart(seat) : undefined;
+    padSeats.set(`${number} ${key}`, seat);
     seat.keyDown(key, padTarget(key));
   },
   release(number, key) {
-    seatOf(number).keyUp(key);
+    padSeats.get(`${number} ${key}`)?.keyUp(key);
   },
   ...(tiltControl && { lean: (x, y) => tilt.lean(x, y) }),
 });
@@ -655,12 +934,19 @@ const releaseAll = () => {
   for (const seat of seats) seat.releaseAll();
 };
 addEventListener("blur", releaseAll);
+addEventListener("focus", () => { if (!pickingUp) nextTick(); });
 byId("page", HTMLDivElement).addEventListener("contextmenu", (e) => { if ((e as PointerEvent).pointerType !== "mouse") e.preventDefault(); });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
   releaseAll();
   for (const seat of seats) seat.saveIfWritten();
+  keepRun();
   speaker.halt();
+});
+addEventListener("pagehide", () => {
+  for (const seat of seats) seat.saveIfWritten();
+  if (pickingUp) keptRun?.notStuck();
+  else keepRun();
 });
 
 let expanded = false;
@@ -725,7 +1011,7 @@ function nextScale() {
   keepExact();
 }
 
-const SHORTCUTS: Record<string, () => void> = { m: toggleMute, o: nextScale, e: toggleExpand, f: toggleFullscreen, p: picture, ...(Clip.supported && { r: () => void film() }), 1: () => select(seats[0]!), 2: () => select(seats[1] ?? seats[0]!) };
+const SHORTCUTS: Record<string, () => void> = { m: toggleMute, o: nextScale, e: toggleExpand, f: toggleFullscreen, p: picture, ...(Clip.supported && { r: () => void film() }), ...(talk && { n: () => talk.write() }), 1: () => select(seats[0]!), 2: () => select(seats[1] ?? seats[0]!) };
 
 fullscreen.hidden = !document.fullscreenEnabled;
 byId("installs", HTMLParagraphElement).hidden = document.fullscreenEnabled || !matchMedia("(pointer: coarse)").matches || matchMedia("(display-mode: standalone)").matches;
@@ -763,7 +1049,11 @@ mute.addEventListener("click", toggleMute);
 // A finger allows sound when it lifts, and a mouse when it presses.
 for (const type of ["pointerdown", "pointerup", "touchend"]) addEventListener(type, () => { speaker.wake(); screenLight.extend(); }, true);
 
-for (const type of ["pointerdown", "keydown"]) addEventListener(type, (e) => { if (e.isTrusted) playByAgent(false); }, true);
+function takeOver() {
+  if (MJ_SERVE_TOKEN) liveTab?.takeover();
+  playByAgent(false);
+}
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, (e) => { if (e.isTrusted) takeOver(); }, true);
 if (info.webmcp) offerTools([...agentTools({
   info, said, debug,
   others: builds.filter((b) => b !== build).map((b) => ({ name: b.dataset.name!, open: `#watch=${b.dataset.device}` })),
@@ -776,10 +1066,59 @@ if (info.webmcp) offerTools([...agentTools({
   read: () => Object.fromEntries(info.knobs.map((key) => [key, readKnob(selected.sim, key)])),
 }), ...(companion?.tools ?? []).map((tool) => ({ ...tool, execute(input: Record<string, unknown>) { playByAgent(true); return tool.execute(input); } }))]);
 
-if (info.watches === 2) toggleSecond();
+const liveTab = MJ_SERVE_TOKEN ? connectTab(MJ_SERVE_TOKEN, {
+  title: info.title, watch: profile.name,
+  hear: (heard) => talk!.hear(heard),
+  showSession: (id) => debug?.showSession(id),
+  screen: () => selected.screen,
+  playing: () => agentPlays,
+  playerInput: () => selected.hasInput,
+  hand: {
+    press(button) {
+      takeOver();
+      if (!selected.down) selected.press(button);
+      else if (button === "enter") restart(selected);
+    },
+    release: (button) => { for (const seat of seats) seat.release(button); },
+    land(x, y) {
+      takeOver();
+      if (selected.down) restart(selected);
+      else selected.land(x, y);
+    },
+    move: (x, y) => { for (const seat of seats) seat.move(x, y); },
+    lift: () => { for (const seat of seats) seat.lift(); },
+  },
+  pause: () => playByAgent(true),
+  release: () => { selected.releaseAll(); playByAgent(false); },
+  inspect: (source) => debug!.evaluate(source),
+  step() {
+    if (selected.down) throw new Error("The app isn't running. Use restart");
+    playByAgent(true);
+    debug?.resume();
+    const { sim } = selected, before = sim.frameCount;
+    act(selected, "redraw");
+    stepFrame(sim, performance.now());
+    settle(true);
+    if (sim.frameCount === before) throw new Error("No frame drawn");
+  },
+}) : undefined;
+
+const pickedUp = left !== null && typeof left !== "string" && await pickUp(left);
+if (trying) {
+  try { await playMoment(await fetchMoment(MJ_SERVE_TOKEN, trying.note)); }
+  catch (e) { tell(`Your note's moment couldn't be played. ${e instanceof Error ? e.message : String(e)}`); }
+}
+const ranHere = (history.state as { ranApp?: string } | null)?.ranApp === info.storageKey;
+try { history.replaceState({ ranApp: info.storageKey }, ""); } catch (e) { console.warn(e); }
+if (left === "another build") tell("The app has changed, so it opened again with what it had saved.");
+else if (left === "another tab") tell("Another tab has the place this one had, so the app opened again with what it had saved.");
+else if (place === "too many tabs") tell("Too many tabs have this app open to keep your place in this one. If you reload it, the app opens again with what it has saved.");
+else if (left === "refused" || (place && !left && ranHere)) tell("This browser couldn't keep your place, so the app opened again with what it had saved.");
+if (info.watches === 2 && !pickedUp) toggleSecond();
 else showSeats();
 fitBar();
 showMode();
 if (info.debug?.tests?.run && debug) debug.runTests();
 addEventListener("gamepadconnected", () => { tell("Gamepad: A is Start, B is Back, X is Light, Y opens the menu."); nextTick(); });
 nextTick();
+talk?.takeUpDraft();

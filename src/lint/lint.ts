@@ -63,7 +63,7 @@ const HAZARDS: Record<string, { rule: string; severity: Finding["severity"]; mes
 };
 
 // The compiler's name for a private member: <globals/Shop/<>mTown>.
-const PRIVATE_NAME = /<globals\/[^<>]*<>([^<>]+)>/g;
+export const PRIVATE_NAME = /<globals\/[^<>]*<>([^<>]+)>/g;
 
 interface LintOptions {
   ciq: string;
@@ -176,23 +176,25 @@ export function lintReport(prg: Prg, opts: LintOptions): { findings: Finding[]; 
   if (usesModule("BluetoothLowEnergy")) {
     out.push({ severity: "info", rule: "simulator", message: "The app uses Toybox.BluetoothLowEnergy: pass --ble <spec.json> to simulate a peripheral in mj, or test radio behaviour on the watch." });
   }
-  out.push(...lintHidden(prg, where));
   const functions = analyzeBytecode(prg);
+  out.push(...lintHidden(prg, functions, where));
   out.push(...lintArity(functions, api, where), ...lintUpdateCalls(functions, profile, where));
   if (isReleaseBuild(prg)) out.push(...lintReleasePrintln(functions, where));
   const onDrag = functions.filter((f) => f.name === "onDrag").map((f) => where(f.pc));
   if (onDrag.length && profile.touch) out.push(dragFinding(profile, onDrag.join(", ")));
   const perf = lintPerformance(prg, functions, profile, where);
-  out.push(...lintStack(functions, profile, where, opts.stackReport ?? false), ...perf);
+  out.push(...lintStack(functions, profile, where, opts.stackReport ?? false), ...perf.map(({ source, ...finding }) => finding));
   const rank = { error: 0, warn: 1, info: 2 };
   const findings = groupInfoFindings(out).map((f) => ({ ...f, message: f.message.replace(PRIVATE_NAME, "$1") }));
   return { findings: findings.sort((a, b) => rank[a.severity] - rank[b.severity]), perf };
 }
 
+export const shortFile = (file: string) => file.split("/").slice(-2).join("/");
+
 function whereFor(prg: Prg): (pc: number) => string {
   return (pc) => {
     const l = lineFor(prg, pc);
-    return l ? `${l.file.split("/").slice(-2).join("/")}:${l.line}` : `pc ${pc}`;
+    return l ? `${shortFile(l.file)}:${l.line}` : `pc ${pc}`;
   };
 }
 

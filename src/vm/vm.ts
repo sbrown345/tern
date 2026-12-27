@@ -5,8 +5,9 @@
 // fixtures/semantics).
 
 import type { LongShiftRule } from "../sim/profile.ts";
-import { codePc, containerStrings, FIELD_STATIC, FIELD_HIDDEN, lineFor, SPACE, space, VT, type ClassDef, type Prg } from "../prg/reader.ts";
+import { codePc, containerStrings, FIELD_CONST, FIELD_STATIC, FIELD_HIDDEN, lineFor, SPACE, space, VT, type ClassDef, type Prg } from "../prg/reader.ts";
 import {
+  charText,
   f32,
   fmtFloat,
   isFn,
@@ -19,15 +20,19 @@ import {
   MMethod,
   MModule,
   MObj,
+  MStaticSelf,
   MSym,
   newBytes,
+  ConstantString,
   newStr,
   isStr,
   typeName,
   type Fn,
   type NativeImpl,
   type Value,
+  StoredObject,
 } from "./values.ts";
+import { arrayBytes, byteArrayBytes, dictBytes, ownBytes } from "../sim/heap.ts";
 
 export const OP = {
   NOP: 0, RESERVE: 1, POP: 2, ADD: 3, SUB: 4, MUL: 5, DIV: 6, AND: 7, OR: 8, MOD: 9, SHL: 10, SHR: 11, XOR: 12,
@@ -96,13 +101,14 @@ export interface CodeProfile {
 
 export interface VmHooks {
   println?: (s: string) => void;
+  caught?: () => void;
 }
 
 export interface SimHost {
   chargeNative(fn: Fn): void;
   afterNative(fn: Fn): void;
-  alloc(bytes: number): void;
-  onAlloc(bytes: number): void;
+  onAlloc(bytes: number, replaces?: number): void;
+  onNewObject(cls: MClass): void;
   onArrayAlloc(pc: number): void;
   onCallArgs(n: number): void;
   onScopeWalk(): void;
@@ -111,7 +117,10 @@ export interface SimHost {
   onStringEq(where: string): void;
   onWideArith(): void;
   apiHas(scope: string, name: string): boolean;
+  isAlive(v: Value): boolean;
   apiAllowed(scope: string, name: string): boolean;
+  isResource(id: number): boolean;
+  refuseModule(name: string): void;
   differs(key: string, text: string): void;
   warn(kind: string, text: string): void;
   charge(name: string, us: number): void;
@@ -140,6 +149,7 @@ export class VM {
   native = new Map<string, MClass | MModule>(); // "Toybox.Graphics.Dc" -> class/module
   containerCache = new Map<number, (vm: VM) => Value>();
   ops = 0;
+  private initializersRun = 0;
   opHist = new Float64Array(80);
   watchdogOpsPerCallback = 200_000;
   watchdogBase = 0;
@@ -186,6 +196,14 @@ export class VM {
     this.toybox = new MModule("Toybox", "Toybox", null);
     this.native.set("Toybox", this.toybox);
     this.toyboxSym = prg.symbolIds.get("Toybox") ?? -2;
+  }
+
+  private identities = new Map<object, number>();
+  private lastIdentity = 0;
+  identityHash(v: object): number {
+    let id = this.identities.get(v);
+    if (id === undefined) this.identities.set(v, (id = ++this.lastIdentity));
+    return id;
   }
 
   sym(id: number): MSym {
@@ -296,6 +314,7 @@ export class VM {
           if (this.symName(f.sym) === "<init>") m.init = fn;
           m.members.set(f.sym, fn);
         } else {
+          if (f.flags & FIELD_CONST) m.consts.add(f.sym);
           m.members.set(f.sym, this.fieldValue(f.type, f.flags, f.value, m.path));
         }
       }
@@ -313,6 +332,7 @@ export class VM {
 
   private refuse(v: MClass | MModule, what: string) {
     if (v.notLoadedIn) this.notLoaded(what);
+    if (v instanceof MModule && v.notForThisApp) throw new VmError("Permission Required", v.notForThisApp);
     if (v.unavailable) throw new VmError("Symbol Not Found Error", `${what}: ${v.unavailable}`);
   }
 
@@ -381,11 +401,16 @@ export class VM {
     const path = mod && !name.startsWith("class@") ? `${mod.path}/${name}` : name;
     const c = new MClass(name, path, parent, mod);
     this.classByOffset.set(off, c);
-    if (parent) for (const [sym, decl] of parent.hidden) c.hidden.set(sym, decl);
+    if (parent) {
+      for (const [sym, decl] of parent.hidden) c.hidden.set(sym, decl);
+      for (const [sym, decl] of parent.consts) c.consts.set(sym, decl);
+    }
     for (const f of cd.fields) {
       const fname = this.symName(f.sym);
-      if (f.flags & FIELD_HIDDEN) c.hidden.set(f.sym, c);
+      if (f.flags & FIELD_HIDDEN && fname !== "<init>") c.hidden.set(f.sym, c);
       else c.hidden.delete(f.sym);
+      if (f.flags & FIELD_CONST && f.type !== VT.METHOD) c.consts.set(f.sym, c);
+      else c.consts.delete(f.sym);
       if (f.type === VT.METHOD) {
         const fn = this.fnFor(f.value, fname, c);
         c.members.set(f.sym, fn);
@@ -397,6 +422,8 @@ export class VM {
         c.ownInstanceFields.push({ sym: f.sym, make: () => this.fieldValue(type, flags, value, "") });
       }
     }
+    c.keyHash = this.keyMethod(c, "hashCode", parent?.keyHash);
+    c.keyEquals = this.keyMethod(c, "equals", parent?.keyEquals);
     // Static functions (`static function f()`, called as Class.f()) live in
     // a separate classdef named by staticsSym ("globals/Foo/<statics>"),
     // which the PRG's "statics" table points at.
@@ -405,11 +432,31 @@ export class VM {
     if (sd && so !== off) {
       for (const f of sd.fields) {
         const fname = this.symName(f.sym);
-        if (fname === "<init>" || c.members.has(f.sym)) continue;
-        c.members.set(f.sym, f.type === VT.METHOD ? this.fnFor(f.value, fname, c) : this.fieldValue(f.type, f.flags, f.value, mod?.path ?? "globals"));
+        if (fname === "<init>") {
+          const init = this.fnFor(f.value, "<statics>", c);
+          if (init.pc >= 0) c.staticInit = init;
+          continue;
+        }
+        if (f.flags & FIELD_CONST) c.staticConsts.add(f.sym);
+        c.statics.set(f.sym, f.type === VT.METHOD ? this.fnFor(f.value, fname, c) : this.fieldValue(f.type, f.flags, f.value, mod?.path ?? "globals"));
       }
     }
     return c;
+  }
+
+  private keyMethod(c: MClass, name: string, inherited: Fn | null = null): Fn | null {
+    const sym = this.idOf(name), own = c.members.get(sym);
+    if (c.hidden.has(sym)) return null;
+    return own === undefined ? inherited : isFn(own) ? own : null;
+  }
+
+  hashOfKey(k: MObj): number {
+    return low32(this, this.call(k.cls.keyHash!, k, []));
+  }
+
+  keysEqual(wanted: MObj, stored: MObj): boolean {
+    const equals = wanted.cls.keyEquals;
+    return equals ? truthy(this.call(equals, wanted, [stored])) : wanted === stored;
   }
 
   private staticsByPath: Map<string, number> | null = null;
@@ -441,7 +488,7 @@ export class VM {
       case VT.SYMBOL:
         return this.sym(value);
       case VT.STRING:
-        return this.prg.strings.get(value & 0xffffff) ?? "";
+        return newStr(this.prg.strings.get(value & 0xffffff) ?? "");
       case VT.ARRAY:
       case VT.HASH:
       case VT.BYTEARRAY:
@@ -468,9 +515,12 @@ export class VM {
         }
         return this.moduleByPath.get(`globals/${name}`) ?? this.moduleByPath.get(name) ?? null;
       }
-      default:
-        return null;
+      case VT.LONG:
+        return new MLong(BigInt.asUintN(32, BigInt(value)));
+      case VT.DOUBLE:
+        if (value === 0) return new MDouble(0);
     }
+    throw new VmError("System Error", `field type ${type}, value ${value}`);
   }
 
   container(off: number): Value {
@@ -489,7 +539,7 @@ export class VM {
   }
 
   // A constant container (docs/prg-format.md). Returns a function that makes a fresh copy (cloneConst) per use.
-  parseContainerBytes(buf: Uint8Array): (vm: VM) => Value {
+  parseContainerBytes(buf: Uint8Array, sharesAll = false): (vm: VM) => Value {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const { strings, end } = containerStrings(buf);
     let p = end + 8;
@@ -536,43 +586,56 @@ export class VM {
         for (let j = 0; j < count; j++) out[j] = value();
       }
     }
-    return () => cloneConst(root);
+    return () => cloneConst(root, sharesAll ? new Map() : undefined);
   }
 
   resourceId: (table: string, symbol: number) => number = (_table, symbol) => symbol;
 
+  // Garmin sets a module's variables when anything first uses the module, and a class's static variables when a
+  // name is first looked for among them. Making an object isn't enough. fixtures/initorder has the cases.
+  private initModule(m: MModule) {
+    m.used = true;
+    if (m.initialized) return;
+    m.initialized = true;
+    if (m.init && m.init.pc >= 0) this.runInitializer(m.init, m);
+  }
+
+  private initStatics(c: MClass) {
+    c.staticsUsed = true;
+    const init = c.staticInit;
+    if (!init) return;
+    c.staticInit = null;
+    this.runInitializer(init, c.staticSelf);
+  }
+
+  private runInitializer(init: Fn, self: Value) {
+    this.initializersRun++;
+    this.call(init, self, []);
+  }
+
+  private lookupStatic(cls: MClass, sym: number): { cls: MClass; value: Value | Fn } | undefined {
+    for (let c: MClass | null = cls; c; c = c.parent) {
+      this.initStatics(c);
+      const value = c.statics.get(sym);
+      if (value !== undefined) return { cls: c, value };
+    }
+    return undefined;
+  }
+
   initModules() {
-    const visit = (m: MModule) => {
-      if (m.initialized) return;
-      m.initialized = true;
-      if (m.init && m.init.pc >= 0) this.call(m.init, m, []);
-    };
-    const mods = [...this.moduleByOffset.values()];
-    for (const m of mods) {
+    for (const m of this.moduleByOffset.values()) {
       const rez = /^globals\/(?:([^/]+)\/)?Rez(?:\/|$)/.exec(m.path);
       if (!rez) continue;
-      visit(m);
+      m.initialized = true;
+      if (m.init && m.init.pc >= 0) this.runInitializer(m.init, m);
       const table = rez[1] === undefined ? m.name : `${rez[1]}/${m.name}`;
       for (const [name, v] of m.members) if (typeof v === "number") m.members.set(name, this.resourceId(table, v));
     }
-    for (const m of mods) visit(m);
-    // Static variable initialisers (`static var x = new Foo()`) are the
-    // <init> of each class's statics classdef; run them with the class as
-    // self, after the modules.
-    for (const [off, cd] of this.prg.classdefs) {
-      if (!cd.staticsSym || cd.moduleSym || this.outOfScope(off)) continue;
-      const so = this.staticsOffsets().get(this.symName(cd.staticsSym));
-      const sd = so !== undefined && so !== off ? this.prg.classdefs.get(so) : undefined;
-      const init = sd?.fields.find((f) => f.type === VT.METHOD && this.symName(f.sym) === "<init>");
-      if (!init) continue;
-      const c = this.classByOffset.get(off) ?? this.buildClass(off, cd);
-      const fn = this.fnFor(init.value, "<statics>", c);
-      if (fn.pc >= 0) this.call(fn, c, []);
-    }
+    this.initModule(this.globals);
   }
 
   newObject(cls: MClass): MObj {
-    this.host?.onAlloc?.(64);
+    this.host?.onNewObject?.(cls);
     const o = new MObj(cls, ++this.lastObjectId);
     if (this.born.length < MAX_BORN) this.born.push(o);
     const chain: MClass[] = [];
@@ -580,7 +643,11 @@ export class VM {
     for (const c of chain) this.refuse(c, c.name);
     for (const c of chain) {
       c.native?.alloc?.(o);
-      for (const f of c.ownInstanceFields) o.f.set(f.sym, f.make());
+      for (const f of c.ownInstanceFields) {
+        const inherited = c.hidden.get(f.sym) === c || c.consts.get(f.sym) === c ? o.f.get(f.sym) : undefined;
+        if (inherited !== undefined) (o.covered ??= new Map()).set(f.sym, inherited);
+        o.f.set(f.sym, f.make());
+      }
     }
     if (cls.init && (cls.init.pc >= 0 || cls.init.native !== NOOP_INIT.native)) this.call(cls.init, o, []);
     return o;
@@ -610,27 +677,43 @@ export class VM {
     if (v instanceof MObj) {
       const own = v.f.get(sym);
       if (own !== undefined) return own;
-      const m = v.cls.lookup(sym);
-      if (m === undefined) return undefined;
-      return isFn(m) ? new MMethod(m, v) : (m as Value);
+      for (let c: MClass | null = v.cls; c; c = c.parent) {
+        const m = c.members.get(sym);
+        if (m !== undefined) return isFn(m) ? new MMethod(m, v) : (m as Value);
+      }
+      const s = this.lookupStatic(v.cls, sym)?.value;
+      if (s === undefined) return undefined;
+      return isFn(s) ? new MMethod(s, v) : (s as Value);
     }
     if (v instanceof MModule) {
       this.refuse(v, `${v.name}.${this.symName(sym)}`);
+      this.initModule(v);
       const m = v.members.get(sym);
       if (m === undefined) {
         for (let p = v.parent; p; p = p.parent) {
+          this.initModule(p);
           const x = p.members.get(sym);
-          if (x !== undefined && x !== null) return isFn(x) ? new MMethod(x, p) : (x as Value);
+          if (x !== undefined) return isFn(x) ? new MMethod(x, p) : (x as Value);
         }
         return undefined;
       }
       return isFn(m) ? new MMethod(m, v) : (m as Value);
     }
+    if (v instanceof MStaticSelf) {
+      this.initStatics(v.cls);
+      const s = v.cls.statics.get(sym);
+      return s !== undefined && isFn(s) ? new MMethod(s, v) : (s as Value | undefined);
+    }
     if (v instanceof MClass) {
       this.refuse(v, `${v.name}.${this.symName(sym)}`);
-      const m = v.lookup(sym);
-      if (m === undefined) return undefined;
-      return isFn(m) ? new MMethod(m, v) : (m as Value);
+      for (let c: MClass | null = v; c; c = c.parent) {
+        this.initStatics(c);
+        const s = c.statics.get(sym);
+        if (s !== undefined) return isFn(s) ? new MMethod(s, v.staticSelf) : (s as Value);
+        const m = c.members.get(sym);
+        if (m !== undefined) return isFn(m) ? new MMethod(m, v) : (m as Value);
+      }
+      return undefined;
     }
     const cls = this.classOf(v);
     if (!cls) return undefined;
@@ -641,12 +724,39 @@ export class VM {
 
   // The watch refuses a `hidden` member to code outside its class and subclasses with this error (WD Bench read
   // WristDoomView.mKnobs from another class: CIQ_LOG on the fenix 9 Pro, 2026-11-28).
-  checkHidden(o: Value, sym: number, fn: Fn) {
-    if (!(o instanceof MObj) || o.cls.hidden.size === 0) return;
+  // A parent's own version, where there is one, is what that code gets instead.
+  private getMemberFrom(o: Value, sym: number, fn: Fn, self: Value): Value {
+    if (!this.isHiddenFrom(o, sym, self)) {
+      const own = this.member(o, sym);
+      if (own !== undefined) return own;
+      // The compiler emits `self.x` for the read in a bare `x += 1`, also when x is a global.
+      return o === self && o !== null ? this.lookupScoped(self, fn, sym) : this.getMember(o, sym);
+    }
+    const parents = this.memberUnderHidden(o, sym, self);
+    if (parents === undefined) throw new VmError("Symbol Not Found Error", `Could not find symbol '${this.symName(sym)}'`);
+    return parents;
+  }
+
+  private isHiddenFrom(o: Value, sym: number, self: Value): o is MObj {
+    if (!(o instanceof MObj) || o === self || o.cls.hidden.size === 0) return false;
     const decl = o.cls.hidden.get(sym);
-    if (decl === undefined) return;
-    if (fn.owner instanceof MClass && fn.owner.isSubclassOf(decl)) return;
-    throw new VmError("Symbol Not Found Error", `Could not find symbol '${this.symName(sym)}'`);
+    return decl !== undefined && !this.seesHidden(o.cls, decl, self);
+  }
+
+  private seesHidden(cls: MClass, decl: MClass, self: Value): boolean {
+    return self instanceof MObj && (self.cls.isSubclassOf(decl) || cls.isSubclassOf(self.cls));
+  }
+
+  private memberUnderHidden(o: MObj, sym: number, self: Value): Value | undefined {
+    let c: MClass | null = o.cls;
+    for (let decl = c.hidden.get(sym); decl && !this.seesHidden(o.cls, decl, self); decl = c?.hidden.get(sym)) c = decl.parent;
+    const field = o.covered?.get(sym);
+    if (field !== undefined) return field;
+    for (; c; c = c.parent) {
+      const m = c.members.get(sym);
+      if (m !== undefined) return isFn(m) ? new MMethod(m, o) : (m as Value);
+    }
+    return undefined;
   }
 
   private missingMemberError(v: Value, name: string): VmError {
@@ -670,29 +780,52 @@ export class VM {
     return r;
   }
 
+  private setMemberFrom(o: Value, sym: number, val: Value, fn: Fn, self: Value) {
+    if (!this.isHiddenFrom(o, sym, self) && !this.isConstTo(o, sym, fn)) return this.setMember(o, sym, val, o === self);
+    if (!(o instanceof MObj) || !o.covered?.has(sym)) throw new VmError("Symbol Not Found Error", `Could not find symbol '${this.symName(sym)}'`);
+    o.covered.set(sym, val);
+  }
+
+  private isConstTo(o: Value, sym: number, fn: Fn): boolean {
+    if (o instanceof MObj) {
+      const decl = o.cls.consts.get(sym);
+      return decl !== undefined && fn !== decl.init;
+    }
+    if (o instanceof MModule) return o.consts.has(sym) && fn !== o.init;
+    if (o instanceof MClass || o instanceof MStaticSelf) return (o instanceof MClass ? o : o.cls).staticConsts.has(sym) && fn.name !== "<statics>";
+    return false;
+  }
+
+  private setStatic(cls: MClass, sym: number, val: Value): boolean {
+    for (let c: MClass | null = cls; c; c = c.parent) {
+      this.initStatics(c);
+      for (const held of [c.statics, c.members]) {
+        if (!held.has(sym) || isFn(held.get(sym))) continue;
+        held.set(sym, val);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // The compiler emits `self.x = v` for a bare `x = v`, also when x is a variable of an enclosing module.
+  private setInModules(from: MModule | null, sym: number, val: Value): boolean {
+    for (let m = from; m; m = m.parent) {
+      this.initModule(m);
+      const held = m.members.get(sym);
+      if (held === undefined || isFn(held)) continue;
+      m.members.set(sym, val);
+      return true;
+    }
+    return false;
+  }
+
   setMember(o: Value, sym: number, val: Value, bareAssign = false) {
     if (o instanceof MObj) {
       if (!o.f.has(sym)) {
-        for (let c: MClass | null = o.cls; c; c = c.parent) {
-          if (c.members.has(sym) && !isFn(c.members.get(sym))) {
-            c.members.set(sym, val);
-            return;
-          }
-        }
-        // Not a field: a variable in an enclosing module or globals. The
-        // compiler emits `self.x = v` for a bare `x = v` in a method.
-        if (bareAssign) for (let c: MClass | null = o.cls; c; c = c.parent) {
-          for (let m = c.module; m; m = m.parent) {
-            if (m.members.has(sym) && !isFn(m.members.get(sym))) {
-              m.members.set(sym, val);
-              return;
-            }
-          }
-        }
-        if (bareAssign && this.globals.members.has(sym) && !isFn(this.globals.members.get(sym))) {
-          this.globals.members.set(sym, val);
-          return;
-        }
+        if (this.setStatic(o.cls, sym, val)) return;
+        if (bareAssign) for (let c: MClass | null = o.cls; c; c = c.parent) if (this.setInModules(c.module, sym, val)) return;
+        if (bareAssign && this.setInModules(this.globals, sym, val)) return;
         // The fenix 9 Pro stops the app with this (MJ Probe build ea877d0f3a, setting a field its bench view didn't declare).
         if (!bareAssign && !o.cls.native) throw new VmError("Symbol Not Found Error", `Could not find symbol '${this.symName(sym)}'`);
       }
@@ -700,11 +833,14 @@ export class VM {
       return;
     }
     if (o instanceof MModule) {
-      o.members.set(sym, val);
+      this.initModule(o);
+      if (!bareAssign || !this.setInModules(o, sym, val)) o.members.set(sym, val);
       return;
     }
-    if (o instanceof MClass) {
-      o.members.set(sym, val);
+    if (o instanceof MClass || o instanceof MStaticSelf) {
+      const cls = o instanceof MClass ? o : o.cls;
+      if (this.setStatic(cls, sym, val) || (bareAssign && this.setInModules(cls.module ?? this.globals, sym, val))) return;
+      cls.statics.set(sym, val);
       return;
     }
     throw new VmError("Unexpected Type Error", `cannot set :${this.symName(sym)} on ${describe(o)}`);
@@ -721,18 +857,17 @@ export class VM {
       const tm = this.toyboxBySym.get(sym);
       if (tm !== undefined) return tm;
     }
-    const own = self !== null ? this.member(self, sym) : undefined;
-    let nullVar = false;
-    if (own === null && self instanceof MModule) nullVar = true;
-    else if (own !== undefined) return own;
+    const own = self === null ? undefined : this.member(self, sym);
+    if (own !== undefined) return own;
     // A name found in the function's own module costs like a field; one
     // found further out (globals, an enclosing module) pays the walk.
     // Statics of the function's own class (a static function calling
     // another by bare name, whatever `self` is).
-    if (fn.owner instanceof MClass && fn.owner !== (self instanceof MObj ? self.cls : null)) {
+    if (fn.owner instanceof MClass && self !== null && !(self instanceof MStaticSelf) && fn.owner !== (self instanceof MObj ? self.cls : null)) {
       for (let c: MClass | null = fn.owner; c; c = c.parent) {
-        const v = c.members.get(sym);
-        if (v !== undefined) return isFn(v) ? new MMethod(v, c) : (v as Value);
+        this.initStatics(c);
+        const v = c.statics.get(sym) ?? c.members.get(sym);
+        if (v !== undefined) return isFn(v) ? new MMethod(v, c.staticSelf) : (v as Value);
       }
     }
     let scope: MModule | null = null;
@@ -741,13 +876,9 @@ export class VM {
     } else if (fn.owner instanceof MModule) scope = fn.owner;
     if (self instanceof MObj && !scope) scope = self.cls.module;
     for (let m = scope; m; m = m.parent) {
+      if (walk) this.initModule(m);
       const v = m.members.get(sym);
-      if (v === null) {
-        // A module variable not yet set (`var Foo = [new Foo()]` while it is
-        // being built): keep looking, and give null if nothing else matches.
-        nullVar = true;
-        continue;
-      }
+      if (v === null && !walk) continue;
       if (v !== undefined) {
         if (m !== fn.owner && walk) this.host?.onScopeWalk?.();
         return isFn(v) ? new MMethod(v, m) : (v as Value);
@@ -770,7 +901,6 @@ export class VM {
     const lang = this.langMod;
     const lv = lang ? lang.members.get(sym) : undefined;
     if (lv !== undefined) return isFn(lv) ? new MMethod(lv, lang!) : (lv as Value);
-    if (nullVar) return null;
     const name = this.symName(sym);
     if (name === "Toybox") return this.toybox;
     {
@@ -801,6 +931,7 @@ export class VM {
     }
     // An object made with `new Method(obj, :name)`.
     if (m instanceof MObj && m.nat?.bound instanceof MMethod) return this.callValue(m.nat.bound, args, selfDefault);
+    if (m instanceof MObj && m.nat?.missing) return this.callValue(this.getMember(m.nat.missing.target, m.nat.missing.name), args, selfDefault);
     throw new VmError("Unexpected Type Error", `not callable: ${describe(m)}`);
   }
 
@@ -810,7 +941,7 @@ export class VM {
       this.chargeNative(fn);
       const r = fn.native(this, self, args);
       this.host?.afterNative?.(fn);
-      return typeof r === "string" ? newStr(r) : r;
+      return typeof r === "string" ? this.newString(r) : r;
     }
     const base = this.frames.length;
     if (base >= this.maxDepth) throw new VmError("Stack Overflow Error", `call depth ${base}`);
@@ -859,6 +990,7 @@ export class VM {
         fr.st.length = 0;
         fr.st.push(e.value);
         fr.pc = best.handler;
+        this.hooks.caught?.();
         return true;
       }
       this.frames.pop();
@@ -908,6 +1040,14 @@ export class VM {
     let pc = fr.pc;
     let ops = 0;
     let limit = this.remainingWatchdogOps();
+    let initializersSeen = this.initializersRun;
+    // An initializer's bytecodes count against the same watchdog as the callback that set it off.
+    const recount = () => {
+      initializersSeen = this.initializersRun;
+      this.ops += ops;
+      ops = 0;
+      limit = this.remainingWatchdogOps();
+    };
     const profile = this.codeProfile;
     const savedProfilePc = profile?.pc ?? -1;
     if (profile) profile.functions.set(fr.fn.pc, fr.fn);
@@ -1002,16 +1142,16 @@ export class VM {
           case OP.GETFIELD: {
             const s = st.pop() as MSym;
             const o = st.pop()!;
-            this.checkHidden(o, s.id, fr.fn);
-            st.push(this.getMember(o, s.id));
+            st.push(this.getMemberFrom(o, s.id, fr.fn, loc[0]!));
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           case OP.SETFIELD: {
             const v = st.pop()!;
             const s = st.pop() as MSym;
             const o = st.pop()!;
-            this.checkHidden(o, s.id, fr.fn);
-            this.setMember(o, s.id, v, o === loc[0]);
+            this.setMemberFrom(o, s.id, v, fr.fn, loc[0]!);
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           case OP.CALL:
@@ -1047,7 +1187,7 @@ export class VM {
               this.host?.afterNative?.(fn);
               limit = this.remainingWatchdogOps();
               // a string a native makes is a new String
-              st.push(r === undefined ? null : typeof r === "string" ? newStr(r) : r);
+              st.push(r === undefined ? null : typeof r === "string" ? this.newString(r) : r);
               break;
             }
             if (frames.length >= this.maxDepth) throw new VmError("Stack Overflow Error", `call depth ${frames.length}`);
@@ -1085,7 +1225,13 @@ export class VM {
             const i = st.pop()!;
             const a = st.pop()!;
             if (Array.isArray(a) && typeof i === "number" && i >= 0 && i < a.length) st.push(a[i]!);
-            else st.push(this.aget(a, i));
+            else if (a instanceof MDict && i instanceof MObj) {
+              fr.pc = pc;
+              this.ops += ops;
+              ops = 0;
+              st.push(a.get(i, this));
+              limit = this.remainingWatchdogOps();
+            } else st.push(this.aget(a, i, loc[0]!));
             break;
           }
           case OP.SETINDEX:
@@ -1094,7 +1240,13 @@ export class VM {
             const i = st.pop()!;
             const a = op === OP.SETINDEX ? st.pop()! : st[st.length - 1]!;
             if (Array.isArray(a) && typeof i === "number" && i >= 0 && i < a.length) a[i] = v;
-            else this.aput(a, i, v);
+            else if (a instanceof MDict && (i instanceof MObj || a.hashesOwnKeys)) {
+              fr.pc = pc;
+              this.ops += ops;
+              ops = 0;
+              this.putInDict(a, i, v);
+              limit = this.remainingWatchdogOps();
+            } else this.aput(a, i, v, fr.fn);
             break;
           }
           case OP.GETLOCAL:
@@ -1104,28 +1256,28 @@ export class VM {
             loc[code[pc++]!] = st.pop()!;
             break;
           case OP.NEWARRAY: {
-            const n = st.pop();
-            if (typeof n !== "number" || n < 0) throw new VmError("Unexpected Type Error", `array size ${describe(n ?? null)}`);
-            this.host?.onAlloc?.(n * 8 + 16);
+            const n = this.sizeOf(st.pop()!);
+            this.host?.onAlloc?.(arrayBytes(n));
             this.host?.onArrayAlloc(pc - 1);
             st.push(new Array(n).fill(null));
             break;
           }
           case OP.NEWBYTES: {
-            const n = st.pop();
-            if (typeof n !== "number" || n < 0) throw new VmError("Unexpected Type Error", `byte array size ${describe(n ?? null)}`);
-            this.host?.onAlloc?.(n + 16);
+            const n = this.sizeOf(st.pop()!);
+            this.host?.onAlloc?.(byteArrayBytes(n));
             st.push(newBytes(n));
             break;
           }
           case OP.NEWDICT: {
             const hint = st.pop();
-            st.push(new MDict(typeof hint === "number" ? hint : 0));
+            const d = new MDict(typeof hint === "number" ? hint : 0);
+            this.host?.onAlloc?.(dictBytes(d.capacity));
+            st.push(d);
             break;
           }
           case OP.NEWOBJECT: {
-            const c = st.pop();
-            if (!(c instanceof MClass)) throw new VmError("Unexpected Type Error", `new on ${describe(c ?? null)}`);
+            const c = st.pop()!;
+            if (!(c instanceof MClass)) this.typeMismatch("Class definition", c);
             fr.pc = pc;
             this.ops += ops;
             limit -= ops;
@@ -1175,8 +1327,7 @@ export class VM {
           case OP.IFTRUE:
           case OP.IFFALSE: {
             const v = st.pop()!;
-            const t = truthy(v);
-            if (t === (op === OP.IFTRUE)) pc = pc + 2 + dv.getInt16(pc);
+            if (op === OP.IFTRUE ? shortCircuitsOr(v) : !truthy(v)) pc = pc + 2 + dv.getInt16(pc);
             else pc += 2;
             break;
           }
@@ -1220,7 +1371,8 @@ export class VM {
             const v = st.pop()!;
             // Garmin: `null has :x` is fatal, not false
             if (v === null) throw new VmError("Null Reference Error", `has :${this.symName(s.id)} on null`);
-            st.push(this.has(v, s.id));
+            st.push(this.isHiddenFrom(v, s.id, loc[0]!) ? this.memberUnderHidden(v, s.id, loc[0]!) !== undefined : this.has(v, s.id));
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           case OP.SKIP:
@@ -1252,7 +1404,7 @@ export class VM {
             if (typeof v === "number") st.push(~v);
             else if (typeof v === "boolean") st.push(!v);
             else if (v instanceof MLong) st.push(new MLong(BigInt.asIntN(64, ~v.v)));
-            else throw new VmError("Unexpected Type Error", `~ on ${describe(v)}`);
+            else this.typeMismatch("Number/Boolean/Long", v);
             break;
           }
           case OP.DUP:
@@ -1262,7 +1414,10 @@ export class VM {
             const s = st.pop() as MSym;
             // A module by its path (a module function's prologue): not a
             // scope search.
-            st.push(this.lookupScoped(null, fr.fn, s.id, false));
+            const m = this.lookupScoped(null, fr.fn, s.id, false);
+            if (m instanceof MModule) this.initModule(m);
+            if (this.initializersRun !== initializersSeen) recount();
+            st.push(m);
             break;
           }
           case OP.PUSHLONG:
@@ -1332,7 +1487,9 @@ export class VM {
           case OP.PUSHARRAY:
           case OP.PUSHBYTES:
           case OP.PUSHDICT:
-            st.push(this.container(dv.getUint32(pc) & 0xffffff));
+            const made = this.container(dv.getUint32(pc) & 0xffffff);
+            this.host?.onAlloc?.(ownBytes(made));
+            st.push(made);
             if (op === OP.PUSHARRAY) this.host?.onArrayAlloc(pc - 1);
             pc += 4;
             break;
@@ -1340,6 +1497,7 @@ export class VM {
             const s = dv.getUint32(pc);
             pc += 4;
             st.push(this.lookupScoped(loc[0]!, fr.fn, s));
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           case OP.FINDFIELD: {
@@ -1350,6 +1508,7 @@ export class VM {
             // App modules and globals ($.x, PM.v) cost more than Toybox ones.
             if (mod instanceof MModule && (mod.path === "globals" || mod.path.startsWith("globals/"))) this.host?.onAppModuleGet?.();
             st.push(this.getMember(mod, s));
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           case OP.GETLOCALFIELD: {
@@ -1364,8 +1523,8 @@ export class VM {
               hist[OP_GETFIELDK_PRIM]!++;
               if (profile) profile.bytecodeUs[profile.pc]! += (profile.opUs[OP_GETFIELDK_PRIM]! - profile.opUs[op]!) * profile.scale;
             }
-            this.checkHidden(lv, s, fr.fn);
-            st.push(this.getMember(lv, s));
+            st.push(this.getMemberFrom(lv, s, fr.fn, loc[0]!));
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           case OP.GETFIELDK: {
@@ -1377,8 +1536,8 @@ export class VM {
               hist[OP_GETFIELDK_PRIM]!++;
               if (profile) profile.bytecodeUs[profile.pc]! += (profile.opUs[OP_GETFIELDK_PRIM]! - profile.opUs[op]!) * profile.scale;
             }
-            this.checkHidden(recv, s, fr.fn);
-            st.push(this.getMember(recv, s));
+            st.push(this.getMemberFrom(recv, s, fr.fn, loc[0]!));
+            if (this.initializersRun !== initializersSeen) recount();
             break;
           }
           default:
@@ -1399,9 +1558,22 @@ export class VM {
   add(a: Value, b: Value): Value {
     if (isStr(a) || isStr(b)) {
       this.host?.onStrConcat?.();
-      return newStr(this.str(a) + this.str(b));
+      return this.newString(this.str(a) + this.str(b));
     }
     return this.arith(OP.ADD, a, b);
+  }
+
+  private newString(s: string): Value {
+    const made = newStr(s);
+    this.host?.onAlloc?.(ownBytes(made));
+    return made;
+  }
+
+  putInDict(d: MDict, key: Value, v: Value) {
+    const k = dictKey(key);
+    const larger = d.growsTo();
+    if (larger !== null) this.host?.onAlloc?.(dictBytes(larger), dictBytes(d.capacity));
+    d.put(k, v, this);
   }
 
   // Operators on the wrong types throw a catchable UnexpectedTypeException
@@ -1413,15 +1585,18 @@ export class VM {
       : op === OP.MOD || op === OP.SHL || op === OP.SHR || op === OP.XOR ? "Number/Long"
       : op === OP.AND || op === OP.OR ? "Number/Boolean/Long"
       : "Number/Float/Long/Double/Char";
-    const ta = typeTag(a), tb = typeTag(b);
-    const given = ta[0] === tb[0] ? ta[1] : (ta[0] < tb[0] ? [ta[1], tb[1]] : [tb[1], ta[1]]).join("/");
-    this.throwException("Toybox.Lang.UnexpectedTypeException", `UnexpectedTypeException: Expected ${want}, given ${given}`);
+    this.typeMismatch(want, a, b);
+  }
+
+  typeMismatch(want: string, ...given: Value[]): never {
+    const kinds = new Map(given.map(typeTag).sort(([x], [y]) => x - y));
+    this.throwException("Toybox.Lang.UnexpectedTypeException", `UnexpectedTypeException: Expected ${want}, given ${[...kinds.values()].join("/")}`);
   }
 
   arith(op: number, a: Value, b: Value): Value {
     if (a instanceof MFloat) {
       if (b instanceof MFloat || typeof b === "number") {
-        const x = a.v, y = typeof b === "number" ? b : b.v;
+        const x = a.v, y = asFloat(b);
         switch (op) {
           case OP.ADD: return new MFloat(f32(x + y));
           case OP.SUB: return new MFloat(f32(x - y));
@@ -1433,14 +1608,14 @@ export class VM {
         }
       }
     } else if (typeof a === "number" && b instanceof MFloat) {
-      const y = b.v;
+      const x = f32(a), y = b.v;
       switch (op) {
-        case OP.ADD: return new MFloat(f32(a + y));
-        case OP.SUB: return new MFloat(f32(a - y));
-        case OP.MUL: return new MFloat(f32(a * y));
+        case OP.ADD: return new MFloat(f32(x + y));
+        case OP.SUB: return new MFloat(f32(x - y));
+        case OP.MUL: return new MFloat(f32(x * y));
         case OP.DIV:
           if (y === 0) throw new VmError("Invalid Value", `${a} / 0`);
-          return new MFloat(f32(a / y));
+          return new MFloat(f32(x / y));
         default: this.typeError(op, a, b);
       }
     }
@@ -1487,8 +1662,8 @@ export class VM {
     if (ca || cb) {
       const whole = (v: Value) => typeof v === "number" || v instanceof MLong;
       if (op === OP.ADD) {
-        if (ca && whole(b)) return new MChar((a as MChar).c + Number(toBig(b)));
-        if (cb && whole(a)) return new MChar((b as MChar).c + Number(toBig(a)));
+        if (ca && whole(b)) return new MChar(((a as MChar).c + Number(BigInt.asIntN(32, toBig(b)))) | 0);
+        if (cb && whole(a)) return new MChar(((b as MChar).c + Number(BigInt.asIntN(32, toBig(a)))) | 0);
         if (ca && cb) return newStr(this.str(a) + this.str(b));
       }
       this.typeError(op, a, b);
@@ -1539,83 +1714,67 @@ export class VM {
   }
 
   compare(op: number, a: Value, b: Value): boolean {
-    let x: number | bigint, y: number | bigint;
-    if (a instanceof MFloat && (b instanceof MFloat || typeof b === "number")) {
-      x = a.v;
-      y = typeof b === "number" ? b : b.v;
-    } else if (typeof a === "number" && b instanceof MFloat) {
-      x = a;
-      y = b.v;
-    } else if (a instanceof MChar && b instanceof MChar) {
-      x = a.c;
-      y = b.c;
-    } else {
-      const ra = rank(a), rb = rank(b);
-      // A Char compares with a Number or a Char only (not Long, Float, Double).
-      const charVsFloat = (a instanceof MChar && rb >= RANK.LONG) || (b instanceof MChar && ra >= RANK.LONG);
-      if (ra === RANK.NONE || rb === RANK.NONE || charVsFloat) this.typeError(op, a, b);
-      if (ra === RANK.LONG && rb === RANK.LONG) {
-        x = toBig(a);
-        y = toBig(b);
-      } else {
-        x = toNum(a);
-        y = toNum(b);
-      }
-    }
-    switch (op) {
-      case OP.LT: return x < y;
-      case OP.LTE: return !(x > y);
-      case OP.GT: return x > y;
-      default: return !(x < y);
-    }
+    if (a instanceof MFloat && b instanceof MFloat) return inOrder(op, a.v, b.v);
+    if (isNumberOrFloat(a) && isNumberOrFloat(b)) return compareNumbers(op, a, b);
+    const ra = rank(a), rb = rank(b);
+    // A Char compares with a Number or a Char only (not Long, Float, Double).
+    const charVsFloat = (a instanceof MChar && rb >= RANK.LONG) || (b instanceof MChar && ra >= RANK.LONG);
+    if (ra === RANK.NONE || rb === RANK.NONE || charVsFloat) this.typeError(op, a, b);
+    return compareNumbers(op, a, b);
   }
 
-  aget(a: Value, i: Value): Value {
-    if ((a instanceof MModule || a instanceof MClass) && i instanceof MSym) {
-      const v = this.member(a, i.id);
+  private sizeOf(v: Value): number {
+    const n = low32(this, v);
+    if (n < 0) throw new VmError("Invalid Value", `new array of size ${n}`);
+    return n;
+  }
+
+  private checkIndex(a: Value[] | Uint8Array, i: Value): asserts i is number {
+    if (typeof i !== "number") this.typeMismatch("Number", i);
+    if (i < 0 || i >= a.length) throw new VmError("Array Out Of Bounds Error", `index ${i}, size ${a.length}`);
+  }
+
+  private aget(a: Value, i: Value, self: Value): Value {
+    if (Array.isArray(a) || a instanceof Uint8Array) {
+      this.checkIndex(a, i);
+      return a[i]!;
+    }
+    if (a instanceof MDict) return a.get(dictKey(i));
+    if (hasMembersByIndex(a)) {
+      if (!(i instanceof MSym)) this.typeMismatch("Symbol", i);
+      const v = this.isHiddenFrom(a, i.id, self) ? this.memberUnderHidden(a, i.id, self) : this.member(a, i.id);
       if (v === undefined) throw this.missingMemberError(a, i.name);
+      if (v instanceof MMethod && !v.made) throw new VmError("Unexpected Type Error", `[:${i.name}] reads a function`);
       return v;
     }
-    if (Array.isArray(a)) {
-      if (typeof i !== "number") throw new VmError("Unexpected Type Error", `array index ${describe(i)}`);
-      if (i < 0 || i >= a.length) throw new VmError("Array Out Of Bounds Error", `index ${i}, size ${a.length}`);
-      return a[i]!;
-    }
-    if (a instanceof Uint8Array) {
-      if (typeof i !== "number") throw new VmError("Unexpected Type Error", `byte array index ${describe(i)}`);
-      if (i < 0 || i >= a.length) throw new VmError("Array Out Of Bounds Error", `index ${i}, size ${a.length}`);
-      return a[i]!;
-    }
-    if (a instanceof MDict) return a.get(i);
-    if (a === null) throw new VmError("Unexpected Type Error", "indexing null");
-    throw new VmError("Unexpected Type Error", `indexing ${describe(a)}`);
+    this.typeMismatch("Object/Array/Dictionary/ByteArray", a);
   }
 
-  aput(a: Value, i: Value, v: Value) {
+  private aput(a: Value, i: Value, v: Value, fn: Fn) {
     if (Array.isArray(a)) {
-      if (typeof i !== "number") throw new VmError("Unexpected Type Error", `array index ${describe(i)}`);
-      if (i < 0 || i >= a.length) throw new VmError("Array Out Of Bounds Error", `index ${i}, size ${a.length}`);
+      this.checkIndex(a, i);
       a[i] = v;
-      return;
-    }
-    if (a instanceof Uint8Array) {
-      if (typeof i !== "number") throw new VmError("Unexpected Type Error", `byte array index ${describe(i)}`);
-      if (i < 0 || i >= a.length) throw new VmError("Array Out Of Bounds Error", `index ${i}, size ${a.length}`);
-      a[i] = typeof v === "number" ? v : toNum(v);
-      return;
-    }
-    if (a instanceof MDict) {
-      a.put(i, v);
-      return;
-    }
-    throw new VmError("Unexpected Type Error", `indexing ${describe(a)}`);
+    } else if (a instanceof Uint8Array) {
+      if (typeof i !== "number") this.typeMismatch("Number", i);
+      const byte = byteOf(this, v);
+      this.checkIndex(a, i);
+      a[i] = byte;
+    } else if (a instanceof MDict) this.putInDict(a, i, v);
+    else if (hasMembersByIndex(a)) {
+      if (!(i instanceof MSym)) this.typeMismatch("Symbol", i);
+      if (this.member(a, i.id) === undefined) throw this.missingMemberError(a, i.name);
+      // Even a class's own code can't write its hidden fields this way, though it can read them.
+      this.setMemberFrom(a, i.id, v, fn, null);
+    } else this.typeMismatch("Float/Object/Array/Dictionary", a);
   }
 
   isA(v: Value, c: Value): boolean {
+    if (v instanceof MStaticSelf) return false;
     if (c instanceof MClass) {
       const vc = this.classOf(v);
       if (vc && vc.isSubclassOf(c)) return true;
       if (c.path === "Toybox.Lang.Object" && v !== null) return true;
+      if (c.path === "Toybox.Lang.ResourceId" && typeof v === "number") return this.host?.isResource(v) ?? false;
       return false;
     }
     if (c instanceof MModule) return v === c;
@@ -1624,6 +1783,8 @@ export class VM {
 
   has(v: Value, sym: number): boolean {
     if (v instanceof MModule) {
+      if (v === this.toybox) this.host?.refuseModule(this.symName(sym));
+      this.initModule(v);
       const m = v.members.get(sym);
       if (m instanceof MClass && m.standIn) return this.host?.apiHas?.(v.path, this.symName(sym)) ?? false;
       if (m !== undefined) return this.host?.apiAllowed?.(v.path, this.symName(sym)) ?? true;
@@ -1631,12 +1792,14 @@ export class VM {
       // simulator has not implemented still answer like the device).
       return this.host?.apiHas?.(v.path, this.symName(sym)) ?? false;
     }
+    if (v instanceof MStaticSelf) return false;
     if (v instanceof MClass) {
-      if (v.lookup(sym) !== undefined) return this.host?.apiAllowed?.(v.path, this.symName(sym)) ?? true;
+      if (this.member(v, sym) !== undefined) return !(v.native && v.hidden.has(sym)) && (this.host?.apiAllowed?.(v.path, this.symName(sym)) ?? true);
       return this.host?.apiHas?.(v.path, this.symName(sym)) ?? false;
     }
     if (v === null) return false;
-    const c = this.classOf(v);
+    let c = this.classOf(v);
+    for (; c && !c.native; c = c.parent) if (c.members.has(sym)) return true;
     if (this.member(v, sym) !== undefined) return c ? this.host?.apiAllowed?.(c.path, this.symName(sym)) ?? true : true;
     return c ? this.host?.apiHas?.(c.path, this.symName(sym)) ?? false : false;
   }
@@ -1650,11 +1813,11 @@ export class VM {
       return fmtFloat(v.v);
     }
     if (v instanceof MLong) return v.v.toString();
-    if (v instanceof MChar) return v.c === 0 ? "" : String.fromCodePoint(v.c);
+    if (v instanceof MChar) return charText(v.c);
     if (v instanceof MSym) return `symbol (${v.id})`;
     if (Array.isArray(v)) return "[" + v.map((x) => this.str(x)).join(", ") + "]";
     if (v instanceof Uint8Array) return "[" + [...v].join(", ") + "]";
-    if (v instanceof MDict) return "{" + v.entries().map(([k, x]) => `${this.str(k)}=>${this.str(x)}`).join(", ") + "}";
+    if (v instanceof MDict) return "{" + v.entries().map(([k, x]) => `${this.str(k)}=>${this.str(k instanceof MObj ? v.get(k, this) : x)}`).join(", ") + "}";
     if (v instanceof MObj) {
       const ts = this.idOf("toString");
       const m = ts >= 0 ? v.cls.lookup(ts) : undefined;
@@ -1662,6 +1825,7 @@ export class VM {
       if (v.nat?.toString && typeof v.nat.str === "function") return v.nat.str();
       return `Obj: ${v.id}`;
     }
+    if (v instanceof StoredObject) return v.image ? `${v.className} ${v.image.canvas.w}x${v.image.canvas.h}` : v.className;
     if (v instanceof MMethod) return `Obj: method`;
     if (v instanceof MClass) return `Class: ${v.name}`;
     if (v instanceof MModule) return `Module: ${v.name}`;
@@ -1675,16 +1839,29 @@ export function shortPath(p: string) {
   return p.split("/").slice(-2).join("/");
 }
 
-function cloneConst(v: Value): Value {
-  if (Array.isArray(v)) return v.map(cloneConst);
+// Equal strings in one constant array or dictionary are one String. A nested one has its own, except in a jsonData
+// resource (fixtures/semantics).
+function cloneConst(v: Value, shared?: Map<string, String>): Value {
+  if (v instanceof Uint8Array) return newBytes(v);
+  const strings = shared ?? new Map<string, String>();
+  const held = (x: Value): Value => {
+    if (typeof x !== "string") return cloneConst(x, shared);
+    let made = strings.get(x);
+    if (!made) strings.set(x, (made = new ConstantString(x)));
+    return made;
+  };
+  if (Array.isArray(v)) return v.map(held);
   if (v instanceof MDict) {
     const d = new MDict(v.size);
-    for (const [k, val] of v.entries()) d.put(k, cloneConst(val));
+    for (const [k, val] of v.entries()) d.put(held(k), held(val));
     return d;
   }
-  if (v instanceof Uint8Array) return newBytes(v);
   return v;
 }
+
+// `iftrue` is what `a || b` compiles to. Garmin's simulator takes it for a true Boolean, Number or Long only, so
+// `object || b` still runs b, and `if (object)` (iffalse) counts as true. fixtures/semantics or.dict.
+const shortCircuitsOr = (v: Value): boolean => (typeof v === "boolean" || typeof v === "number" || v instanceof MLong) && truthy(v);
 
 export function truthy(v: Value): boolean {
   if (typeof v === "boolean") return v;
@@ -1735,6 +1912,10 @@ function longShr(x: bigint, n: number): bigint {
   return join(armAsr(hi, n), armAsr(hi, n - 32));
 }
 
+const isToybox = (m: MModule) => m.path === "Toybox" || m.path.startsWith("Toybox.");
+
+const hasMembersByIndex = (v: Value) => v instanceof MObj || (v instanceof MModule && !isToybox(v)) || v instanceof MMethod;
+
 // Connect IQ's type numbers and names, as Garmin's error messages use them.
 function typeTag(v: Value): [number, string] {
   if (v === null || v === undefined) return [0, "null"];
@@ -1743,15 +1924,16 @@ function typeTag(v: Value): [number, string] {
   if (isStr(v)) return [3, "String"];
   if (Array.isArray(v)) return [5, "Array"];
   if (v instanceof MMethod) return [6, "Method"];
-  if (v instanceof MClass) return [7, "Class"];
+  if (v instanceof MClass) return [7, "Class definition"];
   if (v instanceof MSym) return [8, "Symbol"];
   if (typeof v === "boolean") return [9, "Boolean"];
-  if (v instanceof MModule) return [10, "Module"];
+  if (v instanceof MModule) return v.path.startsWith("Toybox") ? [10, "Primitive Module"] : [4, "Object"];
   if (v instanceof MDict) return [11, "Dictionary"];
   if (v instanceof MLong) return [14, "Long"];
   if (v instanceof MDouble) return [15, "Double"];
   if (v instanceof MChar) return [19, "Char"];
   if (v instanceof Uint8Array) return [20, "ByteArray"];
+  if (v instanceof MObj && v.cls.path === "Toybox.Lang.WeakReference") return [16, "Weak reference"];
   return [4, "Object"];
 }
 
@@ -1776,6 +1958,37 @@ export function toNum(v: Value): number {
   throw new VmError("Unexpected Type Error", `expected a number, got ${describe(v)}`);
 }
 
+export function to32(vm: VM, x: number): number {
+  if (Number.isNaN(x)) {
+    vm.host?.differs?.("nanTo32", `NaN converted to a Number at ${vm.where()}: 0 on the watch, -2147483648 in Garmin's simulator on an Intel or AMD computer`);
+    return 0;
+  }
+  if (x >= 2147483648) {
+    vm.host?.differs?.("floatTo32", `${x} converted to a Number at ${vm.where()}: 2147483647 on the watch, -2147483648 in Garmin's simulator on an Intel or AMD computer`);
+  }
+  return Math.max(-2147483648, Math.min(2147483647, x)) | 0;
+}
+
+export const ENCODABLE = "Number/Float/Boolean/Long/Double";
+export const isEncodable = (v: Value) => typeof v === "number" || typeof v === "boolean" || v instanceof MFloat || v instanceof MLong || v instanceof MDouble;
+
+export function low32(vm: VM, v: Value): number {
+  if (!isEncodable(v)) vm.typeMismatch(ENCODABLE, v);
+  return v instanceof MLong ? Number(BigInt.asIntN(32, v.v)) : to32(vm, toNum(v));
+}
+
+export function dictKey(k: Value): Value {
+  if (k === null) throw new VmError("Unexpected Type Error", "null as a Dictionary key");
+  return k;
+}
+
+export function byteOf(vm: VM, v: Value): number {
+  if (typeof v !== "number" && !(v instanceof MChar)) vm.typeMismatch("Number/Char", v);
+  const n = toNum(v);
+  if (n < -128 || n > (v instanceof MChar ? 127 : 255)) vm.throwException("Toybox.Lang.ValueOutOfBoundsException", "Number is too large to fit within a byte");
+  return n & 255;
+}
+
 function toBig(v: Value): bigint {
   if (typeof v === "number") return BigInt(v);
   if (v instanceof MLong) return v.v;
@@ -1783,22 +1996,52 @@ function toBig(v: Value): bigint {
   return BigInt(Math.trunc(toNum(v)));
 }
 
+const isNumberOrFloat = (v: Value): v is number | MFloat => typeof v === "number" || v instanceof MFloat;
+const asFloat = (v: number | MFloat): number => (typeof v === "number" ? f32(v) : v.v);
+
+export function compareNumbers(op: number, a: Value, b: Value): boolean {
+  if (typeof a === "number" && typeof b === "number") return inOrder(op, a, b);
+  if (isNumberOrFloat(a) && isNumberOrFloat(b)) return inOrder(op, asFloat(a), asFloat(b));
+  if (rank(a) === RANK.LONG && rank(b) === RANK.LONG) return inOrder(op, toBig(a), toBig(b));
+  return inOrder(op, toNum(a), toNum(b));
+}
+
+export function inOrder<T extends number | bigint | string>(op: number, x: T, y: T): boolean {
+  switch (op) {
+    case OP.LT: return x < y;
+    case OP.LTE: return !(x > y);
+    case OP.GT: return x > y;
+    default: return !(x < y);
+  }
+}
+
+// Garmin compares a Boolean with another value by the 32 bits the value is stored in, so `true == 1` but not 1.0.
+function rawBits(v: Value): number | null {
+  if (typeof v === "number") return v;
+  if (v instanceof MChar) return v.c;
+  if (v instanceof MFloat) return new Int32Array(Float32Array.of(v.v).buffer)[0]!;
+  return null;
+}
+
 export function eq(a: Value, b: Value): boolean {
+  if (a instanceof MFloat && isNumberOrFloat(b)) return a.v === asFloat(b);
+  if (typeof a === "number" && b instanceof MFloat) return f32(a) === b.v;
   if ((a instanceof MFloat || a instanceof MDouble) && Number.isNaN(a.v)) return false;
   if ((b instanceof MFloat || b instanceof MDouble) && Number.isNaN(b.v)) return false;
   if (a === b) return true;
   if (a === null || b === null) return false;
   const ra = rank(a), rb = rank(b);
-  if (ra !== RANK.NONE && rb !== RANK.NONE && !(a instanceof MChar) && !(b instanceof MChar)) {
+  if (ra !== RANK.NONE && rb !== RANK.NONE) {
     if (ra === RANK.LONG || rb === RANK.LONG) {
       if (ra <= RANK.LONG && rb <= RANK.LONG) return toBig(a) === toBig(b);
     }
     return toNum(a) === toNum(b);
   }
-  if (a instanceof MChar && b instanceof MChar) return a.c === b.c;
+  if (typeof a === "boolean") return Number(a) === rawBits(b);
+  if (typeof b === "boolean") return Number(b) === rawBits(a);
   if (isStr(a) && isStr(b)) return String(a) === String(b); // by text (equals, indexOf, keys)
   if (a instanceof MSym && b instanceof MSym) return a.id === b.id;
-  if (a instanceof MMethod && b instanceof MMethod) return a.fn === b.fn && a.self === b.self;
+  if (a instanceof MObj && b instanceof MObj) return a.nat?.weakly !== undefined && a.nat.weakly === b.nat?.weakly;
   return false;
 }
 

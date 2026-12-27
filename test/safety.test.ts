@@ -33,14 +33,21 @@ test("package.json has no install lifecycle scripts or trustedDependencies, and 
 
 test("src/ contains no eval, new Function, shell exec, or raw network modules", () => {
   expect(matching(/\beval\s*\(|new\s+Function\s*\(/)).toEqual([]);
-  expect(matching(/node:(http|https|net|tls|dgram)\b|new\s+WebSocket\s*\(/)).toEqual([]);
+  expect(matching(/node:(http|https|net|tls|dgram)\b/)).toEqual([]);
   expect(matching(/import\s*\{[^}]*\bexec(?:Sync)?\b[^}]*\}\s*from\s*["']node:child_process["']/)).toEqual([]);
 });
 
 test("outbound fetch, sockets, dynamic imports, and subprocesses stay within the documented allowlist", () => {
+  expect(matching(/new\s+WebSocket\s*\(/)).toEqual(["src/web/live-tab.ts"]);
+  expect(matching(/\bBun\.serve\s*\(/)).toEqual(["src/web/bridge.ts"]);
   expect(matching(/(?<![\w.])(?<!(?:async|private|public|protected)\s)fetch\s*\(/)).toEqual([
     "src/sim/phone.ts",
+    "src/web/live.ts",
     "src/web/page.html",
+    "src/web/play-page.ts",
+    "src/web/serve.ts",
+    "src/web/talk.ts",
+    "src/web/voice.ts",
   ]);
   expect(matching(/\bBun\.connect\s*\(/)).toEqual([
     "src/build/warm.ts",
@@ -58,9 +65,11 @@ test("outbound fetch, sockets, dynamic imports, and subprocesses stay within the
   ]);
   expect(matching(/node:child_process|Bun\.spawn(?:Sync)?\s*\(/)).toEqual([
     "src/app/doctor.ts",
+    "src/app/update.ts",
     "src/build/build.ts",
     "src/build/warm.ts",
     "src/cli.ts",
+    "src/device/controller.ts",
     "src/device/gvfs.ts",
     "src/device/mtp.ts",
     "src/lab/film.ts",
@@ -71,6 +80,8 @@ test("outbound fetch, sockets, dynamic imports, and subprocesses stay within the
     "src/tools/fuzz.ts",
     "src/tools/garmin-sim.ts",
     "src/toybox/comm.ts",
+    "src/web/note-desk.ts",
+    "src/web/serve.ts",
   ]);
 });
 

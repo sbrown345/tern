@@ -16,20 +16,24 @@ import { AntAir, installAnt } from "../toybox/ant.ts";
 import { installBle } from "../toybox/ble.ts";
 import { installWeather } from "../toybox/weather.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { apiHas, apiMember, loadApi, signatureArity, type ApiIndex } from "../api/apimir.ts";
+import { apiDeclaration, apiHas, apiMember, loadApi, signatureArity, type ApiIndex } from "../api/apimir.ts";
+import { unzlibSync, zlibSync } from "fflate";
 import { Canvas, roundSpans } from "../gfx/canvas.ts";
-import { isReleaseBuild, lineFor, parsePrg, prgHasPermission, type Prg } from "../prg/reader.ts";
+import { apisLackingOn } from "../api/deviceapi.ts";
+import { isReleaseBuild, lineFor, parsePrg, prgHasPermission, type EntryPoint, type Prg } from "../prg/reader.ts";
 import { enrichPrg } from "../prg/debugxml.ts";
 import { installGraphics, DcState, type BufferCopies } from "../toybox/graphics.ts";
 import { installLang } from "../toybox/lang.ts";
 import { installSystem } from "../toybox/system.ts";
 import type { DynamicClip } from "../toybox/audio.ts";
 import { drawActionMenu, drawTextPicker, installUi } from "../toybox/ui.ts";
+import { confirmationKey, confirmationTap, drawConfirmation } from "../toybox/confirmation.ts";
 import { installTest } from "../toybox/test.ts";
 import { installDevice } from "../toybox/device.ts";
 import { installBackground } from "../toybox/background.ts";
 import { MAX_BORN, McThrow, OP_COUNT, OP_NAMES, thrownAt, toNum, VM, VmError, type CodeProfile, type SimHost } from "../vm/vm.ts";
-import { isFn, isStr, MClass, MMethod, MObj, MSym, newBytes, newStr, type Fn, type Value } from "../vm/values.ts";
+import { handleTableBytes, METHOD_BYTES, newObjectBytes, objectBytes, ownBytes, systemBytes, variablesBytes } from "./heap.ts";
+import { isFn, isStr, MClass, MMethod, MModule, MObj, MSym, newBytes, newStr, StoredObject, type Fn, type Value } from "../vm/values.ts";
 import { costMeasured, costOf, formatButtons, hasButton, loadProfile, OP_WEIGHT_BY_NAME, type Profile } from "./profile.ts";
 import { OP_CLASS_OF } from "./op-class.ts";
 import { Gpu, gpuWork, presentUs, type GpuDraw, type GpuWork } from "./gpu.ts";
@@ -37,6 +41,7 @@ import { DecodedImages, type FullPool } from "./pool.ts";
 import { Resources } from "./resources.ts";
 import { propertyDefaults } from "./settings.ts";
 import type { Debugger } from "./debug.ts";
+import type { FramePacer } from "./frame-pacer.ts";
 import { LeakFinder, objectWithId } from "./leaks.ts";
 import { codeRows } from "./prof.ts";
 import type { SoundEvent } from "./sound.ts";
@@ -52,6 +57,11 @@ import { fireTemporal, newAppSystem, SERVICE_LIMIT_US, type AppSystem, type Noti
 // Advisory threshold for spotting allocation loops, independent of the device profile.
 const RENDER_ARRAY_WARNING_COUNT = 24;
 const ALLOC_CHECK_BYTES = 32 * 1024;
+// mj counted up to 2.6 KB less than Garmin's simulator in whole apps, and 8.7 KB less in a heap full of holes.
+const LOW_MEMORY = 0.02;
+const BIG_COPY_BYTES = 4096;
+// The part of the device's limit that totalMemory leaves out, on every watch tried in Garmin's simulator.
+const APP_LIMIT_NOT_GIVEN = 4552;
 const HOLDER_DEPTH = 4;
 export const LEAKED = "leaked";
 export type HeapVisitor = (holder: string, kind: string, bytes: number, value: unknown) => void;
@@ -63,7 +73,6 @@ const SCRIPT_SWIPE_PX = 120;
 const TOUCH_HOLD_US = 500_000;
 const SWIPE_WINDOW_US = 150_000;
 const SWIPE_PX = 40;
-const BUFFERED_REF = "Toybox.Graphics.BufferedBitmapReference";
 
 export type Key = "enter" | "start" | "up" | "down" | "back" | "esc" | "light" | "menu";
 
@@ -73,6 +82,9 @@ const LOCKSTEP_US = 5_000;
 
 // The PRG names a permission by its module; the manifest uses another id for some.
 const MANIFEST_ID: Record<string, string> = { ActivityRecording: "Fit" };
+
+const APP_TYPE_NAMES: Record<number, string> = { 0: "Watch Face", 1: "Watch App", 2: "Data Field" };
+const HAS_NEEDS_PERMISSION = new Set(["ActivityRecording", "Ant", "Background", "BluetoothLowEnergy", "Communications", "FitContributor", "Notifications", "PersistedContent", "PersistedLocations", "Sensor", "SensorHistory", "SensorLogging", "UserProfile"]);
 
 export type SwipeDirection = "up" | "down" | "left" | "right";
 
@@ -125,6 +137,7 @@ interface PendingEvent {
   label: string;
   holds: Value;
   state?: object;
+  kind?: string;
 }
 
 export interface SimOptions {
@@ -135,6 +148,7 @@ export interface SimOptions {
   deviceId?: string;
   ciq?: string; // emulate an older API level (firmware)
   api?: ApiIndex;
+  lackingApis?: string[];
   apiSymbols?: Map<number, string>;
   randomSeed?: number; // where Math.rand starts until the app calls srand
   storageFile?: string; // persist Application.Storage across runs
@@ -159,6 +173,8 @@ export interface SimOptions {
   bleFile?: string;
   assume?: readonly Assumption[];
   fullPool?: FullPool;
+  // Nobody will look at the screen: leave out the draws that change nothing but its pixels.
+  screenUnseen?: boolean;
   process?: Process;
   system?: AppSystem;
 }
@@ -184,6 +200,7 @@ export class Simulator implements SimHost {
   vm: VM;
   profile: Profile;
   api: ApiIndex;
+  lackingApis: Set<string>;
   ciq: string;
   res: Resources;
   clock = 0; // µs, committed time
@@ -213,7 +230,8 @@ export class Simulator implements SimHost {
   frames: FrameRec[] = [];
   frameCount = 0;
   app: MObj | null = null;
-  views: { view: MObj; delegate: MObj | null; loop?: MObj; loopDelegate?: MObj | null }[] = [];
+  views: { view: MObj; delegate: MObj | null; loop?: MObj; loopDelegate?: MObj | null; laidOut?: boolean }[] = [];
+  private exiting = false;
   exited = false;
   crash: CrashInfo | null = null;
   log: LogLine[] = [];
@@ -234,6 +252,7 @@ export class Simulator implements SimHost {
   storageFile?: string;
   phone: Phone | null = null;
   private parkedPhone: Phone | null = null;
+  phoneDrops = 0;
   lte: { net: Phone; state: "standby" | "searching" | "connected"; lastUseUs: number; onUpdate: Value } | null = null;
   micFile?: string;
   private wallStartMs: number | null = null;
@@ -256,6 +275,7 @@ export class Simulator implements SimHost {
   // What the app sends its companion phone app, as JSON, and how a message from that phone app comes in.
   onTransmit?: (json: string) => void;
   sendFromPhone!: (json: string) => void;
+  onBleWrite?: (characteristic: string, bytes: Uint8Array) => void;
   sensor = {
     moves: [{ atUs: 0, accel: [0, 0, -1000] }] as { atUs: number; accel: [number, number, number] }[],
     mag: [0, 0, 0] as [number, number, number],
@@ -264,7 +284,7 @@ export class Simulator implements SimHost {
     listener: null as null | { cb: Value; period: number; rate: number; next: number; heartBeatIntervals?: boolean },
     enabled: [] as number[],
   };
-  audio = { playing: null as null | { id: number; startedAt: number; lenUs: number; fromMs: number; clip?: object; opus?: boolean }, paused: null as null | { id: number; atMs: number }, handler: null as Value, quietSinceUs: null as number | null };
+  audio = { playing: null as null | { id: number; startedAt: number; lenUs: number; fromMs: number; clip?: object; opus?: boolean }, paused: null as null | { id: number; atMs: number; clip?: object }, handler: null as Value, quietSinceUs: null as number | null };
   sounds: SoundEvent[] = [];
   // Sources an app built at run time, by negative clip id (resources are positive).
   dynamicClips = new Map<number, DynamicClip>();
@@ -278,7 +298,7 @@ export class Simulator implements SimHost {
   private frameImages = new Set<Canvas>();
   private frameImageBytes = 0;
   private decodedImages = new DecodedImages();
-  private buffersAtMost = 0; // pool bytes of live buffers when last counted: only a new buffer raises it
+  private buffersAtMost = 0; // pool bytes of every buffer the app has or can get back: only a new buffer raises it
   onPrint?: (l: LogLine) => void;
   onVibrate?: (onOffMs: number[]) => void;
   // Called after each frame is drawn (mj record captures the screen here).
@@ -286,6 +306,7 @@ export class Simulator implements SimHost {
   frameTrace?: FrameTrace;
   perfTrace?: PerfTrace;
   overdraw?: Overdraw;
+  pacer: FramePacer | null = null;
   traceRun = 0;
   private traceCalls?: VM["callTrace"];
   // Timeline, watches and breakpoints, when a session turned them on.
@@ -319,8 +340,8 @@ export class Simulator implements SimHost {
     this.prg = parsePrg(prgBytes);
     this.profile = opts.profile ?? loadProfile(opts.deviceId);
     enrichPrg(this.prg, opts.prgPath ?? null, this.profile.id, opts.apiSymbols);
-    if (this.profile.memSizes) Object.assign(this.mem, this.profile.memSizes);
     this.api = opts.api ?? loadApi();
+    this.lackingApis = new Set(opts.lackingApis ?? apisLackingOn(this.profile.id, this.api));
     this.ciq = opts.ciq ?? this.profile.ciqVersion;
     this.vm = new VM(this.prg);
     this.vm.host = this;
@@ -343,6 +364,11 @@ export class Simulator implements SimHost {
     if (this.profile.stackSlots) this.vm.stackSlots = this.profile.stackSlots;
     if (this.profile.frameSlots !== undefined) this.vm.frameSlots = this.profile.frameSlots;
     this.vm.hooks.println = (s) => this.print(s);
+    this.defineEvent("watchface tick", ({ tick }: { tick: number }) => this.watchFaceTick(tick));
+    this.defineEvent("datafield tick", () => this.dataFieldTick());
+    this.defineEvent("temporal event", ({ registration, at }: { registration: number; at: number }) => {
+      if (this.sys.registration === registration && this.sys.nextTemporalS === at) fireTemporal(this);
+    });
     // Opcode costs: measured per-class µs (op.simple, op.field, ...) once the
     // probe has run, else the estimated weights times bytecode.us.
     const cls = (n: string) => OP_CLASS_OF[n] ?? "simple";
@@ -393,9 +419,11 @@ export class Simulator implements SimHost {
     installBle(this.vm, this, opts.bleFile);
     installWeather(this.vm, this);
     installComplications(this.vm, this);
+    this.defineDataClasses();
     this.defineApiConstants();
     this.defineApiArity();
-    this.hideNewerApis();
+    this.hideMissingApis();
+    this.hideProtectedApis();
     if (this.process === "background") this.keepOutOfBackground();
     this.propertyDefaults = propertyDefaults(this.prg);
     this.screenDc = new DcState(this, this.screen, true);
@@ -484,8 +512,10 @@ export class Simulator implements SimHost {
   // Current watch time in µs, including work done so far in the running
   // callback.
   now(): number {
-    if (!this.cbActive) return this.clock;
-    return this.clock + this.cbBytecodeUs() + this.cbNative;
+    return this.pacer && this.cbActive ? this.pacer.seenByApp(this.clock, this.unheldNow()) : this.unheldNow();
+  }
+  private unheldNow(): number {
+    return this.cbActive ? this.clock + this.cbBytecodeUs() + this.cbNative : this.clock;
   }
   nowMs(): number {
     return this.now() / 1000;
@@ -550,7 +580,7 @@ export class Simulator implements SimHost {
 
   queueOnGpu(draw: GpuDraw) {
     if (this.inAssumed) return;
-    const waitUs = this.gpu.record(this.now(), this.gpuWork(draw));
+    const waitUs = this.gpu.record(this.unheldNow(), this.gpuWork(draw));
     if (waitUs > 0) this.charge("Gpu.wait", waitUs, true);
   }
 
@@ -649,8 +679,8 @@ export class Simulator implements SimHost {
   }
 
   // Run app code as one device callback: account its time and catch crashes.
-  callback(label: string, f: () => Value): Value {
-    if (this.crash || this.exited) return null;
+  callback(label: string, f: () => Value, name = label): Value {
+    if (this.crash || this.exited || this.exiting) return null;
     const nested = this.cbActive;
     if (!nested) {
       this.cbActive = true;
@@ -672,6 +702,7 @@ export class Simulator implements SimHost {
       return null;
     } finally {
       if (!nested) {
+        if (this.unfinishedLine) this.endPrintedLine();
         this.warnRenderAllocations(label);
         if (this.vm.threwThroughInvoke && !this.crash) this.warn("hazard", `${label} caught an exception that came out of Method.invoke at ${this.vm.threwThroughInvoke}: Garmin's simulator still ends the app with "Unhandled Exception" when the callback returns. Catch it inside the invoked method. Not tested on the watch`);
         this.vm.threwThroughInvoke = null;
@@ -679,14 +710,14 @@ export class Simulator implements SimHost {
         this.lastCb = { label, us: dt, bytecodeUs: this.cbBytecodeUs(), native: this.cbNativeBy, ops: sumDelta(this.vm.opHist, this.cbHist) };
         if (this.lastCb.ops > this.maxCb.ops) this.maxCb = { ops: this.lastCb.ops, label, atMs: Math.round(this.clock / 1000) };
         const t0 = this.clock;
-        this.clock += dt;
+        this.clock = this.pacer ? this.pacer.afterWork(t0, t0 + dt) : t0 + dt;
+        this.pacer?.ran(name);
         this.cbActive = false;
         this.perfTrace?.callback(this.traceRun, label, t0, dt, this.lastCb.ops);
         this.debug?.callback(label, t0, dt, this.lastCb.ops);
       }
     }
   }
-  mem: typeof MEM_SIZES = { ...MEM_SIZES };
   // Worst callback so far, in bytecodes (watchdog headroom).
   maxCb = { ops: 0, label: "", atMs: 0 };
   lastCb: { label: string; us: number; bytecodeUs: number; native: Record<string, number>; ops: number } | null = null;
@@ -725,6 +756,14 @@ export class Simulator implements SimHost {
   print(text: string, newline = true) {
     if (this.opts.logFile !== false) this.sys.logBytes += Buffer.byteLength(text) + Number(newline);
     if (isReleaseBuild(this.prg)) this.warn("release", "this release PRG still calls println. Put logs and stats behind a (:debug)/(:release) DIAGNOSTICS constant (skills/monkeyjump/release-build.md in the monkeyjump repo)");
+    this.unfinishedLine += text;
+    if (newline) this.endPrintedLine();
+  }
+
+  private unfinishedLine = "";
+  private endPrintedLine() {
+    const text = this.unfinishedLine;
+    this.unfinishedLine = "";
     this.logLine(text);
   }
 
@@ -768,41 +807,73 @@ export class Simulator implements SimHost {
   }
   requirePermission(name: string, api: string) {
     if (!this.hasPermission(name)) {
-      throw new VmError("Permission Required Error", `${api} needs <iq:uses-permission id="${MANIFEST_ID[name] ?? name}"/> in manifest.xml`);
+      throw new VmError("Permission Required", `${api} needs <iq:uses-permission id="${MANIFEST_ID[name] ?? name}"/> in manifest.xml`);
     }
+  }
+
+  isResource(id: number): boolean {
+    return this.res.type(id) >= 0;
+  }
+
+  private barredModule(name: string): string | undefined {
+    const appType = APP_TYPE_NAMES[this.prg.entryPoints[0]?.appType ?? -1];
+    return appType && apiMember(this.api, "Toybox", name)?.notFor?.includes(appType.replace(" ", "")) ? `Module 'Toybox.${name}' not available to '${appType}'` : undefined;
+  }
+
+  // `Toybox has :Sensor` stops an app without the permission, where the other modules answer true or false.
+  refuseModule(name: string) {
+    const barred = this.barredModule(name);
+    if (barred) throw new VmError("Permission Required", barred);
+    if (HAS_NEEDS_PERMISSION.has(name) && !this.hasPermission(name)) throw new VmError("Permission Required", `Permission for module 'Toybox.${name}' required`);
   }
 
   // A class mj can't construct answers false, so the app takes its fallback
   // instead of crashing on construction in mj where the watch would run it.
   apiHas(scope: string, name: string): boolean {
-    if (!apiHas(this.api, scope, name, this.ciq)) return false;
-    if (apiMember(this.api, scope, name)?.kind !== "class") return true;
+    const member = apiMember(this.api, scope, name);
+    if (!member || member.hidden || !this.apiAllowed(scope, name)) return false;
+    if (member.kind !== "class") return true;
     const c = this.vm.native.get(`${scope}.${name}`);
     if (c && !(c instanceof MClass && c.standIn)) return true;
     this.warn("api", `${scope} has :${name} answered false: the watch has it, but mj can't construct it, so the app takes its fallback branch here`);
     return false;
   }
 
-  // For APIs this simulator implements: false when --ciq emulates firmware
-  // older (or newer) than the API's declared range, so has-checks take the
-  // fallback branch as on that watch. Undeclared names are allowed.
+  // For APIs this simulator implements: false when the watch's own list lacks
+  // it, or --ciq emulates firmware outside the API's declared range, so
+  // has-checks take the fallback branch as on that watch. Undeclared names are allowed.
   apiAllowed(scope: string, name: string): boolean {
-    return apiMember(this.api, scope, name) ? apiHas(this.api, scope, name, this.ciq) : true;
-  }
-
-  // Heap accounting (approximate bytes, for the memory limit).
-  alloc(bytes: number) {
-    this.onAlloc(bytes);
+    const found = apiDeclaration(this.api, scope, name);
+    return !found || (apiHas(this.api, scope, name, this.ciq) && !this.lackingApis.has(`${found.scope}.${name}`));
   }
 
   memoryLimit(): number {
     if (this.process !== "app") return this.profile.memory[this.process] ?? 32768;
-    return this.profile.memoryTotal ?? this.profile.memory.watchApp ?? 786432;
+    return this.profile.memoryTotal ?? (this.profile.memory.watchApp ?? 786432) - APP_LIMIT_NOT_GIVEN;
   }
 
   // Toybox enum constants with their values (Gregorian.FORMAT_SHORT,
   // Lang.NUMBER_FORMAT_UINT16...). The compiler usually inlines them, but
   // code reached dynamically reads them from the module at run time.
+  private defineDataClasses() {
+    const vm = this.vm, EXCEPTION = "Toybox.Lang.Exception";
+    for (const [path, members] of Object.entries(this.api.scopes)) {
+      const module = path.slice(0, path.lastIndexOf(".")), name = path.slice(module.length + 1);
+      if (this.api.scopes[module]?.[name]?.kind !== "class" || !(vm.native.get(module) instanceof MModule) || vm.native.has(path)) continue;
+      const parent = this.api.extends[path];
+      if (parent === EXCEPTION) {
+        vm.nativeClass(path, EXCEPTION);
+        continue;
+      }
+      const fields = Object.entries(members).filter(([, m]) => m.kind === "var" && !m.hidden).map(([field]) => field);
+      if (parent || !fields.length || Object.entries(members).some(([member, m]) => m.kind === "function" && member !== "initialize")) continue;
+      vm.defNative(vm.nativeClass(path), "initialize", (vm, self) => {
+        for (const field of fields) vm.setMember(self, vm.idOf(field), null);
+        return null;
+      });
+    }
+  }
+
   private defineApiConstants() {
     const vm = this.vm;
     for (const [scope, members] of Object.entries(this.api.scopes)) {
@@ -812,9 +883,10 @@ export class Simulator implements SimHost {
       const kind = dot > 0 ? this.api.scopes[scope.slice(0, dot)]?.[scope.slice(dot + 1)]?.kind : "module";
       const existing = vm.native.get(scope);
       const owner = existing ?? (kind === "class" ? vm.nativeClass(scope) : vm.nativeModule(scope));
+      if (!existing && owner instanceof MClass) owner.standIn = true;
       for (const [name, m] of consts) {
         const id = vm.idOf(name);
-        if (id >= 0 && !owner.members.has(id)) owner.members.set(id, m.value!);
+        if (id >= 0 && !owner.members.has(id) && !this.lackingApis.has(`${scope}.${name}`)) owner.members.set(id, m.float ? new MFloat(f32(m.value!)) : m.value!);
       }
     }
   }
@@ -833,6 +905,11 @@ export class Simulator implements SimHost {
 
   // Unit-test mode (a PRG built with --unit-test): load and construct the
   // app (so getApp() and globals set in initialize work), no views.
+  private entryClass(ep: EntryPoint): Value {
+    const module = this.vm.moduleByPath.get(this.vm.symName(ep.moduleSym)) ?? this.vm.globals;
+    return this.vm.lookupScoped(module, { name: "<start>", owner: module, pc: -1 }, ep.classSym);
+  }
+
   startForTests(): boolean {
     const vm = this.vm;
     this.callback("load", () => {
@@ -842,7 +919,7 @@ export class Simulator implements SimHost {
     });
     if (this.crash) return false;
     const ep = this.prg.entryPoints[0];
-    const appCls = ep ? vm.lookupScoped(vm.globals, { name: "<start>", owner: vm.globals, pc: -1 }, ep.classSym) : null;
+    const appCls = ep ? this.entryClass(ep) : null;
     if (appCls instanceof MClass)
       this.callback("AppBase.initialize", () => {
         const app = vm.newObject(appCls);
@@ -863,7 +940,7 @@ export class Simulator implements SimHost {
     if (this.crash) return;
     const ep = this.prg.entryPoints[0];
     if (!ep) throw new Error("no entry point in PRG");
-    const appCls = vm.lookupScoped(vm.globals, { name: "<start>", owner: vm.globals, pc: -1 }, ep.classSym);
+    const appCls = this.entryClass(ep);
     if (!(appCls instanceof MClass)) throw new Error("entry class not found");
     this.callback("AppBase.initialize", () => {
       const app = vm.newObject(appCls);
@@ -874,6 +951,7 @@ export class Simulator implements SimHost {
     if (!this.app) return;
     if (this.process === "app") this.sys.momentFreeSinceStart = true;
     this.callback("onStart", () => this.invoke(this.app!, "onStart", [this.launchState]));
+    if (this.exiting) return;
     if (this.process === "background") {
       this.serviceStartUs = this.clock;
       // Under an app, runBackground holds the service to its 30 s; alone, this does.
@@ -887,6 +965,7 @@ export class Simulator implements SimHost {
         });
       }
       const sd = this.callback("getServiceDelegate", () => this.invoke(this.app!, "getServiceDelegate", []));
+      if (this.exiting) return;
       const delegate = Array.isArray(sd) ? sd[0] : null;
       if (!(delegate instanceof MObj)) return this.badReturn("getServiceDelegate() must return [delegate]", "getServiceDelegate");
       this.service = delegate;
@@ -897,7 +976,7 @@ export class Simulator implements SimHost {
     if (this.process === "app") this.deliverBackgroundData();
     const entry = this.process === "glance" ? "getGlanceView" : "getInitialView";
     const iv = this.callback(entry, () => this.invoke(this.app!, entry, []));
-    if (this.crash) return;
+    if (this.crash || this.exiting) return;
     // getGlanceView's docs: null gives the default glance, the app's name. mj draws none.
     if (this.process === "glance" && iv === null) {
       this.warn("api", "getGlanceView() returned null: the watch shows its default glance (the app's name), which mj doesn't draw");
@@ -910,14 +989,12 @@ export class Simulator implements SimHost {
     if (this.process === "app") {
       this.armTemporal();
       const top = this.views[this.views.length - 1]?.view;
-      if (top && this.isWatchFace(top)) this.armWatchFaceTick();
       if (top && this.isDataField(top)) {
         if (this.activity.samples?.length) {
           this.applyActivityAt(0);
           this.callback("onTimerStart", () => this.invoke(top, "onTimerStart", []));
         }
         this.runDataFieldCompute(top);
-        this.armDataFieldTick();
       }
     }
   }
@@ -934,11 +1011,13 @@ export class Simulator implements SimHost {
   private armWatchFaceTick() {
     const tick = ++this.faceTick, everyUs = this.sleeping ? 60_000_000 : 1_000_000;
     const sinceLastUs = (Math.round((this.epochS % 60) * 1e6) + this.clock) % everyUs;
-    this.schedule(Math.ceil(this.clock + everyUs - sinceLastUs), "watchface tick", () => {
-      if (tick !== this.faceTick || this.exited || this.crash || !this.shown || !this.isWatchFace(this.shown)) return;
-      this.requestUpdate(this.sleeping ? "minute tick" : "second tick");
-      this.armWatchFaceTick();
-    });
+    this.scheduleKind("watchface tick", Math.ceil(this.clock + everyUs - sinceLastUs), "watchface tick", { tick });
+  }
+
+  private watchFaceTick(tick: number) {
+    if (tick !== this.faceTick || this.exited || this.crash || !this.shown || !this.isWatchFace(this.shown)) return;
+    this.requestUpdate(this.sleeping ? "minute tick" : "second tick");
+    this.armWatchFaceTick();
   }
 
   enterSleep() { this.changeSleep(true); }
@@ -993,24 +1072,30 @@ export class Simulator implements SimHost {
     if (this.dfTickArmed || this.exited || this.crash) return;
     this.dfTickArmed = true;
     const nextUs = Math.floor(this.clock / 1e6 + 1) * 1e6;
-    this.schedule(nextUs, "datafield tick", () => {
-      this.dfTickArmed = false;
-      if (this.exited || this.crash || !this.shown || !this.isDataField(this.shown)) return;
-      const dtUs = Math.max(0, this.clock - this.activity.lastTickUs);
-      this.activity.lastTickUs = this.clock;
-      const dtMs = dtUs / 1000;
-      if (this.activity.state === "running") {
-        this.activity.timerMs += dtMs;
-        this.activity.elapsedMs += dtMs;
-        if (this.activity.samples?.length) this.applyActivityAt(this.activity.timerMs / 1000);
-        else this.activity.distanceM += this.watch.speed * (dtMs / 1000);
-      } else if (this.activity.state === "paused") {
-        this.activity.elapsedMs += dtMs;
-      }
-      this.runDataFieldCompute(this.shown);
-      this.requestUpdate("datafield tick");
-      this.armDataFieldTick();
-    });
+    this.scheduleKind("datafield tick", nextUs, "datafield tick", {});
+  }
+
+  private dataFieldTick() {
+    this.dfTickArmed = false;
+    if (this.exited || this.crash || !this.shown || !this.isDataField(this.shown)) return;
+    this.advanceActivity();
+    this.runDataFieldCompute(this.shown);
+    this.requestUpdate("datafield tick");
+    this.armDataFieldTick();
+  }
+
+  private advanceActivity() {
+    const dtUs = Math.max(0, this.clock - this.activity.lastTickUs);
+    this.activity.lastTickUs = this.clock;
+    const dtMs = dtUs / 1000;
+    if (this.activity.state === "running") {
+      this.activity.timerMs += dtMs;
+      this.activity.elapsedMs += dtMs;
+      if (this.activity.samples?.length) this.applyActivityAt(this.activity.timerMs / 1000);
+      else this.activity.distanceM += this.watch.speed * (dtMs / 1000);
+    } else if (this.activity.state === "paused") {
+      this.activity.elapsedMs += dtMs;
+    }
   }
 
   playActivity(samples: ActivitySample[]) {
@@ -1020,7 +1105,8 @@ export class Simulator implements SimHost {
 
   activityTimer(action: "start" | "pause" | "resume" | "stop" | "lap" | "reset") {
     const top = this.shown ?? this.views[this.views.length - 1]?.view;
-    this.activity.lastTickUs = this.clock;
+    this.advanceActivity();
+    this.activity.used = true;
     const cbMap: Record<typeof action, string> = {
       start: "onTimerStart",
       pause: "onTimerPause",
@@ -1049,11 +1135,17 @@ export class Simulator implements SimHost {
   // The SDK's api.mir marks what a background process doesn't get (`disableBackground`): Toybox.Timer,
   // Attention, Audio, most of WatchUi's classes. The error a watch raises for one isn't measured; mj
   // gives the one for a member that isn't there.
-  private hideNewerApis() {
+  private hideMissingApis() {
+    for (const name of Object.keys(this.api.scopes["Toybox"] ?? {})) {
+      const module = this.vm.native.get(`Toybox.${name}`);
+      if (module instanceof MModule) module.notForThisApp = this.barredModule(name);
+    }
     for (const [scope, members] of Object.entries(this.api.scopes)) {
       for (const [name, m] of Object.entries(members)) {
-        if (!m.minSdk || apiHas(this.api, scope, name, this.ciq)) continue;
-        const why = `requires Connect IQ ${m.minSdk} (target is ${this.ciq})`;
+        const lacking = this.lackingApis.has(`${scope}.${name}`);
+        const tooNew = !!m.minSdk && !apiHas(this.api, scope, name, this.ciq);
+        if (!lacking && !tooNew) continue;
+        const why = tooNew ? `requires Connect IQ ${m.minSdk} (target is ${this.ciq})` : `the ${this.profile.name} doesn't have it`;
         if (m.kind === "module" || m.kind === "class") {
           const native = this.vm.native.get(`${scope}.${name}`);
           if (native) native.unavailable = why;
@@ -1067,6 +1159,17 @@ export class Simulator implements SimHost {
             throw new VmError("Symbol Not Found Error", `${owner.name}.${name}: ${why}`);
           });
         }
+      }
+    }
+  }
+
+  private hideProtectedApis() {
+    for (const [scope, members] of Object.entries(this.api.scopes)) {
+      const cls = this.vm.native.get(scope);
+      if (!(cls instanceof MClass)) continue;
+      for (const [name, m] of Object.entries(members)) {
+        const id = m.hidden ? this.vm.idOf(name) : -1;
+        if (id >= 0) cls.hidden.set(id, cls);
       }
     }
   }
@@ -1108,7 +1211,7 @@ export class Simulator implements SimHost {
     if (!(process === "background" ? h.backgroundData : h.glanceData)) {
       throw new Error(`this app has no (:${process}) code: mark its AppBase class and everything the ${process} uses with (:${process})`);
     }
-    const child = new Simulator(this.prgBytes, { ...this.opts, child: true, process, system: this.sys, profile: this.profile, storage: undefined, storageFile: undefined, phone: undefined, lte: undefined, wallClock: false, frameTrace: undefined, perfTrace: undefined, profileCode: false, assume: undefined });
+    const child = new Simulator(this.prgBytes, { ...this.opts, child: true, process, system: this.sys, profile: this.profile, storage: undefined, storageFile: undefined, phone: undefined, lte: undefined, wallClock: false, frameTrace: undefined, perfTrace: undefined, profileCode: false, assume: undefined, screenUnseen: false });
     child.storage = this.storage;
     child.watch = this.watch;
     child.storageFile = this.storageFile;
@@ -1132,9 +1235,13 @@ export class Simulator implements SimHost {
 
   exitBackground(data: unknown): never {
     this.backgroundExit = { data };
-    this.serviceEndedUs = this.clock - this.serviceStartUs;
-    this.schedule(this.now(), "exit", () => this.stopApp());
-    throw new VmError("Exit", "Background.exit()");
+    this.serviceEndedUs = this.now() - this.serviceStartUs;
+    return this.exitApp("Background.exit()");
+  }
+
+  exitApp(by: string): never {
+    this.exiting = true;
+    throw new VmError("Exit", by);
   }
 
   private deliverBackgroundData() {
@@ -1152,11 +1259,10 @@ export class Simulator implements SimHost {
 
   armTemporal() {
     const at = this.sys.nextTemporalS;
+    this.events = this.events.filter((e) => e.kind !== "temporal event");
     if (at === null || this.process !== "app" || this.exited) return;
     const registration = this.sys.registration;
-    this.schedule(Math.max(this.clock, (at - this.epochS) * 1e6), "temporal event", () => {
-      if (this.sys.registration === registration && this.sys.nextTemporalS === at) fireTemporal(this);
-    });
+    this.scheduleKind("temporal event", Math.max(this.clock, (at - this.epochS) * 1e6), "temporal event", { registration, at });
   }
 
   systemEvent(text: string) {
@@ -1218,17 +1324,41 @@ export class Simulator implements SimHost {
   //   marked to show. Popping a view that was pushed but never shown just
   //   cancels it: push + pop in one callback hides the old view and shows
   //   nothing, and that view stays hidden (no onUpdate) until a transition.
-  // - At the end only the marked view is shown: onLayout if it is new to the
-  //   stack, onShow, then two onUpdates. A hidden view never draws.
+  // - At the end only the marked view is shown: onLayout the first time,
+  //   onShow, then two onUpdates. A hidden view never draws.
+  // - A view covered before it was ever shown gets its onLayout when it is.
+  // - requestUpdate in the onHide, onLayout, onShow or first onUpdate of a transition adds
+  //   a third onUpdate.
+  // - A transition asked for in onHide, onShow or the first onUpdate runs right after that
+  //   onUpdate, one asked for in onLayout after a third. The view it shows gets three too.
   shown: MObj | null = null;
-  private pending: { view: MObj; layout: boolean; fromPush: boolean } | null = null;
+  private pending: { view: MObj; fromPush: boolean } | null = null;
   private queued: ({ kind: "push" | "switch"; view: MObj; delegate: MObj | null; where?: string } | { kind: "pop"; where?: string })[] = [];
   private extraFrames = 0;
+  private step: "hide" | "layout" | "show" | "firstUpdate" | null = null; // of the transition under way
+  private askedAgain = false;
+  private queuedDuring: "layout" | "other" | null = null;
+  private afterAnother = false;
   private hiddenByPushPop = false; // the view under a cancelled push stays hidden
 
   queueTransition(t: Simulator["queued"][number]) {
-    if (!this.queued.length) this.schedule(this.now(), "views", () => this.runTransitions());
+    if (this.step) {
+      this.differs("nestedTransition", `a transition asked for while another was showing its view (${this.vm.where()}): on the watch it runs after the first onUpdate, or the third when asked for in onLayout, and its view gets three; Garmin's simulator waits for two and gives two`);
+      if (this.step !== "firstUpdate") this.queuedDuring ??= this.step === "layout" ? "layout" : "other";
+      else if (!this.queued.length) this.runAfterAnother();
+    } else if (!this.queued.length) this.schedule(this.now(), "views", () => this.runTransitions());
     this.queued.push({ ...t, where: this.vm.where() });
+  }
+
+  private runQueuedTransition() {
+    if (!this.queuedDuring) return;
+    this.queuedDuring = null;
+    this.runAfterAnother();
+  }
+
+  private runAfterAnother() {
+    this.afterAnother = true;
+    this.schedule(this.now(), "views", () => this.runTransitions());
   }
 
   private hideShown() {
@@ -1240,6 +1370,12 @@ export class Simulator implements SimHost {
   }
 
   runTransitions(ops = this.queued.splice(0)) {
+    const askedBefore = this.pendingUpdate;
+    this.pendingUpdate = false;
+    const afterAnother = this.afterAnother;
+    this.afterAnother = false;
+    this.askedAgain = false;
+    this.step = "hide";
     if (this.hiddenByPushPop) {
       this.differs("pushPop", "a transition after pushView + popView: Garmin's simulator hides the view it had shown again first");
       this.hiddenByPushPop = false;
@@ -1256,21 +1392,21 @@ export class Simulator implements SimHost {
         const entry = page ? { ...page, loop: op.view, loopDelegate: op.delegate } : { view: op.view, delegate: op.delegate };
         this.views.push(entry);
         this.debug?.view(op.kind, entry.view);
-        this.pending = { view: entry.view, layout: true, fromPush: true };
+        this.pending = { view: entry.view, fromPush: true };
       } else {
         const top = this.views.pop();
         if (!top) continue;
         this.leakCheckDue = true;
         this.debug?.view("pop", top.view);
         if (top.view === this.shown) this.hideShown();
-        if (this.pending?.view === top.view && this.pending.fromPush) {
+        if (!this.suspended && this.pending?.view === top.view && this.pending.fromPush) {
           this.pending = null;
           this.hiddenByPushPop = true;
           this.differs("pushPop", `pushView then popView in one callback (${op.where ?? "?"}): on the watch the view underneath stays hidden and gets no onUpdate until the next transition; Garmin's simulator shows it again`);
         }
         else {
           const next = this.views[this.views.length - 1];
-          this.pending = next ? { view: next.view, layout: false, fromPush: false } : null;
+          this.pending = next ? { view: next.view, fromPush: false } : null;
         }
         if (!this.views.length) {
           this.stopApp();
@@ -1278,13 +1414,28 @@ export class Simulator implements SimHost {
         }
       }
     }
-    const p = this.pending;
+    const p = this.suspended ? null : this.pending;
     this.pending = null;
-    if (!p) return;
-    if (p.layout) this.callback("onLayout", () => this.invoke(p.view, "onLayout", [this.screenDc.obj()]));
+    if (!p) {
+      this.step = null;
+      this.pendingUpdate ||= askedBefore;
+      this.runQueuedTransition();
+      return;
+    }
+    const entry = this.views.findLast((v) => v.view === p.view);
+    if (entry && !entry.laidOut) {
+      entry.laidOut = true;
+      this.step = "layout";
+      this.callback("onLayout", () => this.invoke(p.view, "onLayout", [this.screenDc.obj()]));
+    }
+    this.step = "show";
     this.callback("onShow", () => this.invoke(p.view, "onShow", []));
+    this.step = null;
+    this.askedAgain = this.pendingUpdate || afterAnother || this.queuedDuring === "layout";
     this.shown = p.view;
     this.debug?.view("show", p.view);
+    if (this.isWatchFace(p.view)) this.armWatchFaceTick();
+    else if (this.isDataField(p.view)) this.armDataFieldTick();
     this.requestUpdate("view shown");
     this.extraFrames = 1; // the watch draws a newly shown view twice
   }
@@ -1302,10 +1453,17 @@ export class Simulator implements SimHost {
   // Leaving with BACK on the fenix 9 Pro: onHide, then onStop (MJ Hold, probe build f51d88cf3d).
   stopApp() {
     if (this.exited) return;
-    this.hideShown();
+    // Garmin's simulator gives the view no onHide after System.exit().
+    if (this.exiting) this.shown = null;
+    else this.hideShown();
+    this.exiting = false;
     if (this.app) this.callback("onStop", () => this.invoke(this.app!, "onStop", [null]));
     this.exited = true;
     this.saveStorage();
+  }
+
+  finishExit() {
+    if (this.exiting && !this.crash) this.stopApp();
   }
 
   // Opening another app on the fenix 9 Pro keeps this one suspended (MJ Hold,
@@ -1328,7 +1486,7 @@ export class Simulator implements SimHost {
     }
     const top = this.views[this.views.length - 1];
     if (this.exited || this.shown || !top) return;
-    this.pending = { view: top.view, layout: false, fromPush: false };
+    this.pending = { view: top.view, fromPush: false };
     this.runTransitions([]);
   }
 
@@ -1411,6 +1569,7 @@ export class Simulator implements SimHost {
     }
     if (this.perfTrace) this.perfTrace.request(this.traceRun, this.now(), by === "requestUpdate" ? { by, where: this.vm.where() } : { by }, this.pendingUpdate);
     this.pendingUpdate = true;
+    if (this.step === "firstUpdate" && by === "requestUpdate") this.askedAgain = true;
   }
 
   renderFrame() {
@@ -1421,10 +1580,17 @@ export class Simulator implements SimHost {
       if (this.hiddenByPushPop) this.differs("pushPop", "requestUpdate while the view stays hidden after pushView + popView: no onUpdate on the watch, one in Garmin's simulator");
       return;
     }
-    if (this.extraFrames > 0) {
+    if (this.pacer) this.clock = this.pacer.begin(this.clock);
+    this.step = this.extraFrames > 0 ? "firstUpdate" : null;
+    if (this.step) {
       this.extraFrames--;
       this.requestUpdate("view shown");
-    }
+      if (this.queuedDuring === "other") this.runQueuedTransition();
+    } else if (this.askedAgain) {
+      this.askedAgain = false;
+      this.requestUpdate("requestUpdate");
+    } else this.runQueuedTransition();
+    if (this.pacer) this.clock = this.pacer.start(this.clock);
     const t0 = this.clock;
     const h0 = this.vm.opHist.slice();
     this.screenDc.reset();
@@ -1433,19 +1599,19 @@ export class Simulator implements SimHost {
     if (wiped) {
       this.screen.px.fill(UNDRAWN);
       this.screen.fullyDrawn = false;
+      this.firstUndrawn = { x: 0, y: 0 };
       this.screen.version++;
     }
     this.overdraw?.begin(this.screen);
     if (this.frameTrace?.begin(this.traceRun, t0)) this.vm.callTrace = this.traceCalls;
-    // The firmware draws a TextPicker or ActionMenu; the SDK gives them no onUpdate.
-    const picker = !!top.view.nat?.textPicker;
-    const actionMenu = !!top.view.nat?.actionMenu;
-    const firmwareView = picker || actionMenu;
+    // The firmware draws a TextPicker, ActionMenu or Confirmation; the SDK gives them no onUpdate.
+    const { textPicker, actionMenu, confirmation } = top.view.nat ?? {};
+    const firmwareView = textPicker ? drawTextPicker : actionMenu ? drawActionMenu : confirmation ? drawConfirmation : null;
     try {
-      if (picker) drawTextPicker(this, top.view, this.screenDc.obj());
-      else if (actionMenu) drawActionMenu(this, top.view, this.screenDc.obj());
+      if (firmwareView) firmwareView(this, top.view, this.screenDc.obj());
       else this.callback("onUpdate", () => this.invoke(top.view, "onUpdate", [this.screenDc.obj()]));
     } finally {
+      this.step = null;
       this.vm.callTrace = this.assumedCalls;
       this.frameImages.clear();
       this.frameImageBytes = 0;
@@ -1479,6 +1645,7 @@ export class Simulator implements SimHost {
     if (this.frames.length > 5000) this.frames.splice(0, 1000);
     this.debug?.frame(rec);
     this.onFrame?.(t0, this.clock);
+    if (this.pacer && !this.crash) this.clock = this.pacer.drew(t0, this.clock);
   }
 
   // What natives keep in closures, where a snapshot can't look.
@@ -1494,6 +1661,21 @@ export class Simulator implements SimHost {
     const event: PendingEvent = { at: atUs, seq: this.seq++, run, label, holds, ...(state && { state }) };
     this.events.push(event);
     return event;
+  }
+
+  // Work that a saved state can bring back on another page: what it needs is in `state`, not in a closure.
+  private eventKinds = new Map<string, (state: never) => void>();
+  defineEvent<State extends object>(kind: string, run: (state: State) => void) { this.eventKinds.set(kind, run); }
+
+  scheduleKind(kind: string, atUs: number, label: string, state: object, holds: Value = null) {
+    const event = this.schedule(atUs, label, () => {}, holds, state);
+    event.kind = kind;
+    this.giveRun(event);
+  }
+
+  giveRun(event: PendingEvent) {
+    const run = this.eventKinds.get(event.kind!)!, state = event.state as never;
+    event.run = () => run(state);
   }
 
   private pace(atUs: number) {
@@ -1518,9 +1700,13 @@ export class Simulator implements SimHost {
     if (this.exited && !this.crash && this.process === "app" && !stop?.()) this.runClosed(untilUs);
     let guard = 0;
     while (!this.crash && !this.exited) {
+      if (this.exiting) {
+        this.finishExit();
+        break;
+      }
       if (stop?.()) break;
       if (++guard > 5_000_000) throw new Error("event loop guard");
-      let next: { at: number; kind: "timer" | "event"; i: number } | null = null;
+      let next: { at: number; kind: "timer" | "event"; i: number } | null = null, frameWaits = false;
       for (let i = 0; i < this.timers.length; i++) {
         const t = this.timers[i]!;
         if (!next || t.due < next.at || (t.due === next.at && t.seq < this.timers[next.i]!.seq)) next = { at: t.due, kind: "timer", i };
@@ -1532,13 +1718,18 @@ export class Simulator implements SimHost {
       if (this.sensor.listener && (!next || this.sensor.listener.next < next.at)) {
         next = { at: this.sensor.listener.next, kind: "event", i: -1 };
       }
+      if (this.pacer && this.pendingUpdate && this.shown && this.views.at(-1)?.view === this.shown) {
+        const beginUs = this.pacer.nextBeginUs(this.clock);
+        if (beginUs !== undefined && next && next.at <= beginUs) frameWaits = true;
+        else if (beginUs !== undefined) this.clock = Math.min(beginUs, Math.max(this.clock, untilUs));
+      }
       if (this.clock >= untilUs && (!next || next.at > untilUs)) {
         this.pace(this.clock);
         break;
       }
       // Work that is already due (input, timers) runs before a pending
       // screen update, as on the watch; otherwise draw the frame.
-      if (this.pendingUpdate && (!next || next.at > this.clock)) {
+      if (this.pendingUpdate && !frameWaits && (!next || next.at > this.clock)) {
         this.pace(this.clock);
         this.ticks++;
         this.renderFrame();
@@ -1563,7 +1754,7 @@ export class Simulator implements SimHost {
           if (t.due <= this.clock) t.due = this.clock + t.periodUs;
           t.seq = this.seq++;
         } else this.timers.splice(next.i, 1);
-        this.callback("timer", () => this.vm.callValue(t.cb, []));
+        this.callback("timer", () => this.vm.callValue(t.cb, []), this.methodName(t.cb));
       } else if (next.i === -1) {
         this.deliverSensorBatch();
       } else {
@@ -1575,9 +1766,18 @@ export class Simulator implements SimHost {
   }
 
   private callbackName(cb: Value): string {
+    const fn = this.methodOf(cb)?.fn;
+    return fn ? (fn.pc >= 0 ? this.lineKey(fn.pc) : null) ?? fn.name : "timer";
+  }
+
+  private methodName(cb: Value): string | undefined {
+    const m = this.methodOf(cb), owner = m?.self instanceof MObj ? m.self.cls.name : m?.self instanceof MClass || m?.self instanceof MModule ? m.self.name : null;
+    return m && (owner ? `${owner}.${m.fn.name}` : m.fn.name);
+  }
+
+  private methodOf(cb: Value): MMethod | undefined {
     const m = cb instanceof MObj && cb.nat?.bound instanceof MMethod ? cb.nat.bound : cb;
-    if (!(m instanceof MMethod)) return "timer";
-    return (m.fn.pc >= 0 ? this.lineKey(m.fn.pc) : null) ?? m.fn.name;
+    return m instanceof MMethod ? m : undefined;
   }
 
   touchEnabled = true;
@@ -1605,7 +1805,10 @@ export class Simulator implements SimHost {
 
   // The watch has no event for this: an app sees it only in phoneConnected.
   setPhone(on: boolean): boolean {
-    if (!on && this.phone) [this.parkedPhone, this.phone] = [this.phone, null];
+    if (!on && this.phone) {
+      [this.parkedPhone, this.phone] = [this.phone, null];
+      this.phoneDrops++;
+    }
     else if (on && !this.phone) {
       if (!this.parkedPhone) throw new Error("phone on: this run has no phone; start it with --phone or --web");
       [this.phone, this.parkedPhone] = [this.parkedPhone, null];
@@ -1624,13 +1827,30 @@ export class Simulator implements SimHost {
     if (count >= RENDER_ARRAY_WARNING_COUNT) this.cbRepeatedArraySite = true;
   }
 
+  // Free app memory as of the last heap walk, less all that was allocated since: never more than there really is.
+  private heapRoom = 0;
   private allocSince = 0;
-  onAlloc(bytes: number) {
+  private warnedLowMemory = false;
+  // `replaces` is what goes back to the heap once the new block is filled: both are held at once.
+  onAlloc(bytes: number, replaces = 0) {
     this.allocSince += bytes;
-    if (this.allocSince < ALLOC_CHECK_BYTES) return;
-    this.allocSince = 0;
-    const used = this.memoryUsed() + bytes;
-    if (used > this.memoryLimit()) throw new VmError("Out Of Memory Error", `~${used} bytes of ${this.memoryLimit()} (estimated)`);
+    this.heapRoom -= bytes;
+    if (this.heapRoom < 0 || this.allocSince >= ALLOC_CHECK_BYTES) {
+      this.allocSince = 0;
+      const held = this.memoryUsed(), used = held + bytes, limit = this.memoryLimit();
+      if (used > limit) throw new VmError("Out Of Memory Error", `${held} of ${limit} bytes used, and this needs ${bytes} more${replaces ? ` while the ${replaces}-byte value it replaces is still held` : ""} (estimated)`);
+      this.peakHeap = Math.max(this.peakHeap, used);
+      const low = limit * (1 - LOW_MEMORY);
+      if (used > low && !this.warnedLowMemory) {
+        this.warnedLowMemory = true;
+        this.warn("memory", `app memory reached ${Math.ceil(used / 1024)} of ${Math.floor(limit / 1024)} KB at ${this.vm.where()}${replaces >= BIG_COPY_BYTES ? `, where a growing value needs room for its old and new copy (${Math.ceil(bytes / 1024)} KB) at once` : ""}. mj can count a few KB too few, so the watch may stop here with Out Of Memory. Free something first, or keep big tables in smaller pieces.`);
+      }
+      this.heapRoom = (this.warnedLowMemory ? limit : low) - used;
+    }
+    this.heapRoom += replaces;
+  }
+  onNewObject(cls: MClass) {
+    this.onAlloc(newObjectBytes(cls));
   }
   private warnRenderAllocations(label: string) {
     if (!this.cbRepeatedArraySite || !Object.keys(this.cbNativeBy).some((name) => /^Dc\.(fill|draw|clear)/.test(name))) return;
@@ -1666,12 +1886,17 @@ export class Simulator implements SimHost {
     return objectWithId([...this.held(), ...this.leaks.kept], id);
   }
 
+  isAlive(v: Value): boolean {
+    return this.leaks.alive(v, () => this.held(), this.vm.born);
+  }
+
   checkLeaks() {
     this.leakCheckDue = false;
     const kept = this.leaks.kept.size;
     const found = this.leaks.check(this.held(), this.vm.born.splice(0));
     if (this.leaks.kept.size === kept && !found.length) return;
     const all = this.walk(undefined, []);
+    this.buffersAtMost = Math.max(this.buffersAtMost, all.pool);
     const without = this.walk(undefined, [], new Set());
     this.leakedHeap = all.heap - without.heap;
     this.leakedPool = all.pool - all.referenceOnly - (without.pool - without.referenceOnly);
@@ -1702,16 +1927,20 @@ export class Simulator implements SimHost {
   }
 
   // App memory: code + data + everything reachable from the roots of the
-  // app, with per-kind sizes from MEM_SIZES.
+  // app, with the sizes in heap.ts.
   memoryUsed(each?: HeapVisitor): number {
     const { code, data } = this.loadedBytes();
-    const used = code + data + this.mem.base + this.heapWalk(each);
+    const used = code + data + this.systemHeap() + this.heapWalk(each);
     if (used > this.peakHeap) this.peakHeap = used;
     return used;
   }
 
   loadedBytes(): { code: number; data: number } {
     return this.vm.scope ?? { code: this.prg.extCodeBase ?? this.prg.code.length, data: this.prg.data.length };
+  }
+
+  systemHeap(): number {
+    return systemBytes(this.prg.exceptions.length);
   }
 
   heapWalk(each?: HeapVisitor): number {
@@ -1734,12 +1963,17 @@ export class Simulator implements SimHost {
     nat.poolBytes = bytes;
     const from = this.vm.where(1);
     this.bufferMadeAt.set(nat.canvas, `${this.vm.where()}${from && ` from ${from}`}`);
-    const { pool, referenceOnly, held } = this.walk(undefined, [bitmap]);
+    this.buffersAtMost += bytes;
+    if (this.buffersAtMost <= this.bufferedPeak && this.changesNoPeakOrLimit(this.buffersAtMost)) {
+      this.leakCheckDue = true;
+      return true;
+    }
+    const { pool, referenceOnly, held, poolAtMost } = this.walk(undefined, [bitmap]);
     if (pool - referenceOnly > this.poolCapacity()) {
       nat.poolBytes = 0;
+      this.buffersAtMost -= bytes;
       return false;
     }
-    this.buffersAtMost = pool;
     this.decodedImages.shrinkTo(this.poolCapacity() - pool);
     if (pool > this.bufferedPeak) {
       this.bufferedPeak = pool;
@@ -1750,6 +1984,7 @@ export class Simulator implements SimHost {
         this.peakBuffers.set(at, { count: sum.count + 1, bytes: sum.bytes + size });
       }
     }
+    this.buffersAtMost = poolAtMost();
     this.leakCheckDue = true;
     const locked = pool - referenceOnly;
     if (locked >= this.poolCapacity() * LOCKED_POOL_RISK && !this.warnedPoolNearlyFull) {
@@ -1760,11 +1995,17 @@ export class Simulator implements SimHost {
     return true;
   }
 
+  private changesNoPeakOrLimit(buffers: number): boolean {
+    const capacity = this.poolCapacity();
+    return buffers + this.frameImageBytes <= this.graphicsPoolPeak && buffers + this.decodedImages.bytes <= capacity && buffers < capacity * LOCKED_POOL_RISK;
+  }
+
   drawImage(image: Canvas, bytes: number): ReturnType<DecodedImages["draw"]> {
     const state = this.decodedImages.draw(image, bytes);
     if (state !== "cached" && this.decodedImages.bytes + this.buffersAtMost > this.poolCapacity()) {
-      if (this.buffersAtMost) this.buffersAtMost = this.walk(undefined, []).pool;
-      this.decodedImages.shrinkTo(this.poolCapacity() - this.buffersAtMost, image);
+      const buffers = this.buffersAtMost ? this.walk(undefined, []) : undefined;
+      this.decodedImages.shrinkTo(this.poolCapacity() - (buffers?.pool ?? 0), image);
+      this.buffersAtMost = buffers?.poolAtMost() ?? 0;
     }
     const nearlyFull = this.poolCapacity() * LOCKED_POOL_RISK;
     if (state !== "cached" && this.buffersAtMost >= nearlyFull && !this.warnedLockedDraw) {
@@ -1783,13 +2024,24 @@ export class Simulator implements SimHost {
       this.frameImages.add(image);
       this.frameImageBytes = workingSet;
     }
-    if (this.bufferedPeak + workingSet > this.graphicsPoolPeak) this.checkPool(this.walk(undefined, []).pool + workingSet);
+    if (this.buffersAtMost + workingSet > this.graphicsPoolPeak) {
+      const { pool, poolAtMost } = this.walk(undefined, []);
+      this.checkPool(pool + workingSet);
+      this.buffersAtMost = poolAtMost();
+    }
   }
 
   private checkPool(live: number) {
     if (live <= this.graphicsPoolPeak) return;
     this.graphicsPoolPeak = live;
     if (this.profile.graphicsPool && live > this.profile.graphicsPool) this.warn("memory", `graphics pool use ~${live} bytes of live bitmaps exceeds ${this.profile.graphicsPool}`);
+  }
+
+  // The first use of any of the app's resource ids sets up every Rez module.
+  private *modulesInUse(): Generator<MModule> {
+    const modules = [...this.vm.moduleByOffset.values()], isRez = (m: MModule) => /(^|\/)Rez(\/|$)/.test(m.path);
+    const rez = modules.some((m) => m.used && isRez(m));
+    for (const m of modules) if (m.used || (rez && isRez(m))) yield m;
   }
 
   private *roots(): Generator<[Value, string]> {
@@ -1799,8 +2051,8 @@ export class Simulator implements SimHost {
       yield [v.view, "view"];
       yield [v.delegate, "delegate"];
     }
-    for (const m of vm.moduleByOffset.values()) for (const [k, v] of m.members) if (!isFn(v)) yield [v, `${m.path}.${vm.symName(k)}`];
-    for (const c of vm.classByOffset.values()) for (const [k, v] of c.members) if (!isFn(v)) yield [v, `${c.name}.${vm.symName(k)}`];
+    for (const m of this.modulesInUse()) for (const [k, v] of m.members) if (!isFn(v)) yield [v, `${m.path}.${vm.symName(k)}`];
+    for (const c of vm.classByOffset.values()) for (const [k, v] of c.variables()) yield [v, `${c.name}.${vm.symName(k)}`];
     yield [this.service, "service"];
     yield [this.notificationCallback, "notifications"];
     for (const t of this.timers) {
@@ -1811,13 +2063,13 @@ export class Simulator implements SimHost {
     yield [this.audio.handler, "audio"];
     for (const fr of vm.frames) {
       for (const v of fr.locals) yield [v, "stack"];
-      for (const v of fr.st) yield [v, "stack"];
+      for (const v of fr.st) if (!(v instanceof MMethod) || v.made) yield [v, "stack"];
     }
   }
 
   // Breadth first, so a visitor hears of each value under its shortest path.
-  private walk(each: HeapVisitor | undefined, extraRoots: MObj[], leaked: Set<object> = this.leaks.kept): { heap: number; pool: number; referenceOnly: number; held: Map<object, number> } {
-    const { vm, mem } = this;
+  private walk(each: HeapVisitor | undefined, extraRoots: MObj[], leaked: Set<object> = this.leaks.kept): { heap: number; pool: number; referenceOnly: number; held: Map<object, number>; poolAtMost: () => number } {
+    const { vm } = this;
     const seen = new Set<object>();
     const held = new Map<object, number>(), referenced = new Map<object, number>();
     const charge = (n: { canvas?: object; poolBytes?: number } | undefined, by: Map<object, number>) => {
@@ -1830,45 +2082,41 @@ export class Simulator implements SimHost {
       if (each) holders.push(holder);
     };
     const visit = (v: unknown, holder: string): number => {
-      if (isStr(v)) return mem.string + v.length;
+      if (typeof v === "string") return ownBytes(v);
       if (typeof v !== "object" || v === null || seen.has(v)) return 0;
       seen.add(v);
-      if (Array.isArray(v)) {
-        for (const x of v) push(x, holder);
-        return heapBlock(mem.array + mem.slot * v.length);
-      }
-      if (v instanceof Uint8Array) return mem.array + v.length;
+      if (Array.isArray(v)) for (const x of v) push(x, holder);
       if (v instanceof MDict) {
         for (const [k, x] of v.entries()) {
           push(k, holder);
           push(x, holder);
         }
-        return mem.dict + mem.dictEntry * v.size;
       }
       if (v instanceof MObj) {
         const named = each && holder.split(".").length < HOLDER_DEPTH;
         for (const [k, x] of v.f) push(x, named ? `${holder}.${vm.symName(k)}` : holder);
         const n = v.nat;
         charge(n, held);
-        // A BufferedBitmapReference's bitmap: its pixels, not its heap (bufferedBitmapRef covers that).
+        // A BufferedBitmapReference's bitmap: its pixels, not its heap (the reference's own size covers that).
         if (n?.ref instanceof MObj) charge(n.ref.nat, referenced);
         // Resource bitmaps' pixels live in the graphics pool, not the heap.
         if (n?.layout) push(n.layout, holder);
         if (Array.isArray(n?.items)) for (const it of n.items) push(it, holder);
-        // Garmin's simulator charges a BufferedBitmapReference and its .get() bitmap separately.
-        return mem.object + mem.slot * v.f.size + (n?.canvas && n.kind === "buffered" ? mem.bufferedBitmap : 0) + (v.cls.path === BUFFERED_REF ? mem.bufferedBitmapRef : 0);
+        if (Array.isArray(n?.layers)) for (const layer of n.layers) push(layer, holder);
+        return objectBytes(v);
       }
       if (v instanceof MMethod) {
         push(v.self, holder);
-        return mem.method;
+        return METHOD_BYTES;
       }
-      return v instanceof MLong || v instanceof MDouble ? mem.boxed : 0;
+      return ownBytes(v as Value);
     };
-    let heap = 0, next = 0;
+    let heap = 0, values = 0, next = 0;
     const visitQueue = () => {
       for (; next < queue.length; next++) {
         const v = queue[next], holder = holders[next] ?? "", bytes = visit(v, holder);
         heap += bytes;
+        if (bytes) values++;
         if (each && bytes) each(holder, kindOf(v), bytes, v);
       }
     };
@@ -1877,18 +2125,36 @@ export class Simulator implements SimHost {
     visitQueue();
     for (const v of leaked) push(v, LEAKED);
     visitQueue();
+    const variables = (holder: string, members: MModule["members"]) => {
+      const bytes = variablesBytes(members);
+      heap += bytes;
+      values++;
+      if (each) each(holder, "Variables", bytes, null);
+    };
+    for (const m of this.modulesInUse()) variables(m.path, m.members);
+    for (const c of vm.classByOffset.values()) if (c.staticsUsed && [...c.statics.values()].some((v) => !isFn(v))) variables(c.name, c.statics);
+    const table = handleTableBytes(values);
+    heap += table;
+    if (each && table) each("object table", "Object table", table, null);
     const total = (by: Map<object, number>) => [...by.values()].reduce((sum, b) => sum + b, 0);
     for (const canvas of held.keys()) referenced.delete(canvas);
     const referenceOnly = total(referenced);
-    return { heap, pool: total(held) + referenceOnly, referenceOnly, held };
+    // With what the heap doesn't count, such as a view waiting to be pushed or the object a call is about to use: the app can get those back.
+    const poolAtMost = () => {
+      for (const v of this.held()) push(v, "");
+      for (const m of vm.moduleByOffset.values()) for (const v of m.members.values()) if (!isFn(v)) push(v, "");
+      for (const fr of vm.frames) for (const v of fr.st) push(v, "");
+      visitQueue();
+      return total(new Map([...referenced, ...held]));
+    };
+    return { heap, pool: total(held) + referenceOnly, referenceOnly, held, poolAtMost };
   }
 
   private deliverSensorBatch() {
-    const l = this.sensor.listener!;
+    const l = this.sensor.listener!, t0 = l.next - l.period;
     l.next += l.period;
     const n = Math.max(1, Math.round((l.rate * l.period) / 1e6));
     const xs: Value[] = [], ys: Value[] = [], zs: Value[] = [];
-    const t0 = this.clock - l.period;
     for (let i = 0; i < n; i++) {
       const a = this.accelAt(t0 + (i * l.period) / n);
       xs.push(a[0]);
@@ -1928,7 +2194,7 @@ export class Simulator implements SimHost {
   }
 
   tiltTo(accel: [number, number, number]) {
-    const { moves, listener } = this.sensor, batchFrom = this.clock - (listener?.period ?? 0);
+    const { moves, listener } = this.sensor, batchFrom = Math.min(this.clock, listener?.next ?? this.clock) - (listener?.period ?? 0);
     this.sensor.moves = [...moves.slice(Math.max(0, moves.findLastIndex((m) => m.atUs <= batchFrom))), { atUs: this.clock, accel }];
     this.sensor.replay = null;
   }
@@ -1975,6 +2241,10 @@ export class Simulator implements SimHost {
       if (turn && this.callback(turn, () => this.invoke(ld, turn, [])) === true) return true;
     }
     return false;
+  }
+
+  private watchHas(cls: string): boolean {
+    return !this.vm.nativeClass(cls).unavailable;
   }
 
   private event(cls: string, fields: Record<string, Value>): MObj {
@@ -2094,6 +2364,7 @@ export class Simulator implements SimHost {
   // the firmware: UP/DOWN move focus, START selects, BACK leaves.
   private menuKey(menu: MObj, delegate: MObj | null, code: number) {
     const n = menu.nat;
+    if (n.confirmation) return confirmationKey(this, { view: menu, delegate }, code);
     const items: MObj[] = n.items;
     if (code === 13 || code === 8) {
       if (items.length) n.focus = (n.focus + (code === 8 ? 1 : -1) + items.length) % items.length;
@@ -2161,7 +2432,7 @@ export class Simulator implements SimHost {
   tap(x: number, y: number) {
     this.scheduleTouch(this.clock, `tap ${x},${y}`, () => {
       const top = this.views[this.views.length - 1];
-      if (top && isDrawnByFirmware(top.view)) return this.firmwareTouch(top, y).lift();
+      if (top && isDrawnByFirmware(top.view)) return this.firmwareTouch(top, x, y).lift();
       const zone = this.land(x, y);
       if (zone) {
         this.setZone(zone, "stateHighlighted");
@@ -2239,6 +2510,12 @@ export class Simulator implements SimHost {
     this.swiped(dir, t0 + (moves + 1) * 12_000 + 1000);
   }
 
+  // Whether a finger landing now is heard, asked again as it moves and lifts: one that touch went off under, or was off for, stays unheard.
+  private hearsFinger(): () => boolean {
+    const landedAfterOffs = this.touchEnabled ? this.timesTouchWentOff : -1;
+    return () => landedAfterOffs === this.timesTouchWentOff;
+  }
+
   private swiped(dir: SwipeDirection, atUs: number) {
     const code = { up: 0, right: 1, down: 2, left: 3 }[dir];
     const vertical = dir === "up" || dir === "down";
@@ -2246,7 +2523,7 @@ export class Simulator implements SimHost {
       const top = this.views[this.views.length - 1];
       if (top && isDrawnByFirmware(top.view)) {
         if (!vertical) return;
-        const finger = this.firmwareTouch(top, this.profile.height / 2);
+        const finger = this.firmwareTouch(top, this.profile.width / 2, this.profile.height / 2);
         finger.move(this.profile.width / 2, this.profile.height / 2 + (dir === "up" ? -SCRIPT_SWIPE_PX : SCRIPT_SWIPE_PX));
         return finger.lift();
       }
@@ -2255,7 +2532,7 @@ export class Simulator implements SimHost {
       let handled = dir === "left" && this.hasActionMenuIndicator(this.views[this.views.length - 1]?.view) ? this.dispatch([["onActionMenu", []]]) : false;
       if (!handled && b) handled = this.dispatch([[b, []]]);
       if (!handled) this.dispatch([["onSwipe", [ev]]]);
-      if (vertical) this.dispatch([["onFlick", [this.event("Toybox.WatchUi.FlickEvent", { direction: code })]]]);
+      if (vertical && this.watchHas("Toybox.WatchUi.FlickEvent")) this.dispatch([["onFlick", [this.event("Toybox.WatchUi.FlickEvent", { direction: code })]]]);
     });
   }
 
@@ -2263,13 +2540,13 @@ export class Simulator implements SimHost {
   // apart are guesses: MJ Touch settled which events each one sends, not where the limits are (WATCH-PERF.md).
   touchDown(x: number, y: number): Finger {
     const top = this.views[this.views.length - 1];
-    if (top && isDrawnByFirmware(top.view)) return this.firmwareTouch(top, y);
+    if (top && isDrawnByFirmware(top.view)) return this.firmwareTouch(top, x, y);
     const landed = { x, y, us: this.clock };
     const path = [landed];
-    const offs = this.timesTouchWentOff;
+    const heard = this.hearsFinger();
     const finger = { phase: "still" as "still" | "held" | "dragging" | "lifted", at: landed, sent: landed, path, nextMoveUs: 0, zone: null as MObj | null, moveDue: false };
     const touch = (label: string, atUs: number, run: () => void) => this.scheduleTouch(atUs, label, () => {
-      if (offs === this.timesTouchWentOff) run();
+      if (heard()) run();
     }, finger);
     const click = (handler: string, type: number) => this.dispatch([[handler, [this.event("Toybox.WatchUi.ClickEvent", { coords: [finger.at.x, finger.at.y], type })]]]);
     touch(`land ${x},${y}`, this.clock, () => {
@@ -2312,7 +2589,7 @@ export class Simulator implements SimHost {
           else if (was === "held") click("onRelease", 2);
           else if (was === "still" && !this.dispatch([["onSelect", []]])) click("onTap", 0);
         });
-        if (was !== "dragging") return;
+        if (was !== "dragging" || !heard()) return;
         const from = path.find((p) => p.us >= this.clock - SWIPE_WINDOW_US) ?? finger.at;
         const dx = finger.at.x - from.x, dy = finger.at.y - from.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_PX) return;
@@ -2322,10 +2599,10 @@ export class Simulator implements SimHost {
   }
 
   // Menus and pickers scroll by swiping, and a tap picks the row under the finger.
-  private firmwareTouch(top: { view: MObj; delegate: MObj | null }, y: number): Finger {
-    const { menu, picker, items, focus, itemHeight } = top.view.nat as { menu?: boolean; picker?: unknown; items: MObj[]; focus: number; itemHeight?: number };
+  private firmwareTouch(top: { view: MObj; delegate: MObj | null }, x: number, y: number): Finger {
+    const { menu, confirmation, picker, items, focus, itemHeight } = top.view.nat as { menu?: boolean; confirmation?: boolean; picker?: unknown; items: MObj[]; focus: number; itemHeight?: number };
     const key = (code: number) => (menu ? this.menuKey(top.view, top.delegate, code) : pickerKey(this, top, code));
-    const finger = { toY: y };
+    const finger = { toY: y }, heard = this.hearsFinger();
     return {
       state: finger,
       move: (_x, movedY) => {
@@ -2333,9 +2610,11 @@ export class Simulator implements SimHost {
       },
       lift: () => {
         this.scheduleTouch(this.clock, `touch ${picker ? "picker" : "menu"}`, () => {
-          if (top !== this.views[this.views.length - 1]) return;
+          if (!heard() || top !== this.views[this.views.length - 1]) return;
           const height = this.profile.height, rowHeight = itemHeight ?? height / 5;
-          if (Math.abs(finger.toY - y) >= DRAG_SLOP_PX) {
+          const swiped = Math.abs(finger.toY - y) >= DRAG_SLOP_PX;
+          if (confirmation) return swiped ? undefined : confirmationTap(this, top.delegate, x, y);
+          if (swiped) {
             const rows = Math.max(1, Math.round(Math.abs(finger.toY - y) / rowHeight));
             for (let i = 0; i < rows; i++) key(finger.toY < y ? KEY_CODES.down! : KEY_CODES.up!);
             return;
@@ -2388,11 +2667,11 @@ export class Simulator implements SimHost {
   // the next frame.
   private dragEvent(x: number, y: number, type: number) {
     this.chargeFirmware("drag.event", this.cost("drag.event"));
-    this.dispatch([["onDrag", [this.event("Toybox.WatchUi.DragEvent", { coords: [x, y], type })]]]);
+    if (this.watchHas("Toybox.WatchUi.DragEvent")) this.dispatch([["onDrag", [this.event("Toybox.WatchUi.DragEvent", { coords: [x, y], type })]]]);
   }
 
   private chargeFirmware(name: string, us: number) {
-    this.clock += us;
+    this.clock = this.pacer ? this.pacer.afterWork(this.clock, this.clock + us) : this.clock + us;
     this.firmwareUs[name] = (this.firmwareUs[name] ?? 0) + us;
   }
 
@@ -2401,7 +2680,25 @@ export class Simulator implements SimHost {
     return true;
   }
 
+  // blackenUndrawn still needs the pixels, until it has warned or this frame has drawn every one you can see.
+  get skipsScreenDraws(): boolean {
+    if (!this.opts.screenUnseen || this.overdraw) return false;
+    return this.profile.screenKept !== false || this.warnedUndrawn || this.screen.fullyDrawn || (this.screen.fullyDrawn = this.everyVisiblePixelDrawn());
+  }
+
+  private firstUndrawn = { x: 0, y: 0 };
+  private everyVisiblePixelDrawn(): boolean {
+    const { w, h, px } = this.screen, at = this.firstUndrawn;
+    const spans = this.profile.round && w === h ? roundSpans(w, h) : undefined;
+    for (; at.y < h; at.y++, at.x = 0) {
+      const row = at.y * w, end = spans ? spans[at.y * 2 + 1]! : w;
+      for (at.x = Math.max(at.x, spans ? spans[at.y * 2]! : 0); at.x < end; at.x++) if (px[row + at.x] === UNDRAWN) return false;
+    }
+    return true;
+  }
+
   screenshot(): Canvas {
+    if (this.opts.screenUnseen) throw new Error("this run doesn't draw the screen, so there is no picture of it (mj verify): use mj run");
     return this.screen.quantisedMasked(this.profile.channelBits, this.profile.round && this.process !== "glance");
   }
 
@@ -2481,7 +2778,7 @@ function sumDelta(a: Float64Array, b: Float64Array) {
 }
 
 // Storage values <-> JSON (keeps type tags so Floats stay Floats).
-import { MDict, MDouble, MFloat, MLong, MChar } from "../vm/values.ts";
+import { f32, MDict, MDouble, MFloat, MLong, MChar } from "../vm/values.ts";
 export function valueToJson(v: Value): unknown {
   if (v === null || typeof v === "number" || typeof v === "boolean" || typeof v === "string") return v;
   if (v instanceof String) return v.valueOf();
@@ -2495,6 +2792,11 @@ export function valueToJson(v: Value): unknown {
     const entries = v.entries();
     if (entries.every(([k]) => isPlainKey(k))) return Object.fromEntries(entries.map(([k, x]) => [String(k), valueToJson(x)]));
     return { $dict: entries.map(([k, x]) => [valueToJson(k), valueToJson(x)]) };
+  }
+  if (v instanceof StoredObject) {
+    if (!v.image) return { $object: v.className, nat: v.nat };
+    const { canvas, ...how } = v.image;
+    return { $object: v.className, nat: v.nat, image: { ...how, w: canvas.w, h: canvas.h, hasAlpha: canvas.hasAlpha, argb: Buffer.from(zlibSync(new Uint8Array(canvas.px.buffer, canvas.px.byteOffset, canvas.px.byteLength))).toString("base64") } };
   }
   return null;
 }
@@ -2514,6 +2816,13 @@ export function jsonToValue(j: unknown): Value {
   if ("$l" in o) return new MLong(BigInt(o.$l));
   if ("$c" in o) return new MChar(o.$c);
   if ("$b" in o) return newBytes(Buffer.from(o.$b, "base64"));
+  if ("$object" in o) {
+    if (!o.image) return new StoredObject(o.$object, o.nat);
+    const { w, h, hasAlpha, argb, ...how } = o.image;
+    const canvas = new Canvas(w, h, hasAlpha);
+    canvas.px.set(new Uint32Array(unzlibSync(Buffer.from(argb, "base64")).slice().buffer));
+    return new StoredObject(o.$object, o.nat, { ...how, canvas });
+  }
   const d = new MDict();
   if ("$dict" in o) for (const [k, v] of o.$dict) d.put(jsonToValue(k), jsonToValue(v));
   else for (const [k, v] of Object.entries(o)) d.put(k, jsonToValue(v));
@@ -2522,24 +2831,3 @@ export function jsonToValue(j: unknown): Value {
 
 const kindOf = (v: unknown) => isStr(v) ? "String" : Array.isArray(v) ? "Array" : v instanceof Uint8Array ? "ByteArray" : v instanceof MDict ? "Dictionary" : v instanceof MObj ? v.cls.name : v instanceof MMethod ? "Method" : v instanceof MLong ? "Long" : "Double";
 
-// Approximate object sizes in bytes. Taken from Garmin's simulator running
-// the probe's memory test (200 objects = 22928 B, 200 array slots = 1024 B,
-// 200 short strings = 5824 B, 100 dict entries = 2392 B, 200 Longs =
-// 4800 B); the probe on the watch replaces them (profiles/<device>.json).
-// The fenix 9 Pro's heap hands out 8-byte blocks: arrays measured 24 + 5 B
-// per slot, rounded up to 8 (memArrays).
-const heapBlock = (bytes: number) => Math.ceil(bytes / 8) * 8;
-
-export const MEM_SIZES = {
-  base: 8000, // app object, view stack, runtime bookkeeping
-  object: 110,
-  slot: 5,
-  array: 16,
-  string: 24,
-  dict: 32,
-  dictEntry: 24,
-  method: 24,
-  boxed: 24,
-  bufferedBitmap: 40, // app-heap bytes a BufferedBitmap keeps besides its object (pixels live in the graphics pool)
-  bufferedBitmapRef: 340,
-};

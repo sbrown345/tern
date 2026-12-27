@@ -5,7 +5,9 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildCold } from "../src/build/build.ts";
+import { deflateSync } from "node:zlib";
+import { newApp } from "../src/app/new.ts";
+import { buildAsync, buildCold } from "../src/build/build.ts";
 import { decodePNG, Canvas } from "../src/gfx/canvas.ts";
 import { BLEND, blit, Raster, type Paint } from "../src/gfx/raster.ts";
 import { lint } from "../src/lint/lint.ts";
@@ -18,16 +20,19 @@ import { Recorder } from "../src/sim/record.ts";
 import { FrameTrace, type DrawDetails } from "../src/sim/frame-trace.ts";
 import { PerfTrace } from "../src/sim/perf-trace.ts";
 import { decodeWav, mixSoundtrack, type Pcm } from "../src/sim/sound.ts";
-import { ciqHome, DEFAULT_DEVICE, loadProfile, MEASURED_DEVICE, timingsFrom, type Cost } from "../src/sim/profile.ts";
+import { ciqHome, DEFAULT_DEVICE, GET_FONTS, installedDevices, loadProfile, MEASURED_DEVICE, MISSING_FONT, timingsFrom, type Cost } from "../src/sim/profile.ts";
 import { unpackApp } from "../src/web/bundle.ts";
+import { DcState } from "../src/toybox/graphics.ts";
 import { sprintf } from "../src/toybox/lang.ts";
 import { opClass } from "../src/sim/op-class.ts";
-import { genProbeSource, probeBuildId } from "../src/probe/gen.ts";
+import { BENCHES } from "../src/lab/benches.ts";
+import { benchSources, genProbeSource, probeBuildId } from "../src/probe/gen.ts";
+import { mustFinish } from "../src/tools/probe.ts";
 import { probeSuite } from "../src/probe/suites.ts";
 import { codeRows } from "../src/sim/prof.ts";
 import { captureProfile, readProfile } from "../src/tools/prof.ts";
 import { OP, OP_GETFIELDK_PRIM, VM } from "../src/vm/vm.ts";
-import { type Fn, MMethod, MObj } from "../src/vm/values.ts";
+import { type Fn, MDict, MFloat, MMethod, MObj, type Value } from "../src/vm/values.ts";
 import { sharedPrg, type SharedApp } from "./fixtures.ts";
 
 const ROOT = join(import.meta.dir, "..");
@@ -317,12 +322,12 @@ describe("mj test (unit tests)", () => {
     expect(r.results.find((t) => t.name === "testPass")!.log).toContain("DEBUG (10:00): adding");
   }, 120_000);
 
-  const onWatches = (run: (list: (...ids: string[]) => void, mj: (...args: string[]) => { code: number; out: string; err: string }) => void) => () => {
+  const onWatches = (run: (list: (...ids: string[]) => void, mj: (...args: string[]) => { code: number; out: string; err: string }) => void, extra = "") => () => {
     const dir = mkdtempSync(join(tmpdir(), "mj-all-watches-")), app = join(dir, "app");
     try {
       cpSync(fx("unittests"), app, { recursive: true, filter: (p) => !/bin$/.test(p) });
-      writeFileSync(join(app, "source", "Wide.mc"), "import Toybox.Lang;\nimport Toybox.System;\nimport Toybox.Test;\n(:test) function testWide(logger as Logger) as Boolean { return System.getDeviceSettings().screenWidth > 300; }\n");
-      const xml = readFileSync(join(app, "manifest.xml"), "utf8");
+      writeFileSync(join(app, "source", "Wide.mc"), "import Toybox.Lang;\nimport Toybox.System;\nimport Toybox.Test;\n(:test) function testWide(logger as Logger) as Boolean { return System.getDeviceSettings().screenWidth > 300; }\n" + extra);
+      const xml = readFileSync(join(app, "manifest.xml"), "utf8").replace(/minApiLevel="[^"]*"/, 'minApiLevel="3.1.0"');
       run((...ids) => writeFileSync(join(app, "manifest.xml"), xml.replace(/<iq:product id=[^>]*>/, ids.map((id) => `<iq:product id="${id}"/>`).join(""))), (...args) => {
         const r = Bun.spawnSync(["bun", join(ROOT, "src", "cli.ts"), "test", app, ...args]);
         return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
@@ -342,6 +347,13 @@ describe("mj test (unit tests)", () => {
       ["fenix7x", false, ["testPass PASS", "testWide FAIL"]],
     ]);
   }), 120_000);
+
+  test("a test's share of the watchdog is of its own watch's limit", onWatches((list, mj) => {
+    const small = installedDevices().find((id) => loadProfile(id).watchdogCount < loadProfile(DEFAULT_DEVICE).watchdogCount && Number.parseInt(loadProfile(id).ciqVersion) >= 3)!;
+    list(small, DEFAULT_DEVICE);
+    const out = mj("--device", "all", "--filter", "testEndless").out + mj("--device", small, "--filter", "testEndless").out;
+    expect([...out.matchAll(/\d+% of the watchdog/g)].map(String)).toEqual(Array(3).fill("100% of the watchdog"));
+  }, "(:test) function testEndless(logger as Logger) as Boolean { while (true) {} return true; }\n"), 120_000);
 
   test("--device takes a list of watches", onWatches((list, mj) => {
     list("venu3s", "fenix7x");
@@ -374,6 +386,14 @@ describe("semantics fixture", () => {
     const expected = readFileSync(join(fx("semantics"), "expected-garmin.txt"), "utf8").trim().split("\n");
     expect(s.sim.log.map((l) => l.text)).toEqual(expected);
     expect(s.sim.crash).toBeNull();
+  }, 60_000);
+
+  test("a field whose stored type mj doesn't know stops the app instead of reading as null", () => {
+    const s = new Session(prgOf("semantics"));
+    const long = [...s.sim.prg.classdefs.values()].flatMap((c) => c.fields).find((f) => s.sim.prg.symbols.get(f.sym) === "longFive")!;
+    long.type = 13 as typeof long.type;
+    s.start();
+    expect(s.sim.crash?.detail).toContain("field type 13");
   }, 60_000);
 
   test("a throw from a call that ends its try range is still caught", () => {
@@ -473,6 +493,14 @@ describe("complications fixture", () => {
     expect(() => s.step("state watchFace.complicationColor 0x123456")).toThrow(/colou?r/);
   }, 60_000);
 
+  test("subscribing to a complication the watch doesn't have throws, as asking for it does", () => {
+    const s = new Session(prgOf("complications")).start();
+    s.run("wait 1s");
+    const from = s.sim.log.length, WHEELCHAIR_PUSHES = 40, STRESS = 22;
+    s.run(`call view.subscribe ${WHEELCHAIR_PUSHES}; call view.subscribe ${STRESS}`);
+    expect(s.sim.log.slice(from).map((l) => l.text)).toEqual(["sub.notFound = true", "sub = true"]);
+  }, 60_000);
+
   test("a layer draws over the view where the layer has paint, and nowhere else", () => {
     const s = new Session(prgOf("complications"));
     s.start();
@@ -534,6 +562,62 @@ describe("ANT between watches", () => {
     expect(s.sim.exited).toBe(true);
     expect(gameLines(guest).at(-1)).toBe("lost X, looking again");
     expect(guest.sim.crash).toBeNull();
+  }, 60_000);
+
+  test("releasing a channel twice leaves the others alone", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mj-ant-"));
+    try {
+      newApp(dir, { name: "Radio", devices: [DEFAULT_DEVICE] });
+      for (const name of ["manifest.xml", "manifest-debug.xml"]) {
+        const file = join(dir, name);
+        writeFileSync(file, readFileSync(file, "utf8").replace("<iq:permissions/>", '<iq:permissions><iq:uses-permission id="Ant"/></iq:permissions>'));
+      }
+      writeFileSync(join(dir, "source", "RadioView.mc"), `import Toybox.Ant;
+import Toybox.Lang;
+import Toybox.WatchUi;
+class RadioView extends WatchUi.View {
+    var mMaster as Ant.GenericChannel;
+    var mSpare as Ant.GenericChannel;
+    var mSlave as Ant.GenericChannel;
+    var mHeard as Number = 0;
+    function initialize() {
+        View.initialize();
+        mMaster = new Ant.GenericChannel(method(:ignore), new Ant.ChannelAssignment(Ant.CHANNEL_TYPE_TX_NOT_RX, Ant.NETWORK_PUBLIC));
+        mSpare = new Ant.GenericChannel(method(:ignore), new Ant.ChannelAssignment(Ant.CHANNEL_TYPE_RX_NOT_TX, Ant.NETWORK_PUBLIC));
+        mSlave = new Ant.GenericChannel(method(:hear), new Ant.ChannelAssignment(Ant.CHANNEL_TYPE_RX_NOT_TX, Ant.NETWORK_PUBLIC));
+    }
+    function press() as Void {}
+    function ignore(msg as Ant.Message) as Void {}
+    function hear(msg as Ant.Message) as Void { mHeard += 1; }
+    function release() as Void { mSpare.release(); }
+    function open() as Void { mSlave.open(); mMaster.open(); }
+}
+`);
+      const built = await buildAsync(dir, {});
+      if (!built.ok) throw new Error(built.raw);
+      const heard = (releases: number) => {
+        const s = new Session(built.prg).start();
+        s.run(`${"call view.release; ".repeat(releases)}call view.open; wait 1s`);
+        return Number(s.step("inspect view.mHeard"));
+      };
+      const once = heard(1);
+      expect(once).toBeGreaterThan(0);
+      expect(heard(2)).toBe(once);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("a step that would unlink one of two linked watches is refused, and both keep running together", () => {
+    const prg = prgOf("fixtures/processes");
+    for (const [setup, step] of [["wait 1s", "2: relaunch"], ["close", "open"], ["2: close", "2: open 2s"], ["2: checkpoint a", "2: restore a"], ["background; close", "notification open"], ["2: background; 2: close", "2: notification select later"]] as const) {
+      const s = new Session(prg), peer = s.addPeer(prg);
+      s.start();
+      expect(() => s.run(`${setup}; ${step}`)).toThrow("doesn't work in a run with --peer watches");
+      const before = peer.sim.clock;
+      s.run("wait 1s");
+      expect((peer.sim.clock - before) / 1000).toBeWithin(990, 1050);
+    }
   }, 60_000);
 
   test("a guest whose join was lost sends it again", () => {
@@ -676,6 +760,16 @@ describe("devices", () => {
     expect(s.sim.warnings.some((w) => w.kind === "device" && w.text.includes("no measured profile"))).toBe(true);
   });
 
+  test("a watch whose graphics pool size the SDK leaves out says so", () => {
+    const saysSo = (id: string) => loadProfile(id).gaps.some((g) => g.includes("graphics pool"));
+    for (const id of readdirSync(join(ciqHome(), "Devices"))) {
+      const p = loadProfile(id);
+      const hasPool = Number(p.ciqVersion.split(".")[0]) >= 4;
+      expect([id, saysSo(id)]).toEqual([id, hasPool && !p.graphicsPool]);
+    }
+    if (existsSync(join(ciqHome(), "Devices", "fenix7pronowifi"))) expect(saysSo("fenix7pronowifi")).toBe(true);
+  });
+
   test("a 64-colour MIP watch (fenix 7X) draws 2-bit colours and .cft bitmap system fonts", () => {
     const s = new Session(prgOf("basic"), { deviceId: "fenix7x" }).start();
     s.sim.runFor(1000);
@@ -689,6 +783,33 @@ describe("devices", () => {
     const q = new Canvas(4, 1);
     q.px.set([0xff220000, 0xff330000, 0xffcc0000, 0xffdd0000]);
     expect([...q.quantised(s.sim.profile.channelBits).px]).toEqual([0xff000000, 0xff550000, 0xffaa0000, 0xffff0000]);
+  });
+
+  test("an app for a watch from 2015 finds its resources and makes its view, as in Garmin's simulator", () => {
+    const out = mkdtempSync(join(tmpdir(), "mj-oldwatch-")), prg = join(out, "OldWatch.prg"), device = "fenix3";
+    try {
+      const built = buildCold(fx("oldwatch"), { out: prg, device });
+      if (!built.ok) throw new Error(built.raw);
+      const s = new Session(prg, { deviceId: device }).start();
+      expect(s.sim.log.map((l) => l.text)).toEqual(readFileSync(join(fx("oldwatch"), "expected-garmin.txt"), "utf8").trim().split("\n"));
+      const touch = new Session(prg, { deviceId: "vivoactive_hr" }).start();
+      expect(touch.sim.profile.touch).toBe(true);
+      touch.sim.dragPath([[20, 100], [120, 100]], 200);
+      touch.sim.runFor(500);
+      touch.sim.swipe("up");
+      touch.sim.runFor(500);
+      expect(touch.sim.crash).toBeNull();
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  test("text in a system font that isn't on this computer says which watch to download", () => {
+    const s = new Session(prgOf("basic"));
+    for (const font of s.sim.profile.fonts) font.file = join(ciqHome(), "Fonts", "FNT_NOT_HERE.cft");
+    s.start();
+    s.sim.runFor(1000);
+    expect(s.sim.crash).toMatchObject({ kind: MISSING_FONT, detail: `FNT_NOT_HERE, one of the ${s.sim.profile.name}'s own fonts, isn't on this computer. ${GET_FONTS}` });
   });
 
   test("a buffer deeper than the screen's colours is refused, as in Garmin's simulator", () => {
@@ -894,7 +1015,7 @@ describe("devices", () => {
 
   test("probe suite lays out from the device screen size and CIQ level without changing the default device build", () => {
     const defSrc = genProbeSource(new Map(), DEFAULT_DEVICE);
-    expect(probeBuildId(defSrc)).toBe("68a1161946");
+    expect(probeBuildId(defSrc)).toBe("a596a5dc79");
     const s7 = probeSuite("fenix7x");
     expect([s7.width, s7.height, s7.hasAudio, s7.hasScanCode]).toEqual([280, 280, false, false]);
     const src7 = genProbeSource(new Map(), "fenix7x");
@@ -905,6 +1026,23 @@ describe("devices", () => {
     expect(s7.loops.some((l) => l.name.startsWith("scancode."))).toBe(false);
     expect(s7.async.some((a) => a.name.startsWith("audio"))).toBe(false);
   });
+
+  test("a watch without Math.abs finishes the fuzz stage, and says which cases it couldn't run", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mj-fuzz-stage-")), device = "fenix7x", project = join(ROOT, "lab", "fuzzwatch"), fuzz = BENCHES.find((b) => b.id === "fuzz")!;
+    try {
+      cpSync(project, dir, { recursive: true, filter: (path) => !path.startsWith(join(project, "bin")) });
+      writeFileSync(join(dir, "manifest.xml"), readFileSync(join(dir, "manifest.xml"), "utf8").replace(/product id="\w+"/, `product id="${device}"`));
+      writeFileSync(join(dir, "source", "FuzzWatch.mc"), benchSources(fuzz, device)[0]!);
+      const built = await buildAsync(dir, { device, out: join(dir, "bin", "FuzzWatch.prg") });
+      if (!built.ok) throw new Error(built.raw);
+      const { sim } = new Session(built.prg!, { deviceId: device, logFile: false }).start();
+      sim.runUntil(sim.clock + 120e6, () => sim.log.some((l) => l.text === "#B done"));
+      mustFinish(sim, "#B done", "the fuzz stage");
+      expect(sim.log.filter((l) => l.text.endsWith("String <nohas>") && Number(l.text.split(" ")[1]) >= 7440)).toHaveLength(8);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   test("MJ Speed draws the same scenes at another watch's screen size, and leaves music out where the watch can't play it", () => {
     const amoled = speedPlan("fenix843mm"), mip = speedPlan("fenix7x"), here = speedPlan();
@@ -1190,6 +1328,20 @@ describe("recording with sound", () => {
     }
   });
 
+  test("a picture that stays still for over a minute keeps its whole length in an animated PNG", async () => {
+    const profile = { ...loadProfile(), width: 16, height: 16 }, { sim } = new Session(prgOf("basic"), { profile }), dir = mkdtempSync(join(tmpdir(), "mj-still-")), rec = new Recorder(sim, 600, dir);
+    rec.frames.push({ px: new Uint32Array(16 * 16).fill(0xff000000), atUs: 0 }, { px: new Uint32Array(16 * 16).fill(0xffffffff), atUs: 150_000_000 });
+    sim.clock = 151_000_000;
+    try {
+      const { watchMs } = await rec.write(join(dir, "run.png")), png = readFileSync(join(dir, "run.png"));
+      let shownMs = 0;
+      for (let at = png.indexOf("fcTL"); at > 0; at = png.indexOf("fcTL", at + 4)) shownMs += (png.readUInt16BE(at + 24) * 1000) / png.readUInt16BE(at + 26);
+      expect([watchMs, shownMs]).toEqual([151_000, 151_000]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("a new clip cuts off the one playing, and a tone sounds when tones are on", () => {
     const hum: Pcm = { rate: 1000, samples: new Float32Array(1000).fill(0.5) };
     const pcm: Pcm = {
@@ -1343,6 +1495,183 @@ describe("anti-aliased polygons", () => {
   });
 });
 
+describe("outlines thinner than twice the pen", () => {
+  const { sim } = new Session(prgOf("aa"), { logFile: false });
+  const pixels = (pen: number, name: string, args: number[]) => {
+    const canvas = new Canvas(60, 60, false), dc = new DcState(sim, canvas, false).obj();
+    canvas.px.fill(0xff000000);
+    sim.invoke(dc, "setColor", [0xffffff, 0x000000]);
+    sim.invoke(dc, "setPenWidth", [pen]);
+    sim.invoke(dc, name, args);
+    return Array.from(canvas.px.keys()).filter((i) => canvas.px[i] === 0xffffffff);
+  };
+
+  test("a rectangle's outline fills it, plain or rounded", () => {
+    for (const [pen, w, h] of [[1, 1, 30], [1, 30, 1], [1, 2, 30], [4, 6, 20], [4, 20, 6], [4, 8, 20]] as const) {
+      const at = [10, 10, w, h];
+      expect(pixels(pen, "drawRectangle", at), `pen ${pen}, ${w}x${h}`).toEqual(pixels(pen, "fillRectangle", at));
+      expect(pixels(pen, "drawRoundedRectangle", [...at, 2]), `rounded, pen ${pen}, ${w}x${h}`).toEqual(pixels(pen, "fillRoundedRectangle", [...at, 2]));
+    }
+    expect(pixels(4, "drawRectangle", [10, 10, 10, 20]).length).toBe(10 * 20 - 2 * 12);
+  });
+
+  test("a circle's and an ellipse's outline fills it", () => {
+    for (const [pen, rx, ry] of [[4, 1, 1], [6, 2, 2], [4, 1, 15], [4, 15, 1], [6, 2, 12]] as const) {
+      const whole = pixels(pen, "fillEllipse", [30, 30, rx + pen / 2, ry + pen / 2]);
+      expect(pixels(pen, "drawEllipse", [30, 30, rx, ry]), `pen ${pen}, ${rx}x${ry}`).toEqual(whole);
+      if (rx === ry) expect(pixels(pen, "drawCircle", [30, 30, rx])).toEqual(whole);
+    }
+  });
+});
+
+test("a one-pixel line shows on the screen however far away it starts", () => {
+  const { sim } = new Session(prgOf("aa"), { logFile: false });
+  const lit = (...line: number[]) => {
+    const canvas = new Canvas(60, 60, false);
+    sim.invoke(new DcState(sim, canvas, false).obj(), "drawLine", line);
+    return [...canvas.px.keys()].filter((i) => canvas.px[i] === 0xffffffff).map((i) => [i % 60, Math.floor(i / 60)]);
+  };
+  const across = Array.from({ length: 60 }, (_, x) => [x, 30]);
+  expect(lit(-6000, 30, 100, 30)).toEqual(across);
+  expect(lit(1_000_000, 30, -1_000_000, 30)).toEqual(across);
+  expect(lit(20, -5000, 20, 5000)).toEqual(Array.from({ length: 60 }, (_, y) => [20, y]));
+  expect(lit(-5000, -5000, 5000, 5000)).toEqual(Array.from({ length: 60 }, (_, n) => [n, n]));
+  expect(lit(-6000, -2990, 120, 70)).toEqual(Array.from({ length: 60 }, (_, x) => [x, Math.floor((x + 21) / 2)]));
+  expect(lit(-6000, 100, 100, 100)).toEqual([]);
+});
+
+test("an arc that sweeps past a full turn draws the whole circle", () => {
+  const { sim } = new Session(prgOf("aa"), { logFile: false });
+  const [COUNTER_CLOCKWISE, CLOCKWISE] = [0, 1];
+  const drawn = (...arc: number[]) => {
+    const canvas = new Canvas(60, 60, false), dc = new DcState(sim, canvas, false).obj();
+    sim.invoke(dc, "setPenWidth", [3]);
+    sim.invoke(dc, "drawArc", [30, 30, 20, ...arc]);
+    return [...canvas.px.keys()].filter((i) => canvas.px[i] === 0xffffffff);
+  };
+  const circle = drawn(COUNTER_CLOCKWISE, 0, 360);
+  expect(circle.length).toBeGreaterThan(300);
+  expect(drawn(COUNTER_CLOCKWISE, 0, 450)).toEqual(circle);
+  expect(drawn(COUNTER_CLOCKWISE, 0, 720)).toEqual(circle);
+  expect(drawn(CLOCKWISE, 720, 0)).toEqual(circle);
+  expect(drawn(COUNTER_CLOCKWISE, 0, 90).length).toBeLessThan(circle.length / 3);
+});
+
+describe("textures, palettes and the Dc's settings", () => {
+  const { sim } = new Session(prgOf("aa"), { logFile: false });
+  const [red, green, blue] = [0xff0000, 0x00ff00, 0x0000ff];
+  const asDict = (options: Record<string, Value>) => {
+    const dict = new MDict();
+    for (const [key, value] of Object.entries(options)) dict.put(sim.vm.sym(sim.vm.idOf(key)), value);
+    return dict;
+  };
+  const make = (cls: string, options: Record<string, Value>) => {
+    const object = sim.vm.newObject(sim.vm.nativeClass(`Toybox.Graphics.${cls}`));
+    sim.invoke(object, "initialize", [asDict(options)]);
+    return object;
+  };
+  const buffer = (width: Value, height: Value, palette: number[] | null = null) =>
+    sim.invoke(sim.invoke(sim.vm.nativeModule("Toybox.Graphics"), "createBufferedBitmap", [asDict({ width, height, palette })]), "get", []);
+  const dcOf = (bitmap: Value) => sim.invoke(bitmap, "getDc", []);
+  const screenDc = () => {
+    const canvas = new Canvas(60, 60, false);
+    return { dc: new DcState(sim, canvas, true).obj(), at: (x: number, y: number) => canvas.get(x, y) & 0xffffff };
+  };
+  const paint = (dc: Value, color: number, ...rect: number[]) => {
+    sim.invoke(dc, "setColor", [color, color]);
+    sim.invoke(dc, "fillRectangle", rect);
+  };
+  const stripes = () => {
+    const bitmap = buffer(8, 8);
+    paint(dcOf(bitmap), blue, 0, 0, 8, 8);
+    paint(dcOf(bitmap), red, 2, 0, 1, 8);
+    return bitmap;
+  };
+
+  test("a texture's offset moves it the same way with and without anti-aliasing", () => {
+    const { dc, at } = screenDc();
+    sim.invoke(dc, "setFill", [make("BitmapTexture", { bitmap: stripes(), offsetX: 2 })]);
+    const redColumns = (antiAlias: boolean, y: number) => {
+      sim.invoke(dc, "setAntiAlias", [antiAlias]);
+      sim.invoke(dc, "fillPolygon", [[[10, y], [26, y], [26, y + 16], [10, y + 16]]]);
+      return Array.from({ length: 16 }, (_, x) => x).filter((x) => at(10 + x, y + 5) === red);
+    };
+    expect(redColumns(false, 10)).toEqual([0, 8]);
+    expect(redColumns(true, 30)).toEqual([0, 8]);
+  });
+
+  test("a paletted buffer keeps the picture under a palette of one colour, except where it is drawn on", () => {
+    const greys = [0x000000, 0x555555, 0xaaaaaa, 0xffffff], colours = [0x000000, red, green, blue];
+    const faded = (drawOver: (into: Value) => void) => {
+      const bitmap = buffer(40, 10, greys), { dc, at } = screenDc();
+      for (const [i, grey] of greys.entries()) paint(dcOf(bitmap), grey, i * 10, 0, 10, 10);
+      sim.invoke(bitmap, "setPalette", [[0, 0, 0, 0]]);
+      drawOver(dcOf(bitmap));
+      sim.invoke(dc, "drawBitmap", [0, 0, bitmap]);
+      expect([5, 15, 25, 35].map((x) => at(x, 5))).toEqual([0, 0, 0, 0]);
+      sim.invoke(bitmap, "setPalette", [colours]);
+      sim.invoke(dc, "drawBitmap", [0, 0, bitmap]);
+      return [5, 15, 25, 35].map((x) => at(x, 5));
+    };
+    expect(faded(() => {})).toEqual(colours);
+    expect(faded((into) => paint(into, 0, 0, 0, 1, 1))).toEqual(colours);
+    expect(faded((into) => paint(into, 0, 10, 0, 10, 10))).toEqual([0, 0, green, blue]);
+    expect(faded((into) => sim.invoke(into, "clear", []))).toEqual([0, 0, 0, 0]);
+  });
+
+  test("a buffer's size is cut to whole pixels, as in Garmin's simulator", () => {
+    const bitmap = buffer(new MFloat(10.9), new MFloat(10.5)), { dc, at } = screenDc();
+    expect([sim.invoke(bitmap, "getWidth", []), sim.invoke(bitmap, "getHeight", [])]).toEqual([10, 10]);
+    sim.invoke(dcOf(bitmap), "setColor", [red, 0]);
+    sim.invoke(dcOf(bitmap), "drawLine", [2, 0, 2, 9]);
+    sim.invoke(dc, "drawBitmap", [0, 0, bitmap]);
+    expect(Array.from({ length: 10 }, (_, y) => at(2, y))).toEqual(Array(10).fill(red));
+  });
+
+  test("a texture made from a paletted buffer shows only the palette's colours", () => {
+    const bitmap = buffer(8, 8, [0x000000, red]), { dc, at } = screenDc();
+    const texture = make("BitmapTexture", { bitmap });
+    sim.invoke(dc, "setFill", [texture]);
+    sim.invoke(dc, "setStroke", [texture]);
+    const shown = (y: number, call: string, ...args: Value[]) => {
+      paint(dcOf(bitmap), 0x808000, 0, 0, 8, 8);
+      sim.invoke(dc, call, args);
+      return [call, at(4, y)];
+    };
+    expect(shown(4, "fillRectangle", 0, 0, 8, 8)).toEqual(["fillRectangle", red]);
+    expect(shown(14, "fillPolygon", [[0, 10], [8, 10], [8, 18], [0, 18]])).toEqual(["fillPolygon", red]);
+    expect(shown(20, "drawLine", 0, 20, 8, 20)).toEqual(["drawLine", red]);
+    expect(shown(24, "drawPoint", 4, 24)).toEqual(["drawPoint", red]);
+  });
+
+  test("a line one pixel wide shows the texture it is drawn with, as a wider one does", () => {
+    const { dc, at } = screenDc();
+    sim.invoke(dc, "setStroke", [make("BitmapTexture", { bitmap: stripes() })]);
+    const line = (pen: number, y: number) => {
+      sim.invoke(dc, "setPenWidth", [pen]);
+      sim.invoke(dc, "drawLine", [30, y, 10, y]);
+      return Array.from({ length: 20 }, (_, x) => at(10 + x, y));
+    };
+    const pattern = Array.from({ length: 20 }, (_, x) => (x % 8 === 2 ? red : blue));
+    expect(line(2, 20)).toEqual(pattern);
+    expect(line(1, 10)).toEqual(pattern);
+  });
+
+  test("a blend mode lasts until the end of the frame", () => {
+    const bitmap = buffer(10, 10), { dc, at } = screenDc();
+    paint(dcOf(bitmap), blue, 0, 0, 10, 10);
+    const bitmapOverRed = () => {
+      paint(dc, red, 0, 0, 10, 10);
+      sim.invoke(dc, "drawBitmap", [0, 0, bitmap]);
+      return at(5, 5);
+    };
+    sim.invoke(dc, "setBlendMode", [BLEND.ADDITIVE]);
+    expect(bitmapOverRed()).toBe(0xff00ff);
+    ((dc as MObj).nat as DcState).reset();
+    expect(bitmapOverRed()).toBe(blue);
+  });
+});
+
 describe("hazards fixture", () => {
   test("Sensor.getInfo per frame costs what the profile says (78-110 ms on the watch)", () => {
     const s = new Session(prgOf("hazards")).start();
@@ -1423,7 +1752,7 @@ describe("hazards fixture", () => {
     expect(s.sim.log.map((l) => l.text)).toEqual(expected);
     const prg = s.sim.prg;
     expect(prg.code.length - prg.extCodeBase!).toBeGreaterThan(8000);
-    expect(s.sim.memoryUsed()).toBe(prg.extCodeBase! + prg.data.length + s.sim.mem.base + s.sim.heapWalk());
+    expect(s.sim.memoryUsed()).toBe(prg.extCodeBase! + prg.data.length + s.sim.systemHeap() + s.sim.heapWalk());
     try { s.run("call app.crash"); } catch {}
     const src = readFileSync(join(fx("extcode"), "source", "ExtApp.mc"), "utf8").split("\n");
     const top = s.sim.crash?.stack[0] ?? "";
@@ -1447,6 +1776,33 @@ describe("hazards fixture", () => {
       expect(s.sim.crash?.kind).toBe("Symbol Not Found Error");
       expect(s.sim.crash?.detail).toContain(fn === "callHiddenMethod" ? "secretFn" : "mSecret");
     }
+  });
+
+  const stopOf = (fn: string) => {
+    const s = new Session(prgOf("hazards")).start();
+    try { s.run(`call ${fn}`); } catch {}
+    return s.sim.crash?.kind;
+  };
+
+  test.each(["nullKeyGet", "nullKeyIndex", "nullKeyHas", "nullKeyPut", "nullKeySet", "nullKeyRemove"])("a null Dictionary key stops the app, as in Garmin's simulator: %s", (fn) => {
+    expect(stopOf(fn)).toBe("Unexpected Type Error");
+  });
+
+  test.each(["hourOf24", "minuteOf60", "secondOf60", "minuteBelow0"])("Gregorian.moment refuses a time that isn't on a clock, as Garmin's simulator does: %s", (fn) => {
+    expect(stopOf(fn)).toBe("Invalid Value");
+  });
+
+  test.each(["formatLoneDollar", "formatNamed", "formatThreeDollars"])("Lang.format refuses a $ that is no placeholder, as Garmin's simulator does: %s", (fn) => {
+    expect(stopOf(fn)).toBe("Invalid Value");
+  });
+
+  test("an array of a size below 0 stops the app with Invalid Value, as in Garmin's simulator", () => {
+    expect(stopOf("arrayBelow0")).toBe("Invalid Value");
+  });
+
+  test("object[:name] can't read a function or, from outside, a hidden member", () => {
+    expect(stopOf("functionByIndex")).toBe("Unexpected Type Error");
+    expect(stopOf("hiddenByIndex")).toBe("Symbol Not Found Error");
   });
 
   test("warns when a buffer is copied out, cleared and copied back in one callback, and only then", () => {
@@ -1514,6 +1870,23 @@ describe("hazards fixture", () => {
     expect(rules).toContain("slow-sensor-read");
     expect(rules).toContain("texture-fill");
     expect(rules).toContain("timer-period");
+  });
+
+  test("lint reports a hidden member where code reaches it, not where code only names its Symbol", () => {
+    const path = prgOf("hazards");
+    const prg = parsePrg(new Uint8Array(readFileSync(path)));
+    enrichPrg(prg, path, DEFAULT_DEVICE);
+    const source = readFileSync(join(fx("hazards"), "source/HazardApp.mc"), "utf8").split("\n");
+    const reached = lint(prg, { ciq: "6.0.3" }).filter((f) => f.rule === "hidden-member").map((f) => source[Number(f.at!.split(":")[1]) - 1]!.trim().split("(")[0]);
+    expect(reached).toContain("function writeHidden");
+    expect(reached).not.toContain("function choose");
+    expect(reached).not.toContain("function chooseThenRead");
+  });
+
+  test("a watch face config cut short in the middle of a number is refused", () => {
+    const prg = new Uint8Array(readFileSync(prgOf("basic")));
+    const cut = new Uint8Array([0xfa, 0xce, 0x00, 0xff, 0, 0, 0, 2, 0x08, 0x80]);
+    expect(() => parsePrg(new Uint8Array([...cut, ...prg]))).toThrow("the section ends in the middle of a number");
   });
 });
 
@@ -1589,6 +1962,31 @@ describe("a finger on the screen", () => {
     expect(s.sim.warnings.some((w) => w.kind === "touch")).toBe(true);
     expect(s.sim.crash).toBeNull();
   }, 60_000);
+
+  test("a finger that landed while touch was off is not heard when touch comes back on before it lifts", () => {
+    const { sim } = new Session(prgOf("cases"), { storage: { case: "old menu" } }).start();
+    const x = sim.profile.width / 2, y = sim.profile.height / 2;
+    const touch = (isOnAtLanding: boolean, movedY: number) => {
+      const from = sim.log.length;
+      sim.switchTouch(isOnAtLanding);
+      const finger = sim.touchDown(x, y);
+      sim.runFor(50);
+      sim.switchTouch(true);
+      if (movedY) finger.move(x, y + movedY);
+      sim.runFor(50);
+      finger.lift();
+      sim.runFor(300);
+      return sim.log.slice(from).map((l) => l.text).filter((l) => /select|page|chosen/.test(l));
+    };
+    sim.runFor(500);
+    expect(touch(false, 0)).toEqual([]);
+    expect(touch(false, -150)).toEqual([]);
+    expect(touch(true, -150)).toEqual(["next page"]);
+    expect(touch(true, 0)).toEqual(["select"]);
+    expect(sim.menuState()).not.toBeNull();
+    expect(touch(false, 0)).toEqual([]);
+    expect(touch(true, 0)).toEqual(["runs chosen"]);
+  });
 });
 
 describe("units", () => {
@@ -1607,6 +2005,54 @@ describe("units", () => {
     const d = decodePNG(c.toPNG());
     expect(d.px[7]).toBe(0x80ff8000);
     expect(d.w).toBe(5);
+  });
+  describe("PNGs as other programs write them", () => {
+    const [wide, high] = [5, 9], [GREY, RGB, INDEXED, GREY_ALPHA, RGB_ALPHA] = [0, 2, 3, 4, 6];
+    const spots = (x0 = 0, y0 = 0, dx = 1, dy = 1) => Array.from({ length: Math.ceil((high - y0) / dy) }, (_, j) => Array.from({ length: Math.ceil((wide - x0) / dx) }, (_, i) => [x0 + i * dx, y0 + j * dy] as const));
+    const INTERLACED = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]].map((pass) => spots(...pass));
+    const png = (type: number, depth: number, interlaced: boolean, samples: (x: number, y: number) => number[], extra: [string, number[]][] = []) => {
+      const chunk = (name: string, data: Uint8Array | number[]) => {
+        const length = Buffer.alloc(4);
+        length.writeUInt32BE(data.length);
+        return Buffer.concat([length, Buffer.from(name), Buffer.from(data), Buffer.alloc(4)]);
+      };
+      const rows = (interlaced ? INTERLACED : [spots()]).flat().filter((row) => row.length).map((row) => {
+        const bits = row.flatMap(([x, y]) => samples(x, y)).map((v) => v.toString(2).padStart(depth, "0")).join("");
+        return [0, ...(bits.match(/.{1,8}/g) ?? []).map((byte) => parseInt(byte.padEnd(8, "0"), 2))];
+      });
+      const header = [0, 0, 0, wide, 0, 0, 0, high, depth, type, 0, 0, interlaced ? 1 : 0];
+      return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), ...extra.map(([name, data]) => chunk(name, data)), chunk("IDAT", deflateSync(Buffer.from(rows.flat()))), chunk("IEND", [])]);
+    };
+    const picture = (at: (x: number, y: number) => number) => spots().flat().map(([x, y]) => at(x, y) >>> 0);
+    const [r, g, b, a] = [(x: number) => x * 60, (_: number, y: number) => y * 30, 200, 128];
+
+    test("16 bits a channel, and interlaced", () => {
+      const colour = (x: number, y: number) => 0xff000000 + r(x) * 65536 + g(x, y) * 256 + b;
+      for (const interlaced of [false, true]) {
+        expect([...decodePNG(png(RGB, 8, interlaced, (x, y) => [r(x), g(x, y), b])).px], `8-bit, ${interlaced}`).toEqual(picture(colour));
+        expect([...decodePNG(png(RGB, 16, interlaced, (x, y) => [r(x), g(x, y), b].map((v) => v * 257))).px], `16-bit, ${interlaced}`).toEqual(picture(colour));
+        expect([...decodePNG(png(RGB_ALPHA, 16, interlaced, (x, y) => [r(x), g(x, y), b, a].map((v) => v * 257))).px]).toEqual(picture((x, y) => colour(x, y) - 0x7f000000));
+        expect([...decodePNG(png(GREY_ALPHA, 16, interlaced, (x) => [r(x), a].map((v) => v * 257))).px]).toEqual(picture((x) => 0x80000000 + r(x) * 0x010101));
+        expect([...decodePNG(png(GREY, 16, interlaced, (x) => [r(x) * 257])).px]).toEqual(picture((x) => 0xff000000 + r(x) * 0x010101));
+        expect([...decodePNG(png(GREY, 2, interlaced, (x) => [x % 4])).px]).toEqual(picture((x) => 0xff000000 + (x % 4) * 0x555555));
+        expect([...decodePNG(png(INDEXED, 4, interlaced, (x) => [x % 2], [["PLTE", [255, 0, 0, 0, 0, 255]]])).px]).toEqual(picture((x) => (x % 2 ? 0xff0000ff : 0xffff0000)));
+      }
+    });
+
+    test("one colour named as see-through", () => {
+      const clearAt = (image: Canvas) => spots().flat().filter(([x, y]) => image.get(x, y) >>> 24 === 0).map(([x]) => x);
+      const column = (x: number) => spots().map(() => x);
+      for (const depth of [8, 16]) {
+        const image = decodePNG(png(RGB, depth, false, (x) => [r(x), 10, b], [["tRNS", [0, r(2), 0, 10, 0, b]]]));
+        expect(clearAt(image), `${depth}-bit`).toEqual(column(2));
+        expect(image.hasAlpha).toBe(true);
+      }
+      expect(clearAt(decodePNG(png(GREY, 2, true, (x) => [Math.min(x, 3)], [["tRNS", [0, 1]]])))).toEqual(column(1));
+    });
+
+    test("one of no known kind is refused, not drawn wrong", () => {
+      expect(() => decodePNG(png(RGB, 4, false, () => [0, 0, 0]))).toThrow("colour type 2 with 4 bits");
+    });
   });
 });
 

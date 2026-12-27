@@ -1,0 +1,67 @@
+# Changelog
+
+The big changes to `mj`, newest first. There are no version numbers: `git pull && bun install` in your clone gets the latest. The [commit history](https://github.com/sbrown345/monkeyjump/commits/main) has everything else. An entry that starts with **Update:** needs you to change something.
+
+## 2026-12-27
+
+- **Know when mj is old.** Every command prints `OLD MJ` while your clone is behind `main`, and `mj update` brings it up to date. It also updates a copy of mj inside another repository. mj now runs `git fetch` once an hour for this. [Keep mj up to date](docs/using-mj.md#keep-mj-up-to-date)
+- **See stutters where they happen.** The DevTools timeline fits its scale to the frames in view, and compares each frame with those around it. An app's own tab can have buttons, and the screenshot button copies the picture. [DevTools](docs/web.md#give-devtools-a-tab-of-your-own)
+- **Store loaded images.** `Application.Storage` now takes a loaded bitmap, a complication or watch face config id, and a Bluetooth scan result, and keeps them through a relaunch. mj used to refuse them all. A `BufferedBitmap` the app drew is still refused, as in Garmin's simulator. [What mj matches](docs/accuracy.md)
+- **Update:** sound an app makes while it runs now plays only where the fenix 9 Pro plays it. A `StreamingAudioSource` is silent, with a warning: build the whole sound as a WAV or Ogg Opus file in a `DynamicAudioSource`. `Application.Storage` now throws when it reaches the 10.44 MB the watch held. [Sound in scripts](docs/scripting.md)
+- **Update:** more mistakes now stop an app in mj, as they do in Garmin's simulator: a `null` Dictionary key, a time such as hour 24 in `Gregorian.moment`, and a lone `$` in `Lang.format` (write `$$`). [What mj matches](docs/accuracy.md)
+- **Update:** text now measures the same as on the fēnix 9 Pro. Lines could be up to 10 px too short before, so check layouts you tuned by eye in mj. [Accuracy](docs/accuracy.md)
+- **Update:** functions the chosen watch doesn't have, modules its app type can't use and many wrong arguments now stop an app or throw, as in Garmin's simulator. mj used to let them through. [What mj matches](docs/accuracy.md)
+- **See your app live as you edit.** `mj serve` rebuilds and reloads it in a browser tab, and `mj live` lets an agent watch or drive that same tab. [Live preview](docs/web.md#live-preview)
+- **Tell your agent what to change while you play.** Press N in an `mj serve` page, type, and point at the watch. `mj notes` gives your agent the moment, and its answer loads the new build where you were, shows before and after, or offers versions to play and pick from. [Say something](docs/web.md#say-something-to-your-agent)
+- **Edits keep your place.** When `mj serve` loads a changed build, the page plays your inputs again and carries on from the same moment. It also notices edits in shared source folders outside the app's own. [Live preview](docs/web.md#live-preview)
+- **Play with a real watch.** With `mj serve <app> --controller`, the buttons and touchscreen of a watch running the new MJ Link app drive the simulated one, over Bluetooth on Linux, or with more delay on a Mac. [Set it up](docs/web.md#play-it-with-a-real-watch)
+- **Talk while you play.** An `mj serve` page can record your voice with every input. [Recordings](docs/web.md#talk-while-you-play)
+- **Compare two builds at the same moment.** `mj replay <recording> --app <dir> --compare out.png` plays both at the recorded frame times, draws them side by side and lists the values and frame costs that differ. `--from` compares two versions of an idea. [Compare two builds](docs/web.md#compare-two-builds-mj-replay---compare)
+- **Watch a run back.** `mj play` opens a recording, a report or a run saved with `mj run --demo`, and takes comments. [Watch a recording](docs/web.md#watch-a-recording-mj-play)
+- **See which watches work.** A table says what runs on each one and whether its speeds are measured. [Which watches work](docs/watches.md)
+- **Catch enum values that aren't what they look like.** In `enum { A = SIX * 4, B }`, Garmin's compiler makes `B` 0. `mj build` now warns about it. [Commands](docs/commands.md)
+- **Pages keep their place.** Reload a web page and the app carries on from where it was.
+- **Answer an app's yes/no questions.** `select yes` or `select no` in a script answers a `WatchUi.Confirmation`, and so do the buttons and a tap. [Scripting](docs/scripting.md)
+- **Update:** after `System.exit()` an app gets only `onStop`, as in Garmin's simulator, and no longer `onHide`. If it saves in `onHide`, save in `onStop` too. [The view lifecycle](docs/accuracy.md#the-view-lifecycle)
+- **Update:** a quote that never closes in a script is now an error, since it used to hide the steps after it. Write a lone quote as `\"`. [Scripting](docs/scripting.md)
+- **Update:** `mj run --demo` now refuses a script with a `glance` step, since the saved run didn't match what played. Run `glance` without `--demo`. [Watch a recording](docs/web.md#watch-a-recording-mj-play)
+- **Update:** `mj record` now stops with an error when the script opens the app again, or when `--from` is past the end. It used to write a file that was cut short or empty. [Commands](docs/commands.md)
+- **Update:** a Tinker app that gives `parseInt()` a base other than 10 no longer compiles, since the base was ignored. Work such numbers out digit by digit. [Tinker](demos/tinker)
+- **Update:** a flag that a command doesn't use, a flag with its value missing, and extra words after a command or a script step are now errors, since `mj` used to ignore them. `--secs 10` left `mj run` at its usual second, and `wait 2 s` waited 2 ms: write `--for 10s` and `wait 2s`. `mj help <command>` lists what each one takes. [CLI reference](docs/cli-reference.md)
+
+## 2026-12-26
+
+- **Faster `mj verify`.** It goes back to saved states instead of replaying the inputs that led to them.
+- **Speed-ups suggested for you.** `mj prof` suggests changes to an app's source. [Profiling](docs/profiling.md)
+- **Help for each command.** `mj help <command>` has examples, and errors say what to try next. [CLI reference](docs/cli-reference.md)
+- **Lighter builds.** Checkouts share one warm compiler, which uses less than half the memory it did.
+
+## 2026-12-25
+
+- **Measured fēnix 7X timings,** from a real watch on firmware 22.06. The fēnix 9 Pro was the only measured watch before. [Accuracy](docs/accuracy.md)
+- **Seven more demos:** Curios, The Second Hands, Kitbash, Undercroft, Switchback, Floodlit and Skylark. [Demos](docs/demos.md)
+
+## 2026-12-24
+
+- **Tinker,** a demo where you write little watch apps in JavaScript beside the watch. Pages can now carry an app's phone app too. [Tinker](demos/tinker)
+
+## 2026-12-23
+
+- **Players can report a problem** from any `mj web` page, in a file that `mj replay` plays again. [Send an agent what you saw](docs/web.md#send-an-agent-what-you-saw-mj-replay)
+- **Test on several watches at once.** `mj test --device venu3s,fenix7x`, or `--device all`. [Commands](docs/commands.md)
+- **Take a picture apart.** `mj record --layers` saves what each function draws.
+
+## 2026-12-22
+
+- **Find crashes.** `mj verify` looks for one in every input order. [Finding crashes](docs/verify.md)
+- **DevTools for web pages.** `mj web --debug` adds breakpoints, a frame timeline, storage, sensors and memory, and `mj replay` plays back what a player did. [Web pages](docs/web.md)
+
+## 2026-12-21
+
+- **Share an app as one web page** with `mj web`. [Web pages](docs/web.md)
+- **Runs up to about 8 times faster.**
+- **fēnix 9 Pro timings for firmware 8.26.** [Accuracy](docs/accuracy.md)
+
+## 2026-12-20
+
+- **First public release.**

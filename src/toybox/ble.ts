@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Simulator } from "../sim/sim.ts";
-import { MObj, newBytes, newStr, type Value } from "../vm/values.ts";
-import { toNum, type VM } from "../vm/vm.ts";
+import { MDict, MLong, MObj, newBytes, newStr, type Value } from "../vm/values.ts";
+import { toNum, VmError, type VM } from "../vm/vm.ts";
 
 export interface BleNotifySpec {
   atMs?: number;
@@ -129,13 +129,14 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
           descs,
           notifications: cs.notifications ?? [],
           subscribed: false,
+          subscriptions: 0,
         };
         chars.push(ch);
       }
       svc.nat = { uuid: normUuid(ss.uuid), device: dev, chars };
       services.push(svc);
     }
-    dev.nat = { spec: ds, name: ds.name, connected: false, services };
+    dev.nat = { spec: ds, name: ds.name, connected: false, unpairings: 0, services };
     devicesBySpec.set(ds, dev);
     return dev;
   };
@@ -150,10 +151,11 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
     const notifs = ch.nat.notifications as BleNotifySpec[];
     const dev = ch.nat.device as MObj;
     const chUuid = ch.nat.uuid as string;
+    const subscription = ++ch.nat.subscriptions;
     for (const n of notifs) {
       const data = parseBytes(n.bytes);
       const fire = () => {
-        if (!ch.nat.subscribed || !dev.nat.connected || sim.exited || sim.crash) return;
+        if (!ch.nat.subscribed || subscription !== ch.nat.subscriptions || !dev.nat.connected || sim.exited || sim.crash) return;
         ch.nat.value = data;
         const rr = extractHrRr(chUuid, data);
         if (rr.length) (sim.bleHeartBeatIntervals ??= []).push(...rr);
@@ -169,7 +171,8 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
   };
 
   vm.defFns(UuidCls, {
-    toString: (_vm: VM, self: Value) => newStr((self as MObj).nat.uuid),
+    toString: (_vm: VM, self: Value) => newStr((self as MObj).nat.uuid.toUpperCase()),
+    toByteArray: (_vm, self) => newBytes(Buffer.from((self as MObj).nat.uuid.replace(/-/g, ""), "hex").reverse()),
     equals: (_vm, self, a) => uuidStr(self) === uuidStr(a[0] ?? null),
   });
 
@@ -229,7 +232,10 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
     },
     requestWrite: (_vm, self, a) => {
       const ch = self as MObj;
-      if (a[0] instanceof Uint8Array) ch.nat.value = new Uint8Array(a[0]);
+      if (a[0] instanceof Uint8Array) {
+        ch.nat.value = new Uint8Array(a[0]);
+        sim.onBleWrite?.(ch.nat.uuid, new Uint8Array(a[0]));
+      }
       sim.schedule(sim.now() + 20_000, "ble write", () => {
         if (app.delegate) sim.callback("onCharacteristicWrite", () => sim.invoke(app.delegate!, "onCharacteristicWrite", [ch, 0]));
       });
@@ -257,8 +263,8 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
         if (app.delegate) sim.callback("onDescriptorWrite", () => sim.invoke(app.delegate!, "onDescriptorWrite", [d, 0]));
         if (d.nat.uuid === CCCD_UUID) {
           const was = !!ch.nat.subscribed;
-          ch.nat.subscribed = enable;
-          if (enable && !was) scheduleNotifications(ch);
+          ch.nat.subscribed = enable && ch.nat.device.nat.connected;
+          if (ch.nat.subscribed && !was) scheduleNotifications(ch);
         }
       });
       return null;
@@ -278,30 +284,36 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
     onProfileRegister: () => null,
   });
 
+  const needs = (cls: string) => vm.throwException("Toybox.Lang.UnexpectedTypeException", `UnexpectedTypeException: Expected an object of type Toybox.BluetoothLowEnergy.${cls}`);
   vm.defFns(B, {
     setDelegate: (_vm, _self, a) => {
       app.delegate = a[0] instanceof MObj ? a[0] : null;
       return null;
     },
-    registerProfile: (_vm, _self, a) => {
+    registerProfile: (vm, _self, a) => {
+      const uuid = a[0] instanceof MDict ? a[0].get(vm.sym(vm.idOf("uuid"))) : null;
+      if (!vm.isA(uuid, UuidCls)) needs("Uuid");
       if (app.delegate) {
-        const profile = a[0];
-        const uuid = profile instanceof MObj ? profile : makeUuid("00000000-0000-1000-8000-00805f9b34fb");
         sim.schedule(sim.now() + 10_000, "ble profile", () => {
           if (app.delegate) sim.callback("onProfileRegister", () => sim.invoke(app.delegate!, "onProfileRegister", [uuid, 0]));
         });
       }
       return null;
     },
-    stringToUuid: (_vm, _self, a) => makeUuid(vm.str(a[0] ?? "")),
+    stringToUuid: (vm, _self, a) => {
+      const text = vm.str(a[0] ?? null);
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text)) vm.throwException("Toybox.BluetoothLowEnergy.UuidFormatException", "UuidFormatException: Invalid String format");
+      return makeUuid(text);
+    },
     longToUuid: (_vm, _self, a) => {
-      const hex = (v: Value) => (BigInt(toNum(v)) & 0xffffffffffffffffn).toString(16).padStart(16, "0");
+      const hex = (v: Value) => ((v instanceof MLong ? v.v : BigInt(toNum(v))) & 0xffffffffffffffffn).toString(16).padStart(16, "0");
       const h = hex(a[0] ?? 0) + hex(a[1] ?? 0);
       return makeUuid(`${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`);
     },
     cccdUuid: () => makeUuid(CCCD_UUID),
     setScanState: (_vm, _self, a) => {
       const state = toNum(a[0] ?? 0);
+      if (state !== 0 && state !== 1) throw new VmError("Invalid Value", `setScanState(${state}): not one of BluetoothLowEnergy.SCAN_STATE_*`);
       sim.schedule(sim.now() + 20_000, "ble scan state", () => {
         if (app.delegate) sim.callback("onScanStateChange", () => sim.invoke(app.delegate!, "onScanStateChange", [state, 0]));
         if (state === 1) {
@@ -316,23 +328,31 @@ export function installBle(vm: VM, sim: Simulator, specPath?: string) {
       return null;
     },
     pairDevice: (_vm, _self, a) => {
+      if (!vm.isA(a[0] ?? null, ScanResultCls)) needs("ScanResult");
       const sr = a[0] instanceof MObj ? a[0] : null;
       const ds = sr?.nat?.spec as BleDeviceSpec | undefined;
       if (!ds) return null;
       const dev = makeDevice(ds);
       if (!paired.includes(dev)) paired.push(dev);
+      const { unpairings } = dev.nat;
       sim.schedule(sim.now() + 50_000, "ble connect", () => {
+        if (unpairings !== dev.nat.unpairings) return;
         dev.nat.connected = true;
         if (app.delegate) sim.callback("onConnectedStateChanged", () => sim.invoke(app.delegate!, "onConnectedStateChanged", [dev, 1]));
       });
       return dev;
     },
     unpairDevice: (_vm, _self, a) => {
-      const dev = a[0] instanceof MObj ? a[0] : null;
-      if (!dev) return null;
+      if (!vm.isA(a[0] ?? null, DeviceCls)) needs("Device");
+      const dev = a[0] as MObj;
       const idx = paired.indexOf(dev);
       if (idx >= 0) paired.splice(idx, 1);
       dev.nat.connected = false;
+      dev.nat.unpairings++;
+      for (const service of dev.nat.services as MObj[]) for (const ch of service.nat.chars as MObj[]) {
+        ch.nat.subscribed = false;
+        for (const d of ch.nat.descs as MObj[]) if (d.nat.uuid === CCCD_UUID) d.nat.value = new Uint8Array(2);
+      }
       sim.schedule(sim.now() + 20_000, "ble disconnect", () => {
         if (app.delegate) sim.callback("onConnectedStateChanged", () => sim.invoke(app.delegate!, "onConnectedStateChanged", [dev, 0]));
       });

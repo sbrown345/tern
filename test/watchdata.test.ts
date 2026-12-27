@@ -2,11 +2,14 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { newApp } from "../src/app/new.ts";
 import { buildAsync } from "../src/build/build.ts";
 import { harvestedApiSymbols } from "../src/prg/debugxml.ts";
 import { Session } from "../src/session.ts";
+import { DEFAULT_DEVICE } from "../src/sim/profile.ts";
 import { loadApi } from "../src/api/apimir.ts";
 import type { NotificationLaunch } from "../src/toybox/background.ts";
+import { parseActivity, sampleAt } from "../src/sim/activity.ts";
 import { appFacts } from "../src/web/app-facts.ts";
 import { unpackApp } from "../src/web/bundle.ts";
 import { packWebApp } from "../src/web/export.ts";
@@ -16,10 +19,44 @@ import { sharedPrg } from "./fixtures.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "mj-watchdata-test-"));
 const VISITOR = { epochS: 1_790_000_000, timezone: "Europe/London", randomSeed: 7 };
+let sensorPrg = "";
 const prgs: Record<string, string> = {};
 
 beforeAll(async () => {
   for (const name of ["watchdata", "processes"] as const) prgs[name] = sharedPrg(`fixtures/${name}`);
+  const dir = join(tmp, "readings");
+  newApp(dir, { name: "Readings", devices: [DEFAULT_DEVICE] });
+  for (const name of ["manifest.xml", "manifest-debug.xml"]) {
+    const file = join(dir, name);
+    writeFileSync(file, readFileSync(file, "utf8").replace("<iq:permissions/>", '<iq:permissions><iq:uses-permission id="Sensor"/><iq:uses-permission id="SensorHistory"/></iq:permissions>'));
+  }
+  writeFileSync(join(dir, "source", "ReadingsView.mc"), `import Toybox.Lang;
+import Toybox.Sensor;
+import Toybox.SensorHistory;
+import Toybox.System;
+import Toybox.Time;
+import Toybox.WatchUi;
+class ReadingsView extends WatchUi.View {
+    function initialize() { View.initialize(); }
+    function history(seconds as Number, order as SensorHistory.Order) as Void {
+        var it = SensorHistory.getHeartRateHistory({:period => new Time.Duration(seconds), :order => order});
+        var line = "";
+        for (var s = it.next(); s != null; s = it.next()) { line += s.data + " "; }
+        System.println(line);
+    }
+    function listen() as Void { Sensor.registerSensorDataListener(method(:onBatch), {:period => 1, :accelerometer => {:enabled => true, :sampleRate => 25}}); }
+    function onBatch(data as Sensor.SensorData) as Void {
+        var x = (data.accelerometerData as Sensor.AccelerometerData).x as Array<Number>;
+        System.println(x[0] + " " + x[x.size() - 1]);
+        if (x[0] < 100) { busy(); }
+    }
+    function busy() as Void { for (var i = 0; i < 16; i++) { Sensor.getInfo(); } }
+    function press() as Void {}
+}
+`);
+  const built = await buildAsync(dir, {});
+  if (!built.ok) throw new Error(built.raw);
+  sensorPrg = built.prg;
 }, 120_000);
 
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -41,6 +78,35 @@ test("sensor events come at once and then every second, as in Garmin's simulator
   for (const [i, gap] of at.slice(1).map((ms, i) => ms - at[i]!).entries()) expect(Math.abs(gap - 1000), `gap ${i}`).toBeLessThan(15);
 });
 
+test("a Duration as SensorHistory's :period gives the samples no older than it", () => {
+  const s = new Session(sensorPrg, { logFile: false }).start();
+  s.run("state history.heartRate 150,140,130,120,110; call view.history 240 0; call view.history 239 0; call view.history 240 1; call view.history 0 0; call view.history 86400 0");
+  expect(s.sim.log.map((l) => l.text.trim())).toEqual(["150 140 130", "150 140", "130 140 150", "150", "150 140 130 120 110"]);
+});
+
+test("accelerometer batches carry on from each other after a callback longer than one of them", () => {
+  const ramp = join(tmp, "ramp.csv");
+  writeFileSync(ramp, Array.from({ length: 400 }, (_, i) => `${i * 20},${i * 20},0,0`).join("\n"));
+  const s = new Session(sensorPrg, { logFile: false }).start();
+  s.run(`replay ${ramp}; call view.listen; wait 5s`);
+  const batches = s.sim.log.map((l) => l.text.split(" ").map(Number)), first = batches[0]![0]!;
+  expect(s.sim.log[1]!.ms - s.sim.log[0]!.ms).toBeGreaterThan(1200);
+  expect(batches.length).toBeGreaterThan(3);
+  expect(batches).toEqual(batches.map((_, i) => [first + i * 1000, first + i * 1000 + 960]));
+});
+
+test("a tilt after a long callback leaves the batch still due as it was", () => {
+  const s = new Session(sensorPrg, { logFile: false }).start();
+  s.sim.tiltTo([150, 0, 0]);
+  s.run("call view.listen; wait 1100ms");
+  s.sim.tiltTo([250, 0, 0]);
+  s.run("wait 800ms; call view.busy");
+  expect(s.sim.clock).toBeGreaterThan(s.sim.sensor.listener!.next);
+  s.sim.tiltTo([500, 0, 0]);
+  s.run("wait 1s");
+  expect(s.sim.log[1]!.text).toBe("150 250");
+});
+
 test("a SimpleDataField draws its label and what compute() returned", async () => {
   const dir = join(tmp, "field"), fixture = join(import.meta.dir, "..", "fixtures", "watchdata");
   cpSync(fixture, dir, { recursive: true, filter: (from) => !/bin$|settings$/.test(from) });
@@ -56,6 +122,34 @@ class Field extends WatchUi.SimpleDataField { function initialize() { SimpleData
   expect(sim.crash).toBeNull();
   const lit = (from: number, to: number) => sim.screen.px.subarray(Math.round(sim.screen.h * from) * sim.screen.w, Math.round(sim.screen.h * to) * sim.screen.w).some((c) => (c & 0xffffff) !== 0);
   expect({ label: lit(0.2, 0.35), value: lit(0.5, 0.65), above: lit(0, 0.15) }).toEqual({ label: true, value: true, above: false });
+});
+
+test("a session saved without stop() keeps the samples it logged", () => {
+  const s = new Session(sharedPrg("fixtures/cases"), { storage: { case: "record" } }).start();
+  s.run("wait 500ms; press enter; wait 10s; press enter; wait 100ms");
+  const samples = Number(/samples (\d+)/.exec(s.sim.log.map((l) => l.text).join("\n"))![1]), perSecond = 25;
+  expect(samples).toBeGreaterThanOrEqual(10 * perSecond);
+  expect(samples).toBeLessThan(11 * perSecond);
+});
+
+test("an activity's elapsed time is 0 after a reset, not the time since the app opened", () => {
+  const s = new Session(sharedPrg("fixtures/cases"), { storage: { case: "elapsed time" } }).start();
+  s.run("wait 500ms; timer start; wait 3s; timer reset; press enter; wait 100ms");
+  expect(s.sim.log.map((l) => l.text)).toContain("elapsed 0");
+});
+
+test("a cell of an activity CSV that isn't a number is a gap, and a row with no readable time is left out", () => {
+  const rows = parseActivity("t,hr\n0,140\n1,--\n--,150\n2,142");
+  expect(rows).toEqual([{ t: 0, heartRate: 140 }, { t: 1 }, { t: 2, heartRate: 142 }]);
+  expect(sampleAt(rows, 1.5).heartRate).toBe(142);
+});
+
+test("a GPX point with no time comes a second after the one before it", () => {
+  const times = (...seconds: (number | null)[]) => parseActivity(`<gpx>${seconds.map((s, i) => `<trkpt lat="1" lon="1.00${i}">${s === null ? "" : `<time>2026-01-01T00:00:${String(s).padStart(2, "0")}Z</time>`}</trkpt>`).join("")}</gpx>`).map((p) => p.t);
+  expect(times(10, null, 30)).toEqual([0, 1, 20]);
+  expect(times(10, 15, null, null, 30)).toEqual([0, 5, 6, 7, 20]);
+  expect(times(null, 10, 12)).toEqual([0, 1, 3]);
+  expect(times(null, null)).toEqual([0, 1]);
 });
 
 test("a vibration reaches the page as times on and off", async () => {

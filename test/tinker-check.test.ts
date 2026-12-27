@@ -70,7 +70,7 @@ describe("the pretend watch shows what mj shows", () => {
 });
 
 // What test/tinker.test.ts runs on the watch itself, against the same JavaScript.
-const logs = (source: string): string[] => { const watch = new Watch(compile(source).program); watch.open(); return watch.state.logs; };
+const logs = (source: string, seconds = 0): string[] => { const watch = new Watch(compile(source).program); watch.open(); if (seconds) watch.act({ do: "wait", seconds }); return watch.state.logs; };
 function inJavaScript(source: string): string[] {
   const out: string[] = [];
   new Function("console", `"use strict";${source}`)({ log: (...values: unknown[]) => out.push(values.map(String).join(" ")) });
@@ -90,6 +90,9 @@ describe("the pretend watch runs JavaScript as JavaScript does", () => {
     expect(heard).toEqual(logs(source));
   });
 });
+
+test("the pretend watch starts the day before a timer that ends after midnight", () =>
+  expect(logs(`const day = keepToday({ n: 0 }); day.n = 5; console.log(day.n); setTimeout(() => { day.n++; console.log(day.n); }, 15 * 3600000);`, 16 * 3600)).toEqual(["5", "1"]));
 
 const COUNTER = `app({ name: "Water", about: "Counts glasses" });
 const my = keepToday({ glasses: 0 });
@@ -228,6 +231,35 @@ test("d", () => { press("Alarm"); wait(299); notSee("tea rang"); wait(1); see("t
 test("e", () => { press("Alarm"); reopen(600); see("tea rang"); });`);
     expect(mistakes(report)).toBe("");
     expect(report.tests.map((t) => t.steps)[3]).toBe('Press "Alarm", then wait 299 seconds. The screen doesn\'t show "tea rang". Wait 1 second. The screen shows "tea rang".');
+  });
+
+  test("what draw() changes isn't told as the test's doing", () => {
+    const report = check(`let shown = 0; function draw() { shown = second(); card("Clock", shown); refresh(1000); } function second() { return Math.floor(now() / 1000) % 7; } test("a", () => { wait(3); see("Clock"); });`);
+    expect(report.tests[0]!.steps).toBe("Wait 3 seconds. The screen shows \"Clock\".");
+  });
+
+  test("what an app says can be tested, and a word the voice lacks is refused", () => {
+    const report = check(`let n = 0;
+function draw() { card("Round", n); buttons(["Next"], () => { n += 1; speak("round", n, "of", 8); }); }
+test("It says the round", () => { press("Next"); press("Next"); hear("round", 2, "of", 8); });
+test("It says another", () => { press("Next"); hear("round", 2); });`);
+    expect(report.tests[0]!.steps).toBe('Press "Next" twice. It says "round two of eight".');
+    expect(mistakes(report)).toContain('the app should have said "round two", and last said "round one of eight"');
+    expect(() => compile(`speak("abracadabra");`)).toThrow(`speak() doesn't know "abracadabra"`);
+    expect(mistakes(check(`const words = ["go", "abracadabra"]; function draw() { buttons(["A"], () => speak(words[1])); } test("a", () => { press("A"); see("A"); });`))).toContain("abracadabra");
+    expect(compile(`speak("go");`).program.speaks).toBe(true);
+    expect(compile(`speak("go");`).program).not.toHaveProperty("sentences");
+  });
+
+  test("speak() takes a sentence written out in it, which the program lists to be recorded", () => {
+    const app = `function draw() { buttons(["Tea", "Twice"], (i) => { if (i) speak("Bingo!"); else speak("The tea is ready."); }); }`;
+    const said = `${app} test("Tea", () => { press("Tea"); hear("The tea is ready."); });`;
+    expect(compile(app).program.sentences).toEqual(["Bingo!", "The tea is ready."]);
+    expect(mistakes(check(said))).toBe("");
+    expect(() => compile(`speak("The tea is ready", 3);`)).toThrow("has to be the only part of speak()");
+    expect(() => compile(`speak("${"tea ".repeat(30)}");`)).toThrow("100 characters");
+    expect(mistakes(check(`let a = "The tea"; function draw() { buttons(["A"], () => speak(a + " is ready.")); } test("a", () => { press("A"); see("A"); });`))).toContain("write the whole sentence out");
+    expect(compile(`beep(1);`).program).not.toHaveProperty("speaks");
   });
 
   test("words that belong to tests are refused elsewhere, and an app may have its own test()", () => {

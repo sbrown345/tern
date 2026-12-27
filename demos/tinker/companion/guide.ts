@@ -1,5 +1,6 @@
 import tally from "../apps/lists/tally.js" with { type: "text" };
 import { CONSTANTS, MANY, type Native, ONE, PRELUDE, TESTING } from "./api.ts";
+import { WORDS } from "./voice.ts";
 import { NEW_APP } from "./new-app.ts";
 
 export interface Screen { name: string; width: number; height: number; round: boolean }
@@ -54,6 +55,8 @@ ${from("keeper").map(line).join("\n")}
 
 ${own.map(line).join("\n")}
 
+The texts speak() knows, besides numbers: ${Object.entries(WORDS).filter(([k]) => k !== "numbers").map(([, words]) => words.map((w) => `"${w}"`).join(", ")).join(", ")}.
+
 Colours: "#rrggbb" or ${kind(0, 12)}. Text sizes: ${kind(12, 17)}. Alignment: ${kind(17, 20)}.
 
 ## The JavaScript it knows
@@ -69,6 +72,7 @@ What is different:
 - No classes, new, this, async, try, regular expressions, Date, JSON, Map, Set or modules. For state use variables, lists and objects
 - Whole numbers have 32 bits, and other numbers about 7 digits
 - / gives a fraction unless it comes out even. Use Math.floor() for a place in a list
+- parseInt() only reads base 10
 - A field can't be called like a method of lists and texts, such as sort or fill
 - A list holds 2000 items at most, a text 4000 characters, and keep() 1500 values
 - Dividing by zero and reading a field of null stop the app with a message and a line number

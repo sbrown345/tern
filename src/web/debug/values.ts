@@ -35,7 +35,7 @@ export function placesIn({ vm }: Simulator, v: Value): Place[] {
 function methodsOf(sim: Simulator, v: Value): Map<string, Fn> {
   const out = new Map<string, Fn>();
   const add = (members: Map<number, Value | Fn>) => { for (const [k, x] of members) { const name = plain(sim.vm.symName(k)); if (isFn(x) && !out.has(name)) out.set(name, x as Fn); } };
-  if (v instanceof MObj) for (let c: MClass | null = v.cls; c; c = c.parent) add(c.members);
+  if (v instanceof MObj) for (let c: MClass | null = v.cls; c; c = c.parent) { add(c.members); add(c.statics); }
   if (v instanceof MModule) add(v.members);
   return out;
 }
@@ -253,16 +253,29 @@ export function putByHand(sim: Simulator, owner: number | string, path: string[]
   place?.set?.(readAs(sim, typed, at));
 }
 
-// What the console takes: anything reading() does, and a change to the app as well.
-export function evaluate(sim: Simulator, source: string, scope: Scope): Value {
-  const plainValue = literal(sim, source);
-  if (plainValue !== undefined) return plainValue;
+function split(values: string): string[] {
+  const out = [""];
+  let deep = 0;
+  for (const [part] of values.matchAll(/"(?:[^"\\]|\\.)*"|./gs)) {
+    if (part === "," && deep === 0) { out.push(""); continue; }
+    if ("([{".includes(part)) deep++;
+    else if (")]}".includes(part)) deep--;
+    out[out.length - 1] += part;
+  }
+  return out;
+}
+
+export function changeIn(sim: Simulator, source: string, scope: Scope): (() => Value) | null {
+  if (literal(sim, source) !== undefined) return null;
   const assign = /^([^=!<>]+)=(?!=)\s*(.+)$/s.exec(source), place = assign && placeAt(sim, assign[1]!, scope);
   if (place) {
-    if (!place.set) throw new Error(`${place.name} can't be changed`);
-    const was = place.get(), now = evaluate(sim, assign[2]!, scope);
-    place.set(was instanceof MFloat && typeof now === "number" ? new MFloat(now) : now);
-    return place.get();
+    const { name, get, set } = place;
+    if (!set) throw new Error(`${name} can't be changed`);
+    return () => {
+      const was = get(), now = evaluate(sim, assign[2]!, scope);
+      set(was instanceof MFloat && typeof now === "number" ? new MFloat(now) : now);
+      return get();
+    };
   }
   const call = /^([^(]+)\((.*)\)$/s.exec(source.trim()), counts = /^(.+)(\.(?:size|length)\(\s*\))$/s.exec(source.trim());
   const owner = counts && placeAt(sim, counts[1]!, scope)?.get();
@@ -270,12 +283,18 @@ export function evaluate(sim: Simulator, source: string, scope: Scope): Value {
     const name = counts && owner instanceof MObj ? /size|length/.exec(counts[2]!)![0] : "";
     const fn = name ? methodsOf(sim, owner!).get(name) : undefined;
     const target = fn ? new MMethod(fn, owner!) : name ? null : placeAt(sim, call[1]!, scope)?.get();
-    if (target instanceof MMethod) {
-      const args = call[2]!.trim() ? call[2]!.split(/,(?![^[("]*[\])"])/).map((a) => evaluate(sim, a.trim(), scope)) : [];
+    if (target instanceof MMethod) return () => {
+      const args = call[2]!.trim() ? split(call[2]!).map((a) => evaluate(sim, a.trim(), scope)) : [];
       return sim.callback(`console ${target.fn.name}`, () => sim.vm.callValue(target, args)) as Value;
-    }
+    };
   }
-  return reading(source)(sim, scope);
+  return null;
+}
+
+// What the console takes: anything reading() does, and a change to the app as well.
+export function evaluate(sim: Simulator, source: string, scope: Scope): Value {
+  const change = changeIn(sim, source, scope);
+  return change ? change() : literal(sim, source) ?? reading(source)(sim, scope);
 }
 
 export function complete(sim: Simulator, source: string, scope: Scope): { from: number; names: string[] } {

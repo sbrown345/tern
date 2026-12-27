@@ -1,4 +1,5 @@
 import { CONSTANTS, EVENT_TYPES, EVENTS, type EventName, LANGUAGE, MANY, type Native, ONE, type Op, OPS, PRELUDE, T, TESTING } from "./api.ts";
+import { isSentence, MOST_IN_SENTENCE, MOST_SENTENCES, unknownWord } from "./voice.ts";
 import { type Expr, type Fn, parse, type Pattern, ScriptError, type Stmt } from "./parse.ts";
 
 export type Constant = number | string | boolean | null | Constant[] | { f: number };
@@ -14,12 +15,16 @@ export interface Program {
   size: number;
   fns: number[];
   on: Partial<Record<EventName, number>>;
+  // It calls speak(), so the watch offers a switch for the voice as it opens.
+  speaks?: true;
+  sentences?: string[];
 }
 
 export interface Compiled { program: Program; lines: number[]; listing: string[]; about: string; globals: [from: number, to: number] }
 
 const MAX_PLAIN = 0x1fff, MAX_SECOND = 0xfff, MAX_INT = 0x1ffffff;
 const MOST_ARGS = 9;
+export const MOST_IN_NAME = 24;
 const ICON_PX = 16;
 const DEFAULT_ICON = ["########", "#......#", "#.#..#.#", "#......#", "#.#..#.#", "#..##..#", "#......#", "########"];
 const DEFAULT_COLOR = 0x4d9fff;
@@ -88,7 +93,7 @@ export function toColor(text: string): number | null {
   return parseInt(hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex, 16);
 }
 
-export const idFor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "app";
+export const idFor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, MOST_IN_NAME) || "app";
 
 function each(e: Expr, visit: (e: Expr) => void) {
   switch (e.kind) {
@@ -113,6 +118,11 @@ function hasEffects(e: Expr): boolean {
   return found;
 }
 
+const RESIZING = [".push", ".pushAll", ".pop", ".shift", ".unshift", ".splice"], resizing = { ONE: new Set(RESIZING.map((n) => ONES.get(n)?.id)), MANY: new Set(RESIZING.map((n) => MANIES.get(n)?.id)) };
+const resizes = ({ op, x, b }: Instruction) => op === "CALL" || op === "CALLV" || op === "SET" || (op === "ONE" && resizing.ONE.has(x as number)) || (op === "MANY" && resizing.MANY.has((b as number) & 255));
+
+const mayStop = (e: Expr): boolean => (e.kind === "call" ? e.optional || mayStop(e.callee) : e.kind === "field" ? e.optional || mayStop(e.object) : e.kind === "index" && mayStop(e.object));
+
 const returnsAlways = (body: Stmt[]): boolean => {
   const last = body.at(-1);
   if (!last) return false;
@@ -120,6 +130,8 @@ const returnsAlways = (body: Stmt[]): boolean => {
   if (last.kind === "block") return returnsAlways(last.body);
   return last.kind === "if" && !!last.no && returnsAlways([last.yes]) && returnsAlways([last.no]);
 };
+
+const isAbout = (s: Stmt) => s.kind === "do" && s.value.kind === "call" && s.value.callee.kind === "name" && s.value.callee.name === "app";
 
 class Compiler {
   private code: Instruction[] = [];
@@ -132,6 +144,7 @@ class Compiler {
   private constants = new Map<string, { slot: Slot; value: Constant }>();
   private globals: Slot[] = [];
   private depth = 0;
+  private chainEnd: Label | null = null;
   private now!: Routine;
   private line = 1;
   private loops: { onBreak: Label; onContinue: Label | null }[] = [];
@@ -399,9 +412,11 @@ class Compiler {
     return T.NUM;
   }
 
-  private typeOf(e: Expr): number {
+  private typeOf(e: Expr): number { return this.ownType(e) | (mayStop(e) ? T.NULL : 0); }
+
+  private ownType(e: Expr): number {
     switch (e.kind) {
-      case "number": return Number.isInteger(e.value) ? T.INT : T.FLOAT;
+      case "number": return (e.value | 0) === e.value ? T.INT : T.FLOAT;
       case "string": return T.TEXT;
       case "template": return T.TEXT;
       case "literal": return e.value === null ? T.NULL : T.BOOL;
@@ -420,12 +435,10 @@ class Compiler {
       case "assign": return e.target.kind === "name" || !e.op ? this.assignedType(e) : T.ANY;
       case "step": return T.NUM;
       case "call": {
-        const own = this.preludeOf(e) ?? this.direct(e.callee);
-        if (own) return own.gives;
-        const native = this.nativeName(e);
-        return native ? native.gives : T.ANY;
+        const own = this.preludeOf(e) ?? this.direct(e.callee), native = own ? null : this.nativeName(e);
+        return (own ?? native)?.gives ?? T.ANY;
       }
-      case "field": return e.key === "length" ? T.INT | (e.optional ? T.NULL : 0) : this.builtIn(e) === "Math.PI" ? T.FLOAT : T.ANY;
+      case "field": return e.key === "length" ? T.INT : this.builtIn(e) === "Math.PI" ? T.FLOAT : T.ANY;
       case "index": return T.ANY;
     }
   }
@@ -564,6 +577,8 @@ class Compiler {
     return own;
   }
 
+  private speaks = false;
+  private sentences = new Set<string>();
   private literal(e: Expr): number | undefined {
     switch (e.kind) {
       case "number": return e.value;
@@ -661,6 +676,25 @@ class Compiler {
       }
       case "assign": return this.assign(e, true);
       case "step": return this.step(e, true);
+      case "call": case "field": case "index": return this.chain(e);
+    }
+  }
+
+  private chain(e: Expr) {
+    const was = this.chainEnd;
+    this.chainEnd = null;
+    this.onChain(e);
+    if (this.chainEnd) this.put(this.chainEnd);
+    this.chainEnd = was;
+  }
+
+  private linkOrGroup(e: Expr) {
+    if (e.grouped) this.chain(e);
+    else this.onChain(e);
+  }
+
+  private onChain(e: Expr): void {
+    switch (e.kind) {
       case "call": return this.call(e);
       case "field": {
         if (e.key === "length") return this.length(e);
@@ -668,30 +702,30 @@ class Compiler {
         if (name) this.fail(`${name} doesn't exist here, or has to be called`, e);
         const key = this.constant(e.key), object = this.plain(e.object);
         if (object && !e.optional) return this.emit("GET", { a: object, b: key });
-        this.expr(e.object);
-        return this.orNull(e.optional, () => this.emit("FIELD", { x: key }));
+        this.linkOrGroup(e.object);
+        this.optional(e);
+        return this.emit("FIELD", { x: key });
       }
       case "index": return this.index(e);
+      default: return this.expr(e);
     }
   }
 
-  private orNull(optional: boolean, then: () => void) {
-    const end = new Label();
-    if (optional) this.emit("JEQ", { a: this.fixed.null, to: end });
-    then();
-    if (optional) this.put(end);
+  private optional(e: Expr) {
+    if ((e.kind === "field" || e.kind === "call") && e.optional) this.emit("JEQ", { a: this.fixed.null, to: (this.chainEnd ??= new Label()) });
   }
 
   private length(e: Expr & { kind: "field" }) {
-    this.expr(e.object);
-    this.orNull(e.optional, () => this.emit("ONE", { x: ONES.get(".length")!.id }));
+    this.linkOrGroup(e.object);
+    this.optional(e);
+    this.emit("ONE", { x: ONES.get(".length")!.id });
   }
 
   private index(e: Expr & { kind: "index" }) {
     const list = hasEffects(e.index) && !this.isConstant(e.object) ? null : this.plain(e.object), at = this.plain(e.index);
     if (list && at) return this.emit("GET", { a: list, b: at });
     if (list) { this.expr(e.index); return this.emit("GETI", { x: list }); }
-    this.expr(e.object);
+    this.linkOrGroup(e.object);
     const [t] = this.temps();
     this.emit("STORE", { x: t });
     if (at) this.emit("GET", { a: t, b: at });
@@ -914,15 +948,15 @@ class Compiler {
     this.line = e.line;
     const { target, value, op } = e;
     if (target.kind === "array") return this.takeApart(target, value);
-    if (op === "&&" || op === "||" || op === "??") {
-      const end = new Label();
-      this.expr(target);
-      if (op === "??") this.emit("JNE", { a: this.fixed.null, to: end });
-      else this.emit(op === "&&" ? "JF" : "JT", { to: end });
-      this.assign({ ...e, op: "" }, true);
-      return this.put(end);
-    }
+    const end = new Label(), settled = op === "&&" || op === "||" || op === "??";
+    const settle = () => this.emit(op === "??" ? "JNE" : op === "&&" ? "JF" : "JT", { ...(op === "??" && { a: this.fixed.null }), to: end });
     if (target.kind === "name") {
+      if (settled) {
+        this.expr(target);
+        settle();
+        this.assign({ ...e, op: "" }, true);
+        return this.put(end);
+      }
       const v = this.bound.get(target)!;
       const numbers = !v.boxed && isNum(v.type) && isNum(this.typeOf(value)), n = this.literal(value);
       if (numbers && (op === "+" || op === "-") && this.isInt(n) && Math.abs(n) <= MAX_SECOND) this.emit("INC", { a: v.slot, b: op === "+" ? n : -n });
@@ -948,7 +982,11 @@ class Compiler {
       return t!;
     };
     const list = pin(target.object), at = target.kind === "field" ? this.constant(target.key) : pin(key);
-    if (op) {
+    if (settled) {
+      this.emit("GET", { a: list, b: at });
+      settle();
+      this.expr(value);
+    } else if (op) {
       const [old] = this.temps();
       this.emit("GET", { a: list, b: at });
       this.emit("STORE", { x: old });
@@ -957,6 +995,7 @@ class Compiler {
       this.binary(op, kept, value);
     } else this.expr(value);
     this.emit("SET", { a: list, b: at });
+    this.put(end);
     this.depth = was;
   }
 
@@ -1005,10 +1044,16 @@ class Compiler {
     }
   }
 
-  private fill(args: Expr[], into?: Slot[]): Slot[] {
-    const at = into ?? this.temps(args.length);
-    args.forEach((a, i) => { this.expr(a); this.emit("STORE", { x: at[i] }); });
+  private fill(args: Expr[], of?: Expr): Slot[] {
+    const at = this.temps(args.length);
+    args.forEach((a, i) => { this.callValue(a, of); this.emit("STORE", { x: at[i] }); });
     return at;
+  }
+
+  private callValue(a: Expr, of?: Expr) {
+    if (of?.kind !== "call" || of.callee.kind !== "field" || of.callee.object !== a) return this.expr(a);
+    this.linkOrGroup(a);
+    this.optional(of.callee);
   }
 
   private many(name: string, at: Slot[]) {
@@ -1021,27 +1066,29 @@ class Compiler {
     const args = this.preludeOf(e) ? this.preludeArgs(e) : e.args;
     if (args.length > MOST_ARGS) this.fail(`a call takes ${MOST_ARGS} values at most`, e);
     if (own && !own.recursive && !this.captures(own).length) {
-      const params = own.params.map((p) => p.slot), used = args.slice(0, params.length);
-      for (const extra of args.slice(params.length)) if (hasEffects(extra)) this.expr(extra);
-      const late = used.findLastIndex((a) => hasEffects(a));
-      const early = this.temps(Math.max(0, late));
-      used.forEach((a, i) => { this.expr(a); this.emit("STORE", { x: i < late ? early[i] : params[i] }); });
+      const params = own.params.map((p) => p.slot);
+      const late = args.findLastIndex((a) => hasEffects(a));
+      const early = this.temps(Math.max(0, Math.min(late, params.length)));
+      args.forEach((a, i) => {
+        if (i >= params.length) { if (hasEffects(a)) this.expr(a); return; }
+        this.callValue(a, e);
+        this.emit("STORE", { x: early[i] ?? params[i] });
+      });
       early.forEach((t, i) => { this.emit("LOAD", { x: t }); this.emit("STORE", { x: params[i] }); });
-      for (const missing of params.slice(used.length)) { this.emit("LOAD", { x: this.fixed.null }); this.emit("STORE", { x: missing }); }
+      for (const missing of params.slice(args.length)) { this.emit("LOAD", { x: this.fixed.null }); this.emit("STORE", { x: missing }); }
       this.free(early.length);
       this.line = e.line;
       return this.emit("CALL", { to: own.start });
     }
-    const [callee] = this.temps(), end = new Label();
+    const [callee] = this.temps();
     if (own && this.preludeOf(e)) this.closure(own);
-    else this.expr(e.callee);
-    if (e.optional) this.emit("JEQ", { a: this.fixed.null, to: end });
+    else this.linkOrGroup(e.callee);
+    this.optional(e);
     this.emit("STORE", { x: callee });
-    const at = this.fill(args);
+    const at = this.fill(args, own && e);
     this.emit("LOAD", { x: callee });
     this.line = e.line;
     this.emit("CALLV", { a: at[0] ?? 0, b: at.length });
-    this.put(end);
     this.free(at.length + 1);
   }
 
@@ -1055,16 +1102,29 @@ class Compiler {
     const method = native.name.startsWith(".") && e.callee.kind === "field", args = method ? [(e.callee as Expr & { kind: "field" }).object, ...e.args] : [...e.args];
     const shown = method ? native.name.slice(1) : native.name, extra = method ? 1 : 0;
     if (native.name === "console.log" && args.length > 1) args.splice(0, args.length, { kind: "template", texts: args.map((_, i) => (i ? " " : "")).concat(""), values: [...args], line: e.line });
+    if (native.name === "parseInt" && args[1] && this.literal(args[1]) !== 10) this.fail("parseInt() only reads base 10 here", e);
     if (["String", "Number", "parseInt"].includes(native.name)) args.splice(1);
+    if (native.name === "speak" || native.name === "hear") for (const a of args) {
+      if (a.kind === "string" && isSentence(a.value)) {
+        if (args.length > 1) this.fail(`a sentence of your own has to be the only part of ${native.name}()`, a);
+        if (a.value.length > MOST_IN_SENTENCE) this.fail(`speak() takes a sentence of ${MOST_IN_SENTENCE} characters at most`, a);
+        if (native.name === "speak") this.sentences.add(a.value);
+        if (this.sentences.size > MOST_SENTENCES) this.fail(`an app has ${MOST_SENTENCES} sentences of its own at most`, a);
+        continue;
+      }
+      const wrong = a.kind === "string" && unknownWord(a.value);
+      if (wrong) this.fail(wrong, a);
+    }
+    if (native.name === "speak") this.speaks = true;
     if (native.name === "color" || native.name === "clear") args.splice(0, 1, ...args.slice(0, 1).map((a) => this.tinted(a)));
     if (native.name === "grid" && args[2]?.kind === "array") args[2] = { ...args[2], items: args[2].items.map((i) => ({ ...i, value: this.tinted(i.value) })) };
     if (args.length < native.least || args.length > native.most) this.fail(`${shown}() takes ${native.least === native.most ? native.least - extra : `${native.least - extra} to ${native.most - extra}`} value${native.most - extra === 1 ? "" : "s"}, and here it gets ${args.length - extra}${native.help ? `. ${native.help}` : ""}`, e);
     if (ONES.get(native.name) === native) {
-      this.expr(args[0]!);
+      this.callValue(args[0]!, e);
       this.line = e.line;
-      return this.orNull(e.callee.kind === "field" && e.callee.optional, () => this.emit("ONE", { x: native.id }));
+      return this.emit("ONE", { x: native.id });
     }
-    const at = this.fill(args);
+    const at = this.fill(args, e);
     this.line = e.line;
     this.many(native.name, at);
     this.free(at.length);
@@ -1081,7 +1141,7 @@ class Compiler {
     }
   }
 
-  private block(body: Stmt[], key: object = body) {
+  private enter(body: Stmt[], key: object) {
     this.boxUp(key);
     for (const s of body) {
       if (s.kind !== "function") continue;
@@ -1091,6 +1151,10 @@ class Compiler {
       this.closure(v.routine!);
       this.store(v);
     }
+  }
+
+  private block(body: Stmt[]) {
+    this.enter(body, body);
     for (const s of body) this.stmt(s);
   }
 
@@ -1204,7 +1268,7 @@ class Compiler {
     if (next.length !== 1 || step?.kind !== "step" || step.by !== 1 || step.target.kind !== "name" || test?.kind !== "binary" || (test.op !== "<" && test.op !== "<=") || test.left.kind !== "name") return null;
     const v = this.bound.get(step.target)!, limit = this.literal(test.right);
     if (this.bound.get(test.left) !== v || v.boxed || !isNum(v.type)) return null;
-    if (test.op === "<=") return this.isInt(limit) ? { variable: v.slot, limit: this.constant(limit + 1) } : null;
+    if (test.op === "<=") return v.type === T.INT && this.isInt(limit) ? { variable: v.slot, limit: this.constant(limit + 1) } : null;
     const slot = isNum(this.typeOf(test.right)) ? this.plain(test.right) : null;
     return slot && { variable: v.slot, limit: slot };
   }
@@ -1230,8 +1294,14 @@ class Compiler {
       this.bindPattern(s.target, t!);
       this.free();
     }
+    const from = this.code.length;
     this.inLoop(end, next, s.body);
     this.put(next);
+    if (!s.keys && this.code.slice(from).some(resizes)) {
+      this.emit("LOAD", { x: list });
+      this.emit("ONE", { x: ONES.get(".length")!.id });
+      this.emit("STORE", { x: size });
+    }
     this.emit("LOOP", { a: at, to: top });
     this.emit("DATA", { x: size });
     this.put(end);
@@ -1241,10 +1311,10 @@ class Compiler {
   private choose(s: Stmt & { kind: "switch" }) {
     const { slot, temps } = this.slotFor(s.value), end = new Label(), labels = s.cases.map(() => new Label());
     const held = this.held(slot, s.line);
+    this.enter(s.cases.flatMap((c) => c.body), s);
     s.cases.forEach((c, i) => { if (c.test) this.jumpEqual(held, c.test, labels[i]!, true); });
     const otherwise = s.cases.findIndex((c) => !c.test);
     this.emit("JUMP", { to: labels[otherwise] ?? end });
-    this.boxUp(s);
     this.loops.push({ onBreak: end, onContinue: null });
     s.cases.forEach((c, i) => { this.put(labels[i]!); for (const inner of c.body) this.stmt(inner); });
     this.loops.pop();
@@ -1257,6 +1327,7 @@ class Compiler {
     this.depth = 0;
     this.line = r.fn.line;
     this.put(r.start);
+    this.boxUp(r);
     r.params.forEach((p, i) => {
       const { target, otherwise } = r.fn.params[i]!, has = new Label();
       if (otherwise) {
@@ -1267,7 +1338,7 @@ class Compiler {
         this.put(has);
       }
       if (p.boxed) { this.emit("LOAD", { x: p.slot }); this.emit("CELL"); this.emit("STORE", { x: p.slot }); }
-      if (target.kind !== "name") { this.boxUp(r); this.bindPattern(target, p.slot); }
+      if (target.kind !== "name") this.bindPattern(target, p.slot);
     });
     this.block(r.fn.body);
     if (returnsAlways(r.fn.body)) return;
@@ -1277,13 +1348,13 @@ class Compiler {
 
   // app({ name, color, icon }) describes the program and never runs.
   private readAbout() {
-    const at = this.body.findIndex((s) => s.kind === "do" && s.value.kind === "call" && s.value.callee.kind === "name" && s.value.callee.name === "app");
+    const at = this.body.findIndex(isAbout);
     if (at < 0) return;
     const [{ value }] = this.body.splice(at, 1) as [Stmt & { kind: "do" }];
     const [fields] = (value as Expr & { kind: "call" }).args;
     if (fields?.kind !== "object") this.fail('app() takes an object, such as app({ name: "Dice", color: "#e4572e" })', value);
     for (const { key, value: v } of (fields as Expr & { kind: "object" }).fields) {
-      if (key === "name" && v.kind === "string" && v.value.trim()) this.about.name = v.value.trim().slice(0, 24);
+      if (key === "name" && v.kind === "string" && v.value.trim()) this.about.name = v.value.trim().slice(0, MOST_IN_NAME);
       else if (key === "about" && v.kind === "string") this.about.about = v.value.trim();
       else if (key === "color" && (v.kind === "string" ? toColor(v.value) : v.kind === "name" ? CONSTANTS[v.name] : null) != null) this.about.color = v.kind === "string" ? toColor(v.value)! : CONSTANTS[(v as Expr & { kind: "name" }).name];
       else if (key === "icon" && v.kind === "array" && v.items.length && v.items.length <= ICON_PX && v.items.every((i) => i.value.kind === "string" && i.value.value.length <= ICON_PX)) this.about.icon = v.items.map((i) => (i.value as Expr & { kind: "string" }).value);
@@ -1340,7 +1411,7 @@ class Compiler {
     if (index > MAX_SECOND || code.length > MAX_SECOND) this.fail(`this program is too big: it needs ${code.length} instructions and ${index} values, and the most is ${MAX_SECOND} of each`);
     const name = this.about.name ?? fallbackName, icon = this.about.icon ?? DEFAULT_ICON;
     const width = Math.max(...icon.map((row) => row.length));
-    const program: Program = { v: LANGUAGE, id: idFor(name), name, color: this.about.color ?? DEFAULT_COLOR, icon: [width, ...icon.map((row) => [...row.padEnd(width, ".")].reduce((bits, c) => bits * 2 + (c === "." || c === " " ? 0 : 1), 0))], code, slots, size: index, fns, on };
+    const program: Program = { v: LANGUAGE, id: idFor(name), name, color: this.about.color ?? DEFAULT_COLOR, icon: [width, ...icon.map((row) => [...row.padEnd(width, ".")].reduce((bits, c) => bits * 2 + (c === "." || c === " " ? 0 : 1), 0))], code, slots, size: index, fns, on, ...(this.speaks && { speaks: true as const }), ...(this.sentences.size && { sentences: [...this.sentences] }) };
     return { program, lines: this.code.map((i) => i.line), listing, about: this.about.about ?? "", globals };
   }
 
@@ -1356,3 +1427,12 @@ class Compiler {
 export { ScriptError };
 // With `testing` it keeps test() and always(). A watch gets the program without them.
 export const compile = (source: string, name = "My app", testing = false): Compiled => new Compiler(parse(source), testing).compile(name);
+
+export function renamed(source: string, name: string): string {
+  const about = parse(source).find(isAbout) as (Stmt & { kind: "do" }) | undefined, words = JSON.stringify(name);
+  const put = (from: number, to: number, text: string) => source.slice(0, from) + text + source.slice(to);
+  const [fields] = about ? (about.value as Expr & { kind: "call" }).args : [];
+  if (fields?.kind !== "object") return `app({ name: ${words} });\n${source}`;
+  const was = fields.fields.findLast((f) => f.key === "name")?.value;
+  return was?.kind === "string" ? put(was.from!, was.to!, words) : put(fields.from!, fields.from!, ` name: ${words},`);
+}

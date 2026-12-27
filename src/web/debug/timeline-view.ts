@@ -3,6 +3,7 @@ import type { Simulator } from "../../sim/sim.ts";
 import type { Told } from "../tape.ts";
 import { button, h, ms, onPanAndPinch } from "./dom.ts";
 import { around, type Cost, costsAgainst, levels, type Past, slowest, type Turn, turns, type Usual, usual, waitingUs } from "./timeline.ts";
+import { COLORS } from "../theme.ts";
 
 const PARTS = [["callbacks", "Other callbacks", "#199e70"], ["code", "onUpdate's code", "#3987e5"], ["calls", "Its calls into the watch", "#d95926"], ["waiting", "Waiting for the GPU and screen", "#6b737c"]] as const;
 const INPUTS_PX = 18;
@@ -17,7 +18,7 @@ const SLOW = 1.5;
 const SPIKE = 1.15;
 const MOST_COMPARED = 1000;
 const ROOM_ABOVE = 2;
-const INK = "#e8edf6", QUIET = "#97a5bd", LATE = "#f2c94c", SLIME = "#a6e22e";
+const { text: INK, quiet: QUIET, slime: SLIME, night: NIGHT } = COLORS, LATE = "#f2c94c";
 
 export interface TimelineHooks {
   sim(): Simulator;
@@ -201,7 +202,7 @@ export class TimelineView {
     g.globalAlpha = 1;
     this.drawSpikes(g, wide, k, y, seen);
     for (const [us, name] of [[33_333, "33 ms"], [16_667, "17 ms"]] as const) {
-      g.fillStyle = "#0f172ad0";
+      g.fillStyle = `${NIGHT}d0`;
       g.fillRect(0, y(us) - 7, 38, 14);
       g.fillStyle = QUIET;
       g.fillText(name, 3, y(us) + 4);

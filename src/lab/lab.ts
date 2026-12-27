@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { deviceRun } from "../device/mtp.ts";
 import { buildAsync } from "../build/build.ts";
 import { runInGarmin } from "../tools/diff.ts";
-import { CHUNK, describeCase, readCalibration, readUnsafe, readWatchCases, writeHunt, writeUnsafe, writeWatchBench, writeWatchCases } from "../tools/fuzzwatch.ts";
+import { CHUNK, describeCase, expectedLine, readCalibration, readUnsafe, readWatchCases, writeHunt, writeUnsafe, writeWatchBench, writeWatchCases } from "../tools/fuzzwatch.ts";
 import { PROBE_DIR, ROOT } from "../probe/gen.ts";
 import { AUDIO_APP_DIR, writeAudioApp } from "../probe/audioapp.ts";
 import { buildSizeApps, readPrgBytes, readSizeLog, SIZE_APPS, SIZE_DIR, sizeAppName, sizeLogName } from "./size.ts";
@@ -18,11 +18,12 @@ import { LOOPS } from "../probe/suites.ts";
 import { Session } from "../session.ts";
 import { apiHas, loadApi } from "../api/apimir.ts";
 import { DEFAULT_DEVICE, loadProfile, MEASURED_DEVICE, type Cost } from "../sim/profile.ts";
-import { printProbeCompare, probeBuild, probeCli } from "../tools/probe.ts";
+import { printProbeCompare, otherFirmware, probeBuild, probeCli, pullLog, withoutOldLabels } from "../tools/probe.ts";
 import { BENCHES, type Bench } from "./benches.ts";
 import { fitCadence } from "./cadence.ts";
 import { fitJsonLoads } from "./loads.ts";
 import { fitFinger } from "./finger.ts";
+import { MEMORY_LOG, memoryReport, mjMemoryRun, savedGarminMemory, writeMemoryApp } from "./memory.ts";
 import { GLOW_DIR, GLOW_LOG, parseGlowLog } from "./glow.ts";
 import { DRAG_DIR, DRAG_LOG, dragReport, dragRows, fitDrag, simDragRows } from "./drag.ts";
 
@@ -150,8 +151,10 @@ async function readTextBench(device: string, b: Bench, text: string, sim: ProbeS
   const simRows = simRun ? benchLines(simRun, b.key) : [];
   console.log(`# ${b.id}: running its app in Garmin's simulator`);
   const garmin = await garminLines(device, b);
-  const rows = watch.map((w) => {
-    const m = simRows.find((x) => x[b.key] === w[b.key]), g = garmin.find((x) => x[b.key] === w[b.key]);
+  const before = (i: number, name: string) => watch.slice(0, i).filter((x) => x[b.key] === name).length;
+  const nth = (rows: Record<string, string>[], name: string, i: number) => rows.filter((x) => x[b.key] === name)[before(i, name)]; // MJ Life runs some scenarios twice
+  const rows = watch.map((w, i) => {
+    const m = nth(simRows, w[b.key]!, i), g = nth(garmin, w[b.key]!, i);
     return { [b.key]: w[b.key], ...Object.fromEntries(b.metrics.map((k) => [k, { watch: w[k], sim: m?.[k] ?? null, garmin: g?.[k] ?? null }])) };
   });
   writeFileSync(join(labDir(device), `${b.id}.json`), JSON.stringify(rows, null, 2));
@@ -192,7 +195,7 @@ function readDigestBench(device: string, b: Bench, text: string, sim: ProbeSim):
   const known = readWatchCases();
   const garmin = (id: number) => cal.garmin[id] ?? null;
   // Both print a chunk's lines only where it differs from what the bench expects: the watch's last known lines.
-  const expected = (id: number) => known[id] ?? garmin(id);
+  const expected = (id: number) => expectedLine(cal, known, id) ?? null;
   const mine = (id: number) => mz.get(id) ?? expected(id);
   const changedChunks = new Set([...wz.keys()].map((id) => Math.floor(id / CHUNK)));
   const ids = new Set([...wz.keys(), ...mz.keys(), ...Object.keys(known).map(Number)]);
@@ -248,13 +251,6 @@ const benchMinutes = Math.ceil(BENCHES.reduce((s, b) => s + b.approxWatchSeconds
 const SIMULATED_SECONDS_PER_LOOP_TEST = 0.33;
 const PROBE_FIXED_SECONDS = 60;
 const probeMinutes = Math.ceil((LOOPS.length * SIMULATED_SECONDS_PER_LOOP_TEST + PROBE_FIXED_SECONDS) / 60);
-
-async function pullLog(app: string, dir: string, offline: boolean): Promise<void> {
-  if (offline) return;
-  const r = await deviceRun(["logs", app, dir]);
-  const got = r?.[`GARMIN/Apps/LOGS/${app}.TXT`];
-  if (!got || typeof got !== "object") throw new Error(`could not pull ${app}.TXT from the watch (${typeof got === "string" ? got : "no result"}); --offline reads the copy pulled earlier`);
-}
 
 function writeCosts(path: string, fit: Record<string, Cost>): string {
   const profile = JSON.parse(readFileSync(path, "utf8"));
@@ -373,6 +369,8 @@ export const EXPERIMENTS: Experiment[] = [
       if (!log.complete) return ["MJ Audio didn't finish (no '#I done'): profile not changed", ...out].join("\n");
       const path = join(ROOT, "profiles", `${device}.json`);
       const profile = JSON.parse(readFileSync(path, "utf8"));
+      const moved = otherFirmware("MJ Audio", log.firmware?.firmware, profile);
+      if (moved) return [moved, ...out].join("\n");
       const report: string[] = [];
       fitAudioWarmth(log.async, profile.costs, (profile.facts ??= {}), report);
       writeFileSync(path, JSON.stringify(profile, null, 2));
@@ -398,6 +396,7 @@ export const EXPERIMENTS: Experiment[] = [
       if (!fit || !existsSync(path)) return `${readPool(text)}\n(profile not changed: ${fit ? "this watch has none yet" : "the run doesn't bound the pool"})`;
       const profile = JSON.parse(readFileSync(path, "utf8"));
       (profile.limits ??= {}).graphicsPool = fit.bytes;
+      profile.olderFirmware = withoutOldLabels(profile, { graphicsPool: fit.bytes });
       (profile.facts ??= {}).graphicsPool = `at least ${fit.atLeast}, less than ${fit.below} bytes (MJ Pool)`;
       writeFileSync(path, JSON.stringify(profile, null, 2));
       return `${readPool(text)}\nwrote limits.graphicsPool = ${fit.bytes} to ${path}`;
@@ -424,9 +423,9 @@ export const EXPERIMENTS: Experiment[] = [
       const path = join(ROOT, "profiles", `${device}.json`);
       const profile = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
       const firmware: string | undefined = watch.firmware ?? profile?.measuredOn?.firmware;
-      const moved = firmware !== profile?.measuredOn?.firmware;
+      const moved = profile && otherFirmware("MJ Film", firmware, profile);
       const fit = profile && firmware && !moved ? fitDecode(device, watch, stored, firmware) : null;
-      const head = [profile && moved ? `MJ Film ran on firmware ${firmware}, the profile is from ${profile.measuredOn?.firmware}: profile not changed. Run and read MJ Probe first, then read this again` : "MJ Film has no complete silent pass, or this watch has no profile yet: profile not changed"];
+      const head = [moved || "MJ Film has no complete silent pass, or this watch has no profile yet: profile not changed"];
       if (fit) {
         Object.assign(profile.costs, fit.costs);
         (profile.facts ??= {}).decodeFirmware = firmware;
@@ -581,6 +580,22 @@ export const EXPERIMENTS: Experiment[] = [
     },
   },
   {
+    id: "memory",
+    title: "MJ Memory: the app memory each kind of value takes, and what a growing array needs",
+    minutes: 1,
+    watchInstructions: "Open MJ Memory and wait for 'done' (about 10 seconds). Then press START for the last test, which should crash the app (an IQ! screen, not a restart). Skip it if you don't want that.",
+    build: (device) => buildDemo(device, writeMemoryApp(device), "MJMemory"),
+    async read(device, offline) {
+      await pullLog(MEMORY_LOG, LOG_DIR, offline);
+      const log = join(LOG_DIR, `${MEMORY_LOG}.TXT`);
+      if (!existsSync(log)) return "no MJ Memory log yet";
+      const watch = readFileSync(log, "utf8");
+      if (!watch.includes("#M done")) return "MJ Memory has no finished run in its log";
+      const { prg } = await buildDemo(device, writeMemoryApp(device), "MJMemory");
+      return `MJ Memory on ${device}: ${memoryReport(watch, savedGarminMemory(), mjMemoryRun(prg, device))}`;
+    },
+  },
+  {
     id: "hold",
     title: "MJ Hold: does the watch keep an app suspended while another runs?",
     minutes: 3,
@@ -686,8 +701,9 @@ export const EXPERIMENTS: Experiment[] = [
       await probeCli(["risky", "push"], { device });
       return "installed MJ Risk";
     },
-    async read(device) {
-      await probeCli(["read-risky"], { device });
+    async read(device, offline) {
+      await pullLog("MJRISK", LOG_DIR, offline);
+      await probeCli(["read-risky", join(LOG_DIR, "MJRISK.TXT")], { device });
       return `limits written to profiles/${device}.json`;
     },
   },

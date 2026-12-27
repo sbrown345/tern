@@ -5,9 +5,11 @@ import { stubWarning } from "../api/stubs.ts";
 import type { Simulator } from "../sim/sim.ts";
 import { RES_TYPE } from "../sim/resources.ts";
 import { toNum, VmError, type VM } from "../vm/vm.ts";
-import { MChar, MDict, MDouble, MFloat, MLong, MModule, MObj, MSym, isStr, newBytes, type Value } from "../vm/values.ts";
-import { clearDc, DcState, drawResource, drawTextAt, fontFor, fontMetricsFor, wrapTextToArea, argb } from "./graphics.ts";
+import { MChar, MClass, MDict, MDouble, MFloat, MLong, MModule, MObj, MSym, isStr, newBytes, StoredObject, type Value } from "../vm/values.ts";
+import { clearDc, DcState, drawResource, drawTextAt, fontFor, fontMetricsFor, loadedBitmap, textDimensions, wrapTextToArea, argb, type BitmapNat } from "./graphics.ts";
 import { Canvas } from "../gfx/canvas.ts";
+import { surfaceBytes } from "../sim/pool.ts";
+import { installConfirmation } from "./confirmation.ts";
 import { blit, roundRect, thickLine } from "../gfx/raster.ts";
 
 const A = (a: Value[], i: number): Value => (i < a.length ? a[i]! : null);
@@ -95,8 +97,6 @@ export function installUi(vm: VM, sim: Simulator) {
     initialize: () => null,
     onSelect: no, onBack: no, onMenu: no, onNextPage: no, onPreviousPage: no, onNextMode: no, onPreviousMode: no, onActionMenu: no,
   });
-  const ConfirmDelegate = vm.nativeClass(W + "ConfirmationDelegate");
-  vm.defFns(ConfirmDelegate, { initialize: () => null, onResponse: no });
 
   const KeyEvent = vm.nativeClass(W + "KeyEvent");
   vm.defFns(KeyEvent, {
@@ -125,7 +125,11 @@ export function installUi(vm: VM, sim: Simulator) {
 
   // ---- Menus (Menu2). Drawn as a simple list; selection goes to the
   // Menu2InputDelegate.
-  const resText = (v: Value): Value => (typeof v === "number" && sim.res.type(v) === RES_TYPE.STRING ? sim.res.string(v) : v);
+  const resText = (v: Value): Value => {
+    if (typeof v !== "number") return v;
+    if (sim.res.type(v) !== RES_TYPE.STRING) throw new VmError("Unexpected ResourceId Type", `${v} isn't a string resource`);
+    return sim.res.string(v);
+  };
   const dictOpt = (o: Value, k: string): Value => (o instanceof MDict ? o.get(vm.sym(vm.idOf(k))) : null);
   const MenuItem = vm.nativeClass(W + "MenuItem");
   const itemFns = {
@@ -145,19 +149,26 @@ export function installUi(vm: VM, sim: Simulator) {
       return null;
     },
     getId: (_vm: VM, self: Value) => (self as MObj).nat.id,
+  };
+  const iconFns = {
     getIcon: (_vm: VM, self: Value) => (self as MObj).nat.icon ?? null,
     setIcon: (_vm: VM, self: Value, a: Value[]) => {
       (self as MObj).nat.icon = A(a, 0);
       return null;
     },
   };
-  vm.defFns(MenuItem, itemFns);
+  vm.defFns(MenuItem, { ...itemFns, ...iconFns });
   const Toggle = vm.nativeClass(W + "ToggleMenuItem", W + "MenuItem");
   vm.defFns(Toggle, {
     ...itemFns,
     initialize: (_vm, self, a) => {
       const opts = A(a, 4);
       (self as MObj).nat = { label: resText(A(a, 0)), sub: resText(A(a, 1)), id: A(a, 2), enabled: A(a, 3) === true, opts, icon: dictOpt(opts, "icon"), toggle: true };
+      return null;
+    },
+    setSubLabel: (_vm, self, a) => {
+      const n = (self as MObj).nat;
+      if (!(n.sub instanceof MDict)) n.sub = resText(A(a, 0));
       return null;
     },
     isEnabled: (_vm, self) => (self as MObj).nat.enabled,
@@ -186,7 +197,9 @@ export function installUi(vm: VM, sim: Simulator) {
   const IconItem = vm.nativeClass(W + "IconMenuItem", W + "MenuItem");
   vm.defFns(IconItem, {
     ...itemFns,
-    initialize: (_vm, self, a) => {
+    ...iconFns,
+    initialize: (vm, self, a) => {
+      if (A(a, 3) === null) vm.typeMismatch("ResourceId", null);
       (self as MObj).nat = { label: resText(A(a, 0)), sub: resText(A(a, 1)), id: A(a, 2), icon: A(a, 3), opts: A(a, 4), enabled: false };
       return null;
     },
@@ -196,7 +209,7 @@ export function installUi(vm: VM, sim: Simulator) {
     initialize: (_vm, self, a) => {
       const opts = A(a, 1);
       (self as MObj).nat = {
-        label: null,
+        label: "",
         sub: null,
         id: A(a, 0),
         opts,
@@ -241,25 +254,36 @@ export function installUi(vm: VM, sim: Simulator) {
       ...extra,
     };
   };
+  const addItemOf = (itemClass: MClass, refusal: () => never) => (_vm: VM, self: Value, a: Value[]) => {
+    const item = A(a, 0);
+    if (!vm.isA(item, MenuItem)) return vm.throwException("Toybox.Lang.UnexpectedTypeException", "UnexpectedTypeException: Unexpected item type, expected MenuItem");
+    if (!vm.isA(item, itemClass)) return refusal();
+    (self as MObj).nat.items.push(item);
+    return null;
+  };
+  const itemIndex = (v: Value): number => {
+    if (v === null) return vm.typeMismatch("Number/Float/Long/Double/Char", v, 0);
+    const index = toNum(v);
+    if (index < 0) throw new VmError("Array Out Of Bounds Error", `menu item ${index}`);
+    return index;
+  };
+  const HIGHEST_MENU_THEME = Math.max(...Object.entries(sim.api.scopes["Toybox.WatchUi"] ?? {}).map(([name, m]) => (name.startsWith("MENU_THEME_") ? m.value ?? 0 : 0)));
   const Menu2 = vm.nativeClass(W + "Menu2", W + "View");
   vm.defFns(Menu2, {
     initialize: (_vm, self, a) => {
       initMenu2(self as MObj, A(a, 0));
       return null;
     },
-    addItem: (_vm, self, a) => {
-      (self as MObj).nat.items.push(A(a, 0));
-      return null;
-    },
-    getItem: (_vm, self, a) => (self as MObj).nat.items[toNum(A(a, 0))] ?? null,
+    addItem: addItemOf(MenuItem, () => vm.typeMismatch("MenuItem")),
+    getItem: (_vm, self, a) => (self as MObj).nat.items[itemIndex(A(a, 0))] ?? null,
     updateItem: (_vm, self, a) => {
       (self as MObj).nat.items[toNum(A(a, 1))] = A(a, 0);
       return null;
     },
     deleteItem: (_vm, self, a) => {
-      const idx = toNum(A(a, 0));
+      const idx = itemIndex(A(a, 0));
       const items = (self as MObj).nat.items as MObj[];
-      if (idx < 0 || idx >= items.length) return false;
+      if (idx >= items.length) return null;
       items.splice(idx, 1);
       return true;
     },
@@ -284,7 +308,9 @@ export function installUi(vm: VM, sim: Simulator) {
     },
     getIcon: (_vm, self) => (self as MObj).nat.icon ?? null,
     setTheme: (_vm, self, a) => {
-      (self as MObj).nat.theme = A(a, 0);
+      const theme = A(a, 0);
+      if (typeof theme === "number" && (theme < 0 || theme > HIGHEST_MENU_THEME)) vm.throwException("Toybox.Lang.InvalidValueException", "Invalid value for theme is provided");
+      (self as MObj).nat.theme = theme;
       return null;
     },
     setDivider: (_vm, self, a) => {
@@ -311,11 +337,10 @@ export function installUi(vm: VM, sim: Simulator) {
       initMenu2(self as MObj, A(a, 0), { checkboxMenu: true });
       return null;
     },
-    addItem: (_vm, self, a) => {
-      (self as MObj).nat.items.push(A(a, 0));
-      return null;
-    },
+    addItem: addItemOf(CheckboxItem, () => vm.throwException("Toybox.Lang.Exception", "CheckboxMenu can only contain CheckboxMenuItem")),
   });
+  const drawableOrNull = (v: Value): Value =>
+    v === null || vm.isA(v, vm.nativeClass(W + "Drawable")) ? v : vm.throwException("Toybox.Lang.UnexpectedTypeException", "UnexpectedTypeException: Unexpected drawable type, expected Drawable");
   const CustomMenu = vm.nativeClass(W + "CustomMenu", W + "Menu2");
   vm.defFns(CustomMenu, {
     initialize: (_vm, self, a) => {
@@ -335,10 +360,6 @@ export function installUi(vm: VM, sim: Simulator) {
         titleSelected: false,
         footerSelected: false,
       });
-      return null;
-    },
-    addItem: (_vm, self, a) => {
-      (self as MObj).nat.items.push(A(a, 0));
       return null;
     },
     setItemHeight: (_vm, self, a) => {
@@ -365,11 +386,11 @@ export function installUi(vm: VM, sim: Simulator) {
       return null;
     },
     setTitle: (_vm, self, a) => {
-      (self as MObj).nat.title = A(a, 0);
+      (self as MObj).nat.title = drawableOrNull(A(a, 0));
       return null;
     },
     setFooter: (_vm, self, a) => {
-      (self as MObj).nat.footer = A(a, 0);
+      (self as MObj).nat.footer = drawableOrNull(A(a, 0));
       return null;
     },
     setForeground: (_vm, self, a) => {
@@ -413,10 +434,13 @@ export function installUi(vm: VM, sim: Simulator) {
   vm.defFns(ActionMenuItem, {
     initialize: (_vm, self, a) => {
       const opts = A(a, 0);
-      (self as MObj).nat = { label: resText(dictOpt(opts, "label")), id: A(a, 1), opts };
+      if (opts === null) vm.typeMismatch("Object/Array/Dictionary/ByteArray", opts);
+      const label = resText(dictOpt(opts, "label"));
+      if (!isStr(label)) vm.throwException("Toybox.Lang.UnexpectedTypeException", "UnexpectedTypeException: Unexpected label type, expected Lang.String or string ResourceId");
+      (self as MObj).nat = { label, id: A(a, 1), opts };
       return null;
     },
-    getLabel: (vm, self) => vm.str((self as MObj).nat.label ?? ""),
+    getLabel: (_vm, self) => (self as MObj).nat.label,
     getId: (_vm, self) => (self as MObj).nat.id,
   });
   const ActionMenu = vm.nativeClass(W + "ActionMenu");
@@ -432,9 +456,9 @@ export function installUi(vm: VM, sim: Simulator) {
     },
   });
   const ActionMenuDelegate = vm.nativeClass(W + "ActionMenuDelegate");
-  vm.defFns(ActionMenuDelegate, { initialize: () => null, onSelect: no, onBack: no });
+  vm.defFns(ActionMenuDelegate, { initialize: () => null, onSelect: () => null, onBack: no });
   const M2D = vm.nativeClass(W + "Menu2InputDelegate", W + "BehaviorDelegate");
-  vm.defFns(M2D, { initialize: () => null, onSelect: no, onBack: no, onDone: no, onFooter: no, onTitle: no, onWrap: no });
+  vm.defFns(M2D, { initialize: () => null, onSelect: () => null, onBack: no, onDone: () => null, onFooter: () => null, onTitle: () => null, onWrap: () => true });
   // Legacy Menu: modelled as a Menu2.
   const Menu = vm.nativeClass(W + "Menu", W + "Menu2");
   vm.defFns(Menu, {
@@ -443,23 +467,17 @@ export function installUi(vm: VM, sim: Simulator) {
       return null;
     },
     addItem: (_vm, self, a) => {
-      (self as MObj).nat.items.push({ nat: { label: A(a, 0), id: A(a, 1) } });
+      (self as MObj).nat.items.push({ nat: { label: resText(A(a, 0)), id: A(a, 1) } });
       return null;
     },
     setTitle: (_vm, self, a) => {
-      (self as MObj).nat.title = A(a, 0);
+      (self as MObj).nat.title = resText(A(a, 0));
       return null;
     },
   });
   const MenuDelegate = vm.nativeClass(W + "MenuInputDelegate", W + "BehaviorDelegate");
-  vm.defFns(MenuDelegate, { initialize: () => null, onMenuItem: no });
-  const Confirmation = vm.nativeClass(W + "Confirmation", W + "View");
-  vm.defFns(Confirmation, {
-    initialize: (_vm, self, a) => {
-      (self as MObj).nat = { confirm: A(a, 0) };
-      return null;
-    },
-  });
+  vm.defFns(MenuDelegate, { initialize: () => null, onMenuItem: () => null });
+  installConfirmation(vm);
   const TextPicker = vm.nativeClass(W + "TextPicker", W + "View");
   vm.defFns(TextPicker, {
     initialize: (_vm, self, a) => {
@@ -561,7 +579,7 @@ export function installUi(vm: VM, sim: Simulator) {
     initialize: (vm, self, a) => {
       const o = A(a, 0);
       const g = (k: string) => (o instanceof MDict ? o.get(vm.sym(vm.idOf(k))) : null);
-      (self as MObj).nat = { text: g("text"), color: g("color"), font: g("font"), x: g("locX"), y: g("locY"), just: g("justification") };
+      (self as MObj).nat = { text: resText(g("text")), color: g("color"), font: g("font"), x: g("locX"), y: g("locY"), just: g("justification"), sized: g("width") !== null && g("height") !== null };
       initDrawable(self as MObj, o);
       return null;
     },
@@ -578,6 +596,11 @@ export function installUi(vm: VM, sim: Simulator) {
       if (getField(o, "isVisible") === false) return null;
       const st = (A(a, 0) as MObj).nat as DcState;
       const col = argb(n.color ?? 0xffffff) ?? 0xffffffff;
+      const [width, height] = textDimensions(sim, textOf(n.text), n.font ?? 2);
+      if (!n.sized) {
+        setField(o, "width", width);
+        setField(o, "height", height);
+      }
       drawTextAt(sim, st, toNum(getField(o, "locX") ?? n.x ?? 0), toNum(getField(o, "locY") ?? n.y ?? 0), n.font ?? 2, textOf(n.text), toNum(n.just ?? 2), col, null);
       return null;
     },
@@ -689,17 +712,19 @@ export function installUi(vm: VM, sim: Simulator) {
       }
     };
     if (n.background !== undefined) paint(n.background);
-    paint(n.states[n.state] ?? n.states.stateDefault);
+    paint(getField(o, n.state) ?? n.states[n.state] ?? getField(o, "stateDefault"));
   };
   const initSelectable = (self: MObj, o: Value) => {
     initDrawable(self, o);
     const states: Record<string, Value> = {};
     for (const s of STATES) states[s] = optOf(o, s);
+    for (const s of ["stateDefault", "stateHighlighted", "stateSelected", "stateDisabled"]) setField(self, s, states[s]!);
     self.nat = { states, state: "stateDefault", background: optOf(o, "background") ?? undefined, behavior: optOf(o, "behavior") };
   };
+  const NO_SUCH_STATE = "State assigned to Selectable does not exist";
   const badState = vm.nativeClass(W + "InvalidSelectableStateException", "Toybox.Lang.Exception");
   vm.defNative(badState, "initialize", (vm, self, a) => {
-    (self as MObj).nat = { message: a.length ? vm.str(a[0]!) : null };
+    (self as MObj).nat = { message: a.length ? vm.str(a[0]!) : NO_SUCH_STATE };
     return null;
   });
   const Selectable = vm.nativeClass(W + "Selectable", W + "Drawable");
@@ -716,8 +741,9 @@ export function installUi(vm: VM, sim: Simulator) {
     getState: (vm, self) => vm.sym(vm.idOf((self as MObj).nat.state)),
     setState: (vm, self, a) => {
       const s = A(a, 0);
-      if (!(s instanceof MSym) || !STATES.includes(s.name)) vm.throwException("Toybox.WatchUi.InvalidSelectableStateException", `unknown Selectable state ${vm.str(s)}`);
-      (self as MObj).nat.state = (s as MSym).name;
+      if (!(s instanceof MSym)) return vm.typeMismatch("Symbol", s);
+      if (!STATES.includes(s.name)) vm.throwException("Toybox.WatchUi.InvalidSelectableStateException", NO_SUCH_STATE);
+      (self as MObj).nat.state = s.name;
       return null;
     },
   });
@@ -725,11 +751,16 @@ export function installUi(vm: VM, sim: Simulator) {
   vm.defFns(Button, {
     initialize: (_vm, self, a) => {
       initSelectable(self as MObj, A(a, 0));
+      for (const field of ["background", "behavior"]) setField(self as MObj, field, optOf(A(a, 0), field));
       return null;
     },
   });
 
+  // The compiler's Rez <init> calls this to fill in Rez.Drawables.X and the rest.
+  // Garmin's compiler looks for it in Application, or in WatchUi when it builds for an older watch (fenix 3, Connect IQ 1.4).
+  const initResources = (vm: VM, self: Value) => fillRez(vm, sim, self, "");
   vm.defFns(UI, {
+    initResources,
     requestUpdate: () => {
       sim.requestUpdate("requestUpdate");
       return null;
@@ -765,8 +796,8 @@ export function installUi(vm: VM, sim: Simulator) {
     configureTouchEvents: (vm, _self, a) => {
       const o = A(a, 0);
       const on = o instanceof MDict ? o.get(vm.sym(vm.idOf("enabled"))) : undefined;
-      if (typeof on !== "boolean") vm.throwException("Toybox.Lang.InvalidValueException", "configureTouchEvents needs { :enabled => true or false }");
-      sim.switchTouch(on as boolean);
+      if (typeof on !== "boolean") return vm.throwException("Toybox.Lang.InvalidValueException", "option :enabled is required");
+      sim.switchTouch(on);
       return true;
     },
     getTouchEventsConfiguration: (vm) => {
@@ -774,7 +805,11 @@ export function installUi(vm: VM, sim: Simulator) {
       d.put(vm.sym(vm.idOf("enabled")), sim.touchEnabled);
       return d;
     },
-    animate: () => {
+    animate: (vm, _self, a) => {
+      const type = A(a, 2), seconds = A(a, 5);
+      if (type === null) vm.typeMismatch("Number/Float/Boolean/Long/Double", type);
+      if (!Object.entries(sim.api.scopes["Toybox.WatchUi"] ?? {}).some(([name, m]) => name.startsWith("ANIM_TYPE_") && m.value === type)) throw new VmError("Invalid Value", `animate: ${vm.str(type)} is none of WatchUi.ANIM_TYPE_*`);
+      if (toNum(seconds) < 0) throw new VmError("Invalid Value", `animate: a period of ${vm.str(seconds)} s`);
       stubWarning(sim, "Toybox.WatchUi.animate");
       return null;
     },
@@ -816,22 +851,26 @@ export function installUi(vm: VM, sim: Simulator) {
   vm.defFns(APP, {
     getApp: () => sim.app,
     loadResource: (vm, _self, a) => loadResource(vm, sim, A(a, 0)),
-    // Called by the compiler-generated Rez <init>: fills Rez.Drawables.X etc.
-    // with resource ids.
-    initResources: (vm, self) => fillRez(vm, sim, self, ""),
+    initResources,
     initBarrelResources: (vm, _self, a) => fillRez(vm, sim, A(a, 0), `${vm.symName((A(a, 1) as MSym).id)}/`),
   });
   const Storage = vm.nativeModule("Toybox.Application.Storage");
-  const key = (vm: VM, k: Value): string => storageKey(k) ?? vm.throwException("Toybox.Lang.UnexpectedTypeException", `Storage keys can't be ${k === null ? "null" : k instanceof MSym ? "Symbols" : typeof k}`);
+  const key = (vm: VM, k: Value): string => storageKey(k) ?? vm.typeMismatch("Number/Float/String/Boolean/Long/Double/Char", k);
   vm.defFns(Storage, {
     getValue: (vm, _self, a) => {
       sim.charge("Storage.getValue", sim.cost("Storage.getValue"));
-      return storedCopy(sim.storage.get(key(vm, A(a, 0))) ?? null);
+      return storedCopy(sim.storage.get(key(vm, A(a, 0))) ?? null, (o) => fromStorage(sim, o));
     },
     setValue: (vm, _self, a) => {
-      checkStorable(vm, A(a, 1));
+      const k = key(vm, A(a, 0)), v = A(a, 1);
+      if (v instanceof MSym) vm.typeMismatch("null/Number/Float/String/Array/Boolean/Dictionary/Long/Double/Char/ByteArray", v);
+      checkStorable(vm, v);
       sim.charge("Storage.setValue", sim.cost("Storage.setValue"));
-      sim.storage.set(key(vm, A(a, 0)), storedCopy(A(a, 1)));
+      const copy = storedCopy(v, (o) => toStorage(sim, o)), most = sim.profile.facts?.storageLimitBytes;
+      if (typeof most === "number" && roughStoredBytes(k, copy) + [...sim.storage].reduce((n, [name, held]) => (name === k || name.startsWith("prop:") ? n : n + roughStoredBytes(name, held)), 0) > most) {
+        vm.throwException("Toybox.Lang.StorageFullException", "Toybox.Application.Storage.setValue() storage limit exceeded");
+      }
+      sim.storage.set(k, copy);
       sim.storageWrites++;
       sim.saveStorage();
       return null;
@@ -855,11 +894,11 @@ export function installUi(vm: VM, sim: Simulator) {
       const name = vm.str(A(a, 0)), k = "prop:" + name;
       if (sim.storage.has(k)) return sim.storage.get(k) ?? null;
       if (sim.propertyDefaults.has(name)) return sim.propertyDefaults.get(name) ?? null;
-      return vm.throwException("Toybox.Application.Properties.InvalidKeyException", `no property ${name} (not in properties.xml)`);
+      return vm.throwException("Toybox.Application.Properties.InvalidKeyException", "Key does not exist in Application Properties");
     },
     setValue: (vm, _self, a) => {
       const name = vm.str(A(a, 0)), k = "prop:" + name;
-      if (!sim.storage.has(k) && !sim.propertyDefaults.has(name)) vm.throwException("Toybox.Application.Properties.InvalidKeyException", `no property ${name} (not in properties.xml)`);
+      if (!sim.storage.has(k) && !sim.propertyDefaults.has(name)) vm.throwException("Toybox.Application.Properties.InvalidKeyException", "Key does not exist in Application Properties");
       sim.storage.set(k, A(a, 1));
       sim.propertyWrites++;
       sim.saveStorage();
@@ -871,13 +910,35 @@ export function installUi(vm: VM, sim: Simulator) {
 
 // Storage serialises: what it hands back is never the object that was stored, so changing a
 // dictionary read from it changes nothing until it is stored again.
-function storedCopy(v: Value): Value {
-  if (Array.isArray(v)) return v.map(storedCopy);
+function storedCopy(v: Value, object: (o: MObj | StoredObject) => Value): Value {
+  if (Array.isArray(v)) return v.map((x) => storedCopy(x, object));
   if (v instanceof Uint8Array) return newBytes(v);
+  if (v instanceof MObj || v instanceof StoredObject) return object(v);
   if (!(v instanceof MDict)) return v;
   const d = new MDict(v.size);
-  for (const [k, x] of v.entries()) d.put(k, storedCopy(x));
+  for (const [k, x] of v.entries()) d.put(k, storedCopy(x, object));
   return d;
+}
+
+const STORABLE_CLASSES = new Set(["Toybox.Graphics.BitmapReference", "Toybox.WatchUi.BitmapResource", "Toybox.Complications.Id", "Toybox.Application.WatchFaceConfig.Id", "Toybox.BluetoothLowEnergy.ScanResult"]);
+
+function toStorage(sim: Simulator, o: MObj | StoredObject): Value {
+  if (o instanceof StoredObject) return o;
+  const nat = o.nat as Partial<BitmapNat>;
+  if (!nat.canvas) return new StoredObject(o.cls.path, { ...nat });
+  return new StoredObject(o.cls.path, {}, { canvas: nat.canvas, paletted: nat.paletted, bpp: nat.bpp, format: sim.res.format.get(nat.canvas) });
+}
+
+function fromStorage(sim: Simulator, o: MObj | StoredObject): Value {
+  if (o instanceof MObj) return o;
+  if (o.image) {
+    const { canvas, paletted, bpp, format } = o.image;
+    if (format) sim.res.format.set(canvas, format);
+    return loadedBitmap(sim, { canvas, kind: "resource", paletted, bpp });
+  }
+  const made = sim.vm.newObject(sim.vm.nativeClass(o.className));
+  made.nat = { ...o.nat };
+  return made;
 }
 
 // A string key keeps its text, so storage files stay readable; one that
@@ -902,6 +963,29 @@ export function storedKey(key: string): Value {
   return tag ? rest : key;
 }
 
+const heldBytes = new WeakMap<object, number>();
+const textBytes = (s: string) => new TextEncoder().encode(s).length;
+
+function roughStoredBytes(key: string, v: Value): number {
+  return textBytes(key) + roughBytes(v);
+}
+
+export function storedObjectBytes({ image }: StoredObject): number {
+  return image ? surfaceBytes(image.canvas.w, image.canvas.h, image.format?.bpp || 16) : 4;
+}
+
+function roughBytes(v: Value): number {
+  if (v instanceof Uint8Array) return v.length;
+  if (isStr(v)) return textBytes(String(v));
+  if (v instanceof StoredObject) return storedObjectBytes(v);
+  if (!Array.isArray(v) && !(v instanceof MDict)) return v instanceof MLong || v instanceof MDouble ? 8 : 4;
+  const known = heldBytes.get(v);
+  if (known !== undefined) return known;
+  const n = Array.isArray(v) ? v.reduce<number>((sum, x) => sum + roughBytes(x), 0) : [...v.entries()].reduce((sum, [k, x]) => sum + roughBytes(k) + roughBytes(x), 0);
+  heldBytes.set(v, n);
+  return n;
+}
+
 function checkStorable(vm: VM, v: Value, depth = 0) {
   if (depth > 32) vm.throwException("Toybox.Lang.UnexpectedTypeException", "nested too deep");
   if (v === null || typeof v === "number" || isStr(v) || typeof v === "boolean" || v instanceof Uint8Array) return;
@@ -917,7 +1001,8 @@ function checkStorable(vm: VM, v: Value, depth = 0) {
     return;
   }
   if (v instanceof MFloat || v instanceof MDouble || v instanceof MLong || v instanceof MChar) return;
-  vm.throwException("Toybox.Lang.UnexpectedTypeException", `cannot store ${v.constructor?.name}`);
+  if (v instanceof MObj && STORABLE_CLASSES.has(v.cls.path)) return;
+  vm.throwException("Toybox.Lang.UnexpectedTypeException", "UnexpectedTypeException: Given value cannot be serialized");
 }
 
 function fillRez(vm: VM, sim: Simulator, rez: Value, prefix: string): null {
@@ -936,18 +1021,16 @@ export function loadResource(vm: VM, sim: Simulator, id: Value): Value {
   if (typeof id !== "number") throw new VmError("Unexpected Type Error", "loadResource needs a resource id (Rez.*)");
   sim.charge("WatchUi.loadResource", sim.cost("WatchUi.loadResource"));
   const t = sim.res.type(id);
+  if (t < 0) throw new VmError("Unexpected ResourceId Type", `${id} isn't a resource`);
   if (t === RES_TYPE.STRING) return sim.res.string(id);
   if (t === RES_TYPE.BITMAP) {
     const c = sim.res.bitmap(id);
     if (!c) return null;
-    const o = vm.newObject(vm.nativeClass("Toybox.WatchUi.BitmapResource"));
     const f = sim.res.format.get(c);
-    o.nat = { canvas: c, kind: "resource", paletted: !!f && f.palette > 0 && f.bpp <= 8, bpp: f?.bpp };
     // The pixels go to the graphics pool, not the app heap: on the fenix 9
     // Pro, two 256x104 atlases and a 156x48 strip added ~18 KB of app memory
     // (mostly their code), not the ~125 KB their pixels would take.
-    sim.alloc(64);
-    return o;
+    return loadedBitmap(sim, { canvas: c, kind: "resource", paletted: !!f && f.palette > 0 && f.bpp <= 8, bpp: f?.bpp });
   }
   if (t === RES_TYPE.JSON) {
     sim.charge("Resource.json", sim.cost("Resource.json", { bytes: sim.res.jsonBytes(id) }));

@@ -7,7 +7,7 @@ import { blit, Raster, sideBySide } from "../gfx/raster.ts";
 import { fontFor } from "../toybox/graphics.ts";
 import type { Simulator } from "./sim.ts";
 import { decodeWav, encodeWav, mixSoundtrack, type Pcm } from "./sound.ts";
-import { dynamicClipPcm } from "../toybox/audio.ts";
+import { dynamicClipFile, dynamicClipPcm } from "../toybox/audio.ts";
 
 const AUDIO_RATE = 44100;
 
@@ -128,6 +128,7 @@ export class Recorder {
   }
 
   startAt(us: number) {
+    if (us >= this.endUs) throw new Error(`--from ${us / 1e6}s leaves nothing to record: ${this.capped ? `the recording stopped at ${(this.endUs / 1e6).toFixed(1)} s, after ${this.maxFrames} frames. Use an earlier --from, or raise --frames` : `the run ends at ${(this.endUs / 1e6).toFixed(1)} s. Use an earlier --from or a longer script`}`);
     const first = this.frames.findLastIndex((f) => f.atUs <= us);
     if (first < 0) return;
     this.frames = [{ px: this.frames[first]!.px, atUs: us }, ...this.frames.slice(first + 1)];
@@ -241,8 +242,8 @@ export class Recorder {
     const clip = (sym: number) => {
       if (!decoded.has(sym)) {
         const dynamic = sim.dynamicClips.get(sym);
-        const file = dynamic ? null : sim.res.audioFile(sym);
-        const pcm = dynamic ? dynamicClipPcm(dynamic) : file ? (decodeWav(file) ?? decodeWithFfmpeg(file)) : null;
+        const file = dynamic ? dynamicClipFile(dynamic) : sim.res.audioFile(sym);
+        const pcm = (dynamic && dynamicClipPcm(dynamic)) ?? (file ? (decodeWav(file) ?? decodeWithFfmpeg(file)) : null);
         if (!pcm) undecoded++;
         decoded.set(sym, pcm);
       }

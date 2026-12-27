@@ -5,7 +5,8 @@ import { expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { branchesNearExtendedCode, buildAsync, buildCold, slowBuildWarning } from "../src/build/build.ts";
+import { buildAsync, buildCold } from "../src/build/build.ts";
+import { bigFunctions, findBigFunctions, slowBuildWarning } from "../src/build/slow.ts";
 import { monkeycWarm, socketPath } from "../src/build/warm.ts";
 import { ensureDevKey } from "../src/build/keys.ts";
 import { DEFAULT_DEVICE, sdkPath } from "../src/sim/profile.ts";
@@ -53,6 +54,13 @@ test.skipIf(!sdk)("warm build matches cold build", async () => {
     await warmBuild(basic, outB);
     expect(existsSync(abandoned)).toBe(false);
 
+    const late = join(tmp, "late/B.prg"), args = ["-f", join(basic, "monkey.jungle"), "-d", DEFAULT_DEVICE, "-o", late, "-y", ensureDevKey()];
+    const gaveUp = Promise.withResolvers<void>();
+    await Bun.connect({ unix: socketPath(sdk!), socket: { open(s) { s.write(args.map((a) => `${a}\0`).join("") + "\0"); }, data(s) { s.end(); }, close() { gaveUp.resolve(); } } });
+    await gaveUp.promise;
+    await warmBuild(hazards, outH);
+    expect(existsSync(late)).toBe(false);
+
     const src = join(basic, "source/BasicApp.mc");
     const orig = readFileSync(src, "utf8");
     writeFileSync(src, orig + "\nfunction broken( {\n");
@@ -69,6 +77,28 @@ test.skipIf(!sdk)("warm build matches cold build", async () => {
     rmSync(tmp, { recursive: true, force: true });
   }
 }, 180_000);
+
+test.skipIf(!sdk)("a folder with an accent in its name builds, warm or cold, whatever locale the compiler was started from", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "mjl-")), app = join(tmp, "café"), bin = join(tmp, "bin"), runtime = join(tmp, "run"), pids = join(tmp, "pids");
+  cpSync(join(root, "fixtures/basic"), app, { recursive: true, filter: (p) => !p.includes("/bin") });
+  mkdirSync(bin);
+  mkdirSync(runtime, { mode: 0o700 });
+  writeFileSync(join(bin, "java"), `#!/bin/sh\ncase "$*" in *MonkeycDaemon.java*) echo $$ >> "${pids}";; esac\nexec "${Bun.which("java")}" "$@"\n`, { mode: 0o755 });
+  const code = `import { buildAsync } from ${JSON.stringify(join(root, "src/build/build.ts"))};
+const out = ${JSON.stringify(join(tmp, "B.prg"))}, app = ${JSON.stringify(app)}, cold = await buildAsync(app, { out });
+let warm = cold;
+while (warm.ok && !warm.warm) { await Bun.sleep(200); warm = await buildAsync(app, { out }); }
+console.log(JSON.stringify([cold, warm].map((b) => ({ ok: b.ok, warm: b.warm, errors: b.errors }))));`;
+  try {
+    const locales = { LC_ALL: "C", LANG: "C", LC_CTYPE: "C" };
+    const r = Bun.spawnSync([process.execPath, "-e", code], { env: { ...process.env, ...locales, XDG_RUNTIME_DIR: runtime, PATH: `${bin}:${process.env.PATH}` } });
+    expect(JSON.parse(r.stdout.toString())).toEqual([{ ok: true, warm: false, errors: [] }, { ok: true, warm: true, errors: [] }]);
+  } finally {
+    const startedHere = (pid: string) => Bun.spawnSync(["ps", "-o", "args=", "-p", pid]).stdout.toString().includes(runtime);
+    for (const pid of existsSync(pids) ? readFileSync(pids, "utf8").trim().split("\n") : []) if (startedHere(pid)) process.kill(Number(pid));
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}, 60_000);
 
 test.skipIf(!sdk)("a build too big for the warm compiler's memory goes to a cold one, not back as a failure", async () => {
   const tmp = mkdtempSync(join(tmpdir(), "mj-warm-oom-")), noSdk = join(tmp, "no-sdk"), sock = socketPath(noSdk);
@@ -98,14 +128,15 @@ test("a build waits its turn for a limited time, then for as long as the compile
   mkdirSync(dirname(sock), { recursive: true, mode: 0o700 });
   rmSync(sock, { force: true });
   let reply = (_: { write(s: string): unknown; end(): unknown }) => {};
-  let hungUp = false;
-  const server = Bun.listen({ unix: sock, socket: { data(s) { reply(s); }, close() { hungUp = true; } } });
+  let hungUp = false, answered = false;
+  const server = Bun.listen({ unix: sock, socket: { data(s, d) { if (d.length === 1 && d[0] === 2) answered = true; else reply(s); }, close() { hungUp = true; } } });
   try {
     reply = (s) => {
       s.write("\x01");
       setTimeout(() => { s.write("WARNING: slow\0" + "0\n"); s.end(); }, 400);
     };
     expect(await monkeycWarm(noSdk, ["-v"], 100)).toEqual({ status: 0, out: "WARNING: slow" });
+    expect(answered).toBe(true);
 
     reply = () => {};
     hungUp = false;
@@ -118,21 +149,51 @@ test("a build waits its turn for a limited time, then for as long as the compile
   }
 });
 
-test("a slow build names its extended code, and a quick one or one without much of it doesn't", () => {
-  expect(slowBuildWarning(720_000, 2_688_143)).toContain("took 720 s and holds 2625 KB of (:extendedCode)");
-  expect(slowBuildWarning(12_000, 2_688_143)).toBeUndefined();
-  expect(slowBuildWarning(720_000, 8_000)).toBeUndefined();
+test("checkouts share one warm compiler", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "mj-share-")), runtime = join(tmp, "run");
+  mkdirSync(runtime, { mode: 0o700 });
+  const pathFrom = (checkout: string) => {
+    cpSync(join(root, "src/build"), join(tmp, checkout, "src/build"), { recursive: true });
+    const code = `import { socketPath } from ${JSON.stringify(join(tmp, checkout, "src/build/warm.ts"))}; console.log(socketPath("/sdk"));`;
+    return Bun.spawnSync([process.execPath, "-e", code], { env: { ...process.env, XDG_RUNTIME_DIR: runtime } }).stdout.toString().trim();
+  };
+  try {
+    expect(pathFrom("a")).toStartWith(join(runtime, "mj"));
+    expect(pathFrom("b")).toBe(pathFrom("a"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
-test("only branches in files that use extended code count towards the early slow-build warning", () => {
-  const dir = mkdtempSync(join(tmpdir(), "mj-branches-"));
+const table = (name: string, ifs: number) => `function ${name}(i as Number) as Number {\n${Array.from({ length: ifs }, (_, i) => `  if (i == ${i}) { return ${i * 7}; }`).join("\n")}\n  return 0;\n}\n`;
+
+test("the slow-build warning names a function with too many branches, and not the same branches split up", () => {
+  const warning = slowBuildWarning(bigFunctions(`// function old() {\n${table("tiny", 10)}${table("lookup", 1000)}`, "source/T.mc"));
+  expect(warning).toContain("source/T.mc:15 lookup: 1000 branches");
+  expect(warning).not.toContain("tiny");
+  expect(slowBuildWarning(bigFunctions(Array.from({ length: 10 }, (_, i) => table(`part${i}`, 100)).join(""), "source/T.mc"))).toBeUndefined();
+});
+
+test("the slow-build warning names a very long array, and not the same numbers in short ones", () => {
+  const numbers = (n: number) => `[${Array.from({ length: n }, (_, i) => i)}]`;
+  expect(slowBuildWarning(bigFunctions(`function all() { return ${numbers(20_000)}; }`, "source/T.mc"))).toContain("all: an array of 20000 items");
+  expect(slowBuildWarning(bigFunctions(`function parts() { return [${Array.from({ length: 20 }, () => numbers(1000))}]; }`, "source/T.mc"))).toBeUndefined();
+});
+
+test("only files the jungle compiles count towards the slow-build warning", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mj-slow-"));
   try {
-    mkdirSync(join(dir, "source")), mkdirSync(join(dir, "bin"));
-    const table = "function t(i) { if (i < 1) { return 7; } if (i < 2) { return 9; } return 0; }\n";
-    writeFileSync(join(dir, "source/Tables.mc"), "(:extendedCode)\n" + table);
-    writeFileSync(join(dir, "source/Game.mc"), table);
-    writeFileSync(join(dir, "bin/Old.mc"), "(:extendedCode)\n" + table);
-    expect(branchesNearExtendedCode(dir)).toBe(2);
+    for (const at of ["source", "gen/source", "proto"]) {
+      mkdirSync(join(dir, at), { recursive: true });
+      writeFileSync(join(dir, at, "T.mc"), table("lookup", 1000));
+    }
+    const jungle = join(dir, "monkey.jungle");
+    writeFileSync(jungle, "project.manifest = manifest.xml\nbase.sourcePath = source;gen/source\n");
+    expect(findBigFunctions(dir, jungle).map((f) => f.at)).toEqual(["source/T.mc:1", "gen/source/T.mc:1"]);
+    writeFileSync(jungle, "base.sourcePath = gen/**.mc\n");
+    expect(findBigFunctions(dir, jungle).map((f) => f.at)).toEqual(["gen/source/T.mc:1"]);
+    writeFileSync(jungle, "project.manifest = manifest.xml\n");
+    expect(findBigFunctions(dir, jungle)).toHaveLength(3);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

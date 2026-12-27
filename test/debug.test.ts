@@ -2,8 +2,12 @@
 // breakpoints. All on the basic fixture.
 
 import { beforeAll, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Session, splitSteps, StepError } from "../src/session.ts";
+import { pathCondition } from "../src/sim/debug.ts";
+import { MDouble, MFloat, MLong, type MObj, type Value } from "../src/vm/values.ts";
 import { sharedPrg } from "./fixtures.ts";
 
 let prg = "";
@@ -93,8 +97,40 @@ test("restore refuses a checkpoint made with other run options, and takes one ma
   const same = new Session(prg, { assume }).start();
   same.restore(cp);
   expect(same.sim.clock).toBe(s.sim.clock);
+  expect(same.sim.warnings).toEqual([]);
+  const changed = new Session(prg, { assume }).start();
+  changed.restore({ ...cp, build: "another" });
+  expect(changed.sim.warnings.map((w) => w.text)).toEqual([expect.stringContaining("the app has changed")]);
   const { settings: _, ...older } = cp;
   expect(() => new Session(prg).start().restore(older)).not.toThrow();
+}, 60_000);
+
+test("restore brings back the watch, its background events and its notifications from before a relaunch, and replays glance and burnin", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mj-checkpoint-")), file = join(dir, "a.json"), glance = join(dir, "glance.png");
+  const app = () => new Session(sharedPrg("fixtures/processes")).start();
+  const seen = (s: Session) => structuredClone({ watch: s.step("state"), notifications: s.step("notifications"), temporal: s.sim.sys.nextTemporalS, runs: s.sim.sys.runs.length, published: [...s.sim.sys.published], storage: s.step("storage"), clock: s.sim.clock, log: s.sim.log.map((l) => l.text) });
+  try {
+    const s = app();
+    s.run(`state battery 42; state complication.sleepScore 81; background; close; notification select later; glance ${glance} 2s; burnin 2m; checkpoint a ${file}`);
+    const at = seen(s);
+    expect(at).toMatchObject({ watch: { battery: 42 }, runs: 2, published: [[0, { shortLabel: "RUNS" }]] });
+    expect(at.log[0]).toBe("start from notification later");
+    rmSync(glance);
+    s.run("state battery 5; wait 11m; restore a");
+    expect(seen(s)).toEqual(at);
+    const t = app();
+    t.step(`restore ${file}`);
+    expect(seen(t)).toEqual(at);
+    expect(existsSync(glance)).toBe(false);
+
+    const { carried: _, ...older } = JSON.parse(readFileSync(file, "utf8"));
+    writeFileSync(file, JSON.stringify(older));
+    const u = app();
+    u.step(`restore ${file}`);
+    expect(u.sim.warnings.map((w) => w.kind)).toContain("checkpoint");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }, 60_000);
 
 test("a breakpoint records its line, the call stack and named locals", () => {
@@ -160,6 +196,10 @@ test("a failed step keeps the results of the steps before it", () => {
 
 test("a ';' inside a quoted argument doesn't split the step", () => {
   expect(splitSteps('call view.say "a;b" 2; wait 1s\n# note\npress up')).toEqual(['call view.say "a;b" 2', "wait 1s", "press up"]);
+  expect(splitSteps('wait 1s\n# press the 2" button\npress up; # 3" too; press down')).toEqual(["wait 1s", "press up", "press down"]);
+  expect(() => splitSteps('wait 1s; type "hello; press up\npress down')).toThrow('type "hello; press up');
+  expect(() => splitSteps('type "hello')).toThrow("never closed");
+  expect(splitSteps('expect /5\\" wide/; wait 1s')).toEqual(['expect /5\\" wide/', "wait 1s"]);
   expect(splitSteps('call f "say \\"hi;\\""; wait 1s')).toEqual(['call f "say \\"hi;\\""', "wait 1s"]);
 });
 
@@ -176,6 +216,55 @@ test("set writes a field, an element and a whole array, and goes in a checkpoint
   expect(() => s.step("set view.nope 1")).toThrow(/has no nope/);
   s.run("checkpoint c; restore c");
   expect(s.step("inspect view.lastKey")).toBe("[0, 0, 0]");
+}, 60_000);
+
+test("set changes what the app saved, under the key the app reads", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "mj-set-storage-")), "saved.json"), s = new Session(prg, { storageFile: file }).start();
+  expect(s.step('set storage["k"] 99')).toEqual({ set: 'storage["k"] = 99' });
+  s.run('set storage["list"] [1, 2]; set storage["list"][0] 5; set storage[3] true; set storage["3"] "text"');
+  expect(s.step("storage k")).toBe("99");
+  expect(s.step("inspect storage")).toBe('{"k"=>99, "list"=>[5, 2], "3"=>"text", 3=>true}');
+  expect([...s.sim.storage.keys()]).toEqual(["k", "list", "#3", "3"]);
+  expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ k: 99, list: [5, 2] });
+  s.run("checkpoint c; restore c");
+  expect(s.step('inspect storage["k"]')).toBe("99");
+  expect(() => s.step("set storage[:frames] 1")).toThrow("can't be a key");
+  expect(() => s.step('set storage["k"] [:frames]')).toThrow("can't be saved");
+  const before = readFileSync(file, "utf8");
+  for (const index of ["1,2", "true", "9007199254740993l", '"k",1']) expect(() => s.step(`set storage[${index}] 7`)).toThrow("isn't one index");
+  expect(readFileSync(file, "utf8")).toBe(before);
+  expect(() => s.step("storage delete k extra")).toThrow('doesn\'t take "extra"');
+  expect(s.step("storage k")).toBe("99");
+  expect(s.step("storage delete k")).toEqual({ delete: "k" });
+}, 60_000);
+
+test("a Long typed in full keeps every digit", () => {
+  const s = basic();
+  expect(s.step("set view.lastKey [9007199254740993l, -9223372036854775808l, 7l]")).toEqual({ set: "view.lastKey = [9007199254740993l, -9223372036854775808l, 7l]" });
+  expect(() => s.step("set view.lastKey 9223372036854775808l")).toThrow("doesn't fit a Long");
+}, 60_000);
+
+test("conditions on nan and on a Number beside a Float agree with the app's own operators", () => {
+  const s = basic(), view = s.sim.views[0]!.view as MObj, held = (x: Value) => view.f.set(s.sim.vm.idOf("frames"), x);
+  const holding = (value: string) => ["==", "!=", "<", "<=", ">", ">="].filter((op) => pathCondition(s.sim, `view.frames ${op} ${value}`)!());
+  for (const nan of [new MFloat(NaN), new MDouble(NaN)]) {
+    held(nan);
+    expect(holding("5")).toEqual(["!=", "<=", ">="]);
+    expect(holding("5.0")).toEqual(["!=", "<=", ">="]);
+    expect(() => s.step("expect view.frames > 5")).toThrow();
+    s.step("expect view.frames >= 5");
+    expect(s.step("until view.frames < 5 1ms")).toMatchObject({ matched: false });
+  }
+  held(16777217);
+  expect(holding("16777216.0")).toEqual(["==", "<=", ">="]);
+  held(new MLong(9007199254740993n));
+  expect(holding("4l")).toEqual(["!=", ">", ">="]);
+  held(4);
+  expect(holding("5")).toEqual(["!=", "<", "<="]);
+  held("b");
+  expect(holding('"a"')).toEqual(["!=", ">", ">="]);
+  held(null);
+  expect(holding("null")).toEqual(["=="]);
 }, 60_000);
 
 test("until PATH OP VALUE stops when the value compares true and reports the watch time", () => {

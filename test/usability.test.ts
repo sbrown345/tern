@@ -1,9 +1,9 @@
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { encodePNG } from "../src/gfx/canvas.ts";
-import { buildCold } from "../src/build/build.ts";
+import { buildAsync, buildCold } from "../src/build/build.ts";
 import { newApp } from "../src/app/new.ts";
 import { Session } from "../src/session.ts";
 import { watchBurnIn } from "../src/sim/burnin.ts";
@@ -78,6 +78,38 @@ test("mj new --type datafield runs 1 Hz compute, timer steps, and --activity CSV
   const sGpx = new Session(b.prg!, { activityFile: gpx }).start();
   sGpx.run("wait 5s; expect view.mDistance > 40");
   expect(sGpx.sim.watch.heartRate).toBe(160);
+}, 60_000);
+
+test("a lap or a pause between two seconds keeps the activity's time and distance", () => {
+  const dir = join(tmp, "laps");
+  newApp(dir, { name: "LapTest", type: "datafield", devices: [DEFAULT_DEVICE] });
+  const { prg } = buildCold(dir);
+  const activityAfter = (script: string) => {
+    const s = new Session(prg!).start();
+    s.run(`timer start; state speed 3; ${script}`);
+    return s.sim.activity;
+  };
+  const lapped = activityAfter("wait 850ms; timer lap; wait 950ms; timer lap; wait 950ms; timer lap; wait 1250ms");
+  expect(lapped.timerMs).toBeGreaterThan(2900);
+  expect(lapped.distanceM).toBeCloseTo((3 * lapped.timerMs) / 1000, 3);
+  const paused = activityAfter("wait 850ms; timer pause; wait 5s; timer resume; wait 850ms; timer pause");
+  expect(Math.abs(paused.timerMs - 1700)).toBeLessThan(300);
+  expect(Math.abs(paused.elapsedMs - 6700)).toBeLessThan(300);
+}, 60_000);
+
+test("a watch face and a data field keep updating after another app covered them", async () => {
+  const updatesAfter = async (type: "watchface" | "datafield", script: string) => {
+    const dir = join(tmp, `covered-${type}`);
+    newApp(dir, { name: "CoveredTest", type, devices: [DEFAULT_DEVICE] });
+    const { prg } = await buildAsync(dir, {});
+    const s = new Session(prg!).start();
+    s.run(script);
+    const before = s.sim.frameCount;
+    s.run("wait 5s");
+    return s.sim.frameCount - before;
+  };
+  const covered = "wait 5s; suspend 3s; wait 1s";
+  expect(await Promise.all([updatesAfter("watchface", covered), updatesAfter("datafield", covered)])).toEqual([5, 5]);
 }, 60_000);
 
 test("mj new --type glance builds and runs glance and background service", () => {
@@ -199,7 +231,7 @@ import Toybox.WatchUi;
 class StubTestView extends WatchUi.View {
     function initialize() {
         View.initialize();
-        System.isAppInstalled("app");
+        System.isAppInstalled("manifest-id://2c8f3d4e5a6b47c8b9d0e1f2a3b4c5d6");
         WatchUi.animate(self, :locX, WatchUi.ANIM_TYPE_LINEAR, 0, 10, 1.0, null);
     }
     function press() as Void {}
@@ -364,6 +396,104 @@ class BleTestView extends WatchUi.View {
   expect(linted.out).toContain("--ble");
 }, 60_000);
 
+describe("Bluetooth", () => {
+  let prg = "";
+  const spec = join(tmp, "strap.json");
+  beforeAll(async () => {
+    const dir = join(tmp, "ble-again");
+    newApp(dir, { name: "StrapTest", devices: [DEFAULT_DEVICE] });
+    for (const mf of ["manifest.xml", "manifest-debug.xml"]) {
+      const p = join(dir, mf);
+      writeFileSync(p, readFileSync(p, "utf8").replace("<iq:permissions/>", '<iq:permissions><iq:uses-permission id="BluetoothLowEnergy"/></iq:permissions>'));
+    }
+    writeFileSync(join(dir, "source", "StrapTestView.mc"), `import Toybox.BluetoothLowEnergy;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+class Strap extends BluetoothLowEnergy.BleDelegate {
+    var mView as StrapTestView;
+    function initialize(v as StrapTestView) { BleDelegate.initialize(); mView = v; }
+    function onProfileRegister(uuid as BluetoothLowEnergy.Uuid, status as BluetoothLowEnergy.Status) as Void { System.println(uuid.toString() + " " + status); }
+    function onScanResults(found as BluetoothLowEnergy.Iterator) as Void { mView.mFound = found.next() as BluetoothLowEnergy.ScanResult; }
+    function onCharacteristicChanged(ch as BluetoothLowEnergy.Characteristic, value as ByteArray) as Void { mView.mNotes += 1; }
+    function onConnectedStateChanged(device as BluetoothLowEnergy.Device, state as BluetoothLowEnergy.ConnectionState) as Void { if (state == BluetoothLowEnergy.CONNECTION_STATE_CONNECTED) { System.println("connected"); } }
+}
+class StrapTestView extends WatchUi.View {
+    var mFound as BluetoothLowEnergy.ScanResult?;
+    var mStrap as BluetoothLowEnergy.Device?;
+    var mNotes as Number = 0;
+    function initialize() {
+        View.initialize();
+        BluetoothLowEnergy.setDelegate(new Strap(self));
+        BluetoothLowEnergy.setScanState(BluetoothLowEnergy.SCAN_STATE_SCANNING);
+    }
+    function press() as Void {}
+    function pair() as Void { mStrap = BluetoothLowEnergy.pairDevice(mFound as BluetoothLowEnergy.ScanResult); }
+    function unpair() as Void { BluetoothLowEnergy.unpairDevice(mStrap as BluetoothLowEnergy.Device); }
+    function notify(on as Number) as Void {
+        var service = (mStrap as BluetoothLowEnergy.Device).getService(BluetoothLowEnergy.stringToUuid("0000180d-0000-1000-8000-00805f9b34fb")) as BluetoothLowEnergy.Service;
+        var ch = service.getCharacteristic(BluetoothLowEnergy.stringToUuid("00002a37-0000-1000-8000-00805f9b34fb")) as BluetoothLowEnergy.Characteristic;
+        (ch.getDescriptor(BluetoothLowEnergy.cccdUuid()) as BluetoothLowEnergy.Descriptor).requestWrite([on, 0]b);
+    }
+    function isConnected() as Void { System.println((mStrap as BluetoothLowEnergy.Device).isConnected()); }
+    function register() as Void { BluetoothLowEnergy.registerProfile({:uuid => BluetoothLowEnergy.stringToUuid("6e400001-b5a3-f393-e0a9-e50e24dcca9e"), :characteristics => []}); }
+    function uuids() as Void {
+        System.println(BluetoothLowEnergy.longToUuid(0x6e400001b5a3f393l, 0xe0a9e50e24dcca9el).toString());
+        System.println(BluetoothLowEnergy.longToUuid(0xfedcba9876543210l, 1l).toString());
+    }
+}
+`);
+    const built = await buildAsync(dir, {});
+    if (!built.ok) throw new Error(built.raw);
+    prg = built.prg;
+    writeFileSync(spec, JSON.stringify({ name: "Strap", services: [{ uuid: "180d", characteristics: [{ uuid: "2a37", notifications: [{ everyMs: 500, bytes: [0, 72] }] }] }] }));
+  }, 120_000);
+
+  const PAIRED = "wait 200ms; call view.pair; wait 200ms; call view.notify 1; wait 100ms";
+  const notesIn2s = (script: string) => {
+    const s = new Session(prg, { bleFile: spec }).start();
+    s.run(script);
+    const notes = () => Number(s.step("inspect view.mNotes"));
+    const before = notes();
+    s.run("wait 2s");
+    expect(s.sim.crash).toBeNull();
+    return notes() - before;
+  };
+
+  test("notifications arrive again after unpairing, pairing and subscribing once more", () => {
+    expect(notesIn2s(`${PAIRED}; call view.unpair; wait 1s`)).toBe(0);
+    expect(notesIn2s(`${PAIRED}; call view.unpair; wait 1s; call view.pair; wait 200ms; call view.notify 1; wait 100ms`)).toBe(4);
+    expect(notesIn2s(`${PAIRED}; call view.notify 1; call view.unpair; wait 1s; call view.pair; wait 200ms; call view.notify 1; wait 100ms`)).toBe(4);
+  });
+
+  test("longToUuid keeps all 128 bits, with either Long's top bit set", () => {
+    const s = new Session(prg, { bleFile: spec }).start();
+    s.run("call view.uuids");
+    expect(s.sim.log.map((l) => l.text)).toEqual(["6E400001-B5A3-F393-E0A9-E50E24DCCA9E", "FEDCBA98-7654-3210-0000-000000000001"]);
+  });
+
+  test("unpairing before the connection is made stops it", () => {
+    const said = (script: string) => {
+      const s = new Session(prg, { bleFile: spec }).start();
+      s.run(script);
+      return s.sim.log.map((l) => l.text);
+    };
+    expect(said("wait 200ms; call view.pair; call view.unpair; wait 1s; call view.isConnected")).toEqual(["false"]);
+    expect(said("wait 200ms; call view.pair; call view.unpair; call view.pair; wait 1s; call view.isConnected")).toEqual(["connected", "true"]);
+  });
+
+  test("onProfileRegister names the profile that was registered", () => {
+    const s = new Session(prg, { bleFile: spec }).start();
+    s.run("call view.register; wait 100ms");
+    expect(s.sim.log.map((l) => l.text)).toEqual(["6E400001-B5A3-F393-E0A9-E50E24DCCA9E 0"]);
+  });
+
+  test("notifications turned off and on within one period still come once a period", () => {
+    expect(notesIn2s(PAIRED)).toBe(4);
+    expect(notesIn2s(`${PAIRED}; call view.notify 0; wait 50ms; call view.notify 1; wait 100ms`)).toBe(4);
+  });
+});
+
 test("mj diff --garmin-from --show and mj record --sheet work offline", () => {
   const sem = sharedPrg("fixtures/semantics");
   const expected = join(import.meta.dir, "..", "fixtures", "semantics", "expected-garmin.txt");
@@ -383,6 +513,7 @@ test("mj diff --garmin-from --show and mj record --sheet work offline", () => {
   expect(rec.out).toContain("contact sheet");
 }, 60_000);
 
+const WITH_ACTION_MENU_INDICATOR: string[] = [];
 test("CheckboxMenu, ActionMenu, and CustomMenu render and handle input", () => {
   const dir = join(tmp, "menus-app");
   expect(mj("new", dir, "--name", "MenusTest").code).toBe(0);
@@ -615,7 +746,7 @@ class MenusTestApp extends Application.AppBase {
   );
   const b = buildCold(dir);
   expect(b.ok).toBe(true);
-  const s = new Session(b.prg!).start();
+  const s = new Session(b.prg!, { lackingApis: WITH_ACTION_MENU_INDICATOR }).start();
   s.run("wait 200ms");
 
   s.run("call view.openIcons; wait 150ms");

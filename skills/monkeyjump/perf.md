@@ -7,7 +7,7 @@ mj's frame times are predictions built from costs measured on the watch: the fen
 1. **Split debug and release builds first** ([release-build.md](release-build.md)). Time the release build, or say that you timed the debug one.
 2. **Write the target down as a budget.** 30 fps is `p95 ≤ 33.3` ms. `mj perf <app> "<steps>" --budget 33.3` exits 1 when p95 is over.
 3. **Measure before changing anything:** `mj perf <app> "<steps>"`. Keep p50, p95 and the findings block.
-4. **Find the single biggest cost:** `mj prof <app> "<warm-up steps>" --frames 30 --by fn`, then `--by line` for the slowest source lines. Save one with `--json > out/before.json` and compare later runs with `--compare out/before.json`.
+4. **Find the single biggest cost:** `mj prof <app> "<warm-up steps>" --frames 30 --by fn`, then `--by line` for the slowest source lines. Save one with `--json > out/before.json` and compare later runs with `--compare out/before.json`. Under the table, "Worth a try in the source" lists lines to change and the most each could save. [RayCrawl](https://github.com/sbrown345/monkeyjump/tree/main/demos/raycrawl#the-same-pictures-for-less-work) shows such a loop before and after, with the time each change saved.
 5. **Change one thing**, then run the same `mj perf` and `mj prof` again.
 6. **If neither the frame time nor the cost you aimed at moved, revert.** It fixed the wrong thing. Under the frame floor, only the cost can move. Profile again rather than stacking another guess on top.
 7. Report before and after as p50 and p95 with the `prof` rows that moved, and log the idea in the app's perf ledger (for example `PERF-LEDGER.md`), kept or not.
@@ -121,12 +121,43 @@ Tilewind 3D played fine, then opened to a black screen on the watch: out of grap
 
 ## When a build takes minutes
 
-The time goes into Garmin's compiler. Find out which part before you change anything:
+The time goes into Garmin's compiler. Two things cause it, and only the second comes back on every build. Times are for SDK 9.3.0 on one busy 32-core computer, with 4 compiler threads and one run each:
 
-- **Pictures are rarely the cause.** The compiler packs each one once and reuses it, by its path and its date. A new clone, a copied folder or a touched file packs them all again. Atelier Astra's 679 pictures took about a minute from scratch, on a busy computer.
-- **Branching code in `(:extendedCode)` is slow, and gets slower faster than it grows.** The usual case is a lookup table written as functions of `if`s that return numbers. `mj build` prints `warning [slow-build]` when a build passes a minute and the app holds a lot of it.
+| App | First build | Again, `bin/` kept | What costs |
+| --- | ---: | ---: | --- |
+| WristQuake (2,702 pictures) | 27 s | 4 s (1.3 s warm) | Pictures |
+| Atelier Astra (679 pictures, big tables) | 59 s | 30 s | Both |
+| Vitrine, before its seven huge `draw` functions were split | 47 s | 44 s | Big functions |
 
-**Storing such a table as data is a trade, not a free win.** The same 192 tables of 720 numbers, built side by side on one computer:
+- **Keep `bin/`.** The compiler stores each packed picture in `gen/` beside the PRG and reuses it. Deleting `bin/`, building to a new `--out` folder, a new clone or worktree, or touching the files packs them all again, and takes 4 to 6 GB of memory for these apps.
+- **Split big functions.** The time grows with about the square of the branches in one function. The total amount of code hardly matters.
+
+| 4,000 `if`s, or numbers in array literals | Build |
+| --- | ---: |
+| 4,000 `if`s in 1 function | 33 s to over 50 s |
+| 4,000 `if`s in 8 functions | 6 s |
+| 4,000 `if`s in 80 functions | 3 s |
+| 8,000 plain statements in 1 function | 6 s |
+| 80,000 numbers in 1 array literal | over 60 s |
+| 80,000 numbers in 80 array literals | 9 s |
+
+`mj build` prints `warning [slow-build]` after 10 s if the app holds such functions or arrays, and names them. To split a long run of `if`s, move each group into a function of its own and call those in order. For a lookup, let the first function pick a part by range.
+
+**Splitting costs a little frame time**, so use the largest parts that build fast enough in code that runs every frame. Vitrine's `draw` functions, split two ways and built side by side, drew the same pictures for all seven models:
+
+| Vitrine | First build | Its axe, bytecode a frame in mj |
+| --- | ---: | ---: |
+| Whole functions | 54 s | 21.4 ms |
+| 32 `if`s a part | 20 s | 21.8 ms |
+| 8 `if`s a part | 16 s | 23.1 ms |
+
+Those parts take 22 arguments each. Each call also uses stack, so check `mj lint --stack-report` in deep code.
+
+**These don't make builds faster:** `-O` levels (a release build comes out the same from `-O 2` up), turning type checks off, leaving out types, more or fewer source files, or dropping `(:extendedCode)`.
+
+**Many builds at once** cost more than one slow one. Checkouts on the same SDK and mj version share one warm compiler, about 0.6 GB when idle and up to 6 GB, which stays for 15 minutes after its last build. It takes one build at a time, and a build that has waited 10 s runs in a compiler of its own.
+
+**Storing a table as data is another way out, but a trade.** Split the functions first. The same 192 tables of 720 numbers, built side by side on one computer:
 
 | Where the numbers are | Build | App memory | On the watch |
 | --- | ---: | --- | --- |

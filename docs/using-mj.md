@@ -49,11 +49,10 @@ When one callback copies buffer A into B, clears A and draws B back into A, mj r
 
 When a `compress="true"` bitmap takes at least as many bytes as its raw pixels, mj reports a `hazard` at load. It names the resource and both sizes. [MJ Film](../WATCH-PERF.md#compresstrue-noise-ends-the-app) crashed drawing noise packed this way. mj still draws compressed images as grey placeholders.
 
-**Another watch.** `mj build` reads the app's manifest: it builds for the fenix 9 Pro when the manifest lists it, otherwise the first watch listed, and says so (`[device] venu3, the first watch in manifest.xml`). Each build writes the watch it was for beside the PRG (`<App>.prg.mj.json`), and `run`, `shot`, `record`, `perf`, `prof`, `lint` and `diff` simulate that watch, so a PRG never runs on a screen it wasn't built for. `--device ID` picks any watch whose device files are installed (Garmin's SDK Manager downloads them; `mj doctor` lists them). What carries over to another watch:
+**Another watch.** `mj build` reads the app's manifest: it builds for the fenix 9 Pro when the manifest lists it, otherwise the first watch listed, and says so (`[device] venu3, the first watch in manifest.xml`). Each build writes the watch it was for beside the PRG (`<App>.prg.mj.json`), and `run`, `shot`, `record`, `perf`, `prof`, `lint` and `diff` simulate that watch, so a PRG never runs on a screen it wasn't built for. `--device ID` picks any watch whose device files are installed (Garmin's SDK Manager downloads them; `mj doctor` lists them). [Which watches work](watches.md) lists them. What carries over to another watch:
 
-- **Works:** its screen size, shape and colours, fonts, memory limits, touch, API level and firmware gaps, so the app looks and fails as it would there.
-- **A guess:** timings. Only the fenix 9 Pro has been measured, so another watch borrows its costs (with WristBench CPU/memory/I/O scaling in `profiles/scaling.json` where outside benchmark noise), and every timing says so (`costsFrom`). Read fps and frame ms as relative: faster or slower than before, not what that watch will show.
-- **Missing:** measured timings for watches other than the fenix 9 Pro. Measuring another watch's own costs needs MJ Probe run on that watch.
+- **Works:** its screen size, shape and colours, fonts, memory limits, touch, API level and firmware gaps, so the app looks and fails as it would there. The SDK gives no graphics pool size for a few watches (the fenix 7 Pro models without Wi-Fi): mj says so, and never refuses them a BufferedBitmap.
+- **Measured or a guess:** timings. The [measured watches](../profiles/README.md) have their own. Any other watch borrows the fenix 9 Pro's costs (with WristBench CPU/memory/I/O scaling in `profiles/scaling.json` where outside benchmark noise), and every timing says so (`costsFrom`). Read its fps and frame ms as relative: faster or slower than before, not what that watch will show. To measure a watch, [run MJ Probe on it](accuracy.md#watch-experiments-in-one-place-mj-lab).
 
 ## In Docker or CI
 
@@ -85,3 +84,15 @@ docker run --rm --network=none -v "$PWD":/app -w /app mj-ciq sh -c 'mj build . &
 - **amd64 only.** On Apple Silicon, run it under Rosetta (with Colima: `colima start --vm-type vz --vz-rosetta`). A build takes 6–9 s there, against under 1 s on the Mac with the compiler warm. Garmin's Linux simulator also prints three lines of `fixtures/semantics` differently from the one on macOS (`fmt.dBigFloat`, `dbl.toNumberSat` and `loc.lon200`); mj prints the same lines on both.
 
 **Keep the image to yourself.** It holds Garmin's SDK, device files and fonts, and Garmin's licence doesn't let you pass them on, so don't push it to a public registry. monkeyjump itself ships none of them.
+
+## Keep mj up to date
+
+An old `mj` can pass an app that the watch refuses. So `mj` fetches `main` from its own repository once an hour, in the background, and every command prints `OLD MJ` with the number of commits while it is behind. `mj update` brings it up to `main` and installs its packages. It stops if you have uncommitted changes or commits of your own. Set `MJ_NO_UPDATE_CHECK=1` to turn the check and the fetch off.
+
+If a repository holds a copy of mj instead of a clone, put an `mj-copy.json` beside its `package.json`:
+
+```json
+{ "commit": "the full hash of the mj commit it was copied from", "own": ["demos", "README.md"] }
+```
+
+`own` lists what `mj update` leaves alone. In the copy, `bun src/cli.ts update` merges what changed in mj since that commit with the copy's own edits, and names the files where both changed the same lines. Test the result, then commit it.

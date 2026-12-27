@@ -5,17 +5,17 @@ import { OP, OP_GETFIELDK_PRIM, OP_NAMES } from "../vm/vm.ts";
 import type { BytecodeFunction } from "./bytecode.ts";
 import type { Finding } from "./lint.ts";
 
-const PATTERNS = {
+export const PATTERNS = {
   "field-read": "Cache in a local before the loop if the field stays unchanged across calls.",
   "method-lookup": "Move or batch the call if possible. For hot app helpers, consider inlining.",
   "loop-condition": "Cache a stable bound before the loop, or inline a cheap predicate.",
   "allocation": "Allocate before the loop and reuse the object or container.",
   "conversion": "Convert before the loop or keep the loop values in the target numeric type.",
   "string-concat": "Defer string construction until after the loop or build the text less often.",
-  "dictionary-write": "Update outside the loop or use indexed storage for fixed keys.",
+  "dictionary-write": "Write an entry only when its value changes, or use indexed storage for fixed keys.",
 };
 
-type Pattern = keyof typeof PATTERNS;
+export type Pattern = keyof typeof PATTERNS;
 
 interface Loop {
   header: number;
@@ -30,22 +30,29 @@ export interface PerfFinding extends Finding {
   count: number;
   loopDepth: number;
   usPerIteration: number;
+  source: { pattern: Pattern; name: string; pc: number; pcs: number[] };
 }
 
 const LOOKUP = new Set<number>([OP.GETFIELDK, OP.GETLOCALFIELD]);
 const ALLOC = new Set<number>([OP.NEWARRAY, OP.NEWDICT, OP.NEWBYTES, OP.NEWOBJECT, OP.PUSHARRAY, OP.PUSHDICT, OP.PUSHBYTES]);
 const END_GUARD = new Set<number>([OP.SETLOCAL, OP.SETFIELD, OP.SETINDEX, OP.SETINDEXKEEP, OP.POP]);
 
-function fieldEffects(functions: BytecodeFunction[]): Map<number, Set<number | undefined>> {
+type Call = BytecodeFunction["calls"] extends Map<number, infer C> ? C : never;
+export type Targets = (call: Call) => number[] | "anything";
+
+export function fieldEffects(functions: BytecodeFunction[], targetsOf: Targets = ({ target }) => target === undefined ? [] : [target]): Map<number, Set<number | undefined>> {
   const writes = new Map<number, Set<number | undefined>>();
   const callers = new Map<number, Set<number>>();
   for (const fn of functions) {
     writes.set(fn.pc, new Set([...fn.writes.values()].map((write) => write.sym)));
-    for (const { target } of fn.calls.values()) {
-      if (target === undefined) continue;
-      const parents = callers.get(target) ?? new Set<number>();
-      parents.add(fn.pc);
-      callers.set(target, parents);
+    for (const call of fn.calls.values()) {
+      const targets = targetsOf(call);
+      if (targets === "anything") writes.get(fn.pc)!.add(undefined);
+      else for (const target of targets) {
+        const parents = callers.get(target) ?? new Set<number>();
+        parents.add(fn.pc);
+        callers.set(target, parents);
+      }
     }
   }
   const pending = new Set(writes.keys());
@@ -143,15 +150,16 @@ export function lintPerformance(
     const within = new Map<number, Loop>();
     for (const loop of loops) for (const pc of loop.body) if (!within.has(pc)) within.set(pc, loop);
     const grouped = new Map<string, {
-      pattern: Pattern; name: string; at: string; loopDepth: number; count: number; us: number;
+      pattern: Pattern; name: string; at: string; loopDepth: number; count: number; us: number; pcs: number[];
     }>();
-    const add = (pc: number, pattern: Pattern, name: string, us: number) => {
+    const add = (pc: number, pattern: Pattern, name: string, us: number, pcs = [pc]) => {
       const loop = within.get(pc);
       if (!loop) return;
       const at = where(pc);
       const key = JSON.stringify([loop.header, at, pattern, name]);
-      const hit = grouped.get(key) ?? { pattern, name, at, loopDepth: loop.depth, count: 0, us: 0 };
+      const hit = grouped.get(key) ?? { pattern, name, at, loopDepth: loop.depth, count: 0, us: 0, pcs: [] };
       hit.count++;
+      hit.pcs.push(...pcs);
       hit.us += us;
       grouped.set(key, hit);
     };
@@ -162,10 +170,11 @@ export function lintPerformance(
       const lookupUs = lookup ? cost(call.primitive && LOOKUP.has(lookup.op) ? OP_GETFIELDK_PRIM : lookup.op) : 0;
       const dispatchUs = lookupUs + cost(byPc.get(pc)!.op);
       const nativeUs = call.native ? costs[call.native]?.us ?? 0 : 0;
-      if (guards.has(pc)) add(pc, "loop-condition", label, dispatchUs + nativeUs);
-      else if (call.conversion) add(pc, "conversion", label, dispatchUs + nativeUs);
+      const pcs = call.lookup === undefined ? [pc] : [call.lookup, pc];
+      if (guards.has(pc)) add(pc, "loop-condition", label, dispatchUs + nativeUs, pcs);
+      else if (call.conversion) add(pc, "conversion", label, dispatchUs + nativeUs, pcs);
       else if (call.native === "Dictionary.put" || call.native === "Dictionary.remove") {
-        add(pc, "dictionary-write", call.native, dispatchUs + nativeUs);
+        add(pc, "dictionary-write", call.native, dispatchUs + nativeUs, pcs);
       } else if (lookup && LOOKUP.has(lookup.op) && !call.primitive) {
         add(lookup.pc, "method-lookup", label, lookupUs);
       }
@@ -189,7 +198,7 @@ export function lintPerformance(
       const borrowed = profile.id === profile.costsFrom ? "" : ` using ${profile.costsFrom} costs`;
       findings.push({
         severity: "warn", rule: `perf-${hit.pattern}`, at: hit.at, function: fn.qualified,
-        count: hit.count, loopDepth: hit.loopDepth, usPerIteration,
+        count: hit.count, loopDepth: hit.loopDepth, usPerIteration, source: { pattern: hit.pattern, name: hit.name, pc: fn.pc, pcs: hit.pcs },
         message: `${fn.qualified}: ${hit.pattern} ${hit.name}, ${hit.count} ×, ~${usPerIteration.toFixed(2)} µs/iteration (loop depth ${hit.loopDepth}${borrowed}). ${PATTERNS[hit.pattern]}`,
       });
     }

@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildCold } from "../src/build/build.ts";
+import { newApp } from "../src/app/new.ts";
+import { buildAsync, buildCold } from "../src/build/build.ts";
 import { lint } from "../src/lint/lint.ts";
 import { parsePrg } from "../src/prg/reader.ts";
 import { enrichPrg } from "../src/prg/debugxml.ts";
@@ -117,6 +119,124 @@ describe("web fixture", () => {
     expect(line(lines, "header.number")).toBe("header.number = -200 null");
     expect(line(lines, "badurl")).toBe("badurl = -300 null");
   }, 60_000);
+});
+
+describe("replies and messages", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "mj-web-"));
+  let prg = "";
+  beforeAll(async () => {
+    const dir = join(tmp, "talk");
+    newApp(dir, { name: "Talk", devices: [DEFAULT_DEVICE] });
+    for (const name of ["manifest.xml", "manifest-debug.xml"]) {
+      const file = join(dir, name);
+      writeFileSync(file, readFileSync(file, "utf8").replace("<iq:permissions/>", '<iq:permissions><iq:uses-permission id="Communications"/></iq:permissions>'));
+    }
+    writeFileSync(join(dir, "source", "TalkView.mc"), `import Toybox.Communications;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
+import Toybox.WatchUi;
+class Sent extends Communications.ConnectionListener {
+    function initialize() { ConnectionListener.initialize(); }
+    function onComplete() as Void { System.println("sent"); }
+    function onError() as Void { System.println("failed"); }
+}
+class TalkView extends WatchUi.View {
+    function initialize() { View.initialize(); }
+    function fractions() as Void { Communications.makeWebRequest("https://talk.test/fractions", null, {}, method(:onFractions)); }
+    function onFractions(code as Number, data as Dictionary or String or Null) as Void {
+        var d = data as Dictionary;
+        System.println(d["tenth"] == 0.1f);
+        System.println((d["big"] as Float).toNumber());
+    }
+    function hearOne() as Void { Communications.registerForPhoneAppMessages(method(:onOne)); }
+    function onOne(msg as Communications.PhoneAppMessage) as Void {
+        System.println("heard " + msg.data);
+        Communications.registerForPhoneAppMessages(null);
+    }
+    function send() as Void { Communications.transmit("hi", null, new Sent()); }
+    function ask() as Void { Communications.makeWebRequest("https://talk.test/ask", null, {}, method(:onCode)); }
+    function onCode(code as Number, data as Dictionary or String or Null) as Void { System.println("code " + code); }
+    function hearAll() as Void { Communications.registerForPhoneAppMessages(method(:onMessage)); }
+    function onMessage(msg as Communications.PhoneAppMessage) as Void { System.println("heard " + msg.data); }
+    function signIn() as Void {
+        Communications.registerForOAuthMessages(method(:onSignIn));
+        Communications.makeOAuthRequest("https://talk.test/in", {}, "https://talk.test/done", Communications.OAUTH_RESULT_TYPE_URL, {"code" => "code"});
+    }
+    function onSignIn(msg as Communications.OAuthMessage) as Void { System.println("signed in"); }
+    function form() as Void { Communications.makeWebRequest("https://talk.test/form", null, {:responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_URL_ENCODED}, method(:onForm)); }
+    function onForm(code as Number, data as Dictionary or String or Null) as Void {
+        var d = data as Dictionary;
+        System.println(code + " " + d["rate"] + " " + d["name"] + " " + d["odd"]);
+    }
+    function sendOdd() as Void { Communications.transmit(['"', Math.sqrt(-1.0), 2.5, {'"' => 'a'}], null, new Sent()); }
+    function lteOn() as Void { Communications.enableConnection({:type => Communications.CONNECTION_TYPE_LTE, :updateCallback => method(:onLte)}); }
+    function lteOff() as Void { Communications.disableConnection(null); }
+    function onLte(info as {:type as Communications.ConnectionType, :connected as Boolean, :errorCode as Communications.LteConnectionStatus or Null}) as Void { if (info[:connected] == true) { System.println(System.getTimer()); } }
+    function press() as Void {}
+}
+`);
+    const built = await buildAsync(dir, {});
+    if (!built.ok) throw new Error(built.raw);
+    prg = built.prg;
+  }, 120_000);
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+  const talk = (script: string, options: { phone?: PhoneOptions; lte?: PhoneOptions } = { phone: { routes: [] } }) => {
+    const s = new Session(prg, { logFile: false, ...options }), sent: string[] = [];
+    s.sim.onTransmit = (json) => sent.push(json);
+    s.start().run(script);
+    expect(s.sim.crash).toBeNull();
+    return { s, sent, said: s.sim.log.map((l) => l.text) };
+  };
+
+  test("a fraction in a JSON reply has a Float's 32 bits", () => {
+    const routes = [{ url: "https://talk.test/fractions", contentType: "application/json", text: '{"tenth": 0.1, "big": 16777217.0}' }];
+    expect(talk("call view.fractions; wait 3s", { phone: { routes } }).said).toEqual(["true", "16777216"]);
+  });
+
+  test("a message waits when the one before it made the app stop listening", () => {
+    expect(talk("message 1; message 2; wait 2s; call view.hearOne; wait 1s").said).toEqual(["heard 1"]);
+    expect(talk("message 1; message 2; wait 2s; call view.hearOne; wait 1s; message 3; wait 2s; call view.hearOne; wait 1s; call view.hearOne; wait 1s").said).toEqual(["heard 1", "heard 2", "heard 3"]);
+  });
+
+  test("phone off loses what is on its way to the phone or from it", () => {
+    const sending = talk("call view.send; phone off; wait 3s");
+    expect(sending.said).toEqual(["failed"]);
+    expect(sending.sent).toEqual([]);
+    expect(talk("call view.send; wait 3s; phone off; wait 3s").said).toEqual(["sent"]);
+    const hearing = talk("call view.hearAll; message 1; phone off; wait 3s; phone on; message 2; wait 3s");
+    expect(hearing.said).toEqual(["heard 2"]);
+    expect(hearing.s.sim.warnings.some((w) => w.text.includes("lost"))).toBe(true);
+    const back = talk("call view.hearAll; message 1; call view.send; phone off; wait 1ms; phone on; wait 3s");
+    expect(back.said).toEqual(["failed"]);
+    expect(back.sent).toEqual([]);
+    const phone = { routes: [], oauth: { code: "abc" } };
+    expect(talk("call view.signIn; phone off; phone on; wait 3s", { phone }).said).toEqual([]);
+    expect(talk("call view.ask; phone off; phone on; wait 3s", { phone: { routes: [{ url: "*", json: {} }] } }).said).toEqual(["code -104"]);
+    expect(talk("call view.ask; wait 3s", { phone: { routes: [{ url: "*", json: {} }] } }).said).toEqual(["code 200"]);
+    expect(talk("call view.signIn; phone off; wait 3s", { phone }).said).toEqual([]);
+    expect(talk("call view.signIn; wait 3s", { phone }).said).toEqual(["signed in"]);
+  });
+
+  test("a % that starts no escape in a form reply stays as it is", () => {
+    const routes = [{ url: "https://talk.test/form", contentType: "application/x-www-form-urlencoded", text: "rate=100%&name=caf%C3%A9%21&odd=%zz%2" }];
+    expect(talk("call view.form; wait 3s", { phone: { routes } }).said).toEqual(["200 100% café! %zz%2"]);
+  });
+
+  test("what transmit sends is always JSON", () => {
+    const { sent } = talk("call view.sendOdd; wait 3s");
+    expect(sent.map((json) => JSON.parse(json))).toEqual([['"', null, 2.5, { '"': "a" }]]);
+  });
+
+  test("LTE turned off and on while searching starts its search again", () => {
+    const connectedMs = (script: string) => talk(`${script}; wait 20s`, { lte: { routes: [] } }).said.map(Number);
+    const [alone] = connectedMs("call view.lteOn");
+    const again = connectedMs("call view.lteOn; wait 2s; call view.lteOff; call view.lteOn");
+    expect(again.length).toBe(1);
+    expect(again[0]! - alone!).toBeGreaterThanOrEqual(2000);
+    expect(again[0]! - alone!).toBeLessThan(2100);
+  });
 });
 
 describe("web lint rules", () => {

@@ -2,7 +2,6 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, resolve } from "node:path";
 import { buildCold } from "../build/build.ts";
 import { deviceRun } from "../device/mtp.ts";
-import { Font } from "../gfx/font.ts";
 import { expandGridLines, fitCosts, kv, parseProbeLog, sameFirmware, type LoopResult, type OpCounts, type ProbeLog, type WatchFirmware } from "../probe/fit.ts";
 import { opClass } from "../sim/op-class.ts";
 import { burstResults } from "../probe/burst.ts";
@@ -14,8 +13,9 @@ import { Session } from "../session.ts";
 import { OP_COUNT } from "../vm/vm.ts";
 import { BENCHES } from "../lab/benches.ts";
 import { SPEED_COSTS } from "../lab/speedfit.ts";
+import { deviceOfPart } from "../device/firmware.ts";
 import { DECODE_COST, DEFAULT_DEVICE, WATCH_LOG_KB, keptFromFirmware, loadProfile, olderTimings, type Cost } from "../sim/profile.ts";
-import { isPrimNative } from "../sim/sim.ts";
+import { isPrimNative, type Simulator } from "../sim/sim.ts";
 
 const PRG = join(PROBE_DIR, "bin", "MJProbe.prg");
 // Both compile passes go here; PRG is replaced only once a build passes the
@@ -31,6 +31,7 @@ export function probeBuild(build: string): { prg: string; loops: string[] } | nu
   const loops = prg && loopNamesOf(prg);
   return loops ? { prg, loops } : null;
 }
+const builtFor = (prg: string) => (existsSync(prg + ".device") ? readFileSync(prg + ".device", "utf8").trim() : DEFAULT_DEVICE);
 const buildIdOf = (prg: string) => (existsSync(prg + ".build") ? readFileSync(prg + ".build", "utf8").trim() : undefined);
 const ranBuild = (log: { info: string[] }) => log.info.map((l) => /build ([0-9a-f]+)/.exec(l)?.[1]).find(Boolean);
 const RISKY_PRG = join(RISKY_DIR, "bin", "MJRisk.prg");
@@ -129,6 +130,11 @@ export function printProbeCompare(watchText: string, simText: string, device: st
   }
 }
 
+export function mustFinish({ crash, log }: Pick<Simulator, "crash" | "log">, lastLine: string, what: string) {
+  if (crash) throw new Error(`${what} crashed in the simulator: ${crash.kind}: ${crash.detail} (${crash.stack[0]})`);
+  if (!log.some((l) => l.text === lastLine)) throw new Error(`${what} did not finish in the simulator`);
+}
+
 async function buildProbe(device: string) {
   setProbeDevice(device);
   const suite = probeSuite(device);
@@ -146,11 +152,10 @@ async function buildProbe(device: string) {
   const worst = s.sim.maxCb;
   console.log(`compiled ${STAGE} in ${r.ms} ms: ${suite.loops.length} loops + once/async tests + ${suite.cards.length} cards`);
   console.log(`simulated run: ${(s.sim.clock / 1e6).toFixed(0)} s watch time, worst callback ${worst.ops} bytecodes (${Math.round((worst.ops / limit) * 100)}% of the ${limit} watchdog) in ${worst.label}`);
-  if (s.sim.crash) throw new Error(`the probe crashes in the simulator: ${s.sim.crash.kind}: ${s.sim.crash.detail} (${s.sim.crash.stack[0]})`);
-  if (!s.sim.log.some((l) => l.text === "#I done")) throw new Error("the probe did not finish in the simulator");
+  mustFinish(s.sim, "#I done", "the probe");
   if (worst.ops > limit * WATCHDOG_SHARE) throw new Error(`refusing to build: a callback uses ${worst.ops} bytecodes, over ${WATCHDOG_SHARE * 100}% of the watchdog`);
   s.sim.runUntil(s.sim.clock + 1800e6, () => s.sim.log.some((l) => l.text === "#B all done"));
-  if (!s.sim.log.some((l) => l.text === "#B all done")) throw new Error("the benches did not finish in the simulator");
+  mustFinish(s.sim, "#B all done", "the benches");
   const simLog = s.sim.log.map((l) => l.text).join("\n");
   const expanded = expandGridLines(simLog, suite.gridCaseNames);
   const frames = parseProbeLog(simLog, suite.gridCaseNames).async.frameBank ?? [];
@@ -197,7 +202,7 @@ function reportFirmwareChange(device: string, prev: { measuredOn: WatchFirmware;
   console.log("");
 }
 
-const FITTED_SECTIONS = ["fontPx", "memSizes", "limits"] as const;
+const FITTED_SECTIONS = ["limits"] as const;
 type Fitted = Record<(typeof FITTED_SECTIONS)[number], Record<string, unknown>>;
 type Carried = Record<string, Partial<Record<keyof Fitted, string[]>>>;
 
@@ -214,17 +219,6 @@ export function carriedOver(prev: { measuredOn?: WatchFirmware; olderFirmware?: 
   return Object.keys(out).length ? out : undefined;
 }
 
-type Once = Record<string, string[]>;
-
-// Bytes each heap test used. The allocator sometimes takes a whole block inside one, on a different test each run, and
-// never gives a test less than it needs: the least over the runs on one firmware is the test's own.
-export function leastHeap(once: Once, before?: Once): Record<string, number> {
-  const tests = (o: Once) => Object.entries({ ...(o.memory ?? []).map(kv).find((x) => x.obj200), ...(o.memSizes ?? []).map(kv)[0] }).map(([k, v]) => [k, Number(v)] as const).filter(([, v]) => Number.isFinite(v));
-  const out: Record<string, number> = Object.fromEntries(tests(once));
-  for (const [k, v] of before ? tests(before) : []) if (k in out) out[k] = Math.min(out[k]!, v);
-  return out;
-}
-
 // MJ Film measures decoding by packing, size and content; the probe has a few images of each. On the film's firmware its numbers stay.
 export function filmCosts(prev: { costs?: Record<string, Cost>; facts?: { decodeFirmware?: string } }, firmware: string | undefined): Record<string, Cost> {
   if (!firmware || prev.facts?.decodeFirmware !== firmware) return {};
@@ -237,6 +231,21 @@ export function speedCosts(prev: { costs?: Record<string, Cost>; facts?: { speed
   return Object.fromEntries(Object.entries(prev.costs ?? {}).filter(([k]) => k in SPEED_COSTS));
 }
 
+function refuseOtherWatch(logPath: string, log: ProbeLog, device: string) {
+  const build = ranBuild(log), pushed = build && [PRG, PUSHED].find((p) => existsSync(p) && buildIdOf(p) === build);
+  const ranOn = (log.partNumber && deviceOfPart(log.partNumber)) || device, madeFor = pushed ? builtFor(pushed) : device;
+  const other = ranOn !== device ? ranOn : madeFor;
+  if (other !== device) throw new Error(`${logPath} is from ${other === ranOn ? `a ${other}` : `MJ Probe built for the ${other}`}, not the ${device}: nothing was written. Read it with --device ${other}`);
+}
+
+type Saved = { facts?: Record<string, unknown>; raw?: Partial<Pick<ProbeLog, "loops" | "once" | "async">> };
+export function savedRun(prev: Saved, log: Pick<ProbeLog, "loops" | "once" | "async" | "complete">, fitted: Record<string, unknown>) {
+  if (log.complete) return { facts: { ...prev.facts, ...fitted }, raw: { loops: log.loops, once: log.once, async: log.async } };
+  const facts = { ...prev.facts, ...Object.fromEntries(Object.entries(fitted).filter(([, v]) => v !== undefined)) };
+  const loops = new Map([...(prev.raw?.loops ?? []), ...log.loops].map((l) => [l.name, l]));
+  return { facts, raw: { loops: [...loops.values()], once: { ...prev.raw?.once, ...log.once }, async: { ...prev.raw?.async, ...log.async } } };
+}
+
 function assertLogMatchesPrg(log: { info: string[] }, prg: string) {
   const ran = ranBuild(log);
   const have = buildIdOf(prg);
@@ -246,12 +255,34 @@ function assertLogMatchesPrg(log: { info: string[] }, prg: string) {
   }
 }
 
+export async function pullLog(app: string, dir: string, offline: boolean, instead = "--offline reads the copy pulled earlier"): Promise<void> {
+  if (offline) return;
+  const r = await deviceRun(["logs", app, dir]);
+  const got = r?.[`GARMIN/Apps/LOGS/${app}.TXT`];
+  if (!got || typeof got !== "object") throw new Error(`could not pull ${app}.TXT from the watch (${typeof got === "string" ? got : r?.error ?? "no result"}); ${instead}`);
+}
+
+export function otherFirmware(app: string, ran: string | undefined, profile: { measuredOn?: WatchFirmware }): string | null {
+  const have = profile.measuredOn?.firmware;
+  return ran && ran !== have ? `${app} ran on firmware ${ran}, the profile is from ${have ?? "no watch"}: profile not changed. Run and read MJ Probe first, then read this again` : null;
+}
+
+export const withoutOldLabels = (profile: { olderFirmware?: Carried }, limits: Record<string, number>) => carriedOver(profile, { limits }, false);
+
+function lastFirmwareRows(log: string): { firmware?: string; rows: string[] } {
+  const rows = log.split("\n"), on = rows.map((l) => /^#I risky device \S+ fw \[(\d+), (\d+)\]/.exec(l)).map((m) => m && `${m[1]}.${m[2]!.padStart(2, "0")}`);
+  const firmware = on.findLast(Boolean) ?? undefined;
+  const otherAt = on.findLastIndex((f) => f && f !== firmware);
+  return { firmware, rows: otherAt < 0 ? rows : rows.slice(on.findIndex((f, i) => f && i > otherAt)) };
+}
+
+const PASS_A_PATH = "pass a log path to use a copy pulled earlier";
+
 export async function probeCli(pos: string[], flags: Record<string, string | boolean>) {
   const device = (flags.device as string) ?? DEFAULT_DEVICE;
   setProbeDevice(device);
   const sub = pos[0] ?? "help";
   // Rebuild when asked, when missing, or when built for another watch.
-  const builtFor = (prg: string) => (existsSync(prg + ".device") ? readFileSync(prg + ".device", "utf8").trim() : DEFAULT_DEVICE);
   const ensure = async () => {
     if (!existsSync(PRG) || flags.rebuild || builtFor(PRG) !== device) await buildProbe(device);
   };
@@ -270,7 +301,7 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
         mkdirSync(join(ROOT, "out", "probe-pushed"), { recursive: true });
         for (const ext of ["", ".debug.xml", ".build", ".loops.json", ".device"]) if (existsSync(PRG + ext)) copyFileSync(PRG + ext, PUSHED + ext);
       }
-      console.log(r.ok ? "Unplug, lay the watch face up, open MJ Probe (starts by itself after 5 s, plays a few beeps, vibrates twice, shows test cards), wait for 'done'" + (BENCHES.length ? ` and then for the benches (${BENCHES.map((b) => b.id).join(", ")}) to finish: it says 'ALL DONE' in green` : "") + ", plug in, then: mj lab read" : "push failed");
+      console.log(r.ok ? `Unplug, lay the watch face up, open MJ Probe (starts by itself after 5 s, plays a few beeps, vibrates twice, shows test cards), wait for 'done'${BENCHES.length ? ` and then for the benches (${BENCHES.map((b) => b.id).join(", ")}) to finish: it says 'ALL DONE' in green` : ""}, plug in, then: mj lab read probe --device ${device}` : "push failed");
       return;
     }
     case "sim": {
@@ -305,8 +336,7 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
     case "compare": {
       let logPath = pos[1];
       if (!logPath) {
-        const pulled = (await deviceRun(["logs", "MJPROBE", "out/device-logs"]))?.["GARMIN/Apps/LOGS/MJPROBE.TXT"];
-        if (!pulled || typeof pulled !== "object") throw new Error(`could not pull MJPROBE.TXT from the watch (${pulled ?? "no result"}); pass a log path to use a copy pulled earlier`);
+        await pullLog("MJPROBE", "out/device-logs", false, PASS_A_PATH);
         logPath = resolve("out/device-logs/MJPROBE.TXT");
       }
       if (!existsSync(logPath)) throw new Error(`no probe log at ${logPath}`);
@@ -314,6 +344,7 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
       // match it); defaults to probe/bin/MJProbe.prg.
       const suite = probeSuite(device);
       const log = parseProbeLog(readFileSync(logPath, "utf8"), suite.gridCaseNames);
+      refuseOtherWatch(logPath, log, device);
       let prg = flags.prg ? resolve(String(flags.prg)) : PRG;
       if (flags.prg) {
         if (!existsSync(prg)) throw new Error(`no PRG at ${prg}`);
@@ -351,45 +382,9 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
       const counts = measureLoops(prg, names, device);
       const prof = loadProfile(device);
       const fit = fitCosts(log, counts, { screenPx: prof.width * prof.height, device });
-      // Fonts: match each font's em size so its height equals the watch's.
-      const fontPx: Record<number, number> = {};
-      for (const line of log.once.font ?? []) {
-        const m = /^(\d+) h=(\d+)/.exec(line);
-        if (!m) continue;
-        const i = Number(m[1]), h = Number(m[2]);
-        const spec = prof.fonts[i];
-        if (!spec || !h) continue;
-        const ours = new Font(spec).height;
-        fontPx[i] = Math.round(((spec.emPx * h) / ours) * 100) / 100;
-      }
       const outFile = join(ROOT, "profiles", `${device}.json`);
       const prev = existsSync(outFile) ? JSON.parse(readFileSync(outFile, "utf8")) : {};
       const firmwareChanged = !!(prev.measuredOn && log.firmware && !sameFirmware(prev.measuredOn, log.firmware));
-      const memSizes: Record<string, number> = {};
-      const mem = leastHeap(log.once, firmwareChanged ? undefined : prev.facts?.heapLeast ?? prev.raw?.once);
-      if (mem.obj200) {
-        const per = (k: string, n: number) => Math.max(0, Math.round(Number(mem[k]) / n));
-        memSizes.slot = per("array200", 200);
-        // array200 is one new [200]: the header is what the slots don't cover
-        memSizes.array = Math.max(0, Number(mem.array200) - 200 * memSizes.slot);
-        // ProbeThing has one field
-        memSizes.object = Math.max(0, per("obj200", 200) - memSizes.slot);
-        memSizes.string = Math.max(0, per("str200", 200) - 6);
-        memSizes.dictEntry = per("dict100", 100);
-        memSizes.boxed = per("longSlots200", 200);
-        // a 64x64 createBufferedBitmap and its .get(): two objects plus what
-        // each keeps on the app heap. The probe can't split the two; Garmin's
-        // simulator charges a kept bitmap alone 148 bytes.
-        memSizes.bufferedBitmap = Math.max(0, 148 - memSizes.object);
-        if (mem.bufbmp64) memSizes.bufferedBitmapRef = Math.max(0, Number(mem.bufbmp64) - 2 * memSizes.object - memSizes.bufferedBitmap);
-      }
-      const outer = (n: number) => (memSizes.array ?? 24) + n * (memSizes.slot ?? 5);
-      // "a" + i for i < 100: 2.9 characters on average; 40 + 1.9 for the long ones
-      if (mem.strShort && mem.strLong) {
-        const perChar = (mem.strLong - mem.strShort) / (100 * 39);
-        memSizes.string = Math.max(0, Math.round((mem.strShort - outer(100)) / 100 - 2.9 * perChar));
-      }
-      if (mem.method50) memSizes.method = Math.max(0, Math.round((mem.method50 - outer(50)) / 50));
       const t10 = log.async.timer10?.[0] ? kv(log.async.timer10[0]) : null;
       const limits: Record<string, number> = {};
       if (t10?.mean) limits.minTimerMs = Math.round(Number(t10.mean));
@@ -404,7 +399,7 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
       if (Object.keys(fromSpeed).length) console.log(`# kept MJ Speed's ${Object.keys(fromSpeed).length} costs: same firmware, and it times whole frames`);
       Object.assign(fit.costs, fromFilm, fromSpeed);
       const costs = { ...(firmwareChanged ? keptFromFirmware(prev.costs ?? {}, prev.measuredOn.firmware) : prev.costs ?? {}), ...fit.costs };
-      const carried = carriedOver(prev, { fontPx, memSizes, limits }, firmwareChanged);
+      const carried = carriedOver(prev, { limits }, firmwareChanged);
       const older = [...olderTimings(costs), ...Object.entries(carried ?? {}).flatMap(([fw, secs]) => Object.entries(secs).map(([sec, ks]) => `${sec} ${ks.join(", ")} (firmware ${fw})`))];
       if (older.length) console.log(`# not measured on this firmware, kept from an older one: ${older.join(", ")}`);
       const merged = {
@@ -415,11 +410,8 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
         olderFirmware: carried,
         info: log.info,
         costs,
-        fontPx: { ...(prev.fontPx ?? {}), ...fontPx },
-        memSizes: { ...(prev.memSizes ?? {}), ...memSizes },
         limits: { ...(prev.limits ?? {}), ...limits },
-        facts: { ...(prev.facts ?? {}), ...fit.facts, ...(mem.obj200 ? { heapLeast: mem } : {}) },
-        raw: { loops: log.loops, once: log.once, async: log.async },
+        ...savedRun(prev, log, fit.facts),
       };
       // Device settings the app sees on this watch (user settings included).
       const dev = log.once.device?.[0] ? kv(log.once.device[0]) : null;
@@ -466,7 +458,7 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
       for (const r of fit.report) console.log(`  ${r}`);
       console.log("\ncosts (µs):");
       for (const [k, c] of Object.entries(fit.costs)) console.log(`  ${k.padEnd(30)} ${String(c.us).padStart(9)} ${c.perVertex ? `+${c.perVertex}/vertex ` : ""}${c.perPixel ? `+${c.perPixel}/px ` : ""}${c.perChar ? `+${c.perChar}/char` : ""}`);
-      console.log(`\nfonts px: ${JSON.stringify(fontPx)}\nmemory sizes: ${JSON.stringify(memSizes)}\nlimits: ${JSON.stringify(limits)}`);
+      console.log(`\nlimits: ${JSON.stringify(limits)}`);
       console.log(`\nwrote ${outFile}`);
       return;
     }
@@ -478,18 +470,23 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
       if (what === "push") {
         const r = await deviceRun(["push", RISKY_PRG]);
         console.log(JSON.stringify(r, null, 2));
-        console.log(`On the watch, when you can afford a crash: open MJ Risk, press START for each test (${RISKY.length} of them). Each is meant to crash; reopen MJ Risk after each one. If the watch freezes, restart it from the controls menu's power button (never hold LIGHT: it starts an SOS). Then plug in: mj probe read-risky`);
+        console.log(`On the watch, when you can afford a crash: open MJ Risk, press START for each test (${RISKY.length} of them). Each is meant to crash; reopen MJ Risk after each one. If the watch freezes, restart it from the controls menu's power button (never hold LIGHT: it starts an SOS). Then plug in: mj probe read-risky --device ${device}`);
       }
       return;
     }
     case "read-risky": {
       let logPath = pos[1];
       if (!logPath) {
-        await deviceRun(["logs", "MJRISK", "out/device-logs"]);
+        await pullLog("MJRISK", "out/device-logs", false, PASS_A_PATH);
         logPath = resolve("out/device-logs/MJRISK.TXT");
       }
       if (!existsSync(logPath)) throw new Error(`no risky log at ${logPath}`);
-      const lines = readFileSync(logPath, "utf8").split("\n").map((l) => l.trim()).filter((l) => l.startsWith("#R"));
+      const outFile = join(ROOT, "profiles", `${device}.json`);
+      const prev = existsSync(outFile) ? JSON.parse(readFileSync(outFile, "utf8")) : {};
+      const { firmware, rows } = lastFirmwareRows(readFileSync(logPath, "utf8"));
+      const moved = existsSync(outFile) && otherFirmware("MJ Risk", firmware, prev);
+      if (moved) throw new Error(moved);
+      const lines = rows.map((l) => l.trim()).filter((l) => l.startsWith("#R"));
       const lastOk = (re: RegExp) => {
         let v: number | null = null;
         for (const l of lines) {
@@ -557,9 +554,7 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
         lines: lines.length,
       };
       console.log(JSON.stringify(res, null, 2));
-      const outFile = join(ROOT, "profiles", `${device}.json`);
-      const prev = existsSync(outFile) ? JSON.parse(readFileSync(outFile, "utf8")) : {};
-      const limits = { ...(prev.limits ?? {}) };
+      const limits: Record<string, number> = {};
       const w = res.watchdog as any;
       // The watch brackets the limit between the last loop that survived and
       // the first that tripped. Keep the SDK's number when it falls inside
@@ -578,11 +573,11 @@ export async function probeCli(pos: string[], flags: Record<string, string | boo
       // the fenix 9 Pro, which only fits 3 + locals slots per frame out of
       // ~246 (searched in this simulator, START path included). Refit by hand
       // if these counts change: stackSlots/frameSlots in the profile.
-      delete limits.maxCallDepth;
       const small = Math.max(0, ...overflows.map((o) => o.appFrames)), wide = Math.min(Infinity, ...overflows.map((o) => o.appFrames));
       if (small === 49 && wide === 14) Object.assign(limits, { stackSlots: 246, frameSlots: 2 });
       else if (overflows.length) console.log(`kept stackSlots/frameSlots: this CIQ_LOG.YML has overflows at ${[...new Set(overflows.map((o) => o.appFrames))].join(", ")} app frames, not the stack/stackWide pair (49 and 14) the calibration came from. bigFrame checks it: the model runs 220 locals and overflows at 230.`);
-      writeFileSync(outFile, JSON.stringify({ ...prev, limits, risky: res }, null, 2));
+      const { maxCallDepth: _, ...kept } = prev.limits ?? {};
+      writeFileSync(outFile, JSON.stringify({ ...prev, olderFirmware: withoutOldLabels(prev, limits), limits: { ...kept, ...limits }, risky: res }, null, 2));
       console.log(`wrote limits to ${outFile}: ${JSON.stringify(limits)}`);
       return;
     }

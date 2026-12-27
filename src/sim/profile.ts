@@ -12,7 +12,7 @@ import { applyBoost, parseBoost, type Boost } from "./boost.ts";
 import type { FontSpec } from "../gfx/font.ts";
 import type { Packing } from "./resources.ts";
 
-// The only watch measured so far. A fork may change DEFAULT_DEVICE, but not whose costs others borrow.
+// A fork may change DEFAULT_DEVICE, but not whose costs others borrow.
 export const MEASURED_DEVICE = "fenix9pro51mm";
 export const DEFAULT_DEVICE: string = MEASURED_DEVICE;
 
@@ -223,6 +223,7 @@ export interface Profile {
   touch: boolean;
   bpp: number;
   display: string; // compiler.json displayType: "amoled", "mip", ...
+  partNumber: string;
   channelBits: [number, number, number]; // R, G, B bits the panel shows
   buttons: DeviceButton[];
   timingTier: TimingTier;
@@ -251,7 +252,6 @@ export interface Profile {
   memoryTotal?: number; // totalMemory the app sees on the watch
   sensor: { minListenerPeriodS: number; maxListeners: number; maxAccelRate: number };
   audio: { sources: number; queuesTones: boolean };
-  memSizes?: Record<string, number>; // per-kind object sizes measured by the probe
   facts?: Record<string, unknown>; // raw probe findings (timers, sensors, fonts...)
   screenKept?: boolean; // does the screen keep the last frame between onUpdates? undefined: not measured
   longShift: LongShiftRule;
@@ -526,11 +526,16 @@ export function hasButton(p: Pick<Profile, "buttons">, key: string): boolean {
   return true;
 }
 
+export const MISSING_FONT = "Missing Font";
+export const GET_FONTS = "Download this watch in Garmin's SDK Manager to get its fonts";
+
 export function loadProfile(deviceId = DEFAULT_DEVICE, overrides: Partial<Profile> = {}): Profile {
   const p = loadMeasuredProfile(deviceId, overrides);
   const boost = parseBoost(process.env.MJ_BOOST);
   return boost ? applyBoost(p, boost) : p;
 }
+
+const GRAPHICS_POOL_SINCE = "4.0.0";
 
 function loadMeasuredProfile(deviceId: string, overrides: Partial<Profile>): Profile {
   requireDevice(deviceId);
@@ -541,15 +546,14 @@ function loadMeasuredProfile(deviceId: string, overrides: Partial<Profile>): Pro
   const ppi = sim.ppi ?? 310;
   const ww = (sim.fonts as any[]).find((f) => f.fontSet === "ww")?.fonts ?? [];
   const byName = new Map<string, any>(ww.map((f: any) => [f.name, f]));
-  const gaps: string[] = [];
+  const gaps: string[] = [], missingFonts = new Set<string>();
   const fontFor = (name: string): FontEntry => {
     const f = byName.get(name) ?? byName.get("small");
     const ttf = join(fontsDir, `${f.filename}.ttf`);
     if (existsSync(ttf) && f.size) return { file: ttf, emPx: (f.size * ppi) / 72 };
     const cft = join(fontsDir, `${f.filename}.cft`);
     if (existsSync(cft)) return { file: cft, emPx: 0 };
-    const gap = `missing system font file ${f.filename}`;
-    if (!gaps.includes(gap)) gaps.push(gap);
+    missingFonts.add(f.filename);
     return { file: cft, emPx: 0 };
   };
   const fonts: FontEntry[] = FONT_ORDER.map(fontFor);
@@ -559,6 +563,7 @@ function loadMeasuredProfile(deviceId: string, overrides: Partial<Profile>): Pro
   }
   fonts.push(fontFor("glanceFont"), fontFor("glanceNumberFont"));
   for (const n of ["auxiliaryFont1", "auxiliaryFont2"]) fonts.push(fontFor(n));
+  if (missingFonts.size) gaps.push(`missing system fonts, so the app crashes if it uses one: ${[...missingFonts].join(", ")}. ${GET_FONTS}`);
   const memory: Record<string, number> = {};
   for (const t of compiler.appTypes) memory[t.type] = t.memoryLimit;
   const part = compiler.partNumbers?.[0];
@@ -593,9 +598,10 @@ function loadMeasuredProfile(deviceId: string, overrides: Partial<Profile>): Pro
   const { raw: plain, ...packed } = DECODE_COST;
   if (costs[plain]) for (const key of Object.values(packed)) costs[key] ??= { ...costs[plain], source: "estimate", note: "Extrapolated from the default bitmap packing until MJ Film measures this one." };
   if (cal.facts?.missingLetter === "space") for (const font of fonts) font.missingIsSpace = true;
-  for (const [i, px] of Object.entries(cal.fontPx ?? {})) if (fonts[Number(i)]) fonts[Number(i)]!.emPx = px as number;
   const buttons = parseButtons(sim.keys, sim.display.location);
   const ciqVersion: string = part?.connectIQVersion ?? "6.0.0";
+  const graphicsPool: number = cal.limits?.graphicsPool ?? sim.graphicsResourcePoolSize ?? 0;
+  if (!graphicsPool && cmpVersion(ciqVersion, GRAPHICS_POOL_SINCE) >= 0) gaps.push("the SDK gives no size for its graphics pool, so mj never runs out of it: an app that makes too many BufferedBitmaps runs here and can stop on the watch");
   const hasTtf = fonts.some((f) => f.file.endsWith(".ttf"));
   const timingTier: TimingTier = costsFrom === deviceId ? "measured" : cmpVersion(ciqVersion, "6.0.0") >= 0 || hasTtf ? "same-generation" : "older-generation";
   return {
@@ -615,10 +621,11 @@ function loadMeasuredProfile(deviceId: string, overrides: Partial<Profile>): Pro
     memory,
     watchdogCount: cal.limits?.watchdogCount ?? sim.watchdogCount ?? 120000,
     sdkWatchdogCount: sim.watchdogCount ?? 120000,
-    graphicsPool: cal.limits?.graphicsPool ?? sim.graphicsResourcePoolSize ?? 0,
+    graphicsPool,
     sdkGraphicsPool: sim.graphicsResourcePoolSize ?? 0,
     storageCapacity: sim.appStorageCapacity ?? 0,
     ciqVersion,
+    partNumber: part?.number ?? "",
     firmware: `${Math.floor(fw / 100)}.${String(fw % 100).padStart(2, "0")}`,
     fonts,
     costs,
@@ -632,7 +639,6 @@ function loadMeasuredProfile(deviceId: string, overrides: Partial<Profile>): Pro
     stackSlots: cal.limits?.stackSlots,
     frameSlots: cal.limits?.frameSlots,
     memoryTotal: cal.limits?.memoryTotal,
-    memSizes: cal.memSizes,
     facts: cal.facts,
     screenKept: typeof cal.facts?.screenKeptBetweenUpdates === "boolean" ? cal.facts.screenKeptBetweenUpdates : undefined,
     longShift: cal.facts?.longShift === "signedCount" ? "signedCount" : "halves",

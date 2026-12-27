@@ -6,22 +6,29 @@ const ROOT = join(import.meta.dir, "..");
 
 /** Apps that several test files run, and the name of each one's PRG. */
 const SHARED = {
+  "controller": "Link",
+  "demos/duat": "Duat",
   "demos/raycrawl": "Ray",
   "demos/station": "Station",
+  "demos/skylark": "Skylark",
   "demos/steps": "Steps",
   "demos/tinker": "Tinker",
   "demos/tictactoe": "TicTacToe",
+  "demos/undercroft": "Undercroft",
   "fixtures/aa": "Aa",
   "fixtures/barrel": "Barrel",
   "fixtures/basic": "Basic",
+  "fixtures/cases": "Cases",
   "fixtures/complications": "Cx",
   "fixtures/extcode": "Ext",
   "fixtures/findings": "Findings",
   "fixtures/fontsheet": "FontSheet",
   "fixtures/fullpool": "Full",
   "fixtures/hazards": "Hazard",
+  "fixtures/initorder": "Outer.Init",
   "fixtures/leaks": "Leak",
   "fixtures/packing": "Packing",
+  "fixtures/pageinput": "PageInput",
   "fixtures/processes": "Proc",
   "fixtures/semantics": "Sem",
   "fixtures/sound": "Sound",
@@ -35,6 +42,8 @@ const SHARED = {
   "lab/drag": "MJDrag",
   "lab/finger": "MJFinger",
   "lab/hold": "Hold",
+  "fixtures/stored-images": "StoredImages",
+  "lab/lifecycle": "Life",
   "lab/mix": "Mix",
 } as const;
 export type SharedApp = keyof typeof SHARED;

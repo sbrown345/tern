@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { generated } from "../demos/tinker/build.ts";
 import { PRELUDE } from "../demos/tinker/companion/api.ts";
+import { type Said, spoken } from "../demos/tinker/companion/voice.ts";
 import { compile, ScriptError } from "../demos/tinker/companion/compile.ts";
 import { Session } from "../src/session.ts";
 import { sharedPrg } from "./fixtures.ts";
@@ -39,6 +40,8 @@ const same = (source: string, script?: string) => expect(onWatch().run(source, s
 
 describe("Tinker runs JavaScript as JavaScript does", () => {
   for (const [name, source] of Object.entries(PROGRAMS)) test(name, () => same(source, name.startsWith("a long run") ? "wait 20s" : undefined));
+
+  test("parseInt() takes the base it reads", () => same(`const ten = 10; console.log(parseInt("42px", 10), parseInt("7", ten));`));
 
   test("made-up programs", () => {
     let seed = 20261224;
@@ -91,6 +94,7 @@ describe("Tinker's mistakes name the line", () => {
     ["let a = 1;\nb = 2;", 2, /b isn't defined/], ["const a = 1;\na = 2;", 2, /a is a const/], ["let a = 1;\nlet a = 2;", 2, /declared twice/],
     ["\nclass A {}", 2, /class/], ["async function f() {}", 1, /async/], ["let a = (1 + ;", 1, /./], ["\n\nfetch('x');", 3, /fetch/], ["rect(1);", 1, /rect\(\) takes 4 to 5 values.*here it gets 1/],
     ["function onTap() { document.title = 1 }", 1, /document/], ["let s = 'abc", 1, /./], ["for (;;) { x: 1 }", 1, /./],
+    ['let a = "ff";\nparseInt(a, 16);', 2, /parseInt\(\) only reads base 10/], ["const base = 2;\nparseInt('101', base);", 2, /base 10/],
   ];
   for (const [source, line, says] of REFUSED) test(`refuses ${JSON.stringify(source)}`, () => {
     let wrong: unknown;
@@ -129,6 +133,54 @@ describe("Tinker's own functions", () => {
     expect(watch.run(source)).toEqual(["a,b,b 7 0 null"]);
   });
 
+  test("exit() just as what is kept is saved by itself, or as two alarms end, closes the app", () => {
+    const watch = new Watch(), { sim } = watch.session;
+    for (const ms of [4950, 5000, 5005]) {
+      const source = `const my = keep({ n: 0 }); console.log("n", my.n); my.n = 0; setTimeout(() => { my.n = ${ms}; exit(); }, ${ms});`;
+      watch.run(source, "wait 6s");
+      expect([sim.views.length, watch.run(source)]).toEqual([1, [`n ${ms}`]]);
+      watch.session.run("press back; wait 1s");
+    }
+    watch.run(`alarm("a", 3); alarm("b", 3); function onAlarm() { exit(); }`, "wait 4s");
+    expect(sim.views.length).toBe(1);
+  });
+
+  test("Back during a slow callback keeps what the callbacks before it changed, and nothing of its own", () => {
+    const source = `const my = keep({ n: 0, list: [] }), day = keepToday({ n: 0 }); console.log(my.n, my.list, day.n);
+      function onButton(name) {
+        if (name === "up") { my.n++; day.n++; my.list.push([my.n]); return; }
+        my.n = 100; my.list[0][0] = 100; my.list.push(100); day.n = 100;
+        for (let i = 0; i < 100000; i++) my.n = 100;
+      }`;
+    const watch = new Watch();
+    expect(watch.run(source, "press up; press up; press up; wait 500ms; press enter; wait 300ms; press back")).toEqual(["0  0"]);
+    expect(watch.run(source)).toEqual(["3 1,2,3 3"]);
+  });
+
+  test("Back during a slow callback keeps what came before it, also when saving fell due in the callback before", () => {
+    for (const ms of [1000, 4600]) {
+      const source = `const my = keep({ n: 0 }); console.log("start", my.n);
+        setTimeout(() => { my.n = 1; for (let i = 0; i < 3000; i++) my.n = 1; console.log("done", my.n); }, ${ms});
+        setTimeout(() => { my.n = 2; console.log("busy", my.n); for (let i = 0; i < 100000; i++) my.n = 2; }, ${ms + 100});`;
+      const watch = new Watch();
+      expect(watch.run(source, `wait ${ms + 2000}ms; press back; wait 1s`)).toEqual(["start 0", "done 1", "busy 2"]);
+      expect(watch.run(source, "wait 10ms")[0]).toBe("start 1");
+    }
+  }, 60_000);
+
+  test("?. in parentheses leaves what follows them to run", () => {
+    expect(onWatch().run("const a = null; let i = 0; console.log(a?.b.c ?? \"none\");\nconsole.log((a?.b).c);")).toEqual(["none", expect.stringMatching(/^line 2: /)]);
+    expect(onWatch().run("const a = null; function f() { console.log(\"ran\"); return 0; }\nconsole.log((a?.b)[f()]);")).toEqual(["ran", expect.stringMatching(/^line 2: /)]);
+  });
+
+  test("the first change after midnight counts for the new day", () => {
+    const source = `const day = keepToday({ n: 0 }); console.log("start", day.n); function onButton() { day.n++; console.log("now", day.n); }`;
+    const watch = new Watch();
+    watch.session.run("state time 2026-01-05T10:00");
+    expect(watch.run(source, "press up; press up; wait 1s; state time 2026-01-06T08:00; press up; wait 1s; press back")).toEqual(["start 0", "now 1", "now 2", "now 1"]);
+    expect(watch.run(source)).toEqual(["start 1"]);
+  });
+
   test("rows, buttons, choices and a grid work with keys alone, and a second screen closes with Back", () => {
     const source = `let page = 0; const cells = [0, 0, 0, 0];
       function draw() {
@@ -147,6 +199,41 @@ describe("Tinker's own functions", () => {
     expect(said).toBe("71 120 90 51.5 -0.1 111 true -1 5");
   });
 
+  test("speak() says on the watch what the compiler's rules say", () => {
+    const parts: Said[] = [0, 7, 10, 19, 20, 21, 99, 100, 101, 120, 342, 1000, 1005, 1100, 21_013, 100_000, 999_999, -4, 2.5, 0.04, -0.04, -12.96, 99.95, { seconds: 0 }, { seconds: 1 }, { seconds: 95 }, { seconds: 3600 }, { seconds: 7384 }, { clock: 0 }, { clock: 605 }, { clock: 720 }, { clock: 1361 }, "time's up", "breathe in"];
+    const written = (p: Said) => (typeof p === "object" ? `{ ${Object.entries(p).map(([k, v]) => `${k}: ${v}`).join()} }` : JSON.stringify(p));
+    expect(onWatch().run(parts.map((p) => `speak(${written(p)});`).join("\n"))).toEqual(parts.map((p) => `says ${spoken([p]).join(" ")}`));
+    expect(onWatch().run(`speak("round", 3, "of", 8);`)).toEqual(["says round three of eight"]);
+    expect(onWatch().run("speak(1000000);")).toEqual(["line 1: speak() says numbers up to 999999"]);
+    expect(onWatch().run("speak({ clock: 1440 });")[0]).toContain("from 0 to 1439");
+  });
+
+  test("exit() closes the app and not Tinker, whichever of its own screens it is called from", () => {
+    const watch = new Watch(), { sim } = watch.session, leaves = (source: string, script: string) => {
+      const [, ...log] = watch.run(`console.log("on"); ${source}`, script);
+      return { log, open: sim.views.map((v) => v.view.cls.name), closed: watch.heard.at(-1)!.say };
+    };
+    const quit = (log: string) => ({ log: [log], open: ["DesktopView"], closed: "closed" }), start = (body: string) => `function onButton(name) { if (name === "start") { ${body} } }`;
+    const leave = "(v) => { console.log(v); exit(); }";
+    expect(leaves(start(`menu("M", ["Stay", "Quit"], ${leave});`), "press enter; wait 1s; select Quit")).toEqual(quit("1"));
+    expect(leaves(start(`askNumber("N", 5, 0, 9, ${leave});`), "press enter; wait 1s; press enter")).toEqual(quit("5"));
+    expect(leaves(start(`tick("T", ["a"], ${leave});`), "press enter; wait 1s; press enter; press back")).toEqual(quit("true"));
+    expect(leaves(start(`ask("Name", ${leave});`), "press enter; wait 1s; type Bo")).toEqual(quit("Bo"));
+    expect(leaves(start(`menu("M", ["More"], () => menu("N", ["Quit"], ${leave}));`), "press enter; wait 1s; select More; wait 1s; select Quit")).toEqual(quit("0"));
+    expect(leaves(start(`confirm("Quit?", () => { console.log("yes"); exit(); });`), "press enter; wait 1s; select Yes")).toEqual(quit("yes"));
+    expect(leaves(start(`menu("under", ["a"], () => 0); menu("over", ["Quit"], ${leave});`), "press enter; wait 1s; select Quit")).toEqual(quit("0"));
+    expect(leaves(start(`askNumber("N", 5, 0, 9, () => 0); console.log("set"); exit();`), "press enter")).toEqual(quit("set"));
+    expect(leaves(`menu("M", ["Quit"], ${leave});`, "select Quit")).toEqual(quit("0"));
+    expect(leaves(`${start('askNumber("N", 5, 0, 9, () => 0);')} setTimeout(() => { console.log("later"); exit(); }, 3000);`, "press enter; wait 200ms; press back; wait 3s")).toEqual(quit("later"));
+  });
+
+  test("another app sent from the phone takes the place of one with a menu open", () => {
+    const watch = new Watch(), { sim } = watch.session;
+    watch.run('menu("M", ["a", "b"], () => 0);');
+    watch.run("console.log(1);");
+    expect(sim.views.map((v) => v.view.cls.name)).toEqual(["DesktopView", "ProgramView"]);
+  });
+
   test("a program made for another version is refused, and the store has every app", () => {
     const watch = new Watch(), { program } = compile("let a = 1;", "Old");
     watch.heard = [];
@@ -158,6 +245,166 @@ describe("Tinker's own functions", () => {
     watch.heard = [];
     watch.session.run("press enter; wait 1s");
     expect(watch.heard.map((h) => h.id)).toEqual(["anagram"]);
+  });
+});
+
+class Part {
+  textContent = ""; value = ""; hidden = false; disabled = false; className = ""; children: Part[] = []; style = { setProperty() {} }; classList = { add() {}, toggle() {} };
+  private heard = new Map<string, (e?: unknown) => void>();
+  append(...more: (Part | string)[]) { this.children.push(...more.filter((m) => m instanceof Part)); }
+  replaceChildren(...now: (Part | string)[]) { this.children = []; this.append(...now); }
+  addEventListener(name: string, f: (e?: unknown) => void) { this.heard.set(name, f); }
+  fire(name: string, e?: unknown) { this.heard.get(name)!(e); }
+  querySelectorAll() { return []; }
+  setAttribute() {}
+  setRangeText(text: string, from: number, to: number) { this.value = this.value.slice(0, from) + text + this.value.slice(to); }
+  scrollTo() {}
+  focus() {}
+  get childElementCount() { return this.children.length; }
+  get all(): Part[] { return [this, ...this.children.flatMap((c) => c.all)]; }
+}
+
+describe("Tinker's page and its watch together", () => {
+  class Page {
+    readonly watch = new Watch();
+    readonly root = new Part();
+    mine: { id: string; name: string; source: string }[] = [];
+    static async open() {
+      const page = new Page(), { session, heard } = page.watch, { default: companion } = await import(join(ROOT, "demos/tinker/companion/index.ts"));
+      const { receive } = companion.open(page.root, { send: (m: unknown) => session.sim.sendFromPhone(JSON.stringify(m)), saved: () => undefined, save: ({ mine }: { mine: Page["mine"] }) => { page.mine = mine; }, lookAtWatch() {} });
+      session.sim.onTransmit = (json) => { heard.push(JSON.parse(json) as Heard); receive(JSON.parse(json)); };
+      page.say({ do: "list" });
+      return page;
+    }
+    say(message: unknown) { this.watch.session.sim.sendFromPhone(JSON.stringify(message)); this.watch.session.run("wait 2s"); }
+    press(name: string) {
+      const button = this.root.all.find((p) => p.textContent === name && !p.hidden);
+      if (!button) throw new Error(`the page shows no ${name}`);
+      button.fire("click");
+      this.watch.session.run("wait 2s");
+    }
+    get code() { return this.root.all.find((p) => (p as { ariaLabel?: string }).ariaLabel === "Code")!; }
+    paste(answer: string) { this.code.fire("paste", { preventDefault() {}, clipboardData: { getData: () => answer } }); }
+    edit(change: (source: string) => string) { const { code } = this; code.value = change(code.value); code.fire("input"); }
+    choose(id: string) { const pick = this.root.all.find((p) => (p as { ariaLabel?: string }).ariaLabel === "App")!; pick.value = id; pick.fire("change"); }
+    get desktop() { return (this.watch.heard.findLast((h) => h.say === "apps") as { apps?: { id: string }[] }).apps!.map((a) => a.id); }
+    logged(script: string) { const from = this.watch.heard.length; this.watch.session.run(script); return this.watch.heard.slice(from).flatMap((h) => (h.say === "log" ? [h.text!] : [])); }
+    store(key: string, value: unknown) { this.watch.session.run(`storage set ${key} ${JSON.stringify(value)}`); }
+    stored(key: string) { return JSON.stringify(this.watch.session.run("storage")).includes(`"${key}`); }
+  }
+  beforeAll(() => { Object.assign(globalThis, { document: { createElement: () => new Part(), createElementNS: () => new Part() } }); });
+  afterAll(() => { Reflect.deleteProperty(globalThis, "document"); });
+
+  const marked = (source: string) => `${source}\nconsole.log("the edited one");`;
+
+  test("Undo changes brings a built-in app's own code back, and keeps its data and its place on the desktop", async () => {
+    const page = await Page.open(), before = page.desktop;
+    page.choose("notes");
+    page.store("data:notes", { notes: ["milk"] });
+    page.edit(marked);
+    page.press("Undo changes");
+    expect({ desktop: page.desktop, kept: page.stored("data:notes") }).toEqual({ desktop: before, kept: true });
+
+    page.edit(marked);
+    page.press("Run on the watch");
+    expect(page.watch.heard.filter((h) => h.say === "log").map((h) => h.text)).toEqual(["the edited one"]);
+    page.press("Undo changes");
+    expect({ desktop: page.desktop, kept: page.stored("data:notes") }).toEqual({ desktop: before, kept: true });
+    expect(page.watch.session.sim.views.length).toBe(1);
+    expect(page.logged('message {"do": "open", "id": "notes"}; wait 2s')).toEqual([]);
+    expect(page.watch.heard.at(-1)).toEqual({ say: "opened", id: "notes" });
+  });
+
+  test("Undo changes keeps a built-in app that was taken off the desktop and came back by running an edited one", async () => {
+    const page = await Page.open();
+    page.say({ do: "remove", id: "notes" });
+    expect(page.desktop).not.toContain("notes");
+    page.choose("notes");
+    page.edit(marked);
+    page.press("Run on the watch");
+    page.press("Undo changes");
+    expect(page.desktop).toContain("notes");
+    page.say({ do: "remove", id: "notes" });
+    expect(page.desktop).not.toContain("notes");
+  });
+
+  test("Undo changes keeps an app of the store on the desktop, under its own name", async () => {
+    const page = await Page.open();
+    page.choose("dice");
+    page.press("Run on the watch");
+    page.store("data:dice", { kept: 1 });
+    page.edit((source) => marked(source).replace(/color: "[^"]*"/, 'color: "#123456"'));
+    page.press("Run on the watch");
+    page.press("Undo changes");
+    expect(page.desktop).toContain("dice");
+    expect(page.stored("data:dice")).toBe(true);
+    expect(page.stored("app:dice")).toBe(false);
+    expect(page.logged('message {"do": "open", "id": "dice"}; wait 2s')).toEqual([]);
+    page.watch.session.run("relaunch; wait 2s");
+    page.say({ do: "list" });
+    expect(page.desktop).toContain("dice");
+  });
+
+  test("Delete still takes an app of your own off the watch with what it saved", async () => {
+    const page = await Page.open(), before = page.desktop;
+    page.press("New");
+    page.edit(() => 'app({ name: "Mine" }); const my = keep({ n: 1 }); save("x", 1);');
+    page.press("Run on the watch");
+    expect(page.desktop).toEqual(["mine", ...before]);
+    expect(page.stored("data:mine")).toBe(true);
+    page.press("Delete");
+    expect(page.desktop).toEqual(before);
+    expect([page.stored("data:mine"), page.stored("app:mine")]).toEqual([false, false]);
+  });
+
+  const answer = (source: string) => `Here it is:\n\`\`\`js\n${source}\n\`\`\`\nEnjoy!`;
+
+  test("an answer with a mistake opens as an app of its own, and leaves yours as it was", async () => {
+    const page = await Page.open(), diary = 'app({ name: "My diary" });\nconsole.log("an hour of work");', wrong = 'app({ name: "My diary" });\nclass X {}';
+    page.press("New");
+    page.edit(() => diary);
+    page.paste(answer(wrong));
+    expect(page.mine.map(({ id, name }) => ({ id, name }))).toEqual([{ id: "my-diary-2", name: "My diary 2" }, { id: "my-diary", name: "My diary" }]);
+    expect(page.mine[1]!.source).toBe(diary);
+    expect(page.code.value).toBe('app({ name: "My diary 2" });\nclass X {}\n');
+    expect(page.root.all.find((p) => p.className === "status wrong")!.textContent).toStartWith("Line 2: ");
+  });
+
+  test("pasted apps without a name get one each, so each can be deleted by itself", async () => {
+    const page = await Page.open();
+    for (const n of [1, 2, 3]) page.paste(answer(`const other = { name: "Bo" };\nconsole.log("app ${n}", other.name);`));
+    page.paste(answer('app({ color: "#ff0000" });\nconsole.log("red");'));
+    page.paste(answer("class X {}"));
+    expect(page.mine.map((e) => e.id)).toEqual(["app-5", "app-4", "app-3", "app-2", "app"]);
+    page.press("Delete");
+    page.press("Run on the watch");
+    page.press("Delete");
+    page.press("Run on the watch");
+    expect(page.watch.heard.flatMap((h) => (h.say === "log" ? [h.text] : []))).toEqual(["red", "app 3 Bo"]);
+    expect(page.mine.map((e) => e.id)).toEqual(["app-3", "app-2", "app"]);
+    expect(page.desktop[0]).toBe("app-3");
+  });
+
+  test("pasting an app again renames the app itself, wherever else its name is written", async () => {
+    for (const source of ['// app({name:"Dice"})\napp({name:"Dice"}); console.log(2);', 'app({ about: "}", name: "Dice" });', 'app ({ name: "Dice" });', "const s = 'app({ name: 1 })'; app({ color: '#fff', 'name': 'Dice' });"]) {
+      const page = await Page.open();
+      page.paste(answer(source));
+      const first = page.mine[0]!.id;
+      page.paste(answer(source));
+      const { id, name } = page.mine[0]!;
+      expect(id).not.toBe(first);
+      page.press("Run on the watch");
+      expect(page.watch.session.sim.crash).toBeNull();
+      expect(page.desktop).toContain(id);
+      expect(compile(page.mine[0]!.source, "App").program).toMatchObject({ id, name });
+    }
+  }, 60_000);
+
+  test("pasting an app with the longest name again gives it another name", async () => {
+    const page = await Page.open(), source = 'app({ name: "Twenty four letters here" });';
+    page.paste(answer(source));
+    page.paste(answer(source));
+    expect(page.mine.map((e) => e.name)).toEqual(["Twenty four letters he 2", "Twenty four letters here"]);
   });
 });
 

@@ -15,10 +15,11 @@ import { decodeWav } from "../sim/sound.ts";
 import { appFacts, usesAnt } from "./app-facts.ts";
 import { companionScript } from "./companion.ts";
 import { buildConstants } from "./constants.ts";
-import { type AppInfo, packApp } from "./bundle.ts";
+import { type AppInfo, packApp, type Squeeze } from "./bundle.ts";
 import { capOf } from "./keys.ts";
 import { boldParts, withoutBold } from "./bold.ts";
 import { checkSwipeButtons, controlsOn, CURSOR_PX, DEFAULT_THEME, highlightsOn, iconsOn, keysOn, pageLinks, type PageSettings, readableOn, surround, watchShop } from "./settings.ts";
+import { SLIME_SHAPES } from "./theme.ts";
 
 export const LICENCES = readFileSync(join(import.meta.dir, "licenses.txt"), "utf8");
 const CARD = { width: 1200, height: 630, bezel: 0xff2a2d31, bezelPx: 14 };
@@ -42,6 +43,8 @@ export interface WebExportOptions {
   watch?: [key: string, value: string][];
   sourceDir?: string | null;
   companion?: string;
+  // 9 makes the smallest page. Less is quicker, which matters for an app with much art that is only used here.
+  squeeze?: Squeeze;
 }
 
 export interface AnotherWatch { sim: Simulator; tests?: WebExportOptions["tests"] }
@@ -169,7 +172,7 @@ export async function browserScript(entry: string): Promise<string> {
     format: "esm",
     minify: true,
     throw: false,
-    define: { "process.platform": '"linux"', "process.env.MJ_BOOST": "undefined", "process.env.CIQ_SDK": "undefined" },
+    define: { MJ_SERVE_TOKEN: JSON.stringify(process.env.MJ_SERVE_TOKEN ?? ""), "process.platform": '"linux"', "process.env.MJ_BOOST": "undefined", "process.env.CIQ_SDK": "undefined" },
     plugins: [{
       name: "node modules for a page",
       setup(build) {
@@ -185,7 +188,7 @@ export const inlineScript = (code: string) => code.replace(/<\/script/gi, "<\\/s
 
 const LEAVES = '<svg viewBox="0 0 12 12" role="img" aria-label="(opens in a new tab)"><path d="M4 2h6v6M10 2 2.5 9.5"/></svg>';
 const sameSite = (url: string, page?: string) => page !== undefined && new URL(url).origin === new URL(page).origin;
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+export const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function cardImage(sim: Simulator, hex: string): Canvas {
   const { width, height, bezel, bezelPx } = CARD, background = 0xff000000 + parseInt(hex.slice(1), 16);
@@ -262,6 +265,7 @@ export function packWebApp(sim: Simulator, o: WebExportOptions, savedApart = "")
       webmcp: o.page?.webmcp ?? !!o.debug,
       profile: { ...profile, fonts: system },
       api: withoutDeclarations(sim.api),
+      lackingApis: [...sim.lackingApis],
       apiSymbols: [...(isReleaseBuild(prg) ? harvestedApiSymbols() : []), ...apiSymbols(profile.id)],
       ciq: o.ciq,
       storage: o.storage,
@@ -270,12 +274,14 @@ export function packWebApp(sim: Simulator, o: WebExportOptions, savedApart = "")
       ...(o.companion !== undefined && { companion: o.companion }),
       ...(debug && { debug }),
     },
-  });
+  }, o.squeeze);
   return { app, watches, usesWeb: facts.web, hasTabs: debug?.tabs !== undefined, sourceFiles: Object.keys(debug?.files ?? {}).length, hiddenTilt: facts.tilt && !tiltControl, ...(sim.hasPermission("AudioInput") && { microphone: micWav ? "recording" as const : "silent" as const }), standIns, garminFonts };
 }
 
-function appScript({ sim: { profile }, app }: { sim: Simulator; app: string }, i: number, split = false): string {
-  const about = { device: profile.id, name: profile.name, shop: watchShop(profile.name) };
+function appScript({ sim: { profile }, app }: { sim: Simulator; app: string }, i: number, script: string, split = false): string {
+  // mj serve's token changes at each start. The same app and simulator still play a kept run to the same state.
+  const token = process.env.MJ_SERVE_TOKEN, build = createHash("sha256").update(app).update(token ? script.replaceAll(token, "") : script).digest("hex").slice(0, 16);
+  const about = { device: profile.id, name: profile.name, shop: watchShop(profile.name), build };
   return `<script id="mj-app${i ? `-${i + 1}` : ""}" class="mj-app" ${Object.entries(about).map(([key, value]) => `data-${key}="${escapeHtml(value)}"`).join(" ")} type="application/zip;base64">${split ? "" : app}</script>`;
 }
 
@@ -323,10 +329,11 @@ export async function exportWeb(sim: Simulator, out: string, options: WebExportO
       return sameSite(url, page.url) ? `<a href="${escapeHtml(url)}"${as}>${escapeHtml(text)}</a>` : `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"${as}>${escapeHtml(text)}${LEAVES}</a>`;
     }).join(""),
     edge,
+    slime: SLIME_SHAPES.join(""),
     theme: `--bg: ${bg}; --fg: ${readableOn(bg)}; --page-middle: ${middle}; --page-edge: ${edge}; --accent: ${acc}; --on-accent: ${readableOn(acc)};${page.cursor ? ` --cursor: url("${page.cursor}") ${CURSOR_PX / 2} ${CURSOR_PX / 2}, crosshair;` : ""}`,
     size: String(o.split ? script.length : builds.reduce((sum, b) => sum + b.app.length, script.length)),
     files: JSON.stringify(o.split ? Object.fromEntries(beside.map(({ device, url, zip, sha256 }) => [device, { url, bytes: zip.length, sha256 }])) : null).replaceAll("<", "\\u003c"),
-    apps: builds.map((b, i) => appScript(b, i, o.split)).join("\n"),
+    apps: builds.map((b, i) => appScript(b, i, script, o.split)).join("\n"),
     licences: LICENCES,
     script,
   };

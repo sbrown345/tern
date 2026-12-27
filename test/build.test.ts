@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { buildCold } from "../src/build/build.ts";
+import { buildCold, findJungle } from "../src/build/build.ts";
 import { ensureDevKey, keySigner } from "../src/build/keys.ts";
 import { lint } from "../src/lint/lint.ts";
 import { parsePrg, signerOf } from "../src/prg/reader.ts";
+import { DEFAULT_DEVICE, installedDevices, loadProfile } from "../src/sim/profile.ts";
 
 test("when monkeyc crashes on `new X({ :k => v }) has :m`, the build names the line", () => {
   const dir = mkdtempSync(join(tmpdir(), "mj-newhas-"));
@@ -55,6 +56,19 @@ test("CIQ_KEY naming a missing file stops the build instead of signing with anot
   }
 });
 
+test("first builds that start together all sign with the key that is kept", async () => {
+  const home = mkdtempSync(join(tmpdir(), "mj-first-key-"));
+  try {
+    const code = `import { ensureDevKey, keySigner } from ${JSON.stringify(join(import.meta.dir, "..", "src", "build", "keys.ts"))}; console.log(keySigner(ensureDevKey()));`;
+    const signer = () => new Response(Bun.spawn([process.execPath, "-e", code], { env: { ...process.env, HOME: home, CIQ_KEY: undefined }, stderr: "ignore" }).stdout).text();
+    const used = await Promise.all([signer(), signer(), signer(), signer()]);
+    expect(new Set(used)).toEqual(new Set([await signer()]));
+    expect(readdirSync(join(home, ".monkeyjump"))).toEqual(["developer_key.der"]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}, 60_000);
+
 test("lint lets an app build Position.Location values without Positioning, and wants it to read the position", () => {
   const dir = mkdtempSync(join(tmpdir(), "mj-position-"));
   try {
@@ -93,3 +107,33 @@ test("an expression three thousand terms long compiles", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 }, 120_000);
+
+test("a build for a watch the manifest lacks takes that watch's own resources, from a folder with a space in its name", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mj-try-")), app = join(dir, "my app");
+  const device = installedDevices().find((id) => id !== DEFAULT_DEVICE && Number.parseInt(loadProfile(id).ciqVersion) >= 5)!, strings = join(app, `resources-${device}`, "strings");
+  try {
+    cpSync(join(import.meta.dir, "..", "fixtures", "arity"), app, { recursive: true, filter: (p) => !p.includes("/bin") });
+    mkdirSync(strings, { recursive: true });
+    writeFileSync(join(strings, "strings.xml"), '<strings><string id="AppName">OnlyThisWatch</string></strings>\n');
+    const files = readdirSync(app).sort(), out = join(dir, "A.prg");
+    const r = buildCold(app, { out, device, tryDevice: true });
+    expect(r.errors).toEqual([]);
+    expect(r.ok).toBe(true);
+    expect(readFileSync(out).includes("OnlyThisWatch")).toBe(true);
+    expect(readdirSync(app).sort()).toEqual(files);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 120_000);
+
+test("a build doesn't take the jungle of a --try build that is running in the same folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mj-jungle-"));
+  try {
+    for (const name of [".mj-try-a1d5f58b.jungle", "custom.jungle"]) writeFileSync(join(dir, name), "");
+    expect(findJungle(dir)).toBe(join(dir, "custom.jungle"));
+    rmSync(join(dir, "custom.jungle"));
+    expect(() => findJungle(dir)).toThrow("no .jungle file");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

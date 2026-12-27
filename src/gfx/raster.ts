@@ -41,6 +41,9 @@ const cut2222 = (mixed: number) => Math.min(3, Math.floor(mixed) >>> 6) * 85;
 // Only a 565 panel is assumed to do this until another watch is measured.
 export const SCREEN_WHITE = 0xfffbff;
 
+// The largest double below a half. Adding it and cutting is Math.round; adding a half would also round this number up.
+const BELOW_HALF = 0.5 - 2 ** -54;
+
 let scratchUx = new Int32Array(512);
 let scratchXa = new Int32Array(512);
 let scratchXb = new Int32Array(512);
@@ -97,6 +100,9 @@ const TINT_B = new Uint8Array(256);
 const TINT_ER = new Uint8Array(256);
 const TINT_EG = new Uint8Array(256);
 const TINT_EB = new Uint8Array(256);
+const OPAQUE_R = new Int32Array(256);
+const OPAQUE_G = new Int32Array(256);
+const OPAQUE_B = new Int32Array(256);
 let lastTint = -1;
 let lastTintQKey = -1;
 
@@ -116,7 +122,18 @@ function prepareTint(tint: number, q: [number, number, number] | null, er: Uint8
     TINT_ER[v] = er[r]!;
     TINT_EG[v] = eg[g]!;
     TINT_EB[v] = eb[b]!;
+    OPAQUE_R[v] = 0xff000000 | (er[r]! << 16);
+    OPAQUE_G[v] = eg[g]! << 8;
+    OPAQUE_B[v] = eb[b]!;
   }
+}
+
+// JavaScriptCore turns what it reads from a Uint32Array into doubles, since it may not fit a signed 32-bit integer.
+const signedViews = new WeakMap<Uint32Array, Int32Array>();
+function signed(px: Uint32Array): Int32Array {
+  let view = signedViews.get(px);
+  if (!view) signedViews.set(px, (view = new Int32Array(px.buffer, px.byteOffset, px.length)));
+  return view;
 }
 
 export class Raster {
@@ -153,19 +170,21 @@ export class Raster {
 
   // A clip that reaches the screen's edge is taken to go on past it: an app that never set one gets the whole overscan.
   repeat(draw: (far: Raster, margin: number) => void) {
-    const { canvas, margin } = this.cv.overscan!, { x0, y0, xEnd, yEnd } = this.clip;
+    const { overscan, marks } = this.cv, { x0, y0, xEnd, yEnd } = this.clip;
+    const { canvas, margin } = overscan ?? { canvas: marks!, margin: 0 };
     const far = this.far?.cv === canvas ? this.far : (this.far = new Raster(canvas));
     far.clip = {
       x0: x0 > 0 ? x0 + margin : 0, y0: y0 > 0 ? y0 + margin : 0,
       xEnd: xEnd < this.cv.w ? xEnd + margin : canvas.w, yEnd: yEnd < this.cv.h ? yEnd + margin : canvas.h,
     };
-    const { aa, blend, bitmapBlend, quant, argb2222 } = this;
+    const { aa, blend, quant, argb2222 } = this;
+    const bitmapBlend = marks && this.bitmapBlend !== BLEND.SOURCE ? BLEND.SOURCE_OVER : this.bitmapBlend;
     Object.assign(far, { aa, blend, bitmapBlend, quant, argb2222 });
     draw(far, margin);
   }
 
   clear(color: Argb) {
-    if (this.cv.overscan) this.repeat((far) => far.clear(color));
+    if (this.cv.repeatsDraws) this.repeat((far) => far.clear(color));
     const { blend } = this;
     this.blend = BLEND.SOURCE;
     this.fillRect(0, 0, this.cv.w, this.cv.h, { color });
@@ -403,7 +422,7 @@ export class Raster {
       } else if (c !== 0) {
         this.pixels += drawn;
         drawn = 0;
-        this.copying = true;
+        this.copying = this.argb2222;
         this.plot(x, y, spx[sRow + ui]!);
         this.copying = false;
       }
@@ -417,15 +436,21 @@ export class Raster {
     if (!p.tex) return p.color;
     const t = p.tex;
     const w = t.bmp.w, h = t.bmp.h;
-    let u = (x - bx - t.ox) % w;
-    let v = (y - by - t.oy) % h;
+    let u = (x - bx + t.ox) % w;
+    let v = (y - by + t.oy) % h;
     if (u < 0) u += w;
     if (v < 0) v += h;
     return t.bmp.px[(v | 0) * w + (u | 0)]!;
   }
 
+  plotTexture(p: Paint, x: number, y: number, bx: number, by: number) {
+    this.copying = this.argb2222;
+    this.plot(x, y, this.paintAt(p, x, y, bx, by));
+    this.copying = false;
+  }
+
   fillRect(x: number, y: number, w: number, h: number, p: Paint) {
-    if (this.cv.overscan) this.repeat((far, by) => far.fillRect(x + by, y + by, w, h, p));
+    if (this.cv.repeatsDraws) this.repeat((far, by) => far.fillRect(x + by, y + by, w, h, p));
     const c = this.clip;
     const x0 = Math.max(c.x0, Math.round(x)), y0 = Math.max(c.y0, Math.round(y));
     const x1 = Math.min(c.xEnd, Math.round(x + w)), y1 = Math.min(c.yEnd, Math.round(y + h));
@@ -468,7 +493,7 @@ export class Raster {
   // The fenix 7X also blends a see-through polygon's outline, so its top and left edges, inside the fill, are blended twice
   // (look pages 15 and 18, on rectangles only; a slanted edge is assumed to do the same).
   outline2222(polygon: Contour, p: Paint) {
-    if (this.cv.overscan) this.repeat((far, by) => far.outline2222(polygon.map((v) => v + by), p));
+    if (this.cv.repeatsDraws) this.repeat((far, by) => far.outline2222(polygon.map((v) => v + by), p));
     const { pixels } = this, { x0, y0, xEnd, yEnd } = this.clip;
     const bx = Math.min(...polygon.filter((_, i) => i % 2 === 0)), by = Math.min(...polygon.filter((_, i) => i % 2 === 1));
     const outline = new Map<number, [number, number]>();
@@ -487,7 +512,7 @@ export class Raster {
   }
 
   fill(contours: Contour[], p: Paint, aa = this.aa, rule: FillRule = "even-odd") {
-    if (this.cv.overscan) this.repeat((far, by) => far.fill(contours.map((c) => c.map((v) => v + by)), p, aa, rule));
+    if (this.cv.repeatsDraws) this.repeat((far, by) => far.fill(contours.map((c) => c.map((v) => v + by)), p, aa, rule));
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     let edgeCount = 0;
     for (let ci = 0; ci < contours.length; ci++) {
@@ -832,7 +857,7 @@ export function arcBand(cx: number, cy: number, r: number, w: number, a0: number
   let start = a0, end = a1;
   if (clockwise) [start, end] = [a1, a0];
   while (end <= start) end += 360;
-  const sweep = end - start;
+  const sweep = Math.min(360, end - start);
   const ro = r + w / 2, ri = Math.max(0, r - w / 2);
   const n = Math.max(4, Math.ceil((sweep / 360) * Math.max(24, ro * 1.2)));
   const out: number[] = [];
@@ -893,7 +918,7 @@ export interface BlitOpts {
 }
 
 export function blit(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts = {}) {
-  if (r.cv.overscan) r.repeat((far, by) => blit(far, src, dx + by, dy + by, o));
+  if (r.cv.repeatsDraws) r.repeat((far, by) => blit(far, src, dx + by, dy + by, o));
   const fill = r.blend;
   r.blend = o.ignoreBlend ? 0 : r.bitmapBlend;
   r.copying = true;
@@ -913,9 +938,13 @@ function shadeColor(c: number, tint: number): number {
   );
 }
 
+const LONGEST_ROW_COPIED_FASTER_BY_LOOP = 32;
+
+let shadedTexels: Int32Array = new Int32Array(4096);
+
 const bCtx = {
-  px: new Uint32Array(0) as Uint32Array,
-  spx: new Uint32Array(0) as Uint32Array,
+  px: new Int32Array(0) as Int32Array,
+  spx: new Int32Array(0) as Int32Array,
   w: 0,
   srcW: 0,
   minX: 0,
@@ -967,7 +996,7 @@ function blitPixels(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts)
   const cutFloor = !!(q && q[0] > 2);
   const px = cv.px, spx = src.px, sAlpha = src.hasAlpha, srcW = src.w;
 
-  if (tint !== null && (fastOver || fastAdd)) prepareTint(tint, q, er, eg, eb);
+  if ((tint !== null || o.bilinear) && (fastOver || fastAdd)) prepareTint(tint ?? 0xffffff, q, er, eg, eb);
   const sEr = tint !== null ? TINT_ER : er;
   const sEg = tint !== null ? TINT_EG : eg;
   const sEb = tint !== null ? TINT_EB : eb;
@@ -1018,8 +1047,8 @@ function blitPixels(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts)
   const shiftX = otx - 0.5;
   const is565 = q !== null && q[0] === 5 && q[1] === 6 && q[2] === 5;
 
-  bCtx.px = px;
-  bCtx.spx = spx;
+  bCtx.px = signed(px);
+  bCtx.spx = signed(spx);
   bCtx.w = w;
   bCtx.srcW = srcW;
   bCtx.minX = minX;
@@ -1078,7 +1107,7 @@ function blitPixels(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts)
     if (!bilinear) {
       if (direct && !owner) {
         const qc = src.quantCache(q);
-        bCtx.spx = qc.px;
+        bCtx.spx = signed(qc.px);
         if (qc.allOpaque) {
           drawn = blitScaledOpaque();
           if (drawn === w * cv.h) cv.fullyDrawn = true;
@@ -1086,7 +1115,7 @@ function blitPixels(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts)
         else if (fastOver) drawn = blitScaledOver();
         else { blitScaledNearestFallback(r, src, direct, tint); return; }
       } else if (fastOver) {
-        drawn = blitScaledTintOver();
+        drawn = shadeRepeatedOpaqueTexels() ? blitScaledOpaque() : blitScaledTintOver();
       } else if (fastAdd) {
         drawn = blitScaledAdd();
       } else {
@@ -1094,9 +1123,7 @@ function blitPixels(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts)
         return;
       }
     } else if (fastOver) {
-      if (!sAlpha && ga >= 1) drawn = blitScaledBilinearOpaque();
-      else if (ga >= 1) drawn = cutFloor ? blitScaledBilinearOverFloor() : blitScaledBilinearOverRound();
-      else drawn = blitScaledBilinearGlobalAlpha();
+      drawn = ga >= 1 ? blitScaledBilinearOver() : blitScaledBilinearGlobalAlpha();
     } else if (fastAdd) {
       drawn = blitScaledBilinearAdd();
     } else {
@@ -1110,18 +1137,16 @@ function blitPixels(r: Raster, src: Canvas, dx: number, dy: number, o: BlitOpts)
   let drawn = 0;
   if (!bilinear && direct && fastOver) {
     const qc = src.quantCache(q);
-    bCtx.spx = qc.px;
+    bCtx.spx = signed(qc.px);
     if (qc.allOpaque) drawn = blitRotOpaque();
     else if (qc.noTranslucent) drawn = blitRotMask();
     else drawn = blitRotOver();
   } else if (!bilinear && fastOver) {
-    drawn = blitRotTintOver();
+    drawn = shadeRepeatedOpaqueTexels() ? blitRotOpaque() : blitRotTintOver();
   } else if (!bilinear && fastAdd) {
     drawn = blitRotAdd();
   } else if (bilinear && fastOver) {
-    if (!sAlpha && ga >= 1) drawn = blitRotBilinearOpaque();
-    else if (ga >= 1) drawn = cutFloor ? blitRotBilinearOverFloor() : blitRotBilinearOverRound();
-    else drawn = blitRotBilinearGlobalAlpha();
+    drawn = ga >= 1 ? blitRotBilinearOver() : blitRotBilinearGlobalAlpha();
   } else if (bilinear && fastAdd) {
     drawn = blitRotBilinearAdd();
   } else {
@@ -1231,6 +1256,23 @@ function blitUnscaledFallback(r: Raster, src: Canvas, x0: number, y0: number, x1
   }
 }
 
+function shadeRepeatedOpaqueTexels(): boolean {
+  const { px, spx, sAlpha, srcW, sx, sy, sxEnd, syEnd, minX, maxX, minY, maxY, ga } = bCtx;
+  const drawnOnItself = px === spx, texels = (sxEnd - sx) * (syEnd - sy), pixels = (maxX - minX + 1) * (maxY - minY + 1);
+  if (drawnOnItself || ga < 1 || pixels < 2 * texels) return false;
+  if (shadedTexels.length < spx.length) shadedTexels = new Int32Array(spx.length);
+  const out = shadedTexels;
+  for (let y = sy; y < syEnd; y++) {
+    for (let i = y * srcW + sx, end = y * srcW + sxEnd; i < end; i++) {
+      const col = spx[i]!;
+      if (sAlpha && col >>> 24 !== 255) return false;
+      out[i] = OPAQUE_R[(col >>> 16) & 255]! | OPAQUE_G[(col >>> 8) & 255]! | OPAQUE_B[col & 255]!;
+    }
+  }
+  bCtx.spx = out;
+  return true;
+}
+
 function blitScaledOpaque(): number {
   const { px, spx: qpx, w, srcW, minX, minY, maxY, kStart, kEnd, id, oty, sy, syEnd, contiguousX } = bCtx;
   const ux = scratchUx, spanLen = kEnd - kStart, u0 = ux[kStart]!;
@@ -1240,7 +1282,8 @@ function blitScaledOpaque(): number {
     if (v < sy || v >= syEnd) continue;
     const row = (v | 0) * srcW, dRow = y * w + minX;
     if (row === prevRow) {
-      px.copyWithin(dRow + kStart, prevDst + kStart, prevDst + kEnd);
+      if (spanLen <= LONGEST_ROW_COPIED_FASTER_BY_LOOP) for (let k = kStart; k < kEnd; k++) px[dRow + k] = px[prevDst + k]!;
+      else px.copyWithin(dRow + kStart, prevDst + kStart, prevDst + kEnd);
     } else if (contiguousX) {
       px.set(qpx.subarray(row + u0, row + u0 + spanLen), dRow + kStart);
       prevRow = row;
@@ -1285,7 +1328,7 @@ function blitScaledOver(): number {
         if (col === 0) continue;
         drawn++;
         const i = dRow + k;
-        if (col >= 0xff000000) px[i] = col;
+        if (col >>> 24 === 255) px[i] = col;
         else {
           const sa = (col >>> 24) / 255, inv = 1 - sa, dst = px[i]!;
           px[i] = (0xff000000 | (((er[(col >>> 16) & 255]! * sa + er[(dst >>> 16) & 255]! * inv) | 0) << 16) | (((eg[(col >>> 8) & 255]! * sa + eg[(dst >>> 8) & 255]! * inv) | 0) << 8) | ((eb[col & 255]! * sa + eb[dst & 255]! * inv) | 0)) >>> 0;
@@ -1302,7 +1345,7 @@ function blitScaledOver(): number {
         if (col === 0) continue;
         drawn++;
         const i = dRow + k;
-        if (col >= 0xff000000) px[i] = col;
+        if (col >>> 24 === 255) px[i] = col;
         else {
           const sa = (col >>> 24) / 255, inv = 1 - sa, dst = px[i]!;
           px[i] = (0xff000000 | (Math.round(er[(col >>> 16) & 255]! * sa + er[(dst >>> 16) & 255]! * inv) << 16) | (Math.round(eg[(col >>> 8) & 255]! * sa + eg[(dst >>> 8) & 255]! * inv) << 8) | Math.round(eb[col & 255]! * sa + eb[dst & 255]! * inv)) >>> 0;
@@ -1382,129 +1425,42 @@ function blitScaledNearestFallback(r: Raster, src: Canvas, direct: boolean, tint
   }
 }
 
-function blitScaledBilinearOpaque(): number {
-  const { px, spx, w, srcW, minX, minY, maxY, kStart, kEnd, id, oty, sy, syEnd, y1, sEr, sEg, sEb } = bCtx;
-  const xa = scratchXa, xb = scratchXb, fx = scratchFx;
-  let drawn = 0;
-  for (let y = minY; y <= maxY; y++) {
-    const v = id * (y + 0.5 - oty);
-    if (v < sy || v >= syEnd) continue;
-    const bv = v - 0.5, fy = Math.floor(bv), fv = bv - fy, iv = 1 - fv;
-    const ra = (fy < sy ? sy : fy > y1 ? y1 : fy) * srcW;
-    const rb = (fy + 1 < sy ? sy : fy + 1 > y1 ? y1 : fy + 1) * srcW;
-    const dRow = y * w + minX;
-    for (let k = kStart; k < kEnd; k++) {
-      const xak = xa[k]!, xbk = xb[k]!;
-      const c00 = spx[ra + xak]!, c10 = spx[ra + xbk]!, c01 = spx[rb + xak]!, c11 = spx[rb + xbk]!;
-      if (c00 === c10 && c00 === c01 && c00 === c11) {
-        px[dRow + k] = (0xff000000 | (sEr[(c00 >>> 16) & 255]! << 16) | (sEg[(c00 >>> 8) & 255]! << 8) | sEb[c00 & 255]!) >>> 0;
-      } else {
-        const fk = fx[k]!, ik = 1 - fk;
-        const cb = Math.round(((c00 & 255) * ik + (c10 & 255) * fk) * iv + ((c01 & 255) * ik + (c11 & 255) * fk) * fv);
-        const cg = Math.round((((c00 >>> 8) & 255) * ik + ((c10 >>> 8) & 255) * fk) * iv + (((c01 >>> 8) & 255) * ik + ((c11 >>> 8) & 255) * fk) * fv);
-        const cr = Math.round((((c00 >>> 16) & 255) * ik + ((c10 >>> 16) & 255) * fk) * iv + (((c01 >>> 16) & 255) * ik + ((c11 >>> 16) & 255) * fk) * fv);
-        px[dRow + k] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-      }
-    }
-    drawn += kEnd - kStart;
-  }
-  return drawn;
+function paintTexel(px: Int32Array, i: number, col: number, er: Uint8Array, eg: Uint8Array, eb: Uint8Array, cutFloor: boolean): number {
+  const alpha = col >>> 24;
+  if (alpha === 0) return 0;
+  px[i] = alpha === 255 ? OPAQUE_R[(col >>> 16) & 255]! | OPAQUE_G[(col >>> 8) & 255]! | OPAQUE_B[col & 255]!
+    : blendOver(px[i]!, col, alpha / 255, TINT_ER, TINT_EG, TINT_EB, er, eg, eb, cutFloor);
+  return 1;
 }
 
-function blitScaledBilinearOverFloor(): number {
-  const { px, spx, w, srcW, minX, minY, maxY, kStart, kEnd, id, oty, sy, syEnd, y1, sEr, sEg, sEb, er, eg, eb } = bCtx;
-  const xa = scratchXa, xb = scratchXb, fx = scratchFx;
+function blitScaledBilinearOver(): number {
+  const { px, spx, w, srcW, sAlpha, minX, minY, maxY, kStart, kEnd, id, oty, sy, syEnd, y1, er, eg, eb, cutFloor } = bCtx;
+  const xa = scratchXa, xb = scratchXb, fx = scratchFx, solid = sAlpha ? 0 : 0xff000000 | 0, opaqueR = OPAQUE_R, opaqueG = OPAQUE_G, opaqueB = OPAQUE_B;
   let drawn = 0;
   for (let y = minY; y <= maxY; y++) {
     const v = id * (y + 0.5 - oty);
     if (v < sy || v >= syEnd) continue;
-    const bv = v - 0.5, fy = bv < 0 ? -1 : bv | 0, fv = bv - fy, iv = 1 - fv;
+    const bv = v - 0.5, fy = bv < 0 ? -1 : bv | 0, fv = bv - fy;
     const ra = (fy < sy ? sy : fy > y1 ? y1 : fy) * srcW;
     const rb = (fy + 1 < sy ? sy : fy + 1 > y1 ? y1 : fy + 1) * srcW;
     const dRow = y * w + minX;
     for (let k = kStart; k < kEnd; k++) {
       const xak = xa[k]!, xbk = xb[k]!;
-      const c00 = spx[ra + xak]!, c10 = spx[ra + xbk]!, c01 = spx[rb + xak]!, c11 = spx[rb + xbk]!;
+      const c00 = spx[ra + xak]! | solid, c10 = spx[ra + xbk]! | solid, c01 = spx[rb + xak]! | solid, c11 = spx[rb + xbk]! | solid;
       if (((c00 | c10 | c01 | c11) >>> 24) === 0) continue;
-      if (((c00 & c10 & c01 & c11) >>> 24) === 255) {
-        drawn++;
-        if (c00 === c10 && c00 === c01 && c00 === c11) {
-          px[dRow + k] = (0xff000000 | (sEr[(c00 >>> 16) & 255]! << 16) | (sEg[(c00 >>> 8) & 255]! << 8) | sEb[c00 & 255]!) >>> 0;
-        } else {
-          const fk = fx[k]!, ik = 1 - fk;
-          const cb = Math.round(((c00 & 255) * ik + (c10 & 255) * fk) * iv + ((c01 & 255) * ik + (c11 & 255) * fk) * fv);
-          const cg = Math.round((((c00 >>> 8) & 255) * ik + ((c10 >>> 8) & 255) * fk) * iv + (((c01 >>> 8) & 255) * ik + ((c11 >>> 8) & 255) * fk) * fv);
-          const cr = Math.round((((c00 >>> 16) & 255) * ik + ((c10 >>> 16) & 255) * fk) * iv + (((c01 >>> 16) & 255) * ik + ((c11 >>> 16) & 255) * fk) * fv);
-          px[dRow + k] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-        }
+      const same = c00 === c10 && c00 === c01 && c00 === c11;
+      if (((c00 & c10 & c01 & c11) >>> 24) !== 255) {
+        drawn += paintTexel(px, dRow + k, same ? c00 : lerpCut(c00, c10, c01, c11, fx[k]!, fv), er, eg, eb, cutFloor);
         continue;
       }
-      let cr: number, cg: number, cb: number, ca: number;
-      if (c00 === c10 && c00 === c01 && c00 === c11) {
-        ca = c00 >>> 24;
-        cr = (c00 >>> 16) & 255; cg = (c00 >>> 8) & 255; cb = c00 & 255;
-      } else {
-        const cut = lerpCut(c00, c10, c01, c11, fx[k]!, fv);
-        ca = cut >>> 24;
-        if (ca === 0) continue;
-        cr = (cut >>> 16) & 255; cg = (cut >>> 8) & 255; cb = cut & 255;
-      }
       drawn++;
-      const i = dRow + k;
-      if (ca === 255) px[i] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
+      if (same) px[dRow + k] = opaqueR[(c00 >>> 16) & 255]! | opaqueG[(c00 >>> 8) & 255]! | opaqueB[c00 & 255]!;
       else {
-        const sa = ca / 255, inv = 1 - sa, dst = px[i]!;
-        px[i] = (0xff000000 | (((sEr[cr]! * sa + er[(dst >>> 16) & 255]! * inv) | 0) << 16) | (((sEg[cg]! * sa + eg[(dst >>> 8) & 255]! * inv) | 0) << 8) | ((sEb[cb]! * sa + eb[dst & 255]! * inv) | 0)) >>> 0;
-      }
-    }
-  }
-  return drawn;
-}
-
-function blitScaledBilinearOverRound(): number {
-  const { px, spx, w, srcW, minX, minY, maxY, kStart, kEnd, id, oty, sy, syEnd, y1, sEr, sEg, sEb, er, eg, eb } = bCtx;
-  const xa = scratchXa, xb = scratchXb, fx = scratchFx;
-  let drawn = 0;
-  for (let y = minY; y <= maxY; y++) {
-    const v = id * (y + 0.5 - oty);
-    if (v < sy || v >= syEnd) continue;
-    const bv = v - 0.5, fy = bv < 0 ? -1 : bv | 0, fv = bv - fy, iv = 1 - fv;
-    const ra = (fy < sy ? sy : fy > y1 ? y1 : fy) * srcW;
-    const rb = (fy + 1 < sy ? sy : fy + 1 > y1 ? y1 : fy + 1) * srcW;
-    const dRow = y * w + minX;
-    for (let k = kStart; k < kEnd; k++) {
-      const xak = xa[k]!, xbk = xb[k]!;
-      const c00 = spx[ra + xak]!, c10 = spx[ra + xbk]!, c01 = spx[rb + xak]!, c11 = spx[rb + xbk]!;
-      if (((c00 | c10 | c01 | c11) >>> 24) === 0) continue;
-      if (((c00 & c10 & c01 & c11) >>> 24) === 255) {
-        drawn++;
-        if (c00 === c10 && c00 === c01 && c00 === c11) {
-          px[dRow + k] = (0xff000000 | (sEr[(c00 >>> 16) & 255]! << 16) | (sEg[(c00 >>> 8) & 255]! << 8) | sEb[c00 & 255]!) >>> 0;
-        } else {
-          const fk = fx[k]!, ik = 1 - fk;
-          const cb = Math.round(((c00 & 255) * ik + (c10 & 255) * fk) * iv + ((c01 & 255) * ik + (c11 & 255) * fk) * fv);
-          const cg = Math.round((((c00 >>> 8) & 255) * ik + ((c10 >>> 8) & 255) * fk) * iv + (((c01 >>> 8) & 255) * ik + ((c11 >>> 8) & 255) * fk) * fv);
-          const cr = Math.round((((c00 >>> 16) & 255) * ik + ((c10 >>> 16) & 255) * fk) * iv + (((c01 >>> 16) & 255) * ik + ((c11 >>> 16) & 255) * fk) * fv);
-          px[dRow + k] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-        }
-        continue;
-      }
-      let cr: number, cg: number, cb: number, ca: number;
-      if (c00 === c10 && c00 === c01 && c00 === c11) {
-        ca = c00 >>> 24;
-        cr = (c00 >>> 16) & 255; cg = (c00 >>> 8) & 255; cb = c00 & 255;
-      } else {
-        const cut = lerpCut(c00, c10, c01, c11, fx[k]!, fv);
-        ca = cut >>> 24;
-        if (ca === 0) continue;
-        cr = (cut >>> 16) & 255; cg = (cut >>> 8) & 255; cb = cut & 255;
-      }
-      drawn++;
-      const i = dRow + k;
-      if (ca === 255) px[i] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-      else {
-        const sa = ca / 255, inv = 1 - sa, dst = px[i]!;
-        px[i] = (0xff000000 | (Math.round(sEr[cr]! * sa + er[(dst >>> 16) & 255]! * inv) << 16) | (Math.round(sEg[cg]! * sa + eg[(dst >>> 8) & 255]! * inv) << 8) | Math.round(sEb[cb]! * sa + eb[dst & 255]! * inv)) >>> 0;
+        const tx = fx[k]!, ty = fv, ix = 1 - tx, iy = 1 - ty;
+        const cb = (((c00 & 255) * ix + (c10 & 255) * tx) * iy + ((c01 & 255) * ix + (c11 & 255) * tx) * ty + BELOW_HALF) | 0;
+        const cg = ((((c00 >>> 8) & 255) * ix + ((c10 >>> 8) & 255) * tx) * iy + (((c01 >>> 8) & 255) * ix + ((c11 >>> 8) & 255) * tx) * ty + BELOW_HALF) | 0;
+        const cr = ((((c00 >>> 16) & 255) * ix + ((c10 >>> 16) & 255) * tx) * iy + (((c01 >>> 16) & 255) * ix + ((c11 >>> 16) & 255) * tx) * ty + BELOW_HALF) | 0;
+        px[dRow + k] = opaqueR[cr]! | opaqueG[cg]! | opaqueB[cb]!;
       }
     }
   }
@@ -1681,7 +1637,7 @@ function blitRotOver(): number {
       if (col === 0) continue;
       drawn++;
       const i = dRow + x;
-      if (col >= 0xff000000) px[i] = col;
+      if (col >>> 24 === 255) px[i] = col;
       else px[i] = blendOver(px[i]!, col, (col >>> 24) / 255, er, eg, eb, er, eg, eb, cutFloor);
     }
   }
@@ -1732,39 +1688,9 @@ function blitRotAdd(): number {
   return drawn;
 }
 
-function blitRotBilinearOpaque(): number {
-  const { px, spx, w, srcW, minX, maxX, minY, maxY, ia, ib, ic, id, shiftX, oty, sx, sy, sxEnd, syEnd, x1, y1, sEr, sEg, sEb } = bCtx;
-  let drawn = 0;
-  for (let y = minY; y <= maxY; y++) {
-    const py = y + 0.5 - oty, ibpy = ib * py, idpy = id * py;
-    if (!computeRotSpan(ia, ibpy, ic, idpy, sx, sxEnd, sy, syEnd, shiftX, minX, maxX)) continue;
-    const dRow = y * w, lo = rotLo, hi = rotHi;
-    for (let x = lo; x <= hi; x++) {
-      const qx = x - shiftX;
-      const bu = ia * qx + ibpy - 0.5, bv = ic * qx + idpy - 0.5;
-      const fx0 = bu < 0 ? -1 : bu | 0, fy0 = bv < 0 ? -1 : bv | 0;
-      const xak = fx0 < sx ? sx : fx0 > x1 ? x1 : fx0;
-      const xbk = fx0 + 1 < sx ? sx : fx0 + 1 > x1 ? x1 : fx0 + 1;
-      const ra = (fy0 < sy ? sy : fy0 > y1 ? y1 : fy0) * srcW;
-      const rb = (fy0 + 1 < sy ? sy : fy0 + 1 > y1 ? y1 : fy0 + 1) * srcW;
-      const c00 = spx[ra + xak]!, c10 = spx[ra + xbk]!, c01 = spx[rb + xak]!, c11 = spx[rb + xbk]!;
-      if (c00 === c10 && c00 === c01 && c00 === c11) {
-        px[dRow + x] = (0xff000000 | (sEr[(c00 >>> 16) & 255]! << 16) | (sEg[(c00 >>> 8) & 255]! << 8) | sEb[c00 & 255]!) >>> 0;
-      } else {
-        const tx0 = bu - fx0, ty0 = bv - fy0, ix0 = 1 - tx0, iy0 = 1 - ty0;
-        const cb = Math.round(((c00 & 255) * ix0 + (c10 & 255) * tx0) * iy0 + ((c01 & 255) * ix0 + (c11 & 255) * tx0) * ty0);
-        const cg = Math.round((((c00 >>> 8) & 255) * ix0 + ((c10 >>> 8) & 255) * tx0) * iy0 + (((c01 >>> 8) & 255) * ix0 + ((c11 >>> 8) & 255) * tx0) * ty0);
-        const cr = Math.round((((c00 >>> 16) & 255) * ix0 + ((c10 >>> 16) & 255) * tx0) * iy0 + (((c01 >>> 16) & 255) * ix0 + ((c11 >>> 16) & 255) * tx0) * ty0);
-        px[dRow + x] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-      }
-    }
-    drawn += hi - lo + 1;
-  }
-  return drawn;
-}
-
-function blitRotBilinearOverFloor(): number {
-  const { px, spx, w, srcW, minX, maxX, minY, maxY, ia, ib, ic, id, shiftX, oty, sx, sy, sxEnd, syEnd, x1, y1, sEr, sEg, sEb, er, eg, eb } = bCtx;
+function blitRotBilinearOver(): number {
+  const { px, spx, w, srcW, sAlpha, minX, maxX, minY, maxY, ia, ib, ic, id, shiftX, oty, sx, sy, sxEnd, syEnd, x1, y1, er, eg, eb, cutFloor } = bCtx;
+  const solid = sAlpha ? 0 : 0xff000000 | 0, opaqueR = OPAQUE_R, opaqueG = OPAQUE_G, opaqueB = OPAQUE_B;
   let drawn = 0;
   for (let y = minY; y <= maxY; y++) {
     const py = y + 0.5 - oty, ibpy = ib * py, idpy = id * py;
@@ -1778,89 +1704,21 @@ function blitRotBilinearOverFloor(): number {
       const xbk = fx0 + 1 < sx ? sx : fx0 + 1 > x1 ? x1 : fx0 + 1;
       const ra = (fy0 < sy ? sy : fy0 > y1 ? y1 : fy0) * srcW;
       const rb = (fy0 + 1 < sy ? sy : fy0 + 1 > y1 ? y1 : fy0 + 1) * srcW;
-      const c00 = spx[ra + xak]!, c10 = spx[ra + xbk]!, c01 = spx[rb + xak]!, c11 = spx[rb + xbk]!;
+      const c00 = spx[ra + xak]! | solid, c10 = spx[ra + xbk]! | solid, c01 = spx[rb + xak]! | solid, c11 = spx[rb + xbk]! | solid;
       if (((c00 | c10 | c01 | c11) >>> 24) === 0) continue;
-      if (((c00 & c10 & c01 & c11) >>> 24) === 255) {
-        drawn++;
-        if (c00 === c10 && c00 === c01 && c00 === c11) {
-          px[dRow + x] = (0xff000000 | (sEr[(c00 >>> 16) & 255]! << 16) | (sEg[(c00 >>> 8) & 255]! << 8) | sEb[c00 & 255]!) >>> 0;
-        } else {
-          const tx0 = bu - fx0, ty0 = bv - fy0, ix0 = 1 - tx0, iy0 = 1 - ty0;
-          const cb = Math.round(((c00 & 255) * ix0 + (c10 & 255) * tx0) * iy0 + ((c01 & 255) * ix0 + (c11 & 255) * tx0) * ty0);
-          const cg = Math.round((((c00 >>> 8) & 255) * ix0 + ((c10 >>> 8) & 255) * tx0) * iy0 + (((c01 >>> 8) & 255) * ix0 + ((c11 >>> 8) & 255) * tx0) * ty0);
-          const cr = Math.round((((c00 >>> 16) & 255) * ix0 + ((c10 >>> 16) & 255) * tx0) * iy0 + (((c01 >>> 16) & 255) * ix0 + ((c11 >>> 16) & 255) * tx0) * ty0);
-          px[dRow + x] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-        }
+      const same = c00 === c10 && c00 === c01 && c00 === c11;
+      if (((c00 & c10 & c01 & c11) >>> 24) !== 255) {
+        drawn += paintTexel(px, dRow + x, same ? c00 : lerpCut(c00, c10, c01, c11, bu - fx0, bv - fy0), er, eg, eb, cutFloor);
         continue;
       }
-      let cr: number, cg: number, cb: number, ca: number;
-      if (c00 === c10 && c00 === c01 && c00 === c11) {
-        ca = c00 >>> 24;
-        cr = (c00 >>> 16) & 255; cg = (c00 >>> 8) & 255; cb = c00 & 255;
-      } else {
-        const cut = lerpCut(c00, c10, c01, c11, bu - fx0, bv - fy0);
-        ca = cut >>> 24;
-        if (ca === 0) continue;
-        cr = (cut >>> 16) & 255; cg = (cut >>> 8) & 255; cb = cut & 255;
-      }
       drawn++;
-      const i = dRow + x;
-      if (ca === 255) px[i] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
+      if (same) px[dRow + x] = opaqueR[(c00 >>> 16) & 255]! | opaqueG[(c00 >>> 8) & 255]! | opaqueB[c00 & 255]!;
       else {
-        const sa = ca / 255, inv = 1 - sa, dst = px[i]!;
-        px[i] = (0xff000000 | (((sEr[cr]! * sa + er[(dst >>> 16) & 255]! * inv) | 0) << 16) | (((sEg[cg]! * sa + eg[(dst >>> 8) & 255]! * inv) | 0) << 8) | ((sEb[cb]! * sa + eb[dst & 255]! * inv) | 0)) >>> 0;
-      }
-    }
-  }
-  return drawn;
-}
-
-function blitRotBilinearOverRound(): number {
-  const { px, spx, w, srcW, minX, maxX, minY, maxY, ia, ib, ic, id, shiftX, oty, sx, sy, sxEnd, syEnd, x1, y1, sEr, sEg, sEb, er, eg, eb } = bCtx;
-  let drawn = 0;
-  for (let y = minY; y <= maxY; y++) {
-    const py = y + 0.5 - oty, ibpy = ib * py, idpy = id * py;
-    if (!computeRotSpan(ia, ibpy, ic, idpy, sx, sxEnd, sy, syEnd, shiftX, minX, maxX)) continue;
-    const dRow = y * w;
-    for (let x = rotLo, hi = rotHi; x <= hi; x++) {
-      const qx = x - shiftX;
-      const bu = ia * qx + ibpy - 0.5, bv = ic * qx + idpy - 0.5;
-      const fx0 = bu < 0 ? -1 : bu | 0, fy0 = bv < 0 ? -1 : bv | 0;
-      const xak = fx0 < sx ? sx : fx0 > x1 ? x1 : fx0;
-      const xbk = fx0 + 1 < sx ? sx : fx0 + 1 > x1 ? x1 : fx0 + 1;
-      const ra = (fy0 < sy ? sy : fy0 > y1 ? y1 : fy0) * srcW;
-      const rb = (fy0 + 1 < sy ? sy : fy0 + 1 > y1 ? y1 : fy0 + 1) * srcW;
-      const c00 = spx[ra + xak]!, c10 = spx[ra + xbk]!, c01 = spx[rb + xak]!, c11 = spx[rb + xbk]!;
-      if (((c00 | c10 | c01 | c11) >>> 24) === 0) continue;
-      if (((c00 & c10 & c01 & c11) >>> 24) === 255) {
-        drawn++;
-        if (c00 === c10 && c00 === c01 && c00 === c11) {
-          px[dRow + x] = (0xff000000 | (sEr[(c00 >>> 16) & 255]! << 16) | (sEg[(c00 >>> 8) & 255]! << 8) | sEb[c00 & 255]!) >>> 0;
-        } else {
-          const tx0 = bu - fx0, ty0 = bv - fy0, ix0 = 1 - tx0, iy0 = 1 - ty0;
-          const cb = Math.round(((c00 & 255) * ix0 + (c10 & 255) * tx0) * iy0 + ((c01 & 255) * ix0 + (c11 & 255) * tx0) * ty0);
-          const cg = Math.round((((c00 >>> 8) & 255) * ix0 + ((c10 >>> 8) & 255) * tx0) * iy0 + (((c01 >>> 8) & 255) * ix0 + ((c11 >>> 8) & 255) * tx0) * ty0);
-          const cr = Math.round((((c00 >>> 16) & 255) * ix0 + ((c10 >>> 16) & 255) * tx0) * iy0 + (((c01 >>> 16) & 255) * ix0 + ((c11 >>> 16) & 255) * tx0) * ty0);
-          px[dRow + x] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-        }
-        continue;
-      }
-      let cr: number, cg: number, cb: number, ca: number;
-      if (c00 === c10 && c00 === c01 && c00 === c11) {
-        ca = c00 >>> 24;
-        cr = (c00 >>> 16) & 255; cg = (c00 >>> 8) & 255; cb = c00 & 255;
-      } else {
-        const cut = lerpCut(c00, c10, c01, c11, bu - fx0, bv - fy0);
-        ca = cut >>> 24;
-        if (ca === 0) continue;
-        cr = (cut >>> 16) & 255; cg = (cut >>> 8) & 255; cb = cut & 255;
-      }
-      drawn++;
-      const i = dRow + x;
-      if (ca === 255) px[i] = (0xff000000 | (sEr[cr]! << 16) | (sEg[cg]! << 8) | sEb[cb]!) >>> 0;
-      else {
-        const sa = ca / 255, inv = 1 - sa, dst = px[i]!;
-        px[i] = (0xff000000 | (Math.round(sEr[cr]! * sa + er[(dst >>> 16) & 255]! * inv) << 16) | (Math.round(sEg[cg]! * sa + eg[(dst >>> 8) & 255]! * inv) << 8) | Math.round(sEb[cb]! * sa + eb[dst & 255]! * inv)) >>> 0;
+        const tx = bu - fx0, ty = bv - fy0, ix = 1 - tx, iy = 1 - ty;
+        const cb = (((c00 & 255) * ix + (c10 & 255) * tx) * iy + ((c01 & 255) * ix + (c11 & 255) * tx) * ty + BELOW_HALF) | 0;
+        const cg = ((((c00 >>> 8) & 255) * ix + ((c10 >>> 8) & 255) * tx) * iy + (((c01 >>> 8) & 255) * ix + ((c11 >>> 8) & 255) * tx) * ty + BELOW_HALF) | 0;
+        const cr = ((((c00 >>> 16) & 255) * ix + ((c10 >>> 16) & 255) * tx) * iy + (((c01 >>> 16) & 255) * ix + ((c11 >>> 16) & 255) * tx) * ty + BELOW_HALF) | 0;
+        px[dRow + x] = opaqueR[cr]! | opaqueG[cg]! | opaqueB[cb]!;
       }
     }
   }

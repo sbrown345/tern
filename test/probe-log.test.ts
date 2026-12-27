@@ -1,11 +1,13 @@
-import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expandGridLines, fitAudioWarmth, fitCosts, parseProbeLog } from "../src/probe/fit.ts";
+import { expandGridLines, fitAudioWarmth, fitCosts, type LoopResult, parseProbeLog } from "../src/probe/fit.ts";
 import { GRID_CASE_NAMES } from "../src/probe/suites.ts";
 import { holdTimeline } from "../src/lab/lab.ts";
 import { fitPool, readPool } from "../src/lab/pool.ts";
-import { DEFAULT_DEVICE, loadProfile } from "../src/sim/profile.ts";
+import { savedRun } from "../src/tools/probe.ts";
+import { ciqHome, DEFAULT_DEVICE, installedDevices, loadProfile } from "../src/sim/profile.ts";
 
 const run = (fw: string, build: string, ms: number) =>
   [`#I device 006-B4954-00 fw [${fw}] ciq [6, 0, 3]`, `#I start 2 steps, DUR 150, build ${build}`, `#P bc.loop 1000 ${ms}`, "#I done"].join("\n");
@@ -144,4 +146,86 @@ test("the price of custom-font text agrees with the watch's own loops", () => {
     const watch = raw.loops.find((l) => l.name === `Dc.font.${name}`)!.usPerUnit;
     expect(Math.abs((us + perChar! * glyphs + line * (lines - 1)) / watch - 1)).toBeLessThan(0.12);
   }
+});
+
+test("a run that stopped early replaces only what it measured", () => {
+  const prof = loadProfile(DEFAULT_DEVICE);
+  const saved = JSON.parse(readFileSync(join(import.meta.dir, "..", "profiles", `${DEFAULT_DEVICE}.json`), "utf8"));
+  const [first, ...others] = saved.raw.loops as LoopResult[];
+  const log = parseProbeLog(`#I start 700 steps, DUR 60, build abc\n#P ${first!.name} 1000 60\n#Q lang en\n`);
+  const { facts, raw } = savedRun(saved, log, fitCosts(log, new Map(), { screenPx: prof.width * prof.height }).facts);
+  expect(raw.loops).toEqual([log.loops[0]!, ...others]);
+  expect(raw.once).toEqual({ ...saved.raw.once, lang: ["en"] });
+  expect(raw.async).toEqual(saved.raw.async);
+  expect(facts).toEqual({ ...saved.facts, lang: "en", crashed: [] });
+});
+
+describe("reading a watch's logs into its profile", () => {
+  const ROOT = join(import.meta.dir, ".."), copy = mkdtempSync(join(tmpdir(), "mj-watch-logs-"));
+  const logs = join(copy, "out", "device-logs"), profile = join(copy, "profiles", `${DEFAULT_DEVICE}.json`);
+  const committed = readFileSync(join(ROOT, "profiles", `${DEFAULT_DEVICE}.json`), "utf8");
+
+  function mj(...args: string[]) {
+    const r = Bun.spawnSync([process.execPath, "--preload", join(copy, "no-watch.ts"), join(copy, "src", "cli.ts"), ...args], { cwd: copy });
+    return { code: r.exitCode, text: r.stdout.toString() + r.stderr.toString() };
+  }
+
+  beforeAll(() => {
+    for (const dir of ["src", "profiles", "tools"]) cpSync(join(ROOT, dir), join(copy, dir), { recursive: true });
+    symlinkSync(join(ROOT, "node_modules"), join(copy, "node_modules"));
+    for (const dir of [logs, join(copy, "probe", "bin"), join(copy, "out", "probe-pushed")]) mkdirSync(dir, { recursive: true });
+    writeFileSync(join(copy, "no-watch.ts"), `
+      import { mock } from "bun:test";
+      const mtp = ${JSON.stringify(join(copy, "src", "device", "mtp.ts"))}, real = await import(mtp);
+      mock.module(mtp, () => ({ ...real, deviceRun: async (args: string[]) => (console.log("ASKED THE WATCH", ...args), { ok: false, error: "no watch" }) }));
+    `);
+  });
+  beforeEach(() => writeFileSync(profile, committed));
+  afterAll(() => rmSync(copy, { recursive: true, force: true }));
+
+  test("a log from another watch is refused, by the build that was pushed or by the log's part number", () => {
+    const other = installedDevices().find((id) => id !== DEFAULT_DEVICE)!;
+    const pushed = join(copy, "out", "probe-pushed", "MJProbe.prg"), log = join(logs, "MJPROBE.TXT");
+    for (const [ext, text] of [["", ""], [".build", "abc123"], [".device", other]]) writeFileSync(pushed + ext, text!);
+    const run = (part: string) => `#I device ${part} fw [23, 16] ciq [5, 2, 0]\n#I start 1 steps, DUR 60, build abc123\n#P loop.empty 1000 60\n`;
+    writeFileSync(log, run("006-B0000-00"));
+    expect(mj("probe", "read", log).text).toContain(`MJ Probe built for the ${other}, not the ${DEFAULT_DEVICE}: nothing was written`);
+    const { partNumbers } = JSON.parse(readFileSync(join(ciqHome(), "Devices", other, "compiler.json"), "utf8"));
+    writeFileSync(pushed + ".device", DEFAULT_DEVICE);
+    writeFileSync(log, run(partNumbers[0].number));
+    expect(mj("probe", "read", log).text).toContain(`is from a ${other}, not the ${DEFAULT_DEVICE}: nothing was written`);
+    expect(readFileSync(profile, "utf8")).toBe(committed);
+  }, 60_000);
+
+  const riskyLog = (firmware: string) => `#I risky device 006-B0000-00 fw [${firmware.split(".").map(Number).join(", ")}] next=0\n#R timers begin\n#R timers ok 5\n#R timers CRASHED\n`;
+
+  test("MJ Risk's old log is read again only when asked for with --offline, which leaves the watch alone", () => {
+    writeFileSync(join(logs, "MJRISK.TXT"), riskyLog(JSON.parse(committed).measuredOn.firmware));
+    const unplugged = mj("probe", "read-risky");
+    expect(unplugged.text).toContain("could not pull MJRISK.TXT from the watch (no watch)");
+    expect(unplugged.code).toBe(1);
+    expect(readFileSync(profile, "utf8")).toBe(committed);
+    expect(mj("lab", "read", "risky", "--offline").text).not.toContain("ASKED THE WATCH");
+    expect(JSON.parse(readFileSync(profile, "utf8")).limits.maxTimers).toBe(5);
+  }, 60_000);
+
+  test("MJ Audio's and MJ Risk's logs from other firmware than the profile's change nothing", () => {
+    writeFileSync(join(logs, "MJAUDIO.TXT"), "#I device 006-B0000-00 fw [7, 22] ciq [6, 0, 3]\n#I start audio 1 tests\n#A audioCold idle=0 play=9\n#A audioCold idle=5000 play=90\n#I done\n");
+    writeFileSync(join(logs, "MJRISK.TXT"), riskyLog("7.22"));
+    const audio = mj("lab", "read", "audio", "--offline"), risky = mj("lab", "read", "risky", "--offline");
+    expect(readFileSync(profile, "utf8")).toBe(committed);
+    for (const [app, { text }] of [["MJ Audio", audio], ["MJ Risk", risky]] as const) expect(text).toContain(`${app} ran on firmware 7.22, the profile is from ${JSON.parse(committed).measuredOn.firmware}: profile not changed`);
+    writeFileSync(join(logs, "MJRISK.TXT"), riskyLog("7.22") + "#R stack depth 99\n" + riskyLog(JSON.parse(committed).measuredOn.firmware));
+    mj("lab", "read", "risky", "--offline");
+    expect(JSON.parse(readFileSync(profile, "utf8"))).toMatchObject({ limits: { maxTimers: 5 }, risky: { stack: "not run" } });
+  }, 60_000);
+
+  test("a limit that MJ Pool or MJ Risk measured again is no longer marked as from older firmware", () => {
+    const firmware = JSON.parse(committed).measuredOn.firmware;
+    writeFileSync(profile, JSON.stringify({ ...JSON.parse(committed), olderFirmware: { "7.22": { limits: ["graphicsPool", "maxTimers", "stackSlots"] } } }));
+    writeFileSync(join(logs, "MJPOOL.TXT"), "#P start phase=0 used=1 free=1\n#P limitBuf kb=8128 again=8128 at=err:full defaultBufs=63 dat=err:full\n#P done\n");
+    writeFileSync(join(logs, "MJRISK.TXT"), riskyLog(firmware));
+    mj("lab", "read", "pool", "risky", "--offline");
+    expect(JSON.parse(readFileSync(profile, "utf8")).olderFirmware).toEqual({ "7.22": { limits: ["stackSlots"] } });
+  }, 60_000);
 });

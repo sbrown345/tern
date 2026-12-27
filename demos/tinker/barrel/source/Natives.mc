@@ -707,7 +707,7 @@ module Tinker {
                     (menu as WatchUi.CheckboxMenu).addItem(boxes[i]);
                 } else { menu.addItem(new WatchUi.MenuItem(text(words), note, i, null)); }
             }
-            if (items.size() > 0) { WatchUi.pushView(menu, ticks ? new TickDelegate(player(), boxes, then) : new PickDelegate(player(), then), WatchUi.SLIDE_LEFT); }
+            if (items.size() > 0) { player().cover(menu, ticks ? new TickDelegate(player(), boxes, then) : new PickDelegate(player(), then)); }
             return null;
         }
         function manyAsk(r as Array, at as Number, n as Number) as Object? {
@@ -722,6 +722,11 @@ module Tinker {
             var hz = whole(r[at], "tone"), ms = whole(r[at + 1], "tone");
             if (Attention has :playTone && Attention has :ToneProfile && hz > 0 && ms > 0) { Attention.playTone({ :toneProfile => [new Attention.ToneProfile(hz, ms > 3000 ? 3000 : ms)] }); }
             return null;
+        }
+        function manySpeak(r as Array, at as Number, n as Number) as Object? {
+            var speech = new Speech(r.slice(at, at + n)), wrong = speech.wrong;
+            if (wrong == null) { wrong = player().host.speak(speech.words); }
+            return wrong == null ? null : fail(wrong);
         }
         function manyAskNumber(r as Array, at as Number, n as Number) as Object? {
             if (!numbers(r, at + 1, 3, "askNumber")) { return null; }

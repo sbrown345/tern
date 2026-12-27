@@ -14,6 +14,7 @@ function mj(...args: string[]) {
 }
 
 beforeAll(() => {
+  sharedPrg("fixtures/basic");
   sharedPrg("fixtures/processes");
 }, 120_000);
 
@@ -23,7 +24,9 @@ test("--help after any command prints the help and does nothing else", () => {
   for (const args of [["lab", "push", "--help"], ["device", "push", "-h"], ["build", "fixtures/processes", "--help"]]) {
     const r = mj(...args);
     expect(r.code).toBe(0);
-    expect(r.text).toStartWith("mj - headless");
+    const path = args[0] === "build" ? ["build"] : args.slice(0, 2);
+    expect(r.text).toStartWith("mj " + path.join(" ") + " - ");
+    expect(r.text).toBe(mj("help", ...path).text);
   }
 });
 
@@ -32,6 +35,22 @@ test("record requires an integer MP4 frame rate of 1 to 240", () => {
     const r = mj("record", "fixtures/processes", join(tmp, "bad.mp4"), "--fps", ...value);
     expect(r.code).toBe(1);
     expect(r.text).toContain("--fps takes");
+  }
+});
+
+test("record writes no file when --from leaves nothing to show, or when the script opens the app again", () => {
+  const out = join(tmp, "nothing.png");
+  for (const [args, why] of [
+    [["wait 1s", "--from", "9s"], "--from 9s"],
+    [["wait 5s", "--frames", "1", "--from", "4s"], "raise --frames"],
+    [["wait 1s; relaunch 1s; wait 1s"], "one launch"],
+    [["wait 1s; close; open 1s"], "one launch"],
+    [["checkpoint a; wait 1s; restore a"], "one launch"],
+  ] as const) {
+    const r = mj("record", "fixtures/basic", out, ...args);
+    expect(r.code).toBe(1);
+    expect(r.text).toContain(why);
+    expect(existsSync(out)).toBe(false);
   }
 });
 
@@ -57,6 +76,20 @@ test("prof runs the app with the same storage flags as run", () => {
   expect(JSON.parse(readFileSync(storage, "utf8"))).toEqual({ runs: 2 });
 }, 120_000);
 
+test("run --storage saves the first watch's storage, not a --peer's", () => {
+  const storage = join(tmp, "peer-storage.json");
+  const r = mj("run", "fixtures/processes", "wait 1s; 2: storage set runs 99", "--peer", "fixtures/processes", "--storage", storage);
+  expect(r.code).toBe(0);
+  expect(JSON.parse(readFileSync(storage, "utf8"))).toEqual({ runs: 1 });
+}, 120_000);
+
+test("a crash in a --peer watch's glance fails the run, as it does on its own", () => {
+  const steps = (watch: string) => `wait 100ms; ${watch}storage set mode "unmarked"; ${watch}glance ${join(tmp, "glance.png")}`;
+  const alone = mj("run", "fixtures/processes", steps("")), peer = mj("run", "fixtures/processes", steps("2: "), "--peer", "fixtures/processes");
+  expect([alone.code, peer.code]).toEqual([2, 2]);
+  expect(peer.text).toContain("In the glance process on watch 2:");
+}, 120_000);
+
 test("--build --release builds the release before timing it", () => {
   const app = join(tmp, "basic");
   cpSync(join(ROOT, "fixtures", "basic"), app, { recursive: true, filter: (src) => !src.includes("/bin") });
@@ -76,3 +109,20 @@ test("mj web --release finds a release build of an app without a release.jungle,
   expect(mj("web", app, page, "--release").code).toBe(0);
   expect(existsSync(page)).toBe(true);
 }, 120_000);
+
+test("a flag or word a command can't use is refused, not ignored", () => {
+  const app = "fixtures/processes";
+  const cases: [args: string[], says: string][] = [
+    [["run", app, "--secs", "10"], "mj run takes no --secs"],
+    [["build", app, "-r"], "unknown flag -r"],
+    [["run", app, "--build", "--jungle", "fixtures/basic/monkey.jungle"], "mj run takes no --jungle"],
+    [["run", app, "--build", "--try"], "mj run takes no --try"],
+    [["run", app, "wait 100ms", "--seed"], "--seed takes a value"],
+    [["perf", app, "--release"], "--release needs --build"],
+    [["lint", app, "fixtures/basic"], 'mj lint doesn\'t take "fixtures/basic"'],
+    [["run", app, "wait 2 s"], 'wait: doesn\'t take "s"'],
+    [["run", app, "2: press enter 1s 2s", "--peer", app], 'press: doesn\'t take "2s"'],
+  ];
+  const got = cases.map(([args]) => mj(...args));
+  expect(got.map(({ code, text }, i) => [code, text.includes(cases[i]![1]) ? cases[i]![1] : text.slice(0, 200)])).toEqual(cases.map(([, says]) => [1, says]));
+}, 60_000);

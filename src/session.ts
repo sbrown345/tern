@@ -1,16 +1,17 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { callPath, Debugger, pathCondition, render, resolvePath, setPath, type TimelineEntry } from "./sim/debug.ts";
+import { Debugger, pathCondition, render, resolvePath, type TimelineEntry } from "./sim/debug.ts";
 import { Canvas } from "./gfx/canvas.ts";
 import { blit, Raster, sideBySide } from "./gfx/raster.ts";
 import { fontFor } from "./toybox/graphics.ts";
 import { answerNotification, launchFromNotification } from "./toybox/background.ts";
-import { readable, runBackground, runGlance, type BackgroundRun } from "./sim/processes.ts";
+import { actOn, type SimAction } from "./sim/act.ts";
+import { type AppSystem, type PublishedComplication, readable, runGlance, type BackgroundRun } from "./sim/processes.ts";
 import { jsonToValue, Simulator, valueToJson, type SimOptions } from "./sim/sim.ts";
 import { parseMotion } from "./sim/motion-file.ts";
 import type { FrameTrace } from "./sim/frame-trace.ts";
-import { setWatch, watchJson } from "./sim/watch.ts";
+import { watchJson, type WatchState } from "./sim/watch.ts";
 import { detectFindings, type Finding } from "./sim/findings.ts";
 import { burnIn } from "./sim/burnin.ts";
 import { Overdraw } from "./sim/overdraw.ts";
@@ -28,13 +29,33 @@ export interface StepResult {
 // launch with the same storage gives the same run.
 export interface Checkpoint {
   app: string;
+  build?: string;
   device: string;
   ciq?: string;
   logFile?: boolean;
   storageAtLaunch: Record<string, unknown>;
   steps: string[];
   epochS?: number;
+  phoneOff?: true;
   settings?: RunSettings;
+  carried?: CarriedOverRelaunch;
+}
+
+interface CarriedOverRelaunch {
+  watch: Omit<WatchState, "complications"> & { complications: [number, string][] };
+  system: Omit<AppSystem, "published" | "onEvent"> & { published: [number, PublishedComplication][] };
+  notification?: { data: unknown };
+}
+
+function carriedBy({ watch, sys: { onEvent: _, ...system } }: Simulator, notification?: { data: unknown }): CarriedOverRelaunch {
+  return structuredClone({ watch: { ...watch, complications: [...watch.complications] }, system: { ...system, published: [...system.published] }, ...(notification && { notification: { data: notification.data } }) });
+}
+
+function carryInto(sim: Simulator, carried: CarriedOverRelaunch) {
+  const { watch, system, notification } = structuredClone(carried);
+  sim.watch = { ...watch, complications: new Map(watch.complications) };
+  Object.assign(sim.sys, system, { published: new Map(system.published) });
+  if (notification) launchFromNotification(sim, notification.data);
 }
 
 type RunSettings = Record<string, string | boolean>;
@@ -59,9 +80,13 @@ function runSettings(o: SimOptions): RunSettings {
 
 // Steps that change the simulation and so go in the journal. The rest only
 // look (shot, perf, inspect...) or set up debugging.
-const JOURNALED = new Set(["wait", "suspend", "press", "type", "phone", "message", "hold", "tap", "swipe", "drag", "tilt", "heading", "state", "replay", "frames", "until", "select", "call", "set", "background", "close", "notification", "sleep", "wake", "timer"]);
+const JOURNALED = new Set(["wait", "suspend", "press", "type", "phone", "message", "hold", "tap", "swipe", "drag", "tilt", "heading", "state", "replay", "frames", "until", "select", "call", "set", "background", "close", "notification", "sleep", "wake", "timer", "burnin", "glance"]);
 const RESTORABLE = new Set([...JOURNALED].filter((s) => s !== "replay").concat("storage"));
-const SUITE_SAFE = new Set([...RESTORABLE, "relaunch", "open", "expect", "burnin", "menu", "log", "perf", "inspect", "watch", "notifications", "settings"]);
+const SUITE_SAFE = new Set([...RESTORABLE].filter((s) => s !== "glance").concat("relaunch", "open", "expect", "menu", "log", "perf", "inspect", "watch", "notifications", "settings"));
+const MOST_WORDS: Record<string, number> = {
+  wait: 1, suspend: 1, phone: 1, press: 2, hold: 2, tap: 2, swipe: 1, tilt: 3, heading: 1, frames: 2, sheet: 2, overdraw: 2, sleep: 0, wake: 0,
+  timer: 1, burnin: 1, background: 0, glance: 2, close: 0, open: 1, notifications: 0, menu: 0, relaunch: 1, perf: 1, log: 0,
+};
 const AFTER_CRASH = new Set(["relaunch", "open", "restore", "checkpoint", "inspect", "timeline", "expect", "sheet", "notifications"]);
 
 const isJsonFile = (text: string) => /^[^{["]\S*\.json$/i.test(text);
@@ -111,7 +136,7 @@ export class StepError extends Error {
 }
 
 // Steps are separated by newlines and by ';' outside "double quotes", so a
-// string argument can hold a ';'. Lines starting with # are comments.
+// string argument can hold a ';'. A step starting with # is a comment.
 export function splitSteps(script: string): string[] {
   const steps: string[] = [];
   let cur = "";
@@ -122,12 +147,13 @@ export function splitSteps(script: string): string[] {
       cur += c + (script[++i] ?? "");
       continue;
     }
-    if (c === '"') quoted = !quoted;
+    if (c === '"' && script[i - 1] !== "\\" && !cur.trimStart().startsWith("#")) quoted = !quoted;
     if (!quoted && (c === ";" || c === "\n")) {
       steps.push(cur);
       cur = "";
     } else cur += c;
   }
+  if (quoted) throw new Error(`a " is never closed in the script, in the step that starts: ${cur.trim().split("\n")[0]} (write \\" for a quote mark on its own)`);
   steps.push(cur);
   return steps.map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
 }
@@ -137,6 +163,11 @@ export function parseDuration(s: string): number {
   if (!m) throw new Error(`bad duration "${s}"`);
   const v = Number(m[1]);
   return m[2] === "h" ? v * 3_600_000 : m[2] === "m" ? v * 60_000 : m[2] === "s" ? v * 1000 : v;
+}
+
+export function parseClock(s: string): number {
+  const m = /^(\d+):([0-5]\d(?:\.\d+)?)$/.exec(s.trim());
+  return m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 : stepDuration(s);
 }
 
 function stepDuration(s: string): number {
@@ -176,8 +207,12 @@ export class Session {
   shots: string[] = [];
   private shotImages: { name: string; image: Canvas }[] = [];
   private launchEpochS?: number;
+  private launchedPhoneOff = false;
+  private carried?: CarriedOverRelaunch;
   private priorWatchMs = 0;
+  clockSetTo?: string;
   launches = 1;
+  whyNoRelaunch?: string;
   debug: Debugger | null = null;
   onEntry?: (e: TimelineEntry) => void; // passed to the debugger when it is made
   journal: string[] = []; // state-changing steps since launch or relaunch
@@ -229,12 +264,15 @@ export class Session {
   // Quit (or after a crash) and open the app again, keeping
   // Application.Storage, like reopening it on the watch.
   relaunch(fromNotification?: { data: unknown }) {
+    if (this.whyNoRelaunch) throw new Error(this.whyNoRelaunch);
     const old = this.sim;
     if (!old.crash && !old.exited) old.stopApp();
     this.priorWatchMs += old.clock / 1000;
     this.sim = this.newSim();
     // The watch's clock goes on while the app is closed; under --wall-clock the new launch reads the real time itself.
     if (!this.opts.wallClock) this.sim.epochS = this.launchEpochS = old.epochS + old.clock / 1e6;
+    this.launchedPhoneOff = this.sim.phone !== null && old.phone === null;
+    if (this.launchedPhoneOff) this.sim.setPhone(false);
     this.sim.storage = new Map(old.storage);
     this.sim.watch = old.watch;
     this.sim.reportedWarnings = old.reportedWarnings.slice();
@@ -247,10 +285,22 @@ export class Session {
     this.logCursor = 0;
     this.launches++;
     if (fromNotification) launchFromNotification(this.sim, fromNotification.data);
+    this.carried = carriedBy(this.sim, fromNotification);
     this.sim.start();
   }
 
+  private mustRunAlone(what: string) {
+    if (this.sim.group) throw new Error(`${what} doesn't work in a run with --peer watches`);
+  }
+
   private restoring = false;
+  record?: (action: SimAction) => unknown;
+
+  private act(...action: SimAction): unknown {
+    return this.record ? this.record(action) : actOn(this.sim, action, !this.restoring);
+  }
+
+  private get build() { return createHash("sha256").update(this.sim.prg.bytes).digest("hex").slice(0, 16); }
 
   checkpoint(): Checkpoint {
     const bad = this.journal.find((st) => {
@@ -258,10 +308,11 @@ export class Session {
       return !RESTORABLE.has(cmd) || readsAFile(cmd, rest);
     });
     if (bad !== undefined) throw new Error(`checkpoint: cannot checkpoint a run containing file-backed step ${JSON.stringify(bad)}`);
-    return { app: this.prgPath, device: this.sim.profile.id, ciq: this.opts.ciq, logFile: this.opts.logFile, storageAtLaunch: this.launchStorage, steps: this.journal.slice(), ...(this.launchEpochS !== undefined && { epochS: this.launchEpochS }), settings: runSettings(this.opts) };
+    return { app: this.prgPath, build: this.build, device: this.sim.profile.id, ciq: this.opts.ciq, logFile: this.opts.logFile, storageAtLaunch: this.launchStorage, steps: this.journal.slice(), ...(this.launchEpochS !== undefined && { epochS: this.launchEpochS }), ...(this.launchedPhoneOff && { phoneOff: true as const }), settings: runSettings(this.opts), ...(this.carried && { carried: this.carried }) };
   }
 
   restore(cp: Checkpoint) {
+    if (this.whyNoRelaunch) throw new Error(this.whyNoRelaunch);
     if (basename(cp.app) !== basename(this.prgPath)) throw new Error(`restore: the checkpoint is for ${basename(cp.app)}, this session runs ${basename(this.prgPath)}`);
     const bad = cp.steps.find((st) => {
       if (typeof st !== "string") return true;
@@ -282,8 +333,15 @@ export class Session {
     this.opts = { ...this.opts, system: this.sim.sys };
     this.launchEpochS = cp.epochS;
     if (cp.epochS !== undefined) this.sim.epochS = cp.epochS;
+    this.launchedPhoneOff = cp.phoneOff === true;
+    if (this.launchedPhoneOff) this.sim.setPhone(false);
     this.sim.storage = new Map(Object.entries(cp.storageAtLaunch).map(([k, v]) => [k, jsonToValue(v)]));
     this.launchStorage = cp.storageAtLaunch;
+    this.carried = cp.carried;
+    if (cp.carried) carryInto(this.sim, cp.carried);
+    else if (cp.epochS !== undefined) this.sim.warn("checkpoint", "this checkpoint is from an older mj, which left out the watch state set before its relaunch (battery, notifications, background events): the restored run can differ. Make the checkpoint again to fix it");
+    if (cp.build === undefined) this.sim.warn("checkpoint", "this checkpoint doesn't say which build made it, so mj can't tell whether the app has changed since");
+    else if (cp.build !== this.build) this.sim.warn("checkpoint", "the app has changed since this checkpoint: its steps were played again on this build and can lead somewhere else");
     this.journal = [];
     // The timeline starts over and records the replay, so afterwards it
     // shows the restored run (not the one before restore) and breakpoint
@@ -315,7 +373,7 @@ export class Session {
     if (saved) return saved;
     if (!existsSync(ref)) throw new Error(`restore: no checkpoint "${ref}" (names: ${[...this.checkpoints.keys()].join(", ") || "none"}) and no such file`);
     const cp = JSON.parse(readFileSync(ref, "utf8")) as Checkpoint;
-    if (typeof cp.app !== "string" || typeof cp.device !== "string" || !Array.isArray(cp.steps) || typeof cp.storageAtLaunch !== "object") throw new Error(`restore: ${ref} is not a checkpoint file`);
+    if (typeof cp.app !== "string" || typeof cp.device !== "string" || !Array.isArray(cp.steps) || typeof cp.storageAtLaunch !== "object" || (cp.carried && !(Array.isArray(cp.carried.watch?.complications) && Array.isArray(cp.carried.system?.published)))) throw new Error(`restore: ${ref} is not a checkpoint file`);
     return cp;
   }
 
@@ -332,7 +390,8 @@ export class Session {
   }
 
   start() {
-    this.sim.start();
+    this.act("start");
+    this.sim.finishExit();
     for (const p of this.peers) p.start();
     return this;
   }
@@ -341,7 +400,7 @@ export class Session {
   // with it. Steps reach it as "2: press enter"; add peers before start().
   addPeer(prgPath: string): Session {
     const { system: _system, frameTrace: _trace, perfTrace: _perf, ...opts } = this.opts;
-    const peer = new Session(prgPath, opts);
+    const peer = new Session(prgPath, { ...opts, storageFile: undefined, ...(opts.storageFile && { storage: storageJson(this.sim.storage) }) });
     const group = this.sim.group ?? [this.sim];
     group.push(peer.sim);
     for (const sim of group) sim.group = group;
@@ -471,6 +530,7 @@ export class Session {
     const [cmd, duration] = step.split(/\s+/) as [string, string?];
     this.replayAs = JOURNALED.has(cmd) ? step : cmd === "overdraw" ? `wait ${duration ?? "1s"}` : null;
     const out = this.exec(step);
+    this.sim.finishExit();
     if (this.replayAs) this.journal.push(this.replayAs);
     this.replayAs = null;
     return out;
@@ -480,15 +540,18 @@ export class Session {
     const sim = this.sim;
     const [cmd, ...a] = step.split(/\s+/);
     const rest = step.slice(cmd!.length).trim();
+    const most = cmd === "storage" ? (a[0] === "set" ? undefined : a[0] === "delete" ? 2 : 1) : MOST_WORDS[cmd!];
+    const extra = a.slice(most ?? a.length);
+    if (extra.length) throw new Error(`${cmd}: doesn't take "${extra.join(" ")}" (in the step "${step}")`);
     switch (cmd) {
       case "wait":
         sim.runFor(stepDuration(a[0] ?? "1s"));
         return null;
       case "suspend": {
         const ms = stepDuration(a[0] ?? "5s");
-        sim.suspendApp();
+        this.act("cover");
         sim.runFor(ms);
-        sim.resumeApp();
+        this.act("uncover");
         sim.runFor(100);
         return { hiddenMs: ms };
       }
@@ -499,30 +562,30 @@ export class Session {
       case "message": {
         if (!rest) throw new Error("message: expected a .json file, or JSON such as message {\"do\":\"list\"}");
         const text = isJsonFile(rest) ? readFileSync(rest, "utf8") : rest;
-        sim.sendFromPhone(text);
+        this.act("message", text);
         return { bytes: text.length };
       }
       case "type":
-        sim.typeText(a.join(" ").replace(/^"(.*)"$/, "$1"));
+        this.act("type", a.join(" ").replace(/^"(.*)"$/, "$1"));
         sim.runFor(150);
         return null;
       case "press": {
-        sim.pressKey(a[0]!, a[1] ? stepDuration(a[1]) : 100);
+        this.act("hold", a[0]!, a[1] ? stepDuration(a[1]) : 100);
         sim.runFor((a[1] ? stepDuration(a[1]) : 100) + 50);
         return null;
       }
       case "hold": {
         const ms = stepDuration(a[1] ?? "1s");
-        sim.pressKey(a[0]!, ms);
+        this.act("hold", a[0]!, ms);
         sim.runFor(ms + 50);
         return null;
       }
       case "tap":
-        sim.tap(stepNumber(a[0], "tap x"), stepNumber(a[1], "tap y"));
+        this.act("tap", stepNumber(a[0], "tap x"), stepNumber(a[1], "tap y"));
         sim.runFor(50);
         return null;
       case "swipe":
-        sim.swipe(a[0] as "up");
+        this.act("swipe", a[0] as "up");
         sim.runFor(100);
         return null;
       case "drag": {
@@ -530,21 +593,23 @@ export class Session {
         const points: [number, number][] = [];
         for (let i = 0; i + 1 < a.length; i += 2) points.push([stepNumber(a[i], "drag x"), stepNumber(a[i + 1], "drag y")]);
         if (points.length < 2) throw new Error(`drag needs at least two x y points: drag ${a.join(" ")}`);
-        sim.dragPath(points, ms);
+        this.act("drag", points, ms);
         sim.runFor(ms + 50);
         return null;
       }
       case "tilt":
-        sim.tiltTo([stepNumber(a[0], "tilt x"), stepNumber(a[1], "tilt y"), stepNumber(a[2] ?? "-1000", "tilt z")]);
+        this.act("tilt", stepNumber(a[0], "tilt x"), stepNumber(a[1], "tilt y"), stepNumber(a[2] ?? "-1000", "tilt z"));
         return null;
       case "heading":
-        sim.sensor.heading = stepNumber(a[0], "heading");
+        this.act("heading", stepNumber(a[0], "heading"));
         return null;
       case "state": {
         if (!a[0]) return watchJson(sim);
         const value = rest.slice(a[0].length).trim();
         if (!value) throw new Error(`state ${a[0]}: expected a value (docs/scripting.md "Watch state" lists the keys)`);
-        return setWatch(sim, a[0], value, !this.restoring);
+        const changed = this.act("state", a[0], value);
+        if (a[0] === "time") this.clockSetTo = value;
+        return changed;
       }
       case "replay":
         if (!rest) throw new Error("replay: expected <file.csv|file.json>");
@@ -603,11 +668,11 @@ export class Session {
         return { targets: report, ...(a[1] && heat ? { heat: this.shot(a[1], heat) } : {}) };
       }
       case "sleep":
-        sim.enterSleep();
+        this.act("sleep");
         sim.runFor(50);
         return { sleeping: true };
       case "wake":
-        sim.exitSleep();
+        this.act("wake");
         sim.runFor(50);
         return { sleeping: false };
       case "timer": {
@@ -615,7 +680,7 @@ export class Session {
         if (!act || !["start", "pause", "resume", "stop", "lap", "reset"].includes(act)) {
           throw new Error(`timer: expected start, pause, resume, stop, lap or reset (got ${a[0] ?? "nothing"})`);
         }
-        sim.activityTimer(act);
+        this.act("timer", act);
         sim.runFor(50);
         return { state: sim.activity.state, timerMs: Math.round(sim.activity.timerMs), distanceM: Math.round(sim.activity.distanceM * 10) / 10 };
       }
@@ -626,8 +691,7 @@ export class Session {
       case "background": {
         if (sim.process !== "app") throw new Error("background: this run is the app's background or glance process already");
         const before = sim.sys.notifications.length;
-        sim.sys.lastTemporalS = sim.timeS();
-        const run = runBackground(sim);
+        const run = this.act("service") as BackgroundRun;
         sim.runFor(0);
         return backgroundReport(run, sim.sys.notifications.length - before);
       }
@@ -636,13 +700,14 @@ export class Session {
         const file = a.find((x) => /\.png$/i.test(x)) ?? "out/glance.png";
         const time = a.find((x) => !/\.png$/i.test(x));
         const g = runGlance(sim, parseDuration(time ?? "1s"));
-        return { path: this.shot(file, g.screen), size: `${g.screen.w}x${g.screen.h}`, frames: g.frames, memory: `${kb(g.peakBytes)} of ${kb(g.limitBytes)}`, ...(g.crash && { crash: crashText(g.crash), stack: g.crash.stack }) };
+        return { ...(!this.restoring && { path: this.shot(file, g.screen) }), size: `${g.screen.w}x${g.screen.h}`, frames: g.frames, memory: `${kb(g.peakBytes)} of ${kb(g.limitBytes)}`, ...(g.crash && { crash: crashText(g.crash), stack: g.crash.stack }) };
       }
       case "close":
         if (sim.exited) throw new Error("close: the app is closed already");
-        sim.stopApp();
+        this.act("quit");
         return { closed: true };
       case "open": {
+        this.mustRunAlone("open:");
         if (!sim.exited && !sim.crash) throw new Error("open: the app is open (close it first, or use relaunch)");
         this.relaunch();
         const ms = parseDuration(a[0] ?? "1s");
@@ -659,6 +724,7 @@ export class Session {
         const action = a[0] === "select" ? n.actions.find((x) => x.label.toLowerCase().includes(want)) : a[0] === "open" || a[0] === "dismiss" ? a[0] : null;
         if (action === null) throw new Error("notification: expected dismiss, open, or select <action label>");
         if (!action) throw new Error(`notification select: no action matching "${want}" in [${n.actions.map((x) => x.label).join(", ")}] (notification open takes its default launch action)`);
+        if (action !== "dismiss" && (sim.exited || sim.crash)) this.mustRunAlone("notification: answering it opens the app again, which");
         const launch = answerNotification(sim, n, action);
         if (launch) {
           this.relaunch(launch);
@@ -676,16 +742,14 @@ export class Session {
         if (!m) throw new Error("select: no menu is open");
         const i = m.items.findIndex((it) => it.label.toLowerCase().includes(want));
         if (i < 0) throw new Error(`select: no item matching "${want}" in [${m.items.map((it) => it.label).join(", ")}]`);
-        const top = sim.views[sim.views.length - 1]!;
-        top.view.nat.focus = i;
-        sim.pressKey("enter");
+        this.act("choose", i);
         sim.runFor(150);
         return { selected: m.items[i] };
       }
       case "menu":
         return sim.menuState();
       case "relaunch": {
-        if (this.peers.length) throw new Error("relaunch: doesn't work in a run with --peer watches");
+        this.mustRunAlone("relaunch:");
         const crashed = sim.crash;
         this.relaunch();
         const ms = stepDuration(a[0] ?? "1s");
@@ -743,15 +807,15 @@ export class Session {
       case "set": {
         const m = /^(\S+)\s+(.+)$/.exec(rest);
         if (!m) throw new Error("set: expected <path> <value>");
-        return { set: setPath(sim, m[1]!, m[2]!) };
+        return { set: this.act("assign", m[1]!, m[2]!) };
       }
       case "call": {
         const m = /^(\S+)\s*(.*)$/.exec(rest);
         if (!m) throw new Error("call: expected <path> [args...]");
-        return callPath(sim, m[1]!, m[2]!);
+        return this.act("call", m[1]!, m[2]!);
       }
       case "checkpoint": {
-        if (this.peers.length) throw new Error("checkpoint: doesn't work in a run with --peer watches");
+        this.mustRunAlone("checkpoint:");
         if (this.opts.fullPool) throw new Error("checkpoint: doesn't work with --full-pool-at");
         if (!a[0]) throw new Error("checkpoint: expected <name> [file.json]");
         const cp = this.checkpoint();
@@ -765,7 +829,7 @@ export class Session {
         return { checkpoint: a[0], steps: cp.steps.length, watchMs: Math.round(sim.clock / 100) / 10, ...(file ? { file } : {}) };
       }
       case "restore": {
-        if (this.peers.length) throw new Error("restore: doesn't work in a run with --peer watches");
+        this.mustRunAlone("restore:");
         if (!rest) throw new Error("restore: expected <name> or <file.json>");
         const cp = this.findCheckpoint(rest);
         this.restore(cp);

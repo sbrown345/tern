@@ -7,6 +7,7 @@ import { saveReport } from "../report-dialog.ts";
 import type { Action, Deck, Entry, Moment } from "../tape.ts";
 import { type AppTab, AppTabView } from "./app-tabs.ts";
 import type { BuildConstants } from "../constants.ts";
+import { colorVariables } from "../theme.ts";
 import { type HeldBitmap, heldBitmaps } from "./bitmaps.ts";
 import { ChecksTab } from "./checks.ts";
 import { ConsoleTab } from "./console.ts";
@@ -199,12 +200,28 @@ export class DebugPanel {
     this.root.addEventListener("pointerdown", () => { this.touching = true; });
     for (const type of ["pointerup", "touchend", "touchcancel"]) addEventListener(type, () => { if (this.touching) this.touchedAt = performance.now(); this.touching = false; });
     this.root.addEventListener("keydown", (e) => { if ((e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && !/^F\d/.test(e.key)) e.stopPropagation(); });
-    document.head.append(h("style", { textContent: css }));
+    document.head.append(h("style", { textContent: `#mj-devtools, .mj-tip, .mj-paused { ${colorVariables} }\n${css}` }));
     document.body.append(this.root);
     addEventListener("resize", () => this.place());
     document.addEventListener("keydown", (e) => this.key(e));
     setInterval(() => this.tick(), 200);
     this.go(this.dock.tab);
+  }
+
+  showSession(id?: string) {
+    this.root.querySelector(".live-session")?.remove();
+    if (!id) return;
+    const status = h("span", { ariaLive: "polite" }, "Copy");
+    const copy = h("button", { className: "live-session", title: "Copy session ID", ariaLabel: `Copy session ID ${id}` }, id, status);
+    copy.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); };
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(id);
+        status.textContent = "Copied";
+      } catch { status.textContent = "Failed"; }
+      setTimeout(() => { status.textContent = "Copy"; }, 1800);
+    };
+    this.nav.after(copy);
   }
 
   get paused() { return this.tools.stepper.paused; }
@@ -215,6 +232,8 @@ export class DebugPanel {
 
   print(sim: Simulator, from: string, line: LogLine) { this.console.print(sim, from, line); }
   opened(sim: Simulator) { this.track.hear(sim, (label) => this.tools.stepper.ended(sim, label)); }
+  note(text: string) { this.console.note(text); }
+
   startedAgain(from: string) { this.console.startedAgain(from); if (!from) this.track.forget(); }
   private past() { const sim = this.sim(); return this.track.of(sim, sim === this.page.deck.sim(0)); }
   marked() { this.history.marked(); }
@@ -404,7 +423,18 @@ export class DebugPanel {
     this.attach();
   }
 
+  private leaveStop() {
+    const { stepper, overlay } = this.tools;
+    if (!stepper.paused) return;
+    stepper.resume();
+    this.stepping = false;
+    this.sources.resumed();
+    overlay.rewind = null;
+    overlay.show(this.tools.shot());
+  }
+
   private attach(watch = this.on) {
+    this.leaveStop();
     this.recorder?.detach();
     this.tools.stepper.detach();
     this.recorder = watch ? new Recorder(this.sim(), this.tools.edits, () => this.everyFrame || this.tools.stepper.armed) : null;
@@ -450,7 +480,7 @@ export class DebugPanel {
   }
 
   private freeze(on: boolean) {
-    if (!on) { this.tools.stepper.resume(); this.stepping = false; }
+    if (!on) this.leaveStop();
     if (this.frozen === on) return;
     this.frozen = on;
     this.freezeButton.replaceChildren(...iconButton(on ? "play" : "pause", "", () => {}).childNodes);
@@ -458,13 +488,12 @@ export class DebugPanel {
     this.tools.overlay.paused(on);
     if (on) return;
     this.pick(false);
-    this.sources.resumed();
     this.elements.playing();
     this.layers.playing();
   }
 
   private next() {
-    if (this.tools.stepper.paused) { this.tools.stepper.resume(); this.stepping = false; this.sources.resumed(); }
+    this.leaveStop();
     this.freeze(true);
     this.steps++;
     if (this.recorder) this.recorder.wanted = true;

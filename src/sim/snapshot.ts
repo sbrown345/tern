@@ -5,7 +5,7 @@ import { Font } from "../gfx/font.ts";
 import { Raster } from "../gfx/raster.ts";
 import { DcState } from "../toybox/graphics.ts";
 import { AntAir } from "../toybox/ant.ts";
-import { MChar, MClass, MDict, MDouble, MFloat, MLong, MMethod, MModule, MObj, MSym } from "../vm/values.ts";
+import { ConstantString, MChar, MClass, MDict, MDouble, MFloat, MLong, MMethod, MModule, MObj, MStaticSelf, MSym } from "../vm/values.ts";
 import { VM } from "../vm/vm.ts";
 import { Gpu } from "./gpu.ts";
 import { LeakFinder } from "./leaks.ts";
@@ -36,10 +36,10 @@ class Pack {
   holders = 0;
   bytes: number;
   private packed: Uint8Array | null = null;
-  constructor(readonly pages: Page[], private repriced: (by: number) => void) {
+  constructor(readonly pages: Page[], squeezed: boolean, private repriced: (by: number) => void) {
     this.bytes = pages.reduce((sum, page) => sum + page.length * page.kind.BYTES_PER_ELEMENT, 0);
     for (const page of pages) page.pack = this;
-    if (typeof CompressionStream !== "undefined") void this.squeeze();
+    if (squeezed && typeof CompressionStream !== "undefined") void this.squeeze();
   }
 
   private async squeeze() {
@@ -80,17 +80,17 @@ class Page {
 
 export interface Snapshot { objects: object[]; saves: Save[] }
 
-const NEVER_CHANGES: Class[] = [MFloat, MDouble, MLong, MChar, MSym, String, Font, CftFont, DataView, ArrayBuffer, WeakMap, Date];
+const NEVER_CHANGES: Class[] = [MFloat, MDouble, MLong, MChar, MSym, String, ConstantString, Font, CftFont, DataView, ArrayBuffer, WeakMap, Date];
 const TYPED: Class[] = [Uint8Array, Int8Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array];
 
 // What a class holds besides the run's state: the app and device it was given, caches, and what DevTools hangs on it.
 const LEFT_ALONE = new Map<Class, string[]>([
-  [Object, []], [MObj, []], [MDict, []], [MClass, []], [MModule, []], [MMethod, []], [DcState, []], [Gpu, []], [LeakFinder, []], [DecodedImages, []], [AntAir, []],
-  [Simulator, ["prg", "prgBytes", "profile", "api", "opts", "frameTrace", "perfTrace", "traceCalls", "overdraw", "queueOnGpu"]],
-  [VM, ["prg", "code", "dv", "host", "hooks", "native", "toyboxBySym", "syms", "framePool", "breaks", "callTrace", "codeProfile"]],
+  [Object, []], [MObj, []], [MDict, []], [MClass, []], [MStaticSelf, []], [MModule, []], [MMethod, []], [DcState, []], [Gpu, []], [LeakFinder, []], [DecodedImages, []], [AntAir, []],
+  [Simulator, ["prg", "prgBytes", "profile", "api", "opts", "frameTrace", "perfTrace", "traceCalls", "overdraw", "queueOnGpu", "pacer"]],
+  [VM, ["prg", "code", "dv", "host", "hooks", "native", "toyboxBySym", "syms", "framePool", "breaks", "callTrace", "codeProfile", "containerCache"]],
   [Canvas, ["owner", "paints", "overscan", "drawNo", "blended", "qCache"]],
   [Raster, ["far", "hits", "xs"]],
-  [Resources, ["buf", "dv", "bySymbol", "byTable", "idsByTable"]],
+  [Resources, ["buf", "dv", "bySymbol", "byTable", "idsByTable", "jsonCache"]],
   [Phone, ["opts"]],
 ]);
 
@@ -103,7 +103,12 @@ const SHAPES = new Map<object | null, Shape>([
 ]);
 const NOTHING_LEFT_ALONE = new Set<string>();
 
-function shapeOf(o: object): Shape {
+export function savesFieldsOf(cls: Class, leftAlone: string[]) {
+  FIELD_CLASSES.set(cls.prototype as object, new Set(leftAlone));
+  SHAPES.set(cls.prototype as object, "fields");
+}
+
+export function shapeOf(o: object): Shape {
   const shape = SHAPES.get(Object.getPrototypeOf(o) as object | null);
   if (!shape) throw new Error(`a snapshot doesn't know what a ${o.constructor?.name ?? "bare object"} holds: add it to src/sim/snapshot.ts`);
   if (Object.isFrozen(o)) return "leaf";
@@ -113,7 +118,7 @@ function shapeOf(o: object): Shape {
   return shape;
 }
 
-const leftAlone = (o: object) => FIELD_CLASSES.get(Object.getPrototypeOf(o) as object) ?? NOTHING_LEFT_ALONE;
+export const leftAlone = (o: object) => FIELD_CLASSES.get(Object.getPrototypeOf(o) as object) ?? NOTHING_LEFT_ALONE;
 
 function keysOf(o: object): string[] {
   const skip = leftAlone(o), keys = Object.keys(o);
@@ -151,7 +156,10 @@ export class Snapshots {
   private inUse = new Set<Page>();
   private added: Page[] = [];
 
+  constructor(private readonly squeezed = true) {}
+
   take(roots: object[]): Snapshot {
+    this.added = [];
     const objects: object[] = [], saves: Save[] = [], shapes: Shape[] = [], seen = new Set<object>();
     const visit = (v: unknown) => {
       if (typeof v !== "object" || v === null || seen.has(v)) return;
@@ -170,8 +178,7 @@ export class Snapshots {
       saves.push(was && sameList(was.slots, slots) && (!keys || sameList(was.keys!, keys)) ? was
         : { keys, slots: shape === "list" ? slots.slice() : slots, pages: null, length: slots.length, bytes: SAVE_BYTES + slots.length * SLOT_BYTES, holders: 0 });
     }
-    if (this.added.length) new Pack(this.added, (by) => { this.bytes += by; });
-    this.added = [];
+    if (this.added.length) new Pack(this.added, this.squeezed, (by) => { this.bytes += by; });
     for (const save of saves) this.hold(save);
     this.bytes += objects.length * 2 * SLOT_BYTES;
     return this.standOn({ objects, saves });

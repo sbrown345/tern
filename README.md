@@ -46,9 +46,12 @@ Garmin's compiler builds your app. Monkeyjump (`mj`) runs the `.prg` file it pro
 - **Made for agents.** One command presses buttons, taps, waits, checks values and saves screenshots. The [skill](skills/monkeyjump/SKILL.md) teaches your agent to build, look, test and speed up an app.
 - **Tools for the whole job.** [Debug](docs/debugging.md) with state, stepping and timelines. [Profile](docs/profiling.md#profiling-app-code) down to the source line. Run [unit tests](docs/commands.md), [search for crashes](docs/verify.md#look-for-a-crash-in-every-input-order-mj-verify) and [compare with Garmin's simulator](docs/commands.md).
 - **Bug reports that replay.** Any player of a web page can press **Report a problem** and send you the file it [saves](docs/web.md#send-an-agent-what-you-saw-mj-replay). It records the app, its saved data and every input, so an agent can return to the same frame with the same state, look around, then try the same inputs on a fix.
+- **Tell your agent while you play.** In an [`mj serve`](docs/web.md#say-something-to-your-agent) page, press N, say what should change and point at it. Your agent gets the exact moment, and its answer brings you the new build where you were, or versions to choose from.
+- **Watch an agent play or take over.** Run [`mj serve demos/firebridge`](docs/web.md#live-preview) and open the printed URL. Your agent can observe with `mj live status` or demonstrate a move with `mj live press up`. Click or press a key to take control. [`mj play`](docs/web.md#watch-a-recording-mj-play) shows a run your agent saved, and takes your comments. Keep using `mj run` for headless checks.
+- **Play with a real watch.** Your watch can be the [controller](docs/web.md#play-it-with-a-real-watch): its buttons and touchscreen drive the simulated one over Bluetooth, on Linux or with more delay on a Mac.
 - **Easy to share.** [`mj web`](#share-it-with-someone-who-has-no-watch) turns an app into one web page that anyone can play on a computer or phone.
 
-The fēnix 9 Pro and the fēnix 7X have measured timings. `mj` can simulate [other watches](docs/using-mj.md) too, but their speeds are estimates, good for comparing one change with another.
+The fēnix 9 Pro and the fēnix 7X have measured timings. `mj` can simulate [many other watches](docs/watches.md) too, but their speeds are estimates, good for comparing one change with another.
 
 ## Make a game with one prompt
 
@@ -73,7 +76,7 @@ Or start from something that already works: `mj new ice-bridge --from firebridge
 
 ## Push the watch to its limits
 
-Connect IQ has no 3D drawing calls and a frame is over in milliseconds, so the 20 [demos](demos) show ways round that. Copy one, or have your agent borrow its tricks.
+Connect IQ has no 3D drawing calls and a frame is over in milliseconds, so the [demos](demos) show ways round that. Copy one, or have your agent borrow its tricks.
 
 <p align="center">
   <a href="docs/graphics.md#move-a-light"><img src="assets/graphics/thumb-light.webp" width="24%" alt="Light circling a painted sunflower."></a>
@@ -106,7 +109,7 @@ ln -sfn "$PWD/skills/monkeyjump" ~/.agents/skills/monkeyjump
 mj doctor
 ```
 
-`mj doctor` checks the setup and says how to fix anything missing. To update `mj` later, run `git pull && bun install` in this folder. Run your agent in your app's own folder, not in this clone.
+`mj doctor` checks the setup and says how to fix anything missing. `mj` says `OLD MJ` when it is behind `main`: run `mj update`. Run your agent in your app's own folder, not in this clone.
 
 ## Quick start
 
@@ -164,7 +167,8 @@ I made these to see how far I could push Connect IQ, and some are rough around t
 | Page | What it covers |
 | --- | --- |
 | [Using mj with your app](docs/using-mj.md) | New apps, copies of demos, apps you already have, other watches, Docker and CI |
-| [Commands](docs/commands.md) | Every `mj` command and its flags |
+| [Commands](docs/commands.md) · [CLI reference](docs/cli-reference.md) | Usage, flags and examples for each command. Run `mj help <command>` for one command. |
+| [Which watches work](docs/watches.md) | What runs on each watch, and whether its speeds are measured |
 | [Scripting a run](docs/scripting.md) | Script steps, watch state, background services, web requests, audio, two watches |
 | [Debugging](docs/debugging.md) | Timelines, watches, breakpoints and checkpoints |
 | [Web pages and reports](docs/web.md) | `mj web`, its DevTools and `mj replay` |
@@ -175,7 +179,7 @@ I made these to see how far I could push Connect IQ, and some are rough around t
 | [Twenty ways to fake a world](docs/prerendered-worlds.md) | Ten kinds of 3D world and ten effects, with what each costs |
 | [Demos](docs/demos.md) | The apps in `demos/` |
 
-There are also pages on [what the watch measured](WATCH-PERF.md), [the PRG format](docs/prg-format.md), [wishes for the Connect IQ SDK](docs/sdk-wishes.md) and [what `mj` doesn't do](docs/not-done.md).
+See the [changelog](CHANGELOG.md) for what's new. There are also pages on [what the watch measured](WATCH-PERF.md), [the PRG format](docs/prg-format.md), [wishes for the Connect IQ SDK](docs/sdk-wishes.md) and [what `mj` doesn't do](docs/not-done.md).
 
 ## Contributing
 

@@ -148,3 +148,35 @@ function shiftGround(clearBetween, copyBack) {
     if (copyBack) { groundDc.drawBitmap(4, 0, spare); }
     return true;
 }
+
+// Shares a name with a hidden member: storing or passing the Symbol is fine, only the last function reaches the member.
+class HazardKey {
+    var key;
+    function initialize() {}
+    function same(x) { return x; }
+    function choose() { self.key = same(:mSecret); return key; }
+    function chooseThenRead(o) { var chosen = :mSecret; o.mOpen = 3; return chosen; }
+    function writeHidden(o) { o.mSecret = same(:mOpen); }
+}
+
+// Each stops an app in Garmin's simulator.
+function same(x) { return x; }
+function hourOf24() { return momentAt(24, 0, 0); }
+function minuteOf60() { return momentAt(0, 60, 0); }
+function secondOf60() { return momentAt(0, 0, 60); }
+function minuteBelow0() { return momentAt(1, -5, 0); }
+function momentAt(hour, minute, second) {
+    return Toybox.Time.Gregorian.moment({ :year => 2026, :month => 3, :day => 2, :hour => hour, :minute => minute, :second => second }).value();
+}
+function formatLoneDollar() { return Lang.format("$1$ costs US$", ["a"]); }
+function formatNamed() { return Lang.format("$x$", ["a"]); }
+function formatThreeDollars() { return Lang.format("$$$", ["a"]); }
+function nullKeyGet() { var d = { 1 => 1 }; return d.get(same(null)); }
+function nullKeyIndex() { var d = { 1 => 1 }; return d[same(null)]; }
+function nullKeyHas() { var d = { 1 => 1 }; return d.hasKey(same(null)); }
+function nullKeyPut() { var d = {}; d.put(same(null), 5); return d; }
+function nullKeySet() { var d = {}; d[same(null)] = 5; return d; }
+function nullKeyRemove() { var d = { 1 => 1 }; d.remove(same(null)); return d; }
+function arrayBelow0() { return new [same(-1)]; }
+function functionByIndex() { var thing = same(new HazardHidden()); return thing[:own]; }
+function hiddenByIndex() { var thing = same(new HazardHidden()); return thing[:mSecret]; }

@@ -2,7 +2,7 @@
 // streamed audio", lists what mj assumes.
 import { readFileSync } from "node:fs";
 import type { Simulator } from "../sim/sim.ts";
-import { decodeWav, type Pcm } from "../sim/sound.ts";
+import { decodeWav, oggOpusDurationUs, type Pcm } from "../sim/sound.ts";
 import { VmError, type VM } from "../vm/vm.ts";
 import { MDict, MObj, newBytes, type Value } from "../vm/values.ts";
 
@@ -30,6 +30,7 @@ export interface AudioFormat {
 export interface DynamicClip {
   format: AudioFormat | null;
   parts: Uint8Array[];
+  streamed?: true;
 }
 
 interface Hooks {
@@ -89,10 +90,15 @@ function wavWindow(pcm: Uint8Array, f: AudioFormat): Uint8Array {
   return out;
 }
 
-export function dynamicClipPcm(clip: DynamicClip): Pcm | null {
+export function dynamicClipFile(clip: DynamicClip): Uint8Array {
   const all = new Uint8Array(clip.parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of clip.parts) { all.set(p, at); at += p.length; }
+  return all;
+}
+
+export function dynamicClipPcm(clip: DynamicClip): Pcm | null {
+  const all = dynamicClipFile(clip);
   const wav = decodeWav(all);
   if (wav) return wav;
   const f = clip.format;
@@ -135,8 +141,9 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
     put(d, "channels", f.channels === 2 ? CHANNEL.STEREO : CHANNEL.MONO);
     return d;
   };
+  const facts = sim.profile.facts;
   const opusGap = (what: string): never => {
-    throw new VmError("Unsupported", `${what}: mj can't encode or time Ogg Opus at run time yet (resources play fine). Use CODEC_LPCM in the simulator.`);
+    throw new VmError("Unsupported", `${what}: mj plays Ogg Opus from a resource or a DynamicAudioSource only. Use CODEC_LPCM here in the simulator.`);
   };
 
   const heard = sim.keep({ mic: undefined as Pcm | null | undefined });
@@ -164,14 +171,13 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
 
   sim.nativeHolders.push(() => [cap.callbacks]);
 
-  const deliver = (session: number, samples: number, last: boolean) => {
+  const deliver = (samples: number, last: boolean) => {
     const f = cap.format!;
     const src = micPcm() ?? { rate: f.hz, samples: new Float32Array(0) };
     const bytes = samples > 0 ? wavWindow(pcm16(src, f.hz, f.channels, cap.sentSamples, samples), f) : newBytes(0);
     cap.sentSamples += samples;
     const cb = cap.callbacks;
     sim.schedule(sim.now(), "audio capture", () => {
-      if (session !== cap.session && !last) return;
       if (bytes.length) sim.callback("onData", () => sim.invoke(cb, "onData", [bytes]));
       if (last) sim.callback("onComplete", () => sim.invoke(cb, "onComplete", []));
     });
@@ -184,12 +190,12 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
     sim.schedule(atUs, "audio capture window", () => {
       if (session !== cap.session || cap.state !== CAPTURE.CAPTURING) return;
       if (cap.continue) {
-        deliver(session, samples, false);
+        deliver(samples, false);
         scheduleWindow(session);
       } else {
         cap.state = CAPTURE.STOPPED;
         cap.session++;
-        deliver(session, samples, true);
+        deliver(samples, true);
       }
     });
   };
@@ -218,7 +224,7 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
       return out;
     },
     start: () => {
-      if (cap.state === CAPTURE.UNINITIALIZED) vm.throwException("Toybox.Lang.InvalidValueException", "Audio.Capture.start: call initializeAudioCapture first");
+      if (cap.state === CAPTURE.UNINITIALIZED) vm.throwException("Toybox.Lang.OperationNotAllowedException", "Audio capture is not initialized");
       if (cap.state === CAPTURE.CAPTURING) return null;
       cap.state = CAPTURE.CAPTURING;
       cap.startedUs = sim.now();
@@ -231,10 +237,9 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
       if (cap.state !== CAPTURE.CAPTURING) return null;
       const f = cap.format!;
       const heard = Math.floor(((sim.now() - cap.startedUs) / 1e6) * f.hz);
-      const session = cap.session;
       cap.state = CAPTURE.STOPPED;
       cap.session++;
-      deliver(session, Math.max(0, heard - cap.sentSamples), true);
+      deliver(Math.max(0, heard - cap.sentSamples), true);
       return null;
     },
     getState: () => cap.state,
@@ -255,7 +260,7 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
       if (format?.codec === CODEC.OPUS) opusGap("StreamingAudioSource with CODEC_OPUS");
       const size = get(o, "bufferSize");
       if (typeof size !== "number") warnOnce("stream-buffer", `StreamingAudioSource: no :bufferSize, so mj uses ${DEFAULT_STREAM_BUFFER} bytes; the watch's default isn't measured`);
-      (self as MObj).nat = { stream: { format, size: typeof size === "number" && size > 0 ? size : DEFAULT_STREAM_BUFFER, buffered: 0, ended: false, asked: false, head: 0, headPlayed: 0, dry: false, clip: { format, parts: [] } as DynamicClip } };
+      (self as MObj).nat = { stream: { format, size: typeof size === "number" && size > 0 ? size : DEFAULT_STREAM_BUFFER, buffered: 0, ended: false, asked: false, head: 0, headPlayed: 0, drainedUs: 0, dry: false, clip: { format, parts: [], streamed: true } as DynamicClip } };
       return null;
     },
     getBufferSize: (_vm, self) => streamOf(self).size,
@@ -283,7 +288,7 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
     onReadyForData: () => null,
     onError: () => null,
   });
-  type StreamState = { format: AudioFormat | null; size: number; buffered: number; ended: boolean; asked: boolean; head: number; headPlayed: number; dry: boolean; clip: DynamicClip };
+  type StreamState = { format: AudioFormat | null; size: number; buffered: number; ended: boolean; asked: boolean; head: number; headPlayed: number; drainedUs: number; dry: boolean; clip: DynamicClip };
   const streamOf = (self: Value): StreamState => {
     const st = (self as MObj).nat?.stream as StreamState | undefined;
     if (!st) throw new VmError("Unexpected Type Error", "StreamingAudioSource: initialize wasn't called (call StreamingAudioSource.initialize from your initialize)");
@@ -295,7 +300,6 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
   vm.defFns(Builder, {
     initialize: (_vm, self, a) => {
       const format = parseFormat(get(a[0] ?? null, "format"), "DynamicAudioSourceBuilder");
-      if (format?.codec === CODEC.OPUS) opusGap("DynamicAudioSourceBuilder with CODEC_OPUS");
       (self as MObj).nat = { builder: { format, parts: [] } as DynamicClip };
       return null;
     },
@@ -308,8 +312,18 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
     complete: (_vm, self) => {
       const clip = (self as MObj).nat!.builder as DynamicClip;
       const o = vm.newObject(Dynamic);
+      if (clip.format?.codec === CODEC.OPUS) {
+        const file = dynamicClipFile(clip), durUs = oggOpusDurationUs(file);
+        if (durUs === undefined) throw new VmError("Unsupported", "DynamicAudioSourceBuilder.complete: CODEC_OPUS, and the bytes aren't an Ogg Opus file mj can read");
+        o.nat = { audio: sim.addDynamicClip(clip), bytes: file.length, durUs, opus: true };
+        return o;
+      }
       const first = clip.parts[0];
       const h = first ? wavHeader(first) : null;
+      if (!h && facts?.bareSoundRefused === true) {
+        sim.warn("audio", `DynamicAudioSourceBuilder.complete() gives no source for sound without a WAV header on the ${sim.profile.name} (${String(facts.bareSoundRefusedFrom ?? "")})`);
+        return null;
+      }
       const format = clip.format ?? h?.format ?? null;
       if (!format) throw new VmError("Unsupported", "DynamicAudioSourceBuilder.complete: no :format and the first buffer isn't a WAV header mj can read");
       const bytes = clip.parts.reduce((n, p) => n + p.length, 0) - (h?.length ?? 0);
@@ -319,37 +333,48 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
     },
   });
 
+  const drain = (st: StreamState, us: number) => {
+    st.drainedUs = sim.now();
+    if (st.headPlayed < st.head) {
+      const h = Math.min(st.head - st.headPlayed, st.buffered);
+      st.headPlayed += h;
+      st.buffered -= h;
+    }
+    if (st.format) st.buffered = Math.max(0, st.buffered - Math.round((bytesPerSecond(st.format) * us) / 1e6));
+  };
+  const heardMs = (st: StreamState) => {
+    const appended = st.clip.parts.reduce((n, p) => n + p.length, 0);
+    return st.format ? Math.max(0, ((appended - st.head - st.buffered) / bytesPerSecond(st.format)) * 1000) : 0;
+  };
+
   // Plays at the format's byte rate from what the app has appended, asking
   // for more each time the buffer falls under half.
-  const playStream = (src: MObj) => {
+  const playStream = (src: MObj, paused?: { id: number; atMs: number }) => {
     sim.requirePermission("AudioOutput", "Audio.Output.play");
     const st = streamOf(src);
-    const id = sim.addDynamicClip(st.clip);
-    const rec = { id, startedAt: sim.now(), lenUs: Number.POSITIVE_INFINITY, fromMs: 0, clip: src };
+    const id = paused?.id ?? sim.addDynamicClip(st.clip), fromMs = Math.round(paused?.atMs ?? 0);
+    const rec = { id, startedAt: sim.now(), lenUs: Number.POSITIVE_INFINITY, fromMs, clip: src };
     sim.audio.paused = null;
     sim.setPlaying(rec);
-    sim.sounds.push({ atUs: sim.now(), kind: "clip", sym: id, fromMs: 0 });
+    if (facts?.streamsSilent === true) warnOnce("stream-silent", `a StreamingAudioSource makes no sound on the ${sim.profile.name}, with no error: build the whole sound with a DynamicAudioSourceBuilder (${String(facts.streamsSilentFrom ?? "")})`);
+    else sim.sounds.push({ atUs: sim.now(), kind: "clip", sym: id, fromMs });
     sim.charge("Audio.play", sim.cost("Audio.play"), true);
     sim.schedule(sim.now(), "audio playing", () => hooks.notify(PLAYBACK.PLAYING));
-    Object.assign(st, { headPlayed: 0, dry: false });
+    st.drainedUs = sim.now();
+    if (!paused) Object.assign(st, { headPlayed: 0, dry: false });
     const ask = () => {
       st.asked = true;
       sim.callback("onReadyForData", () => sim.invoke(src, "onReadyForData", [st.size - st.buffered]));
     };
-    sim.schedule(sim.now(), "audio stream", ask, src);
+    if (!paused) sim.schedule(sim.now(), "audio stream", ask, src);
     const tick = () => {
       if (sim.audio.playing !== rec) return;
       if (st.format === null && st.buffered > 0 && st.head === 0) throw new VmError("Unsupported", "StreamingAudioSource: no :format and the stream doesn't start with a WAV header mj can read");
-      if (st.headPlayed < st.head) {
-        const h = Math.min(st.head - st.headPlayed, st.buffered);
-        st.headPlayed += h;
-        st.buffered -= h;
-      }
-      if (st.format) st.buffered = Math.max(0, st.buffered - Math.round((bytesPerSecond(st.format) * STREAM_TICK_US) / 1e6));
+      drain(st, STREAM_TICK_US);
       if (st.buffered === 0 && st.ended) {
         sim.audio.playing = null;
         sim.audio.quietSinceUs = sim.now();
-        rec.lenUs = sim.now() - rec.startedAt;
+        rec.lenUs = sim.now() - rec.startedAt + fromMs * 1000;
         hooks.notify(PLAYBACK.STOPPED);
         return;
       }
@@ -361,7 +386,7 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
       sim.schedule(sim.now() + STREAM_TICK_US, "audio stream", tick, src);
     };
     sim.schedule(sim.now() + STREAM_TICK_US, "audio stream", tick, src);
-    sim.note(`[audio] play stream (${st.size} B buffer)`);
+    sim.note(`[audio] play stream (${st.size} B buffer)${fromMs ? ` from ${fromMs} ms` : ""}`);
   };
 
   return {
@@ -370,6 +395,17 @@ export function installAudioIo(vm: VM, sim: Simulator, hooks: Hooks) {
       if (src.nat?.stream) { playStream(src); return true; }
       if (src.cls === Dynamic) { hooks.startClip(src); return true; }
       return false;
+    },
+    pausedAtMs(src: object | undefined): number | null {
+      if (!(src instanceof MObj && src.nat?.stream)) return null;
+      const st = streamOf(src);
+      drain(st, Math.min(STREAM_TICK_US, sim.now() - st.drainedUs));
+      return heardMs(st);
+    },
+    resume(paused: { id: number; atMs: number; clip?: object }): boolean {
+      if (!(paused.clip instanceof MObj && paused.clip.nat?.stream)) return false;
+      playStream(paused.clip, paused);
+      return true;
     },
   };
 }

@@ -2,9 +2,10 @@
 // compiler loaded between builds. A cold monkeyc spends ~2 s starting Java;
 // a warm build of Rift Runner takes ~0.6 s and writes the same bytes.
 //
-// One daemon per SDK, shared by every mj process (other agents' too) via
-// a Unix socket in .cache/ (in /tmp/mj-<uid>/ when that path is too long for
-// a socket, as in a deeply nested worktree). It builds one project at a time with separate
+// One daemon per SDK, shared by every mj process and every checkout with the
+// same daemon source (other agents' too) via a Unix socket in the user's runtime
+// folder, or /tmp/mj-<uid>/ without one. It holds about 0.6 GB even when idle,
+// so one per worktree adds up. It builds one project at a time with separate
 // output capture. A client whose turn hasn't come in QUEUE_TIMEOUT_MS builds cold
 // instead; once its build starts, it waits for as long as the compiler takes.
 // It is started on demand and exits after 15 idle minutes.
@@ -14,21 +15,24 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, existsSync, lstatSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { availableParallelism, totalmem } from "node:os";
 import { dirname, join } from "node:path";
 
 const CACHE = join(import.meta.dir, "..", "..", ".cache");
 const SOURCE = join(import.meta.dir, "MonkeycDaemon.java");
 // monkeyc recurses down a long expression, and Java's 1 MB default overflows on the largest apps.
-export const JAVA_STACK = "-Xss64m";
-const MIN_HEAP_MB = 1024;
+const JAVA_STACK = "-Xss64m";
+// Java won't start with two collectors named, so one chosen in the environment wins.
+const choosesCollector = [process.env.JDK_JAVA_OPTIONS, process.env.JAVA_TOOL_OPTIONS].some((o) => /-XX:\+Use\w+GC\b/.test(o ?? ""));
+const COLLECTOR = choosesCollector ? [] : ["-XX:+UseSerialGC"];
+const MIN_HEAP_LIMIT_MB = 1024;
 const JAVA_DEFAULT_HEAP_MB = Math.floor(totalmem() / 4 / 2 ** 20);
-const MAX_HEAP_MB = Math.max(MIN_HEAP_MB, Math.min(6 * 1024, JAVA_DEFAULT_HEAP_MB));
-const MAX_CPUS = Math.min(4, availableParallelism());
-const JVM_FLAGS = [`-Xms${MIN_HEAP_MB}m`, `-Xmx${MAX_HEAP_MB}m`, `-XX:ActiveProcessorCount=${MAX_CPUS}`, JAVA_STACK];
-const QUEUE_TIMEOUT_MS = 60_000;
-const STARTED = 1;
+const MAX_HEAP_MB = Math.max(MIN_HEAP_LIMIT_MB, Math.min(6 * 1024, JAVA_DEFAULT_HEAP_MB));
+export const JAVA_FLAGS = [JAVA_STACK, `-XX:ActiveProcessorCount=${Math.min(4, availableParallelism())}`, ...COLLECTOR];
+const JVM_FLAGS = [...JAVA_FLAGS, "-Xms64m", `-Xmx${MAX_HEAP_MB}m`];
+const QUEUE_TIMEOUT_MS = 10_000;
+const YOUR_TURN = 1, STILL_WAITING = 2;
 // A socket path must fit sun_path: 104 bytes on macOS, 108 on Linux.
 const MAX_SOCKET_PATH = 100;
 
@@ -62,18 +66,24 @@ function ensurePrivateDir(dir: string): boolean {
   }
 }
 
-/** Socket path for this SDK and this daemon source, so an SDK or daemon update gets a fresh JVM. */
+function isUsableDir(dir: string): boolean {
+  if (!ensurePrivateDir(dir)) return false;
+  try {
+    accessSync(dir, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Socket path for this SDK and this daemon source, so an SDK or daemon update gets a fresh JVM. A sandbox that can write only to its checkout gets one there. */
 export function socketPath(sdk: string): string {
   const h = createHash("sha1").update(sdk).update(readFileSync(SOURCE)).update(JVM_FLAGS.join(" ")).digest("hex").slice(0, 10);
   const name = `mc-${h}.sock`;
-  const inCache = join(CACHE, "sock", name);
-  if (inCache.length <= MAX_SOCKET_PATH) return inCache;
   const runtime = process.env.XDG_RUNTIME_DIR;
-  if (runtime) {
-    const inRuntime = join(runtime, "mj", name);
-    if (inRuntime.length <= MAX_SOCKET_PATH) return inRuntime;
-  }
-  return join("/tmp", `mj-${process.getuid?.() ?? "user"}`, name);
+  const shared = join("/tmp", `mj-${process.getuid?.() ?? "user"}`);
+  const dirs = [...(runtime ? [join(runtime, "mj")] : []), shared, join(CACHE, "sock")];
+  return join(dirs.find((dir) => join(dir, name).length <= MAX_SOCKET_PATH && isUsableDir(dir)) ?? shared, name);
 }
 
 /** Ask the daemon to run monkeyc with these (absolute-path) arguments. null = no daemon / failed; build cold instead. */
@@ -105,14 +115,18 @@ function request(sock: string, args: string[], queueTimeoutMs: number): Promise<
           if (gaveUp) close();
           else s.write(payload);
         },
-        data(_s, d) {
-          clearTimeout(queued);
+        data(s, d) {
+          if (gaveUp) return;
+          if (!chunks.length) {
+            clearTimeout(queued);
+            s.write(Uint8Array.of(STILL_WAITING));
+          }
           chunks.push(Buffer.from(d));
         },
         close() {
           const all = Buffer.concat(chunks);
           const m = /\0(-?\d+)\n$/.exec(all.toString("utf8", 1));
-          finish(all[0] === STARTED && m ? { status: Number(m[1]), out: all.toString("utf8", 1).slice(0, m.index) } : null);
+          finish(all[0] === YOUR_TURN && m ? { status: Number(m[1]), out: all.toString("utf8", 1).slice(0, m.index) } : null);
         },
         error() { finish(null); },
         connectError() { finish(null); },
@@ -121,21 +135,23 @@ function request(sock: string, args: string[], queueTimeoutMs: number): Promise<
   });
 }
 
-const DAEMON_ENV_KEYS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "JAVA_HOME", "JDK_JAVA_OPTIONS", "CIQ_SDK", "CIQ_KEY", "XDG_RUNTIME_DIR"];
+const DAEMON_ENV_KEYS = ["PATH", "HOME", "TMPDIR", "JAVA_HOME", "JDK_JAVA_OPTIONS", "CIQ_SDK", "CIQ_KEY", "XDG_RUNTIME_DIR"];
+
+// Java opens files by the locale's encoding: in the plain C locale it can't find a path with an é in it.
+export const COMPILER_LOCALE = { LC_ALL: process.platform === "darwin" ? "en_US.UTF-8" : "C.UTF-8" };
 
 function daemonEnv(): NodeJS.ProcessEnv {
-  const out: NodeJS.ProcessEnv = {};
+  const out: NodeJS.ProcessEnv = { ...COMPILER_LOCALE };
   for (const k of DAEMON_ENV_KEYS) if (process.env[k] !== undefined) out[k] = process.env[k];
   return out;
 }
 
 function startDaemon(sdk: string, sock: string): void {
   try {
-    mkdirSync(CACHE, { recursive: true, mode: 0o700 });
     if (!ensurePrivateDir(dirname(sock))) return;
     // A dead daemon can leave its socket behind. The new one deletes it once it
     // holds the lock; if a live daemon has the lock, the new JVM just exits.
-    const log = openSync(join(CACHE, "monkeyc-daemon.log"), "a");
+    const log = openSync(join(dirname(sock), "monkeyc-daemon.log"), "a");
     const child = spawn(
       "java",
       [

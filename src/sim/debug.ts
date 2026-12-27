@@ -1,7 +1,8 @@
 import type { WebRecord } from "./phone.ts";
 import { lineFor, type LineEntry } from "../prg/reader.ts";
-import { OP, shortPath, type VM } from "../vm/vm.ts";
-import { isFn, isStr, MChar, MClass, MDict, MDouble, MFloat, MLong, MMethod, MModule, MObj, MSym, newStr, type Fn, type Value } from "../vm/values.ts";
+import { compareNumbers, eq, inOrder, OP, shortPath, type VM } from "../vm/vm.ts";
+import { isFn, isStr, MChar, MClass, MDict, MDouble, MFloat, MLong, MMethod, MModule, MObj, MSym, newStr, StoredObject, type Fn, type Value } from "../vm/values.ts";
+import { storageKey, storedKey } from "../toybox/ui.ts";
 import type { CrashInfo, FrameRec, Simulator } from "./sim.ts";
 
 export type TimelineEntry =
@@ -200,7 +201,7 @@ function memberId(vm: VM, v: Value, name: string): number | undefined {
   if (id >= 0 && vm.member(v, id) !== undefined) return id;
   if (!(v instanceof MObj)) return undefined;
   const ids = [...v.f.keys()];
-  for (let c: MClass | null = v.cls; c; c = c.parent) ids.push(...c.members.keys());
+  for (let c: MClass | null = v.cls; c; c = c.parent) ids.push(...c.members.keys(), ...c.statics.keys());
   return ids.find((k) => vm.symName(k).startsWith("<globals/") && plain(vm.symName(k)) === name);
 }
 
@@ -224,14 +225,14 @@ export function resolvePath(sim: Simulator, path: string, scope?: Map<string, Va
     if (g !== undefined) v = g;
     else if (root === "storage") {
       const saved = new MDict();
-      for (const [k, x] of sim.storage) saved.put(newStr(k), x);
+      for (const [k, x] of sim.storage) saved.put(storedKey(k), x);
       v = saved;
     } else throw new Error(`unknown root "${root}": use app, view, delegate, storage, $ or a global name`);
   }
   let rest = path.trim().slice(root.length);
   let at = root;
   while (rest) {
-    const s = /^\.([A-Za-z_]\w*)|^\[\s*(-?\d+|"(?:[^"\\]|\\.)*"|:[A-Za-z_]\w*)\s*\]/.exec(rest);
+    const s = STEP.exec(rest);
     if (!s) throw new Error(`bad path "${path}" at "${rest}": use .field or [index]`);
     rest = rest.slice(s[0].length);
     if (v === null) throw new Error(`${at} is null`);
@@ -253,6 +254,17 @@ export function resolvePath(sim: Simulator, path: string, scope?: Map<string, Va
   return v;
 }
 
+const INDEX = String.raw`-?\d+|"(?:[^"\\]|\\.)*"|:[A-Za-z_]\w*`;
+const STEP = new RegExp(String.raw`^\.([A-Za-z_]\w*)|^\[\s*(${INDEX})\s*\]`), ONE_INDEX = new RegExp(`^(?:${INDEX})$`);
+const isSaved = (sim: Simulator, path: string) => /^storage\b/.test(path) && sim.vm.member(sim.vm.globals, sim.vm.idOf("storage")) === undefined;
+const isLiteral = (v: Value): boolean => (Array.isArray(v) ? v.every(isLiteral) : !(v instanceof MSym));
+
+function savedAs(sim: Simulator, key: Value): string {
+  const setting = isStr(key) && String(key).startsWith("prop:"), name = setting ? String(key) : storageKey(key);
+  if (name === undefined) throw new Error(`set: ${render(sim.vm, key, 0)} can't be a key in storage`);
+  return name;
+}
+
 export function setPath(sim: Simulator, path: string, valueText: string): string {
   const vm = sim.vm;
   const values = parseValues(vm, valueText);
@@ -260,7 +272,8 @@ export function setPath(sim: Simulator, path: string, valueText: string): string
   const value = values[0]!;
   const m = /^(.+?)(?:\.([A-Za-z_]\w*)|\[\s*([^\]]+?)\s*\])$/.exec(path.trim());
   if (!m) throw new Error(`set: expected <path>.field, <path>[index] or <path>[*], got "${path}"`);
-  const parent = resolvePath(sim, m[1]!);
+  const parent = resolvePath(sim, m[1]!), saved = isSaved(sim, path.trim());
+  if (saved && !isLiteral(value)) throw new Error(`set: ${render(vm, value, 0)} can't be saved: storage holds no symbols`);
   const byte = (v: Value) => {
     if (typeof v !== "number" || v < 0 || v > 255) throw new Error(`set: a ByteArray element takes a Number from 0 to 255, got ${render(vm, v, 0)}`);
     return v;
@@ -273,16 +286,20 @@ export function setPath(sim: Simulator, path: string, valueText: string): string
     if (parent instanceof Uint8Array) parent.fill(byte(value));
     else if (Array.isArray(parent)) parent.fill(value);
     else throw new Error(`set: ${m[1]} is ${typeLabel(parent)}, not an array`);
+    if (saved) sim.saveStorage();
     return `${m[1]}[*] = ${render(vm, value, 0)} (${parent.length} elements)`;
   } else {
+    if (!ONE_INDEX.test(m[3]!)) throw new Error(`set: [${m[3]}] in "${path}" isn't one index: use a whole Number, a "text" or a :symbol`);
     const key = parseValues(vm, m[3]!)[0] ?? null;
-    if (parent instanceof MDict) parent.put(key, value);
+    if (saved && m[1] === "storage") sim.storage.set(savedAs(sim, key), value);
+    else if (parent instanceof MDict) parent.put(key, value);
     else if ((Array.isArray(parent) || parent instanceof Uint8Array) && typeof key === "number") {
       if (key < 0 || key >= parent.length) throw new Error(`${path} is out of range (size ${parent.length})`);
       if (parent instanceof Uint8Array) parent[key] = byte(value);
       else parent[key] = value;
     } else throw new Error(`${m[1]}: ${typeLabel(parent)} can't be indexed by ${render(vm, key, 0)}`);
   }
+  if (saved) sim.saveStorage();
   return `${path} = ${render(vm, resolvePath(sim, path), 1)}`;
 }
 
@@ -368,6 +385,7 @@ export function render(vm: VM | null, v: Value, depth = 1): string {
     return `{${list(es.slice(0, ITEMS).map(([k, x]) => `${render(vm, k, 0)}=>${render(vm, x, depth)}`), es.length)}}`;
   }
   if (v instanceof MMethod) return `method(:${v.fn.name})`;
+  if (v instanceof StoredObject) return v.image ? `${v.className}{${v.image.canvas.w}x${v.image.canvas.h}}` : `${v.className}{}`;
   if (v instanceof MClass) return `class ${v.name}`;
   const name = (id: number) => plain(vm?.symName(id) ?? `sym${id}`);
   if (v instanceof MObj) {
@@ -425,7 +443,11 @@ export function parseValues(vm: VM, text: string): Value[] {
     if ((m = /^(-?\d+(\.\d+)?(e[+-]?\d+)?)([ld])?(?![\w.])/i.exec(rest))) {
       p += m[0].length;
       const suffix = m[4]?.toLowerCase();
-      if (suffix === "l") return new MLong(BigInt(Math.trunc(Number(m[1]))));
+      if (suffix === "l") {
+        const n = BigInt(m[2] || m[3] ? Math.trunc(Number(m[1])) : m[1]!);
+        if (BigInt.asIntN(64, n) !== n) throw new Error(`${m[1]} doesn't fit a Long`);
+        return new MLong(n);
+      }
       if (suffix === "d") return new MDouble(Number(m[1]));
       if (m[2] || m[3]) return new MFloat(Math.fround(Number(m[1])));
       const n = Number(m[1]);
@@ -439,15 +461,12 @@ export function parseValues(vm: VM, text: string): Value[] {
   return out;
 }
 
-const num = (v: Value): number | null =>
-  typeof v === "number" ? v : v instanceof MFloat || v instanceof MDouble ? v.v : v instanceof MLong ? Number(v.v) : v instanceof MChar ? v.c : null;
+const ORDER = { "<": OP.LT, "<=": OP.LTE, ">": OP.GT, ">=": OP.GTE };
+const isNumeric = (v: Value) => typeof v === "number" || v instanceof MFloat || v instanceof MDouble || v instanceof MLong || v instanceof MChar;
 
 export function compare(a: Value, op: Op, b: Value): boolean {
-  const x = num(a), y = num(b);
-  let c: number;
-  if (x !== null && y !== null) c = x === y ? 0 : x < y ? -1 : 1;
-  else if (isStr(a) && isStr(b)) c = String(a) === String(b) ? 0 : String(a) < String(b) ? -1 : 1;
-  else if (op === "==" || op === "!=") c = a === b || (a instanceof MSym && b instanceof MSym && a.id === b.id) ? 0 : 1;
-  else return false;
-  return op === "==" ? c === 0 : op === "!=" ? c !== 0 : op === "<" ? c < 0 : op === "<=" ? c <= 0 : op === ">" ? c > 0 : c >= 0;
+  if (op === "==") return eq(a, b);
+  if (op === "!=") return !eq(a, b);
+  if (isNumeric(a) && isNumeric(b)) return compareNumbers(ORDER[op], a, b);
+  return isStr(a) && isStr(b) && inOrder(ORDER[op], String(a), String(b));
 }

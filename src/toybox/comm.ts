@@ -8,7 +8,8 @@ import type { HttpMethod, HttpRequest, HttpResult, Phone } from "../sim/phone.ts
 import { stubWarning } from "../api/stubs.ts";
 import type { Simulator } from "../sim/sim.ts";
 import { VmError, type VM } from "../vm/vm.ts";
-import { isStr, MChar, MDict, MDouble, MFloat, MLong, MObj, MSym, newBytes, newStr, type Value } from "../vm/values.ts";
+import { f32, isStr, MChar, MDict, MDouble, MFloat, MLong, MObj, MSym, newBytes, newStr, type Value } from "../vm/values.ts";
+import { loadedBitmap } from "./graphics.ts";
 
 const METHODS: Record<number, HttpMethod> = { 1: "GET", 2: "PUT", 3: "POST", 4: "DELETE" };
 const REQUEST_CONTENT_TYPES: Record<number, string> = { 0: "application/x-www-form-urlencoded", 1: "application/json" };
@@ -109,8 +110,8 @@ function jsonToMonkey(j: ParsedJson, rule: NumberRule): Value {
   if (Array.isArray(j)) return j.map((x) => jsonToMonkey(x, rule));
   if ("num" in j) {
     const x = Number(j.num);
-    if (rule === "bytes") return Math.fround(x) === x ? new MFloat(x) : new MDouble(x);
-    if (/[.eE]/.test(j.num)) return new MFloat(x);
+    if (rule === "bytes") return f32(x) === x ? new MFloat(x) : new MDouble(x);
+    if (/[.eE]/.test(j.num)) return new MFloat(f32(x));
     const b = BigInt(j.num);
     if (b >= -(2n ** 31n) && b < 2n ** 31n) return Number(b);
     if (b >= -(2n ** 63n) && b < 2n ** 63n) return new MLong(b);
@@ -159,6 +160,8 @@ function kindOf(contentType: string): Kind {
   return "other";
 }
 
+const unescapeForm = (s: string) => s.replace(/(?:%[0-9a-f]{2})+/gi, (run) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(Uint8Array.from(run.slice(1).split("%"), (hex) => parseInt(hex, 16))));
+
 function parseForm(s: string): MDict {
   const d = new MDict();
   for (const pair of s.split("&")) {
@@ -166,7 +169,7 @@ function parseForm(s: string): MDict {
     const eq = pair.indexOf("=");
     const k = eq < 0 ? pair : pair.slice(0, eq);
     const v = eq < 0 ? "" : pair.slice(eq + 1);
-    d.put(newStr(decodeURIComponent(k)), newStr(decodeURIComponent(v)));
+    d.put(newStr(unescapeForm(k)), newStr(unescapeForm(v)));
   }
   return d;
 }
@@ -179,6 +182,7 @@ interface Pending {
   cancelled: boolean;
   // Gone before the reply: the request fails as if it never had a phone.
   via?: "phone" | "lte";
+  drops?: number;
 }
 
 type Decode = (body: Uint8Array, contentType: string, status: number) => Outcome;
@@ -240,7 +244,8 @@ export function installCommunications(vm: VM, sim: Simulator) {
     if (isStr(v)) return JSON.stringify(String(v));
     if (Array.isArray(v)) return `[${v.map(messageJson).join(",")}]`;
     if (v instanceof MDict) return `{${v.entries().map(([k, x]) => `${JSON.stringify(paramText(k))}:${messageJson(x)}`).join(",")}}`;
-    return jsonText(v);
+    if ((v instanceof MFloat || v instanceof MDouble) && !Number.isFinite(v.v)) return "null";
+    return v === null || typeof v === "boolean" || numberText(v) !== null ? jsonText(v) : JSON.stringify(paramText(v));
   };
   const formText = (params: MDict) => params.entries().map(([k, v]) => encodeUrl(paramText(k)) + "=" + encodeUrl(paramText(v))).join("&");
   const withQuery = (url: string, params: MDict | null) => {
@@ -250,19 +255,29 @@ export function installCommunications(vm: VM, sim: Simulator) {
 
   const pending = sim.keep(new Set<Pending>());
   const oauth = sim.keep({ cb: null as Value });
+  const lteSearch = sim.keep({ run: 0 });
   const companion = sim.keep({ cb: null as Value, waiting: [] as Value[] });
   sim.nativeHolders.push(() => [...pending].flatMap((p) => [p.cb, p.ctx?.v ?? null]), () => [oauth.cb, companion.cb, sim.lte?.onUpdate ?? null]);
+  const lostWithPhone = (what: string, drops: number) => {
+    if (sim.phoneDrops === drops) return false;
+    sim.warn("web", `${what} was on its way when the phone disconnected, so it is lost`);
+    return true;
+  };
   // The watch keeps messages that no callback has asked for yet.
   const deliverMessage = (data: Value) => {
     const msg = vm.newObject(vm.nativeClass("Toybox.Communications.PhoneAppMessage"));
     if (vm.idOf("data") >= 0) msg.f.set(vm.idOf("data"), data);
-    sim.schedule(sim.clock, "phone message", () => sim.callback("phone message", () => vm.callValue(companion.cb, [msg])), msg);
+    sim.schedule(sim.clock, "phone message", () => {
+      if (companion.cb === null) companion.waiting.push(data);
+      else sim.callback("phone message", () => vm.callValue(companion.cb, [msg]));
+    }, msg);
   };
   sim.sendFromPhone = (json) => {
     if (!sim.phone) throw new Error("no phone is connected, so its app can't send a message: start with --phone or --web routes.json");
     if (!sim.hasPermission("Communications")) throw new Error("this app doesn't have the Communications permission, so a phone app can't send it messages");
-    const data = jsonToMonkey(parseJson(json), "classic");
+    const data = jsonToMonkey(parseJson(json), "classic"), drops = sim.phoneDrops;
     sim.schedule(sim.clock + roundTripUs({ net: sim.phone, via: "phone" }, json.length, 0) / 2, "phone message", () => {
+      if (lostWithPhone("a message from the phone app", drops)) return;
       if (companion.cb === null) companion.waiting.push(data);
       else deliverMessage(data);
     }, data);
@@ -282,7 +297,7 @@ export function installCommunications(vm: VM, sim: Simulator) {
     if (!p.cancelled) pending.add(p);
     sim.schedule(sim.clock + delayUs, "web response", () => {
       if (p.cancelled) return;
-      deliver(p, p.via === "phone" && !sim.phone ? { code: ERR.NO_PHONE, data: null } : o());
+      deliver(p, p.via === "phone" && p.drops !== sim.phoneDrops ? { code: ERR.NO_PHONE, data: null } : o());
     }, null, p);
   };
   // Which link a request goes over: the phone when one is connected, else
@@ -339,7 +354,7 @@ export function installCommunications(vm: VM, sim: Simulator) {
   };
 
   const send = (l: Link, op: string, req: HttpRequest, asked: Pick<Pending, "cb" | "ctx">, decode: Decode) => {
-    const p: Pending = { ...asked, cancelled: false, via: l.via };
+    const p: Pending = { ...asked, cancelled: false, via: l.via, drops: sim.phoneDrops };
     pending.add(p);
     l.net.send(req, (res) => {
       const bytes = (req.body?.length ?? 0) + (res.ok ? res.body.length : 0);
@@ -538,9 +553,7 @@ export function installCommunications(vm: VM, sim: Simulator) {
       const pal = opt(options, "palette");
       const palette = Array.isArray(pal) ? pal.filter((x): x is number => typeof x === "number") : null;
       c = palette?.length ? toPalette(c, palette, opt(options, "dithering") !== IMAGE_DITHERING_NONE) : c.quantised(sim.profile.channelBits);
-      const o = vm.newObject(vm.nativeClass("Toybox.WatchUi.BitmapResource"));
-      o.nat = { canvas: c, kind: "resource", paletted: !!palette?.length, bpp: undefined };
-      sim.alloc(64);
+      const o = loadedBitmap(sim, { canvas: c, kind: "resource", paletted: !!palette?.length, bpp: undefined });
       sim.chargeGraphicsPool(o, c.w * c.h * 2);
       return { code: 200, data: o };
     });
@@ -583,9 +596,9 @@ export function installCommunications(vm: VM, sim: Simulator) {
         sim.warn("web", `makeOAuthRequest ${url}: the phone would show a sign-in page. Nothing comes back unless the --web file has an "oauth" object (the values the result page carries).`);
         return null;
       }
-      const keys = a[4];
+      const keys = a[4], drops = sim.phoneDrops;
       sim.schedule(sim.clock + roundTripUs({ net: sim.phone, via: "phone" }, 0, 0), "oauth", () => {
-        if (oauth.cb === null) return;
+        if (lostWithPhone("the answer to makeOAuthRequest", drops) || oauth.cb === null) return;
         const data = new MDict();
         if (keys instanceof MDict) for (const [from, to] of keys.entries()) {
           const v = answer[paramText(from)];
@@ -612,7 +625,7 @@ export function installCommunications(vm: VM, sim: Simulator) {
     },
     getMailbox: () => {
       stubWarning(sim, "Toybox.Communications.getMailbox");
-      return null;
+      return vm.newObject(MailboxIterator);
     },
     emptyMailbox: () => null,
     transmit: (_vm, _s, a) => {
@@ -624,10 +637,11 @@ export function installCommunications(vm: VM, sim: Simulator) {
       }
       if (!sim.onTransmit) warnOnce("transmit", "transmit: the message goes to the phone and onComplete runs; no companion app reads it in this run");
       record("transmit", "", 0, 0, "phone");
-      const text = messageJson(a[0] ?? null);
+      const text = messageJson(a[0] ?? null), drops = sim.phoneDrops;
       sim.schedule(sim.clock + roundTripUs({ net: sim.phone, via: "phone" }, 0, 0), "transmit", () => {
-        sim.onTransmit?.(text);
-        if (listener instanceof MObj) sim.callback("onComplete", () => sim.invoke(listener, "onComplete", []));
+        const arrived = sim.phoneDrops === drops, heard = arrived ? "onComplete" : "onError";
+        if (arrived) sim.onTransmit?.(text);
+        if (listener instanceof MObj) sim.callback(heard, () => sim.invoke(listener, heard, []));
       }, listener);
       return null;
     },
@@ -655,10 +669,11 @@ export function installCommunications(vm: VM, sim: Simulator) {
         return null;
       }
       lte.state = "searching";
+      const search = ++lteSearch.run;
       sim.note("[lte] searching");
       lteUpdate();
       sim.schedule(sim.clock + sim.cost("lte.connect"), "lte connected", () => {
-        if (lte.state !== "searching") return;
+        if (lte.state !== "searching" || search !== lteSearch.run) return;
         lte.state = "connected";
         lte.lastUseUs = sim.clock;
         sim.note("[lte] connected");
@@ -705,5 +720,7 @@ export function installCommunications(vm: VM, sim: Simulator) {
       else watchIdle();
     });
   }
+  const MailboxIterator = vm.nativeClass("Toybox.Communications.MailboxIterator");
+  vm.defFns(MailboxIterator, { initialize: () => null, next: () => null });
   for (const c of ["ConnectionListener", "SyncDelegate"]) vm.defNative(vm.nativeClass(`Toybox.Communications.${c}`), "initialize", () => null);
 }

@@ -48,6 +48,15 @@ test("the event repeats at its interval, with the app open and with it closed", 
   expect(readable(s.sim.sys.pendingData?.data)).toEqual({ runs: 3 });
 });
 
+test("the event comes at its time on the watch's clock after the clock is changed, with the app open or closed", () => {
+  const runs = (...steps: string[]) => run(["wait 2s", ...steps]).lines.filter((l) => l.startsWith("[background] service run")).length;
+  for (const closed of [[], ["close"]]) {
+    expect(runs(...closed, "state time 2026-11-17T10:09:55Z", "wait 10s")).toBe(2);
+    expect(runs(...closed, "state time 2026-11-17T09:50:00Z", "wait 15m")).toBe(1);
+    expect(runs(...closed, "state time 2026-11-17T09:50:00Z", "wait 21m")).toBe(2);
+  }
+});
+
 test("data a service left while the app was closed arrives after onStart, and the watch's clock has gone on", () => {
   const { lines } = run(["close", "wait 10m", "open 1s"]);
   expect(lines.slice(0, 3)).toEqual(["start", "data {runs=>2}", "now 1794910200"]);
@@ -66,7 +75,7 @@ test("a service or glance that touches code not marked for it stops with Illegal
   expect(s.sim.crash).toBeNull();
   expect(lines).toContain("[background] Illegal Access (Out of Bounds): Failed invoking <symbol>: Unmarked isn't loaded in the background process (mark it (:background))");
   expect(lines).toContain("[glance] Illegal Access (Out of Bounds): Failed invoking <symbol>: Unmarked isn't loaded in the glance process (mark it (:glance))");
-  expect(s.sim.sys.crashes.map((c) => [c.process, c.crash.stack[0]])).toEqual([["background", "ProcService.onTemporalEvent (source/ProcApp.mc:65)"], ["glance", "ProcGlance.onUpdate (source/ProcApp.mc:99)"]]);
+  expect(s.sim.sys.crashes.map((c) => [c.process, c.crash.stack[0]])).toEqual([["background", "ProcService.onTemporalEvent (source/ProcApp.mc:65)"], ["glance", "ProcGlance.onUpdate (source/ProcApp.mc:101)"]]);
 });
 
 test("a service is held to the background's memory, not the app's", () => {
@@ -77,7 +86,7 @@ test("a service is held to the background's memory, not the app's", () => {
 
 test("an interval under five minutes is refused", () => {
   const { s, lines } = run(["wait 1s"], { mode: "short" });
-  expect(lines[1]).toMatch(/^refused: .*every 5 minutes/);
+  expect(lines[1]).toMatch(/^refused: .*less than 5 minutes/);
   expect(s.sim.sys.runs).toEqual([]);
 });
 
@@ -163,7 +172,10 @@ test("a closed app opened from its notification is started with the action's dat
 
 test("run alone, a service that never exits is stopped at 30 s and one that exits says how", () => {
   const alone = (storage: Record<string, unknown>, wait: string) => processReport(run([wait], storage, "background").s.sim)!;
-  expect(alone({}, "wait 1s").ended).toBe("Background.exit");
+  const { s, lines } = run(["wait 1s"], {}, "background"), at = (line: string) => s.sim.log[lines.indexOf(line)]!.ms;
+  expect(processReport(s.sim)!.ended).toBe("Background.exit");
+  expect(s.sim.warnings.filter((w) => w.kind === "hazard")).toEqual([]);
+  expect(processReport(s.sim)!.ranMs).toBeGreaterThan(at("stop") - at("service run 1, free true"));
   expect(alone({ mode: "hang" }, "wait 5s").ended).toMatch(/^still running/);
   expect(alone({ mode: "hang" }, "wait 40s")).toMatchObject({ ended: "stopped at the 30 s limit", ranMs: 30000 });
 });

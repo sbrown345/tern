@@ -1,15 +1,15 @@
-import { roundSpans } from "../gfx/canvas.ts";
 import { hasButton, type Profile } from "../sim/profile.ts";
-import { type Simulator, type SwipeDirection, valueToJson } from "../sim/sim.ts";
+import { jsonToValue, type Simulator, type SwipeDirection, valueToJson } from "../sim/sim.ts";
 import type { MObj } from "../vm/values.ts";
 import type { AppKind } from "./app-facts.ts";
 import { capOf, capsFor, fingerAt, isButton, isSwipe, type KeyMap, type KeyTarget, menuButton, placeOf, SIDES, type Spot, SWIPE_EDGES } from "./keys.ts";
+import { paintScreen } from "./paint.ts";
 import { pusherFor } from "./pushers.ts";
 import { recall, remember } from "./remember.ts";
 import type { Action } from "./tape.ts";
 
-const RIM_PX = 3;
 const NO_POINTER = -1;
+const CONTROLLER = -2;
 const DOWN_SHORTCUT_MS = 600;
 const JOGGING_M_PER_S = 2.8;
 const ENTER_MEANT_FOR_THE_APP_MS = 600;
@@ -27,35 +27,14 @@ export interface SeatOptions {
   keys: KeyMap;
   menuKey: string | undefined;
   storageKey: string;
+  maySave(): boolean;
+  saving(): void;
   kind: AppKind;
   act(seat: Seat, ...action: Action): void;
   touched(seat: Seat): void;
   restart(seat: Seat): void;
   openFromGlance(seat: Seat): void;
 }
-
-// The simulator blacks out the pixels outside a round screen. Enlarged, that staircase shows inside the page's smooth
-// edge, so each pixel just outside takes the colour of the nearest one inside.
-function rimPixels(w: number, h: number): { at: number; from: number }[] {
-  const spans = roundSpans(w, h), rim: { at: number; from: number }[] = [];
-  const inside = (x: number, y: number) => x >= spans[y * 2]! && x < spans[y * 2 + 1]!;
-  const cx = (w - 1) / 2, cy = (h - 1) / 2;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const away = Math.hypot(x - cx, y - cy);
-      if (inside(x, y) || away > w / 2 + RIM_PX) continue;
-      for (let r = away; r > 0; r -= 0.5) {
-        const nx = Math.round(cx + ((x - cx) * r) / away), ny = Math.round(cy + ((y - cy) * r) / away);
-        if (!inside(nx, ny)) continue;
-        rim.push({ at: y * w + x, from: ny * w + nx });
-        break;
-      }
-    }
-  }
-  return rim;
-}
-
-let rim: { at: number; from: number }[] | null = null;
 
 function line(tag: string, text: string, className = "") {
   const element = document.createElement(tag);
@@ -80,6 +59,8 @@ export class Seat {
   private asking: MObj | null = null;
   private askedAtMs = 0;
   private context: CanvasRenderingContext2D;
+  // What the browser holds as far as this page knows. Another tab can have saved since.
+  known: string | null = null;
   private drawn = -1;
   private savedWrites = 0;
   private held = new Map<string, () => void>();
@@ -106,6 +87,7 @@ export class Seat {
     this.listenForText();
   }
 
+  get hasInput() { return this.held.size > 0 || this.finger !== null || this.keyFinger; }
   get down() { return !this.message.hidden; }
 
   private act(...action: Action) {
@@ -137,10 +119,25 @@ export class Seat {
   storageNow() { return Object.fromEntries([...this.sim.storage].map(([k, v]) => [k, valueToJson(v)])); }
 
   stored(otherwise: Record<string, unknown> | undefined) {
+    this.known = this.storedNow;
     return recall(this.options.storageKey, (saved) => JSON.parse(saved) as Record<string, unknown>, otherwise);
   }
 
-  save(): boolean { return remember(this.options.storageKey, () => JSON.stringify(this.storageNow())); }
+  get storedNow() { return recall<string | null>(this.options.storageKey, String, null); }
+
+  save(): boolean {
+    if (!this.options.maySave()) return true;
+    this.options.saving();
+    const text = JSON.stringify(this.storageNow()), kept = remember(this.options.storageKey, () => text);
+    if (kept) this.known = text;
+    return kept;
+  }
+
+  // Whether a launch would open with other data than this watch has, so saving would undo that.
+  savedIsOther(otherwise: Record<string, unknown> = {}): boolean {
+    const opensWith = Object.entries(this.stored(otherwise)!).map(([k, v]) => [k, valueToJson(jsonToValue(v))]);
+    return JSON.stringify(Object.fromEntries(opensWith)) !== JSON.stringify(this.storageNow());
+  }
 
   saveIfWritten(): boolean {
     const writes = this.sim.storageWrites + this.sim.propertyWrites;
@@ -154,22 +151,8 @@ export class Seat {
     if (!always && this.sim.frameCount === this.drawn) return false;
     this.drawn = this.sim.frameCount;
     if (this.drawn > 0) this.loaded();
-    this.paint();
+    paintScreen(this.context, this.sim);
     return true;
-  }
-
-  private paint() {
-    const { profile } = this.options, { px, w, h } = this.sim.screenshot(), whole = w === profile.width && h === profile.height;
-    const image = this.context.createImageData(w, h);
-    const out = new Uint32Array(image.data.buffer);
-    for (let i = 0; i < px.length; i++) {
-      const c = px[i]!;
-      out[i] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >>> 16) & 255);
-    }
-    rim ??= profile.round ? rimPixels(profile.width, profile.height) : [];
-    if (whole) for (const { at, from } of rim) out[at] = out[from]!;
-    else this.context.clearRect(0, 0, profile.width, profile.height);
-    this.context.putImageData(image, (profile.width - w) >> 1, (profile.height - h) >> 1);
   }
 
   private light(key: string, down: boolean) {
@@ -198,7 +181,7 @@ export class Seat {
   private runActivity(key: string): boolean {
     const { sim } = this, { state } = sim.activity;
     if (key === "enter") {
-      if (state === "stopped" && !sim.watch.speed) { this.act("set", "speed", String(JOGGING_M_PER_S)); this.act("set", "gps", "true"); }
+      if (state === "stopped" && !sim.watch.speed) { this.act("state", "speed", String(JOGGING_M_PER_S)); this.act("state", "gps", "true"); }
       this.act("timer", state === "running" ? "pause" : state === "paused" ? "resume" : "start");
     } else if (key === "back" && state === "running") this.act("timer", "lap");
     return key === "enter" || key === "back";
@@ -349,6 +332,24 @@ export class Seat {
     for (const type of ["pointerup", "pointercancel"]) button.addEventListener(type, () => this.release(under));
   }
 
+  private putDown(finger: number, x: number, y: number): boolean {
+    if (this.showsGlance) {
+      this.options.openFromGlance(this);
+      return false;
+    }
+    if (this.sim.sleeping) this.act("wake");
+    if (this.finger !== null || !this.options.profile.touch) return false;
+    this.liftKeys();
+    this.finger = finger;
+    this.root.classList.add("touched");
+    this.act("touch", x, y);
+    return true;
+  }
+
+  land(x: number, y: number) { this.putDown(CONTROLLER, x, y); }
+  move(x: number, y: number) { if (this.finger === CONTROLLER) this.act("move", x, y); }
+  lift() { if (this.finger === CONTROLLER) this.liftFinger(); }
+
   private liftFinger() {
     if (this.finger !== null) this.act("lift");
     this.finger = null;
@@ -409,15 +410,7 @@ export class Seat {
   private listen() {
     const { screen } = this;
     screen.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      if (this.showsGlance) return this.options.openFromGlance(this);
-      if (this.sim.sleeping) this.act("wake");
-      if (this.finger !== null || !this.options.profile.touch) return;
-      this.liftKeys();
-      screen.setPointerCapture(e.pointerId);
-      this.finger = e.pointerId;
-      this.root.classList.add("touched");
-      this.act("touch", ...this.pointAt(e));
+      if (e.button === 0 && this.putDown(e.pointerId, ...this.pointAt(e))) screen.setPointerCapture(e.pointerId);
     });
     screen.addEventListener("pointermove", (e) => {
       if (this.finger === e.pointerId) this.act("move", ...this.pointAt(e));
