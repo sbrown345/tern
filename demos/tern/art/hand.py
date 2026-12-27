@@ -1,6 +1,6 @@
 """Makes the watch's pictures of the finished gun with each of its heads, of the opening, from its renders and Star Deck's, of the name and of steam, and its fonts. `bake.py` runs this first."""
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 import letters
 import horizon
@@ -131,6 +131,33 @@ def outside():
     a.save(K.APP / "resources" / "kit" / "outside.png", optimize=True)
 
 
+def wren():
+    """Wren asleep, in the capsule's cold light, and the frost on its glass."""
+    side = 311
+    face = np.asarray(Image.open(K.HERE / "wren.jpg").convert("RGB").crop((36, 14, 476, 454)).resize((side, side), Image.LANCZOS)).astype(np.float32) / 255
+    y = np.linspace(0, 1, side)[:, None, None]
+    face = face ** 1.08 * (np.array([0.80, 0.95, 1.10]) * (1 - y) + np.array([1.10, 0.94, 0.78]) * y)
+    steps = np.array([31, 63, 31])
+    save(np.floor(np.clip(face, 0, 1) * steps + np.random.default_rng(3).random((side, side, 1))).clip(0, steps) / steps, K.APP / "resources" / "kit" / "wren.png")
+    side = 233
+    chance = np.random.default_rng(8)
+    ice = np.zeros((side, side))
+    for many, much in ((5, 0.34), (13, 0.26), (39, 0.22), (156, 0.18)):
+        ice += much * np.asarray(Image.fromarray((chance.random((many, many)) * 255).astype(np.uint8)).resize((side, side), Image.BICUBIC)) / 255
+    # Needles of ice grow in from the rim.
+    needles = Image.new("L", (side * 2,) * 2, 0)
+    pen = ImageDraw.Draw(needles)
+    for _ in range(340):
+        way, far = chance.uniform(0, 2 * np.pi), chance.uniform(0.62, 1.04)
+        x, z = side * (1 + far * np.cos(way)), side * (1 + far * np.sin(way))
+        way += np.pi + chance.uniform(-0.7, 0.7)
+        long = chance.uniform(18, 96)
+        pen.line((x, z, x + long * np.cos(way), z + long * np.sin(way)), int(chance.uniform(90, 230)), 2)
+    needles = np.asarray(needles.resize((side, side), Image.LANCZOS)) / 255
+    colour = (np.array([0.62, 0.76, 0.88]) + 0.42 * (ice - 0.35)[..., None] + 0.5 * needles[..., None]).clip(0, 1)
+    save(np.dstack([colour, (0.80 + 0.36 * ice + 0.3 * needles).clip(0, 0.985)]), K.APP / "resources" / "kit" / "frost.png")
+
+
 def planet():
     """The planet as the station's windows show it: the upper part of it, with its thin air."""
     side = round(PLANET_WIDE * PLANET_PART)
@@ -192,6 +219,7 @@ def main():
     outside()
     planet()
     horizon.main()
+    wren()
     logo()
     letters.main(K.APP / "resources" / "fonts")
     steam()

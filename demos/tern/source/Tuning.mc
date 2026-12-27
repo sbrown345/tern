@@ -24,10 +24,11 @@ const CUE_STOMP = CUE_MORE + 3;
 const CUE_SERVO = CUE_MORE + 4;
 const CUE_BREATH = CUE_MORE + 5;
 const CUE_GASP = CUE_MORE + 6;
+const CUE_RUB = CUE_MORE + 7;
 
 // The app's own sounds, from CUE_MORE on.
 function moreCues() as Array<ResourceId> {
-    return [Rez.Audios.Drip, Rez.Audios.Falls, Rez.Audios.Heart, Rez.Audios.Stomp, Rez.Audios.Servo, Rez.Audios.Breath, Rez.Audios.Gasp] as Array<ResourceId>;
+    return [Rez.Audios.Drip, Rez.Audios.Falls, Rez.Audios.Heart, Rez.Audios.Stomp, Rez.Audios.Servo, Rez.Audios.Breath, Rez.Audios.Gasp, Rez.Audios.Rub] as Array<ResourceId>;
 }
 // From about this many squares off the player's lantern leaves things dark, or 0 if it only fades.
 const LANTERN_DIES = 4.6;

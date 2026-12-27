@@ -1,4 +1,4 @@
-"""Level 10, the Reactor: the Keeper itself, on a neck that hangs from a rail round the core. Its light looks for the player, and what it finds it strikes at. While its eye is shut a breaker holds. After the third it makes way."""
+"""Level 12, the Reactor: the Keeper itself, on a neck that hangs from a rail round the core. Its light looks for the player, and what it finds it strikes at. While its eye is shut a breaker holds. After the third it makes way."""
 from story import *
 
 ALL = ["west", "north", "east"]
@@ -9,7 +9,7 @@ def breaker(prop_, name, bright):
 
 
 LEVEL = dict(
-    tag="Reactor", name="10  REACTOR",
+    tag="Reactor", name="12  REACTOR",
     dim=(0.25, 0.28, 0.36), plates=(1, 1, 1), facing=0, pixels=26, ceiling=20, coarse=("deckrib",),
     roof=3.5, low=[(8, 1, 10, 2), (4, 12, 6, 13), (12, 12, 14, 13), (1, 4, 3, 6), (15, 4, 17, 6)],
     loft="deckup", lofts={"deckrib": "deckribup", "core0": "core0up", "corelever0": "core0up"}, tiles="deck",

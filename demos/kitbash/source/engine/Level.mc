@@ -123,6 +123,8 @@ class Level {
     var haze as Float = HAZE_A_SQUARE;
     // Whether the whole level is under the sky, where the floor gets no darker from afar than `haze` says.
     var roofless as Boolean = false;
+    // Whether what mirrors is a floor to walk on, in the box of `pool`.
+    var polished as Boolean = false;
     // Whether only the emergency lamps burn.
     var alarmed as Boolean = false;
     // The tints, and which row of them each wall has, by the lamps that don't burn now. Empty if there are no others.
@@ -195,6 +197,7 @@ class Level {
             mGlows = a[36] as Array<Number>;
             glows = mGlows.size() > 0;
             then = a[37] as Array<Number>;
+            polished = a[38] as Boolean;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;

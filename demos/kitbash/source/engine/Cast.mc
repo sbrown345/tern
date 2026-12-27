@@ -382,10 +382,13 @@ class Cast {
 
     // Whether water lies where some of it would show: nearer by the more, the higher up that is.
     private function mirrored(m as Monster) as Boolean {
+        var level = (mWorld as World).level;
         var dx = m.x - mX;
         var dy = m.y - mY;
         for (var part = 0.4; part < 1; part += 0.18) {
-            if (mCells[(mY + dy * part).toNumber() * LEVEL_WIDE + (mX + dx * part).toNumber()] == CELL_CRATE) { return true; }
+            var x = (mX + dx * part).toNumber();
+            var y = (mY + dy * part).toNumber();
+            if (level.polished ? x >= level.pool[0] && y >= level.pool[1] && x < level.pool[2] && y < level.pool[3] : mCells[y * LEVEL_WIDE + x] == CELL_CRATE) { return true; }
         }
         return false;
     }

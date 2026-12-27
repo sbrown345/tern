@@ -240,7 +240,8 @@ A trick for speed goes in where a place needs it.
 6. **Test rooms** for the mirror floor and the changing rooms.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
 8. **The Breach. Playable,** with its holes and the hull's end.
-9. **Coolant Hall. Playable.** It is level 10 in the list until the Cold Store is built.
-10. **Reactor. Playable,** as level 11 until then. Still to come: the ending.
+9. **Coolant Hall. Playable.**
+10. **Reactor. Playable.** Still to come: the ending.
 11. **Outside. Playable.**
-12. **Cold Store, the end.**
+12. **Cold Store. Playable.**
+13. **The end.**

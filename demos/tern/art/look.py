@@ -515,6 +515,10 @@ def model(part):
         import skin
         skin.model(part)
         return
+    if part in K.WHITE:
+        import rime
+        rime.model(part)
+        return
     if part in K.HEART:
         import heart
         heart.model(part)

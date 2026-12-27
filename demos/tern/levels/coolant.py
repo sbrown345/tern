@@ -1,8 +1,8 @@
-"""Level 9, the coolant hall: a burst main, and the liquid metal that ran out of it. It takes the player's shape, and no shot stops it. It can be led to the break, and frozen there."""
+"""Level 11, the coolant hall: a burst main, and the liquid metal that ran out of it. It takes the player's shape, and no shot stops it. It can be led to the break, and frozen there."""
 from story import *
 
 LEVEL = dict(
-    tag="Coolant", name="9  COOLANT",
+    tag="Coolant", name="11  COOLANT",
     dim=(0.27, 0.31, 0.38), plates=(1, 1, 1), facing=90, pixels=28, ceiling=20, coarse=("deckrib", "door", "leakfull", "leakcold"),
     # In by a low room to a hall up to the roof, with a store on its one side and the way down on the other.
     roof=3.5, low=[(1, 1, 5, 5), (1, 7, 5, 11), (14, 3, 17, 11)],

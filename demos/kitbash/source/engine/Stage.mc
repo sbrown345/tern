@@ -1002,13 +1002,13 @@ class Stage extends WatchUi.View {
         var cast = mCast as Cast;
         var eye = made.eye;
         (mSunk as Strips).lay(dc, eye + mRoof, ceiling & 63, ceiling >> 6);
-        made.eye = eye + SWELL * Math.sin(System.getTimer() / SWELL_MS).toFloat();
+        made.eye = made.level.polished ? eye : eye + SWELL * Math.sin(System.getTimer() / SWELL_MS).toFloat();
         made.flip = -1.0;
         made.draw(dc, mirrored, 0, mirrored.size(), 1, cast, -1);
         made.flip = 1.0;
         made.eye = eye;
         cast.rewind();
-        rings(dc, made);
+        if (!made.level.polished) { rings(dc, made); }
         return true;
     }
 

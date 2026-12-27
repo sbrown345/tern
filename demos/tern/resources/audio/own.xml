@@ -7,5 +7,6 @@
         <audio id="Servo" filename="servo.wav"/>
         <audio id="Breath" filename="breath.wav"/>
         <audio id="Gasp" filename="gasp.wav"/>
+        <audio id="Rub" filename="rub.wav"/>
     </audios>
 </resources>

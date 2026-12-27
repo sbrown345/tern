@@ -32,6 +32,16 @@
     <audio id="SayOutside" filename="outside.wav"/>
     <audio id="SayPatched" filename="patched.wav"/>
     <audio id="SayRockhole" filename="rockhole.wav"/>
+    <audio id="SayColdstore" filename="coldstore.wav"/>
+    <audio id="SayTheymove" filename="theymove.wav"/>
+    <audio id="SayWontfire" filename="wontfire.wav"/>
+    <audio id="SayHaveair" filename="haveair.wav"/>
+    <audio id="SayNoair" filename="noair.wav"/>
+    <audio id="SayKeepbreathing" filename="keepbreathing.wav"/>
+    <audio id="SayPleasestop" filename="pleasestop.wav"/>
+    <audio id="SayWren" filename="wren.wav"/>
+    <audio id="SayTosave" filename="tosave.wav"/>
+    <audio id="SaySheneeds" filename="sheneeds.wav"/>
     <audio id="SayCoolant" filename="coolant.wav"/>
     <audio id="SayMyshape" filename="myshape.wav"/>
     <audio id="SayTomend" filename="tomend.wav"/>

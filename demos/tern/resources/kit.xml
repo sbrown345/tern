@@ -378,6 +378,54 @@
     <bitmap id="mastup_10" filename="kit/mastup-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="mastup_11" filename="kit/mastup-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="mastup_12" filename="kit/mastup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="cold_10" filename="kit/cold-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="cold_11" filename="kit/cold-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="cold_12" filename="kit/cold-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldup_10" filename="kit/coldup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldup_11" filename="kit/coldup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldup_12" filename="kit/coldup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcold_10" filename="kit/hallcold-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcold_11" filename="kit/hallcold-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcold_12" filename="kit/hallcold-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcapsule_10" filename="kit/hallcapsule-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcapsule_11" filename="kit/hallcapsule-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcapsule_12" filename="kit/hallcapsule-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldrib_10" filename="kit/coldrib-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldrib_11" filename="kit/coldrib-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldrib_12" filename="kit/coldrib-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldribup_10" filename="kit/coldribup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldribup_11" filename="kit/coldribup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldribup_12" filename="kit/coldribup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsule_10" filename="kit/capsule-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsule_11" filename="kit/capsule-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsule_12" filename="kit/capsule-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsuleup_10" filename="kit/capsuleup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsuleup_11" filename="kit/capsuleup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsuleup_12" filename="kit/capsuleup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen1_10" filename="kit/frozen1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen1_11" filename="kit/frozen1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen1_12" filename="kit/frozen1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen0_10" filename="kit/frozen0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen0_11" filename="kit/frozen0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen0_12" filename="kit/frozen0-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="own_10" filename="kit/own-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="own_11" filename="kit/own-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="own_12" filename="kit/own-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ownup_10" filename="kit/ownup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ownup_11" filename="kit/ownup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ownup_12" filename="kit/ownup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1_10" filename="kit/told1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1_11" filename="kit/told1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1_12" filename="kit/told1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0_10" filename="kit/told0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0_11" filename="kit/told0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0_12" filename="kit/told0-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1up_10" filename="kit/told1up-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1up_11" filename="kit/told1up-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1up_12" filename="kit/told1up-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0up_10" filename="kit/told0up-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0up_11" filename="kit/told0up-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0up_12" filename="kit/told0up-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -684,6 +732,54 @@
     <bitmap id="mastup_20" filename="kit/mastup-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="mastup_21" filename="kit/mastup-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="mastup_22" filename="kit/mastup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="cold_20" filename="kit/cold-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="cold_21" filename="kit/cold-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="cold_22" filename="kit/cold-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldup_20" filename="kit/coldup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldup_21" filename="kit/coldup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldup_22" filename="kit/coldup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcold_20" filename="kit/hallcold-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcold_21" filename="kit/hallcold-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcold_22" filename="kit/hallcold-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcapsule_20" filename="kit/hallcapsule-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcapsule_21" filename="kit/hallcapsule-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallcapsule_22" filename="kit/hallcapsule-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldrib_20" filename="kit/coldrib-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldrib_21" filename="kit/coldrib-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldrib_22" filename="kit/coldrib-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldribup_20" filename="kit/coldribup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldribup_21" filename="kit/coldribup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="coldribup_22" filename="kit/coldribup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsule_20" filename="kit/capsule-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsule_21" filename="kit/capsule-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsule_22" filename="kit/capsule-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsuleup_20" filename="kit/capsuleup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsuleup_21" filename="kit/capsuleup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="capsuleup_22" filename="kit/capsuleup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen1_20" filename="kit/frozen1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen1_21" filename="kit/frozen1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen1_22" filename="kit/frozen1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen0_20" filename="kit/frozen0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen0_21" filename="kit/frozen0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="frozen0_22" filename="kit/frozen0-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="own_20" filename="kit/own-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="own_21" filename="kit/own-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="own_22" filename="kit/own-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ownup_20" filename="kit/ownup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ownup_21" filename="kit/ownup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ownup_22" filename="kit/ownup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1_20" filename="kit/told1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1_21" filename="kit/told1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1_22" filename="kit/told1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0_20" filename="kit/told0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0_21" filename="kit/told0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0_22" filename="kit/told0-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1up_20" filename="kit/told1up-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1up_21" filename="kit/told1up-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told1up_22" filename="kit/told1up-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0up_20" filename="kit/told0up-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0up_21" filename="kit/told0up-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="told0up_22" filename="kit/told0up-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -809,6 +905,9 @@
     <bitmap id="roofBreach" filename="kit/roofBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorOutside" filename="kit/floorOutside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingOutside" filename="kit/ceilingOutside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorCold" filename="kit/floorCold.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingCold" filename="kit/ceilingCold.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofCold" filename="kit/roofCold.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorCoolant" filename="kit/floorCoolant.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingCoolant" filename="kit/ceilingCoolant.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofCoolant" filename="kit/roofCoolant.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -834,6 +933,7 @@
 <jsonData id="LevelStardeck" filename="levelStardeck.json"/>
 <jsonData id="LevelBreach" filename="levelBreach.json"/>
 <jsonData id="LevelOutside" filename="levelOutside.json"/>
+<jsonData id="LevelCold" filename="levelCold.json"/>
 <jsonData id="LevelCoolant" filename="levelCoolant.json"/>
 <jsonData id="LevelReactor" filename="levelReactor.json"/>
 <jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
@@ -865,6 +965,9 @@
 <jsonData id="BooksOutside0" filename="booksOutside0.json"/>
 <jsonData id="BooksOutside1" filename="booksOutside1.json"/>
 <jsonData id="BooksOutside2" filename="booksOutside2.json"/>
+<jsonData id="BooksCold0" filename="booksCold0.json"/>
+<jsonData id="BooksCold1" filename="booksCold1.json"/>
+<jsonData id="BooksCold2" filename="booksCold2.json"/>
 <jsonData id="BooksCoolant0" filename="booksCoolant0.json"/>
 <jsonData id="BooksCoolant1" filename="booksCoolant1.json"/>
 <jsonData id="BooksCoolant2" filename="booksCoolant2.json"/>

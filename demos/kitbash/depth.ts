@@ -314,7 +314,8 @@ class Depths {
     const roof = (resolvePath(sim, "view.world.level.roof") as MFloat).v, fires = resolvePath(sim, "view.world.level.flames") as number[][];
     const raised = at("level.raised"), tall = resolvePath(sim, "view.world.level.tall") === true;
     const isRaised = tall ? (cell: number) => cells[cell + CELLS]! > 0 && cells[cell + CELLS] !== AIR : (cell: number) => (lay[cell]! & RAISED_BIT) !== 0;
-    const isWater = (cell: number) => flight !== null && cells[cell] === CRATE && !fires.some(([x, y]) => y! * WIDE + x! === cell);
+    const ice = resolvePath(sim, "view.world.level.polished") === true ? list("view.world.level.pool") : null;
+    const isWater = (cell: number) => ice ? cells[cell]! > 0 && cell % WIDE >= ice[0]! && cell % WIDE < ice[2]! && Math.floor(cell / WIDE) >= ice[1]! && Math.floor(cell / WIDE) < ice[3]! : flight !== null && cells[cell] === CRATE && !fires.some(([x, y]) => y! * WIDE + x! === cell);
     const track = list("view.world.level.track"), wagons = track.length ? wagonsOf(at("level.train.nose")) : [], middle = wagons.length ? at("level.train.row") + 0.5 : 0;
     const rise = ramp.length ? raised / (ramp[3]! - ramp[1]!) : 0;
     for (let x = 0; x < w; x += EVERY_PIXELS) {

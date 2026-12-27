@@ -172,6 +172,12 @@ def is_water(x, y):
     return bool(ROOF) and at(x, y) == "~"
 
 
+def is_polished(x, y):
+    """Whether a floor that can be walked on shows what stands on it upside down."""
+    x0, y0, x1, y1 = LEVEL.get("polished", (0, 0, 0, 0))
+    return x0 <= x < x1 and y0 <= y < y1 and is_open(x, y)
+
+
 def is_pit(x, y):
     return at(x, y) == "v"
 
@@ -635,7 +641,7 @@ def follow(seen, cell, ox, oy, eye, look, index):
             roofed = min(roofed, last)
             if is_low(x, y):
                 snug = min(snug, last)
-        if is_water(x, y):
+        if is_water(x, y) or is_polished(x, y):
             wet.append((t, end))
         t = end
         if across is not None:
@@ -852,7 +858,7 @@ def solid_rim(p, left, foot, shape):
 
 def water_box():
     """The box round the water."""
-    wet = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_water(x, y)]
+    wet = [(x, y) for y in range(HIGH) for x in range(WIDE) if is_water(x, y) or is_polished(x, y)]
     return [min(x for x, _ in wet), min(y for _, y in wet), max(x for x, _ in wet) + 1, max(y for _, y in wet) + 1] if wet else []
 
 
@@ -941,6 +947,7 @@ def ground(p, plane):
     top = plane in (CEILING, SECOND_CEILING)
     picture = np.zeros((HIGH * p, WIDE * p, 4))
     holes = np.zeros((HIGH * p, WIDE * p), bool)
+    thin = np.ones((HIGH * p, WIDE * p))
     is_hole = lambda x, y: is_water(x, y) or is_pit(x, y) or is_void(x, y)
     yy, xx = np.mgrid[0:p, 0:p] / p
     tiled = LEVEL.get("tiles", "")
@@ -994,6 +1001,8 @@ def ground(p, plane):
                 inside = off < size
                 base[off < size + 0.06] = 0.16
                 base[inside] = bright
+            if not top and is_polished(x, y):
+                thin[y * p:(y + 1) * p, x * p:(x + 1) * p] = K.veil(p, x, y, xx, yy)
             if not top and is_hole(x, y):
                 holes[y * p:(y + 1) * p, x * p:(x + 1) * p] = ~((off < 0.075) | sleeper) if is_track(x, y) else True
             elif not top and c == "~":
@@ -1030,6 +1039,7 @@ def ground(p, plane):
     crop = slice(foot * p, head * p + 2 * RIM), slice(left * p, right * p + 2 * RIM)
     picture = np.pad(picture, ((RIM, RIM), (RIM, RIM), (0, 0)))[crop]
     holes = np.pad(holes, RIM)[crop]
+    thin = np.pad(thin, RIM, constant_values=1)[crop]
     # What lies past the squares shows where a wall's foot is rounded the other way, so it goes on in their colours.
     away, near = distance_transform_edt(picture[..., 3] == 0, return_indices=True)
     over = plane == UP or top and (bool(RAMP_SQUARES) and not ROOF or "shaft" in LEVEL or plane == SECOND_CEILING or any(is_void(x, y) for y in range(HIGH) for x in range(WIDE)))
@@ -1046,6 +1056,8 @@ def ground(p, plane):
     picture = np.where(wide[..., None], picture[near[0], near[1]], 0)
     if holes.any():
         picture[holes[near[0], near[1]]] = 0
+    elif thin.min() < 1:
+        picture[..., 3] *= thin[near[0], near[1]]
     elif not over:
         picture = picture[..., :3]
     return np.clip(picture[::-1], 0, 1)
@@ -1729,7 +1741,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in (*DOOR_KINDS, "mended")], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows(), [used.index(NAMES.index(K.THEN.get(NAMES[p], NAMES[p]))) for p in used] if level.get("then") else []]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in (*DOOR_KINDS, "mended")], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows(), [used.index(NAMES.index(K.THEN.get(NAMES[p], NAMES[p]))) for p in used] if level.get("then") else [], "polished" in level]
 
 
 # The brightest tint, which leaves room for a flash to show on a figure.

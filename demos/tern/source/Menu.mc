@@ -127,6 +127,10 @@ class MenuControls extends Controls {
     }
 
     function onDrag(event as WatchUi.DragEvent) as Boolean {
+        if (mGame.wipes()) {
+            mGame.rub(event.getType() == WatchUi.DRAG_TYPE_STOP ? null : event.getCoordinates());
+            return true;
+        }
         return mGame.rushes() || Controls.onDrag(event);
     }
 
@@ -139,7 +143,7 @@ class MenuControls extends Controls {
     }
 
     function onSwipe(event as WatchUi.SwipeEvent) as Boolean {
-        if (mGame.rushes()) { return true; }
+        if (mGame.rushes() || mGame.wipes()) { return true; }
         if (!mGame.chooses()) { return Controls.onSwipe(event); }
         var way = event.getDirection();
         if (way != WatchUi.SWIPE_UP && way != WatchUi.SWIPE_DOWN) { return false; }

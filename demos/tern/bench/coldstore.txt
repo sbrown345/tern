@@ -1,0 +1,33 @@
+skip
+wait 200
+to 1.5 7.5
+to 5.2 7.5
+face 90
+wait 1500
+press
+wait 2500
+to 8.0 7.5
+to 11.1 7.5
+face 90
+press
+wait 22500
+to 8.5 10.1
+face 0
+press
+wait 900
+press
+wait 700
+press
+wait 700
+press
+wait 700
+press
+wait 700
+press
+wait 4500
+wait 9000
+to 11.3 4.5
+wait 600
+to 13.5 4.5
+to 13.5 3.5
+to 16.5 3.5

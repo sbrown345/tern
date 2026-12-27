@@ -24,7 +24,7 @@ PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button
 HIGH = ["upper", "footing", "flight", "rail", "panels"]
 # What goes on over a wall in a hall that is 3.5 squares high, where some rooms have a low ceiling.
 LOFTS = ["loft", "lofts", "loftribs", "loftwin", "racks", "hallwalls", "hallracks"]
-STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural"), "wild": ("hallwild", "gloom"), "deck": ("halldeck", "deckup")}
+STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural"), "wild": ("hallwild", "gloom"), "deck": ("halldeck", "deckup"), "cold": ("hallcold", "coldup"), "capsule": ("hallcapsule", "capsuleup")}
 TRAIN = ["cabside", "cabnose", "cabback"]
 # The Garden's: plants and painted sky.
 GARDEN = ["green", "greens", "mural", "murals", "hallgreen", "planter", "vines1", "vines0", "sunlamp", "wild", "wilds", "gloom", "glooms", "hallwild", "wildbed", "ivylamp"]
@@ -38,11 +38,13 @@ COOLANT = ["coolpipe", "leak", "leakfull", "leakcold"]
 HEART = ["core0", "core0up", "core1", "core1up", "corelever0", "corelever1"]
 # Outside: the skin of the station, the hole that the rock made in it, and masts with a wheel.
 SKIN = ["skin", "skinup", "torn", "tornup", "crank1", "crank0", "mastup"]
+# The Cold Store: white shells, the sleepers' capsules, one under frost, one that is empty, and the screen that is whole.
+WHITE = ["cold", "coldup", "hallcold", "hallcapsule", "coldrib", "coldribup", "capsule", "capsuleup", "frozen1", "frozen0", "own", "ownup", "told1", "told0", "told1up", "told0up"]
 # What the torch lights, and nothing else can.
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + COOLANT + HEART + SKIN + [*DERIVED]
-SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")), *COOLANT, *HEART, *SKIN)
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + COOLANT + HEART + SKIN + WHITE + [*DERIVED]
+SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")), *COOLANT, *HEART, *SKIN, *WHITE)
 PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "wild": ("wilds", 2), "gloom": ("glooms", 2), "drain": ("drains", 2)}
 # What a part was, in a level that also shows another time.
 THEN = {"wild": "green", "wilds": "greens", "gloom": "mural", "glooms": "murals", "hallwild": "hallgreen", "wildbed": "planter", "ivylamp": "sunlamp", "vines1": "vines0"}
@@ -52,7 +54,7 @@ DRAWN = ("rail",)
 OPEN = ("rail", "flight", "glassl", "glasslup", "glassr", "glassrup")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, "planter": EYE, "wildbed": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "gloom": 2.0, "glooms": 2.0, "hallgreen": 3.5, "hallwild": 3.5, "halldeck": 3.5, **{p: 2.0 for p in STARDECK + HEART + SKIN if p.endswith("up")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+HEIGHTS.update({"crate": EYE, "planter": EYE, "wildbed": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "gloom": 2.0, "glooms": 2.0, "hallgreen": 3.5, "hallwild": 3.5, "halldeck": 3.5, "hallcold": 3.5, "hallcapsule": 3.5, **{p: 2.0 for p in STARDECK + HEART + SKIN + WHITE if p.endswith("up")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 8), (["rockets"], 8), (["launcher0", "launcher1"], 8),
@@ -121,18 +123,18 @@ MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "ce
 EYES = "eye0"
 UNLIT = 0xE0D2BE
 
-LAMP = {"dusk": ([0.30, 0.52, 0.50], [0.45, 0.72, 0.62]), "sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0]), "planet": ([0.62, 0.80, 1.04], [0.7, 0.85, 1.0])}
+LAMP = {"dusk": ([0.30, 0.52, 0.50], [0.45, 0.72, 0.62]), "sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0]), "white": ([0.92, 0.98, 1.05], [0.92, 0.97, 1.0]), "planet": ([0.62, 0.80, 1.04], [0.7, 0.85, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK, *COOLANT, *HEART, *SKIN)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK, *COOLANT, *HEART, *SKIN, *WHITE)]
 RAIL_COLOUR = 0x40444C
-SELF_LIT = {"watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62), **{p: (0.70, 0.62, 0.52) for p in ("core0", "core0up", "corelever0")}}
+SELF_LIT = {**{p: (1.0, 0.98, 0.94) for p in ("own", "ownup", "told0", "told0up")}, "told1": (0.8, 0.86, 0.92), "told1up": (0.8, 0.86, 0.92), "watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62), **{p: (0.70, 0.62, 0.52) for p in ("core0", "core0up", "corelever0")}}
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
 EXIT_RINGS = [0.05, 0.14, 0.08], [0.35, 1.0, 0.45]
 WOODEN_HATCH = False
 TELLS = True
 PACKED = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "stardeck", "breach", "hullwalk", "coolant", "reactor", "workshop", "trial")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "stardeck", "breach", "hullwalk", "coldstore", "coolant", "reactor", "workshop", "trial")]
 
 
 def tag(n):
@@ -168,8 +170,19 @@ def paving(kind, p, xx, yy, noise):
     return out
 
 
+def part_of_ice(level, x, y):
+    x0, y0, x1, y1 = level["polished"]
+    return x0 <= x < x1 and y0 <= y < y1
+
+
 def painted(level, plane, x, y, p):
     """What a level has painted over a square's paving: a picture and whether it is as bright without a lamp, or None."""
+    if plane == "floor" and "polished" in level and part_of_ice(level, x, y):
+        return np.ones((p, p, 3)) * np.array([0.74, 0.84, 0.94]), False
+    if plane == "roof" and "polished" in level:
+        u = np.linspace(0, 1, p)
+        rim = np.minimum(*np.meshgrid(np.minimum(u, 1 - u), np.minimum(u, 1 - u)))
+        return np.where(rim[..., None] < 0.05, 0.56, 0.76) * np.array([0.95, 0.99, 1.04]), False
     if "sails" in level:
         import gantry
         return gantry.floor(level, x, y, p)
@@ -177,6 +190,17 @@ def painted(level, plane, x, y, p):
         return None
     import lawn
     return lawn.sky(level, x, y, p) if plane == "roof" else lawn.floor(level, x, y, p)
+
+
+def veil(p, x, y, xx, yy):
+    """How much of a mirroring floor's own colour covers what it shows: little on the ice, all of it along the joints and where frost has gathered."""
+    chance = np.random.default_rng(x * 31 + y)
+    joint = np.minimum(xx, yy) < 0.034
+    frost = np.zeros((p, p))
+    for _ in range(3):
+        i, j, r = chance.uniform(0, 1), chance.uniform(0, 1), chance.uniform(0.10, 0.28)
+        frost += 0.22 * np.exp(-((xx - i) ** 2 + (yy - j) ** 2) / r ** 2)
+    return np.clip(np.where(joint, 0.34, 0.15) + frost, 0, 0.55)
 
 
 def things(level):

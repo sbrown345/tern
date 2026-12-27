@@ -352,6 +352,7 @@ class TernView extends Stage {
 
     // For the visor, the room at both times is drawn once each. Those two pictures are all that shows until it has come to rest, as both rooms in every frame would take twice as long.
     protected function canvas(dc as Graphics.Dc, w as World) as Graphics.Dc? {
+        if ((w.script as Story).rime != null) { return null; }
         var visor = (w.script as Story).visor;
         if (visor == null) { return dc; }
         if (mViews.size() == 2) {
@@ -619,8 +620,25 @@ class TernView extends Stage {
         return x < 0 ? 0.0 : x > mWidth ? mWidth.toFloat() : x;
     }
 
+    // Whether the player is wiping a capsule's glass.
+    function wipes() as Boolean {
+        return at == AT_PLAY && world != null && walls != null && ((world as World).script as Story).rime != null;
+    }
+
+    // A finger's place on it, or null once it lifts.
+    function rub(at as [Number, Number]?) as Void {
+        var it = world as World;
+        var to = at == null ? null : [at[0].toFloat() / mWidth, at[1].toFloat() / mHeight] as Array<Float>;
+        if (((it.script as Story).rime as Rime).touch(to)) { it.sound(CUE_RUB); }
+    }
+
     function skip() as Boolean {
         var w = world;
+        if (wipes()) {
+            var it = w as World;
+            if (((it.script as Story).rime as Rime).stroke()) { it.sound(CUE_RUB); }
+            return true;
+        }
         return w != null && walls != null && w.over == OVER_NOT && (w.script as Story).cut(w);
     }
 

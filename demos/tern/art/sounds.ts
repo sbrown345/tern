@@ -51,3 +51,7 @@ for (const [name, seconds, peak] of [["breath", 2.2, 0.32], ["gasp", 0.95, 0.5]]
   const into = band(1500), out = band(800);
   save(name, seconds, peak, (_, u) => (u < 0.42 ? into(noise()) * Math.sin(Math.PI * u / 0.42) ** 1.5 * 0.8 : u > 0.5 ? out(noise()) * Math.sin(Math.PI * ((u - 0.5) / 0.5) ** 0.7) ** 1.3 : 0));
 }
+
+// A sleeve over frosted glass: a rasp that squeaks a little as it slows.
+const rasp = band(2600);
+save("rub", 0.5, 0.3, (_, u) => (rasp(noise()) * 0.9 + 0.12 * Math.sin(2 * Math.PI * (1500 + 500 * u) * u * 0.5) * u) * Math.sin(Math.PI * u) ** 0.8);

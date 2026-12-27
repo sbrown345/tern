@@ -1,6 +1,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.System;
 import Toybox.WatchUi;
 
 // In the order of MESHES in art/plan.py, each with its pictures.
@@ -50,9 +51,9 @@ const STANDS_ASIDE = 0.2;
 const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
-enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE }
+enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN, ON_WIPED, ON_CLICKED, ON_PARTED }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -111,6 +112,9 @@ class Story extends Script {
     var silver as Silver?;
     var keeper as Keeper?;
     var sunside as Sunside?;
+    var court as Court?;
+    // The glass that the player wipes, close up.
+    var rime as Rime?;
     // The wall that it can fill, or -1.
     private var mLeak as Number = -1;
     // What sprays from it while it is open.
@@ -200,6 +204,8 @@ class Story extends Script {
         if (from.size() > 0) { keeper = new Keeper(from); }
         from = mOptions[HAS_SUNSIDE] as Array;
         if (from.size() > 0) { sunside = new Sunside(from); }
+        from = mOptions[HAS_COURT] as Array;
+        if (from.size() > 0) { court = new Court(from); }
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
         from = mOptions[HAS_PATROLS] as Array;
         for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
@@ -343,6 +349,11 @@ class Story extends Script {
         if (silver != null) { flow(step, world); }
         if (keeper != null) { (keeper as Keeper).advance(step, world); }
         if (sunside != null) { (sunside as Sunside).advance(step, world); }
+        if (court != null && (court as Court).advance(step, world)) { happen(ON_PARTED, 0, world); }
+        if (rime != null) {
+            thaw(step, world);
+            return;
+        }
         if (mSlides.size() > 0) { glide(step, world); }
         if (gale != null) { (gale as Gale).advance(step, world); }
         if (deck != null) { (deck as Deck).advance(step, world); }
@@ -367,6 +378,16 @@ class Story extends Script {
             enter(world);
         }
         if (!hand && !rides) { hand = within(world) >= 0; }
+    }
+
+    private function thaw(step as Number, world as World) as Void {
+        var it = rime as Rime;
+        var was = it.clearMs;
+        it.advance(step);
+        if (was < 0 && it.clearMs >= 0) { happen(ON_WIPED, 0, world); }
+        if (!it.gone()) { return; }
+        rime = null;
+        world.staged = false;
     }
 
     private function flow(step as Number, world as World) as Void {
@@ -448,6 +469,12 @@ class Story extends Script {
         var prop = within(world);
         if (prop >= 0) {
             happen(ON_PRESS, prop, world);
+            return true;
+        }
+        if (mOptions[HAS_LOCK] as Boolean && world.armed) {
+            world.sound(CUE_EMPTY);
+            world.say("THE GUN WON'T FIRE");
+            happen(ON_CLICKED, 0, world);
             return true;
         }
         if (train != null && (!mRuns || hunted(world))) { return false; }
@@ -781,6 +808,10 @@ class Story extends Script {
             }
         } else if (what == DO_SAIL) {
             (sunside as Sunside).turn(one as Number, (a[at + 2] as Number) == 1);
+        } else if (what == DO_WIPE) {
+            world.halt();
+            world.staged = true;
+            rime = new Rime(System.getDeviceSettings().screenWidth);
         } else if (what == DO_SPEAK) {
             if (spoken.indexOf(one) < 0) {
                 spoken.add(one as Number);

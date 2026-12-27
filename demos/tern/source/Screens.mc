@@ -209,7 +209,8 @@ class Screens extends Overlay {
     private function cover(dc as Graphics.Dc, view as Stage, w as World, kit as Kit, lights as Lights) as Void {
         var at = view.at;
         var story = w.script as Story;
-        if (at == AT_PLAY && story.scene != null) {
+        if (story.rime != null) { (story.rime as Rime).draw(dc); }
+        if (at == AT_PLAY && (story.scene != null || story.rime != null)) {
             tell(dc, w, story, (view as TernView).holes);
             return;
         }
