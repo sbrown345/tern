@@ -11,8 +11,10 @@ const TEAR_TOP = 0.62;
 const TEAR_FOOT = 0.60;
 const TEAR_CORNERS = 8;
 const TEAR_NEAREST = 0.07;
-// How far a hole's metal is bent out, of the way from its middle.
-const PETALS_OUT = 1.22;
+// How far a hole's metal is bent out at the least, of the way across it.
+const PETALS_OUT = 0.11;
+// How much of the way to its middle a hole's edge is.
+const RIM = 0.075;
 const HOT_MS = 5200;
 const HOT_COLOURS = [0xFFF0C0, 0xFF9A30, 0xE04810, 0x802010, 0x301C18] as Array<Number>;
 const NOTICED_MS = 900;
@@ -47,9 +49,8 @@ class Tear {
     // Of each corner from the left: how far up and how far down it goes from the middle, in squares.
     private var mTops as Array<Float> = [] as Array<Float>;
     private var mFeet as Array<Float> = [] as Array<Float>;
-    // Round from the left over the top, how far along the wall and how far up from the middle: each corner, and the tip of the metal bent out after it.
+    // Round from the left over the top, how far along the wall and how far up from the middle.
     var corners as Array<Float> = [] as Array<Float>;
-    var tips as Array<Float> = [] as Array<Float>;
 
     function initialize(which_ as Number, world as World) {
         which = which_;
@@ -86,11 +87,6 @@ class Tear {
         var many = 2 * TEAR_CORNERS;
         corners = [] as Array<Float>;
         for (var i = 0; i < many; i++) { corners.add(-size * TEAR_WIDE * Math.cos(Math.PI * i / TEAR_CORNERS).toFloat()).add(size * (i <= TEAR_CORNERS ? mTops[i] : -mFeet[many - i])); }
-        tips = [] as Array<Float>;
-        for (var i = 0; i < 2 * many; i += 2) {
-            var next = (i + 2) % (2 * many);
-            tips.add((corners[i] + corners[next]) / 2 * (PETALS_OUT + (i % 3) * 0.08)).add((corners[i + 1] + corners[next + 1]) / 2 * (PETALS_OUT + (3 * i / 2 % 5) * 0.06));
-        }
     }
 
     function mend(ms as Number) as Boolean {
@@ -140,6 +136,7 @@ class Mends {
     private var mGroup as Number;
     private var mWorld as World?;
     private var mStuckFor as Number = 0;
+    private var mFinds as Number = 0;
 
     function initialize(group as Number) {
         mGroup = group;
@@ -160,12 +157,14 @@ class Mends {
         }
         mStuckFor = stuck(world) ? mStuckFor + step : 0;
         if (mStuckFor > STUCK_MS) { supply(world); }
+        // The holes take turns to find their ways.
+        mFinds++;
         var shut = -1;
         for (var i = tears.size() - 1; i >= 0; i--) {
             var t = tears[i];
             t.age += step;
             t.welds = false;
-            t.ways.work(world, MENDER_FINDS);
+            if (i == mFinds % tears.size()) { t.ways.work(world, MENDER_FINDS); }
             var m = t.mender;
             if (m != null && m.dyingFor >= 0) {
                 t.mender = null;
@@ -341,40 +340,67 @@ class Mends {
         var runAside = RUNS_X[side] * c - RUNS_Y[side] * s;
         if (ahead + 0.5 * runAhead.abs() < TEAR_NEAREST) { return; }
         var up = walls.eye - d.z - TEAR_UP;
-        var many = 2 * TEAR_CORNERS;
         var points = seen(walls, t.corners, ahead, aside, runAhead, runAside, up);
-        if (t.mended == 0) {
-            var tips = seen(walls, t.tips, ahead, aside, runAhead, runAside, up);
-            var whole = lights.many > 0 ? 1.0 : (mWorld as World).lamps;
-            var last = points[0];
-            for (var i = many - 1; i >= 0; i--) {
-                var point = points[i];
-                // Lit from above, so what is bent up is dark.
-                var shade = (((i < TEAR_CORNERS ? 44 : 96) + i * 5 % 4 * 9) * whole).toNumber();
-                dc.setColor(shade << 16 | shade << 8 | shade + 6, Graphics.COLOR_TRANSPARENT);
-                dc.fillPolygon([point, tips[i], last] as Array<Graphics.Point2D>);
-                last = point;
-            }
+        if (outside(points, 2 * walls.middle, 2 * walls.horizon)) { return; }
+        if (t.mended == 0) { petals(dc, points, lights.many > 0 ? 1.0 : (mWorld as World).lamps); }
+        if (t.welds || t.age < HOT_MS) {
+            dc.setColor(t.welds ? 0x506070 : t.hot(), Graphics.COLOR_TRANSPARENT);
+            var middle = place(walls, ahead < TEAR_NEAREST ? TEAR_NEAREST : ahead, aside, up);
+            rim(dc, points, middle, 0);
+            rim(dc, points, middle, TEAR_CORNERS);
         }
-        var wide = 0.035 * walls.focal / (ahead < 0.3 ? 0.3 : ahead);
-        dc.setPenWidth(wide < 2 ? 2 : wide);
-        dc.setColor(t.welds ? 0x506070 : t.hot(), Graphics.COLOR_TRANSPARENT);
-        var from = points[many - 1];
-        for (var i = 0; i < many; i++) {
-            var to = points[i];
-            var toX = to[0] - from[0];
-            var toY = to[1] - from[1];
-            // A line's ends are cut square, which would leave gaps at the corners.
-            var past = 0.2 * wide / (toX.abs() + toY.abs() + 1);
-            dc.drawLine(from[0] - toX * past, from[1] - toY * past, to[0] + toX * past, to[1] + toY * past);
-            from = to;
-        }
-        dc.setPenWidth(1);
         if (t.age < HOT_MS / 2 && t.mended == 0 && ahead > TEAR_NEAREST) {
             var at = place(walls, ahead, aside, up);
             lights.gleam(dc, at[0] as Float, at[1] as Float, 1.4 * walls.focal / (ahead < 0.3 ? 0.3 : ahead) * (1 - t.age * 2.0 / HOT_MS), 0x803008);
         }
         if (t.welds) { weld(dc, walls, lights, t, side); }
+    }
+
+    // Whether a hole is all round the view, or wholly beside it.
+    private function outside(points as Array<Graphics.Point2D>, wide as Numeric, tall as Numeric) as Boolean {
+        for (var i = 0; i < points.size(); i++) {
+            var x = points[i][0];
+            var y = points[i][1];
+            if (x > 0 && x < wide && y > 0 && y < tall) { return false; }
+        }
+        // Its left and its right end.
+        var left = points[0][0];
+        var right = points[TEAR_CORNERS][0];
+        return left > wide || right < 0 || left < 0 && right > wide;
+    }
+
+    // Half of the metal at a time, as many small shapes take the watch far longer.
+    private function petals(dc as Graphics.Dc, points as Array<Graphics.Point2D>, whole as Float) as Void {
+        for (var from = 0; from < 2 * TEAR_CORNERS; from += TEAR_CORNERS) {
+            var shape = [] as Array<Graphics.Point2D>;
+            var last = points[from];
+            for (var i = from; i < from + TEAR_CORNERS; i++) {
+                var next = points[(i + 1) % (2 * TEAR_CORNERS)];
+                var across = points[(i + TEAR_CORNERS) % (2 * TEAR_CORNERS)];
+                var jut = PETALS_OUT + i * 7 % 5 * 0.025;
+                shape.add(last).add([(last[0] + next[0]) / 2 + (next[0] - across[0]) * jut, (last[1] + next[1]) / 2 + (next[1] - across[1]) * jut] as Graphics.Point2D);
+                last = next;
+            }
+            shape.add(last).addAll(points.slice(from + 1, from + TEAR_CORNERS).reverse() as Array<Graphics.Point2D>);
+            // Lit from above, so what is bent up is dark.
+            var shade = ((from == 0 ? 50 : 92) * whole).toNumber();
+            dc.setColor(shade << 16 | shade << 8 | shade + 6, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(shape);
+        }
+    }
+
+    // The upper or the lower half of a hole's edge.
+    private function rim(dc as Graphics.Dc, points as Array<Graphics.Point2D>, middle as Graphics.Point2D, from as Number) as Void {
+        var x = middle[0] * RIM;
+        var y = middle[1] * RIM;
+        var shape = points.slice(from, from + TEAR_CORNERS);
+        var corner = points[(from + TEAR_CORNERS) % (2 * TEAR_CORNERS)];
+        shape.add(corner);
+        for (var i = from + TEAR_CORNERS; i >= from; i--) {
+            corner = points[i % (2 * TEAR_CORNERS)];
+            shape.add([corner[0] * (1 - RIM) + x, corner[1] * (1 - RIM) + y] as Graphics.Point2D);
+        }
+        dc.fillPolygon(shape);
     }
 
     // Places in a wall on the screen, each of `at` how far along it and how far up from its middle.

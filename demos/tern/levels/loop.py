@@ -46,6 +46,7 @@ PPPJJJJJPJJJJJPPPP
         one=dict(at=(6, 11), wall="E", camera="north"), two=dict(at=(6, 7), wall="E", camera="south"), you3=dict(at=(3, 12), wall="N", camera="watch"),
     ),
     things=dict(
+        linker=dict(at=(5.5, 9.2, 0.24), sprite="charges", facing=20, glow=1.3),
         chair1=dict(at=(6.4, 4.4, 0.26), sprite="chair", facing=200), down2=dict(at=(11.4, 4.2, 0.13), sprite="chairdown", facing=120),
         down1=dict(at=(5.4, 4.2, 0.13), sprite="chairdown", facing=120, shown=False), odd1=dict(at=(4.5, 1.6, 0.26), sprite="chair", facing=0, shown=False), odd2=dict(at=(10.5, 1.6, 0.26), sprite="chair", facing=0, shown=False),
         helmet=dict(at=(3.9, 9.0, 0.77), sprite="helmet", facing=200),
@@ -72,6 +73,7 @@ PPPJJJJJPJJJJJPPPP
         when(enter(1, 6, 6, 7), scene("screens")),
         when(press("1"), prop("1", 1), blast(11, 11), sound("POWER")),
         when(press("2"), prop("2", 1), blast(11, 7), sound("POWER")),
+        when(enter(5, 8, 5, 9), drum("linker"), thing("linker", 0)),
         when(enter(2, 8, 5, 10), scene("helmet")),
         when(enter(8, 6, 15, 12), wake("north"), wake("south"), wake("wing")),
     ],

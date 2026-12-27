@@ -1534,6 +1534,14 @@ def alarmed():
     return [tints, [int(r) for r in rows], *figures]
 
 
+def in_one(lists):
+    """The lists for each heading in one, after where each begins and where the last ends, as every list of its own costs the watch 30 bytes."""
+    starts = [len(lists) + 1]
+    for l in lists:
+        starts.append(starts[-1] + len(l))
+    return starts + [v for l in lists for v in l]
+
+
 def books(cell, walls, index, pairs):
     """For each heading, what the watch draws from a square: six numbers that say which strips, and how many walls come before the ramp, the raised floor and the ceiling, then the walls.
 
@@ -1623,7 +1631,7 @@ def books(cell, walls, index, pairs):
     bits = [0] * math.ceil(HIGH * WIDE / 32)
     for qx, qy in seen.squares:
         bits[(qy * WIDE + qx) // 32] |= 1 << (qy * WIDE + qx) % 32
-    return out, [b - (1 << 32) if b >> 31 else b for b in bits], mirrored if any(mirrored) else None, pits if any(len(p) > 1 or p[0] for p in pits) else None
+    return out, [b - (1 << 32) if b >> 31 else b for b in bits], in_one(mirrored) if any(mirrored) else None, in_one([p if len(p) > 1 or p[0] else [] for p in pits]) if any(len(p) > 1 or p[0] for p in pits) else None
 
 
 def planes(level):

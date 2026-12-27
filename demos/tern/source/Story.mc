@@ -859,6 +859,13 @@ class Story extends Script {
         }
     }
 
+    // The watch counts references, and never frees what refers to each other.
+    function drop() as Void {
+        arms = null;
+        rush = null;
+        mends = null;
+    }
+
     // Puts a new drum on the gun at once.
     private function give(drum as Number, world as World) as Void {
         if (owned.indexOf(drum) < 0) { owned = owned.slice(0, null).add(drum); }

@@ -33,6 +33,7 @@ PPPPPPPPPPPPPPPPPP
     gives=dict(cells=24, charges=2),
     light=62,
     things=dict(
+        rivets=dict(at=(4.5, 10.5, 0.24), sprite="charges", facing=70, glow=1.3),
         weld=dict(at=(10.9, 5.1, 0.8), glow=1.3, shown=False),
     ),
     scenes=dict(
@@ -45,6 +46,7 @@ PPPPPPPPPPPPPPPPPP
     ),
     script=[
         when(start, scene("opening"), speak("tram")),
+        when(enter(4, 10), drum("rivets"), thing("rivets", 0)),
         when(press("1"), prop("1", 1), prop("2", 1), sound("POWER"), lamps(100, 700), mark("power"), wake("hauler")),
         when(press("2"), scene("smash"), mark("smashed"), needs=["power"]),
         when(done("smashed"), pace("chasers"), wake("chasers")),

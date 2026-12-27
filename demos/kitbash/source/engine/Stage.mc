@@ -896,11 +896,13 @@ class Stage extends WatchUi.View {
     // The black of a pit and its sides, before the low floor, which has holes there. Returns whether any shows.
     private function chasm(dc as Graphics.Dc, made as Walls) as Boolean {
         var pits = made.level.pits[made.y.toNumber() * LEVEL_WIDE + made.x.toNumber()];
-        if (pits == null || pits[made.sector][0] == 0) { return false; }
-        var pit = pits[made.sector];
+        if (pits == null) { return false; }
+        var from = pits[made.sector];
+        var to = pits[made.sector + 1];
+        if (from == to || pits[from] == 0) { return false; }
         dc.setColor(0x000000, 0x000000);
-        dc.fillRectangle(0, made.horizon, dc.getWidth(), pit[0] * made.focal / 100 + 2);
-        made.draw(dc, pit, 1, pit.size(), 1, mCast as Cast, HIGHEST_RANK);
+        dc.fillRectangle(0, made.horizon, dc.getWidth(), pits[from] * made.focal / 100 + 2);
+        made.draw(dc, pits, from + 1, to, 1, mCast as Cast, HIGHEST_RANK);
         var lamp = (mCast as Cast).falling;
         if (lamp != null && lamp[2] < 0) { (mCast as Cast).fall(dc, made); }
         return true;
@@ -997,14 +999,13 @@ class Stage extends WatchUi.View {
     // Before the low floor, which has holes where there is water and so hides the rest. Returns whether any shows.
     private function reflect(dc as Graphics.Dc, made as Walls, ceiling as Number) as Boolean {
         var mirrors = made.level.mirrors[made.y.toNumber() * LEVEL_WIDE + made.x.toNumber()];
-        if (mirrors == null || mirrors[made.sector].size() == 0) { return false; }
-        var mirrored = mirrors[made.sector];
+        if (mirrors == null || mirrors[made.sector] == mirrors[made.sector + 1]) { return false; }
         var cast = mCast as Cast;
         var eye = made.eye;
         (mSunk as Strips).lay(dc, eye + mRoof, ceiling & 63, ceiling >> 6);
         made.eye = made.level.polished ? eye : eye + SWELL * Math.sin(System.getTimer() / SWELL_MS).toFloat();
         made.flip = -1.0;
-        made.draw(dc, mirrored, 0, mirrored.size(), 1, cast, -1);
+        made.draw(dc, mirrors, mirrors[made.sector], mirrors[made.sector + 1], 1, cast, -1);
         made.flip = 1.0;
         made.eye = eye;
         cast.rewind();

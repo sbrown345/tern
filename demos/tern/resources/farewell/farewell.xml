@@ -58,4 +58,5 @@
     <bitmap id="FarPort" filename="port.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="FarRim" filename="rim.png" dithering="none" automaticPalette="false" packingFormat="png"/>
 </drawables>
+<jsonData id="FarPoses" filename="poses.json"/>
 </resources>

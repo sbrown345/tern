@@ -53,6 +53,9 @@ class Finale {
     // What is still to load, one a frame, as each takes a while.
     private var mWants as Array<ResourceId>;
     private var mHas as Array<WatchUi.BitmapResource?> = [] as Array<WatchUi.BitmapResource?>;
+    // Of each pose of Tern, then of the ship: its picture's left and top in the view that was filmed, how many of its pixels one of that view's gets, then where each lamp is. The ship's middle comes last.
+    private var mTern as Array<Array<Float> >;
+    private var mShip as Array<Array<Float> >;
     private var mTouch as Graphics.Dc;
     private var mOwn as WatchUi.BitmapResource?;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
@@ -60,6 +63,9 @@ class Finale {
 
     function initialize(side as Number) {
         mSide = side;
+        var poses = WatchUi.loadResource(Rez.JsonData.FarPoses) as Array<Array<Array<Float> > >;
+        mTern = poses[0];
+        mShip = poses[1];
         mLook = {:transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         mTouch = (Graphics.createBufferedBitmap({:width => 8, :height => 8}).get() as Graphics.BufferedBitmap).getDc();
         mOwn = WatchUi.loadResource(Rez.Drawables.FarOwn) as WatchUi.BitmapResource;
@@ -140,7 +146,7 @@ class Finale {
         // It starts slowly, and then keeps on.
         var at = since < 0 ? 0.0 : since / TERN_POSE_MS;
         at = at * at / (at + 1.2);
-        var spot = pose(dc, TERN_POSES, 3, at, 3, x, y, 255);
+        var spot = pose(dc, mTern, 3, at, 3, x, y, 255);
         // The Keeper's lamp shrinks less than all else, and never goes out.
         glow(dc, spot[0], spot[1], 5 + 26.0 / (1 + at * 0.28), TERN_LAMP);
         if (ms > FINALE_SHIP_MS) { ship(dc, jolt + (1 - turn) * TURNS_ACROSS * mSide * 1.4, SHIP_DOWN * mSide + (1 - turn) * TURNS_UP * mSide); }
@@ -228,15 +234,15 @@ class Finale {
     // First there are only her lamps.
     private function ship(dc as Graphics.Dc, x as Float, y as Float) as Void {
         var at = (ms - FINALE_SHIP_MS) / SHIP_POSE_MS;
-        var last = SHIP_POSES.size() - 1;
+        var last = mShip.size() - 1;
         // She slows down as she comes alongside.
         at = last * (1 - Math.pow(1 - (at > 1.5 * last ? 1.0 : at / (1.5 * last)), 1.5)).toFloat();
-        var middle = SHIP_POSES[0].size() - 2;
+        var middle = mShip[0].size() - 2;
         var bright = (part(FINALE_LIT_MS, SHIP_LIT_MS.toFloat()) * 255).toNumber();
-        var spot = pose(dc, SHIP_POSES, 3 + TERN_POSES.size(), at, middle, x, y, bright);
+        var spot = pose(dc, mShip, 3 + mTern.size(), at, middle, x, y, bright);
         var i = at.toNumber();
-        var here = SHIP_POSES[i];
-        var next = SHIP_POSES[i < last ? i + 1 : i];
+        var here = mShip[i];
+        var next = mShip[i < last ? i + 1 : i];
         var by = mSide / FILMED;
         for (var k = 3; k < middle; k += 2) {
             var beacon = k >= 9;

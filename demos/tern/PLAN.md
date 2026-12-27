@@ -186,7 +186,7 @@ Each blue wall you broke without needing to leaves one lamp amber.
 
 ## What changed from the last plan
 
-- **Four more drums for the gun,** which are built, each with its own look, and wait in Wren's Workshop: arc, rivets, flares and the linker. The Drain hands out the flares. The plan is to hand out the others in Waterworks, The Tram and The Loop.
+- **Four more drums for the gun,** which are built, each with its own look, and are all in Wren's Workshop: arc, rivets, flares and the linker. In the story The Drain hands out the flares, Waterworks the arc, The Tram the rivets and The Loop the linker. From then on the player keeps them.
 - **Upside Down is out.** An old canteen bolted on the wrong way up looks good, but nothing in the story needs it. The Drain takes its place.
 - **The Drain is new.** It gives us the torch, the quiet and the giant.
 - **The Loop and the Watch Room are one level,** so the maze has an answer.
@@ -238,7 +238,7 @@ A trick for speed goes in where a place needs it.
 4. **Garden. Playable,** with the visor and the ship far off.
 5. **Star Deck. Playable,** with the ship close.
 6. **Test rooms** for the mirror floor and the changing rooms.
-7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
+7. **The Loop. Playable,** with its cameras. The linker drum lies in the watch room.
 8. **The Breach. Playable,** with its holes and the hull's end.
 9. **Coolant Hall. Playable.**
 10. **Reactor. Playable.**

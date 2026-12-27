@@ -142,6 +142,10 @@ Outside takes 71 and 96 ms played, with 13 of 826 frames over 100 ms and 4.48 MB
 
 The Cold Store takes 59 and 99 ms played, with 65 of 1,390 frames over 100 ms and 5.94 MB for pictures. The slowest, up to 142 ms, come while walking in, when the whole hall and its reflection are in view. `depth.ts` marks 0.238% of its pixels: the floor doesn't mirror a low doorway.
 
+With both ends of a link open and close to the player, whatever shows through is a second view to draw. In random play that takes 79 to 118 ms at p50 and 106 to 190 ms at p95 on the levels after The Loop. The Breach is the slowest, with single frames up to 254 ms.
+
+The app has 764 KB of memory. A play through the whole story takes up to 729 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
+
 The film at the end takes 33 ms a frame at p50 and 47 ms at p95, and 5.6 MB for pictures. It loads one picture a frame while the capsule is in view, so 40 of its 1,528 frames take over 100 ms.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
@@ -160,6 +164,7 @@ bun src/cli.ts build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/old
 bun demos/tern/bench/route.ts out/new.prg tram out/steps.txt   # plays a level to its exit, and writes its steps for `mj record`
 bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody may end up in a wall
+bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
 ```
 
 Kitbash's checks take Tern's builds too:

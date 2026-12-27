@@ -54,11 +54,14 @@ PPPPPPPPPPPPPPPPPP
         jet2=dict(at=(4.9, 10.15, 1.0), sprite="steam0", size=1.1),
         shut=dict(at=(4.3, 10.5, 1.9), sprite="grip0", size=0.5),
         free=dict(at=(4.3, 10.5, 1.9), sprite="grip1", size=0.5, shown=False),
+        # On the bank where the zip line lands, before the heavies.
+        arc=dict(at=(11.6, 9.3, 0.24), sprite="charges", facing=30, glow=1.3),
         weld=dict(at=(15.85, 10.5, 0.8), sprite="spark0", frames=2, size=0.3, glow=1.4),
     ),
     gives=dict(cells=24),
     script=[
         when(enter(1, 9, 4, 11), scene("steam"), speak("waterworks")),
+        when(enter(11, 8, 12, 9), drum("arc"), thing("arc", 0)),
         when(landed, scene("mended")),
         when(press("1"), prop("1", 1), sound("LOCKED"), mark("one"), scene("first")),
         when(press("2"), prop("2", 1), sound("LOCKED"), mark("two"), scene("second")),

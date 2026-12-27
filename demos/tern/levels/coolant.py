@@ -50,7 +50,10 @@ PPPPPPPPPPPPPPPPPP
     ),
     script=[
         when(start, scene("opening"), screen("NO COOLANT", 2600, "THE MAIN HAS BURST"), speak("coolant")),
-        when(enter(5, 3, 7, 6), scene("rises")),
+        # A link can lead to the store without the hall.
+        when(enter(5, 3, 7, 6), mark("near")),
+        when(enter(1, 3, 3, 6), mark("near")),
+        when(done("near"), scene("rises")),
         when(plugged, sound("LOCKED"), speak("tomend")),
         when(press("2"), freeze()),
         when(frozen, prop("2", 1), scene("held")),

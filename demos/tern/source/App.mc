@@ -18,6 +18,8 @@ const NO_ROCKETS = "NO CHARGES";
 const MORE_ROCKETS = "CHARGES";
 // The levels at the end of the list that no other leads to.
 const OFF_STORY = 2;
+// Each drum that a level hands out, and that level's number. Whoever starts at a later one has it already.
+const FOUND = [[FLARE, 2], [ARC, 3], [RIVETS, 4], [LINKER, 5]] as Array<Array<Number> >;
 
 function listed() as Number {
     return levelNames().size();
@@ -65,6 +67,8 @@ class TernView extends Stage {
     private var mEndedAt as Number = 0;
     var finale as Finale?;
     private var mFilmedAt as Number = 0;
+    // The story that was left, whose parts still know it.
+    private var mLeft as Story?;
     // The last walls of the book in hand, and from which on, while an end of a link is on one of them.
     private var mBook as Array<Number>?;
     private var mFrom as Number = 0;
@@ -75,7 +79,7 @@ class TernView extends Stage {
 
     function initialize() {
         Stage.initialize();
-        refill();
+        refill(0);
     }
 
     protected function overlay(width as Number, height as Number) as Overlay {
@@ -220,7 +224,7 @@ class TernView extends Stage {
 
     // From its opening, as a new game.
     private function start(n as Number) as Void {
-        refill();
+        refill(n);
         first = n;
         chosen = n;
         resume();
@@ -229,6 +233,7 @@ class TernView extends Stage {
 
     // Only the station is behind the title, and no level is held.
     function onUpdate(dc as Graphics.Dc) as Void {
+        part();
         if (finale != null) {
             film(dc, finale as Finale);
             return;
@@ -240,6 +245,12 @@ class TernView extends Stage {
         if (walls != null) { pack(); }
         (mOverlay as Screens).title(dc, self);
         WatchUi.requestUpdate();
+    }
+
+    // Only once the frame that left it is over, as that may still use them.
+    private function part() as Void {
+        if (mLeft != null) { (mLeft as Story).drop(); }
+        mLeft = null;
     }
 
     // The story's end has the watch to itself, as its pictures need the room of a level's.
@@ -265,6 +276,10 @@ class TernView extends Stage {
         }
         mFreed = false;
         mViews = [] as Array<Graphics.BufferedBitmap>;
+        if (world != null) {
+            part();
+            mLeft = (world as World).script as Story;
+        }
         if (mThen) {
             mThen = false;
             if (walls != null) { goTo(false); }
@@ -273,7 +288,7 @@ class TernView extends Stage {
     }
 
     function begin(n as Number, bot as Boolean) as Void {
-        refill();
+        refill(n);
         Stage.begin(n, bot);
         listen();
     }
@@ -284,18 +299,21 @@ class TernView extends Stage {
         choose(0);
         at = AT_TITLE;
         touch.forget();
-        refill();
+        refill(chosen);
         enter(chosen);
         menu.open(false);
         listen();
     }
 
-    private function refill() as Void {
+    private function refill(n as Number) as Void {
         pastMs = 0;
         holes = 0;
         told = -1;
         spoken = [] as Array<Number>;
         owned = [GUN, LAUNCHER] as Array<Number>;
+        for (var i = 0; i < FOUND.size(); i++) {
+            if (n > FOUND[i][1]) { owned.add(FOUND[i][0]); }
+        }
         mCarryHealth = FULL_HEALTH;
         mCarryAmmo = FIRST_AMMO;
         mCarryRockets = 0;
@@ -490,49 +508,45 @@ class TernView extends Stage {
         var book = mBook;
         if (book == null) { return; }
         mBook = null;
-        var made = walls as Walls;
-        var arms = (w.script as Story).arms as Arms;
-        var ranks = ranked(w, made);
-        var at = mFrom;
+        var ranks = ranked(w, walls as Walls);
         for (var n = 0; n < 2; n++) {
-            var rank = ranks[n + 1];
-            if (rank < 0) { continue; }
+            if (ranks[n + 1] < 0) { continue; }
             var to;
-            var gate = arms.gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
-            var opens = arms.linked() && (n == 1 || ranks[2] < 0);
-            var own = upTo(book, at, rank, gate.wall);
+            var gate = ((w.script as Story).arms as Arms).gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
+            var opens = ((w.script as Story).arms as Arms).linked() && (n == 1 || ranks[2] < 0);
+            var own = upTo(book, mFrom, ranks[n + 1], gate.wall);
             to = own >> 10;
             own &= NOT_IN_BOOK;
-            var shows = gate.shows(made);
-            if (own == NOT_IN_BOOK || !shows) {
-                made.draw(dc, book, at, to, mAjar, mCast as Cast, rank);
-                at = to;
+            // Few names, as the watch's stack has no room for more under this.
+            if (!gate.shows(walls as Walls) || own == NOT_IN_BOOK) {
+                (walls as Walls).draw(dc, book, mFrom, to, mAjar, mCast as Cast, ranks[n + 1]);
+                mFrom = to;
                 // Without its wall only its glow can still show.
-                if (shows) {
-                    gate.outline(made);
+                if (gate.shows(walls as Walls)) {
+                    gate.outline(walls as Walls);
                     gate.rim(dc, mLights as Lights);
                 }
                 continue;
             }
             // The wall that it is on comes again with a hole in it.
             if (opens) {
-                made.draw(dc, book, at, own, mAjar, mCast as Cast, HIGHEST_RANK);
-                made.draw(dc, book, own + 1, to, mAjar, mCast as Cast, rank);
+                (walls as Walls).draw(dc, book, mFrom, own, mAjar, mCast as Cast, HIGHEST_RANK);
+                (walls as Walls).draw(dc, book, own + 1, to, mAjar, mCast as Cast, ranks[n + 1]);
             } else {
-                made.draw(dc, book, at, to, mAjar, mCast as Cast, rank);
+                (walls as Walls).draw(dc, book, mFrom, to, mAjar, mCast as Cast, ranks[n + 1]);
             }
-            at = to;
-            var beyond = window(dc, w, made, gate, opens ? arms.other(gate) : null);
+            mFrom = to;
+            var beyond = window(dc, w, walls as Walls, gate, opens ? ((w.script as Story).arms as Arms).other(gate) : null);
             if (beyond != null) {
-                skirt(dc, made, w, gate);
-                made.draw(dc, beyond, BOOK_HEAD, beyond.size(), mAjar, mThrough as Cast, -1);
+                skirt(dc, walls as Walls, w, gate);
+                (walls as Walls).draw(dc, beyond, BOOK_HEAD, beyond.size(), mAjar, mThrough as Cast, -1);
                 back();
                 dc.clearClip();
-                made.patch(dc, w.level.walls[gate.wall], gate.hole);
+                (walls as Walls).patch(dc, w.level.walls[gate.wall], gate.hole);
             }
             gate.rim(dc, mLights as Lights);
         }
-        made.draw(dc, book, at, book.size(), mAjar, mCast as Cast, -1);
+        (walls as Walls).draw(dc, book, mFrom, book.size(), mAjar, mCast as Cast, -1);
     }
 
     // From where on a book's walls are nearer than a rank, times 1024, plus where one of those before is, or NOT_IN_BOOK.

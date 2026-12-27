@@ -87,13 +87,13 @@ class Level {
     var cellar as Boolean;
     var lantern as Number;
     var flames as Array<Array<Number> >;
-    // As `books`, but only the walls that show upside down in water: null where there are none, and empty without water.
-    var mirrors as Array<Array<Array<Number> >?>;
+    // For each square the walls that show upside down in water: where each heading's begin, where the last end, then all of them as in `books`. Null where there are none, and empty without water.
+    var mirrors as Array<Array<Number>?>;
     // The squares that hold the water, from west, south to east, north, and where its edges run beside a floor: a place, and how far on from there.
     var pool as Array<Number>;
     var banks as Array<Array<Number> >;
-    // For each square and heading, how far down the screen a pit goes, in hundredths of its half, then the sides of pits as in `books`. Null where none shows, and empty without pits.
-    var pits as Array<Array<Array<Number> >?> = [] as Array<Array<Array<Number> >?>;
+    // For each square and heading, as in `mirrors`: how far down the screen a pit goes, in hundredths of its half, then the sides of pits. Null where none shows, and empty without pits.
+    var pits as Array<Array<Number>?> = [] as Array<Array<Number>?>;
     // The box round the pits, as `pool`.
     var hole as Array<Number> = [LEVEL_WIDE, LEVEL_WIDE, 0, 0] as Array<Number>;
     // A zip line's first square and last one, then how high the rider's feet are over each on the way.
@@ -156,7 +156,7 @@ class Level {
         flat = lay.size() == 0;
         ramp = a[12] as Array<Number>;
         if (a.size() > 23 && a[23] == 0) {
-            pits = a[24] as Array<Array<Array<Number> >?>;
+            pits = a[24] as Array<Array<Number>?>;
             wire = a[25] as Array<Float>;
             tips = a[26] as Array<Array<Float> >;
             track = a[27] as Array<Number>;
@@ -178,7 +178,7 @@ class Level {
         if (cellar) { roof = high; }
         lantern = a[18] as Number;
         flames = a[19] as Array<Array<Number> >;
-        mirrors = a[20] as Array<Array<Array<Number> >?>;
+        mirrors = a[20] as Array<Array<Number>?>;
         pool = a[21] as Array<Number>;
         banks = a[22] as Array<Array<Number> >;
         books = [] as Array<Array<Array<Number> or Number>?>;
@@ -439,7 +439,7 @@ class Level {
 // How many steps every square is from a goal. Found a few squares a frame, and swapped in when whole.
 class Field {
     // Copied for each new search, as filling one by hand is slow on the watch.
-    private var mBlank as Array<Number>;
+    private static var mBlank as Array<Number> = [] as Array<Number>;
     var steps as Array<Number>;
     private var mNext as Array<Number>;
     private var mTodo as Array<Number> = [] as Array<Number>;
@@ -449,8 +449,10 @@ class Field {
     private var mVersion as Number = 0;
 
     function initialize(cells as Number) {
-        mBlank = new Array<Number>[cells];
-        for (var i = 0; i < cells; i++) { mBlank[i] = FAR; }
+        if (mBlank.size() != cells) {
+            mBlank = new Array<Number>[cells];
+            for (var i = 0; i < cells; i++) { mBlank[i] = FAR; }
+        }
         steps = mBlank;
         mNext = mBlank;
     }

@@ -245,20 +245,17 @@ def farewell():
     frost[..., 3] *= np.clip((np.hypot(*np.meshgrid(c, c)) - 0.42) / 0.45, 0, 1) ** 1.2
     save(frost, kit / "rim.png")
     rows += [("FarOwn", "own"), ("FarPort", "port"), ("FarRim", "rim")]
-    (kit / "farewell.xml").write_text("<resources>\n<drawables>\n" + "\n".join(f'    <bitmap id="{id}" filename="{file}.png" dithering="none" automaticPalette="false" packingFormat="png"/>' for id, file in rows) + "\n</drawables>\n</resources>\n")
+    (kit / "farewell.xml").write_text("<resources>\n<drawables>\n" + "\n".join(f'    <bitmap id="{id}" filename="{file}.png" dithering="none" automaticPalette="false" packingFormat="png"/>' for id, file in rows) + "\n</drawables>\n<jsonData id=\"FarPoses\" filename=\"poses.json\"/>\n</resources>\n")
+    (kit / "poses.json").write_text(json.dumps([tables["tern"], tables["petrelcomes"]], separators=(",", ":")))
     listed = lambda id, many: ", ".join(f"Rez.Drawables.{id}{i}" for i in range(many))
     (K.APP / "source" / "Farewell.mc").write_text(f"""// Written by art/hand.py.
 import Toybox.Lang;
 
-// How wide the view was that these are measured in, in pixels.
+// How wide the view was that the poses are measured in, in pixels.
 const FILMED = {FILMED}.0;
 // How much farther off, or nearer, each pose is than the one before.
 const TERN_GROWS = 1.085;
 const SHIP_NEARS = 1.098;
-// Of each pose: its picture's left and top in that view, how many of its pixels one of the view's gets, then where each lamp is. The ship's middle comes last.
-const TERN_POSES = {tables["tern"]} as Array<Array<Float> >;
-const SHIP_POSES = {tables["petrelcomes"]} as Array<Array<Float> >;
-
 function ternPoses() as Array<ResourceId> {{
     return [{listed("FarTern", len(tables["tern"]))}] as Array<ResourceId>;
 }}

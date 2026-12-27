@@ -34,16 +34,24 @@ const side = () => (random() < 0.5 ? "1.0" : "-1.0");
 go(`wait 1s; call view.begin ${level} false; wait 6s; set view.safe true`);
 const cells = resolvePath(sim, "view.world.level.cells") as number[];
 const slips: string[] = [];
+const times: Record<"linked" | "not", number[]> = { linked: [], not: [] };
 let linked = 0;
 for (let turn = 0; turn < TURNS && at("over") === 0; turn++) {
   if (turn % 4 === 0) {
     go(`set view.world.health 100; set view.world.ammo 60; set view.world.rockets 5; set view.world.walk ${random() < 0.85 ? "1.0" : "-1.0"}; set view.world.strafe ${random() < 0.3 ? side() : "0.0"}; set view.world.turn ${random() < 0.4 ? "0.00" : (random() * 2 - 1).toFixed(2)}`);
   }
   if (random() < 0.25) go(`set view.world.weapon ${random() < 0.6 ? LINKER : Math.floor(random() * DRUMS)}; press start`);
+  const before = linked;
+  const drawn = sim.frames.length;
   go("wait 100ms");
   const [x, y] = [at("x"), at("y")];
   if (SOLID.includes(cells[Math.floor(y) * LEVEL_WIDE + Math.floor(x)]!)) slips.push(`${x.toFixed(2)}, ${y.toFixed(2)} at turn ${turn}`);
   if ([0, 1].every((i) => resolvePath(sim, `view.world.script.arms.gates[${i}]`) !== null)) linked++;
+  times[linked === before ? "not" : "linked"].push(...sim.frames.slice(drawn).map((f) => f.us / 1000));
 }
-console.log(`level ${level}, seed ${job}: ${linked} turns with a link open, ${slips.length} in a wall ${slips[0] ?? ""}`);
+const spread = (ms: number[]) => {
+  ms.sort((a, b) => a - b);
+  return ms.length === 0 ? "none" : `p50 ${ms[ms.length >> 1]!.toFixed(0)}, p95 ${ms[Math.floor(ms.length * 0.95)]!.toFixed(0)}, max ${ms.at(-1)!.toFixed(0)} ms`;
+};
+console.log(`level ${level}, seed ${job}: ${linked} turns with a link open, ${slips.length} in a wall ${slips[0] ?? ""}; frames linked ${spread(times.linked)}; not ${spread(times.not)}`);
 if (slips.length > 0) process.exit(1);
