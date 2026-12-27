@@ -9,7 +9,7 @@ import { LEVELS } from "./levels.ts";
 // bun demos/tern/bench/route.ts Tern.prg level [steps.txt] [loud]
 // Plays a level to its exit by where to go, not by recorded buttons, which end up elsewhere as soon as a frame takes a little longer. Writes what it did as steps for `mj record`.
 //
-// A route such as stores.txt has one move a line: to X Y, dash X Y, which does not stop to fight, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, down, skip, wait MS, fight, which can go on until PATH > NUMBER, blast X Y, which turns to a wall and sends charges at it until it is open, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge, or drum and which.
+// A route such as stores.txt has one move a line: to X Y, dash X Y, which does not stop to fight, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, down, skip, wait MS, fight, which can go on until PATH > NUMBER, blast X Y, which turns to a wall and sends charges at it until it is open, shoot PATH STATE, which fires at what is there until its state is that, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge, or drum and which.
 
 const TICK_MS = 100;
 const PATIENCE = 200;
@@ -91,6 +91,7 @@ export class Player {
     if (what === "skip") return this.run("call view.skip"), true;
     if (what === "fight" && rest.length > 0) return this.#until(() => this.world(rest[0]!) > Number(rest[2]) || (this.#fight(), false));
     if (what === "fight") return this.#fight();
+    if (what === "shoot") return this.#shoot(rest[0]!, Number(rest[1]));
     if (what === "blast") return this.#blast(Number(rest[0]), Number(rest[1]));
     if (what === "until") return this.#until(() => (rest[1] === "<" ? this.world(rest[0]!) < Number(rest[2]) : this.world(rest[0]!) > Number(rest[2])));
     if (what === "mark") return this.#mark(rest);
@@ -150,6 +151,14 @@ export class Player {
       const at = this.#nearest();
       if (!at || this.slow) return true;
       if (this.#toward(Math.atan2(at.x, at.y), 0) < AIMED && resolvePath(this.session.sim, "view.world.armed") === true) this.run("press start");
+      return false;
+    });
+  }
+
+  #shoot(at: string, state: number): boolean {
+    return this.#until(() => {
+      if (this.world(`${at}.state`) === state) return true;
+      if (this.#toward(Math.atan2(this.world(`${at}.x`) - this.world("x"), this.world(`${at}.y`) - this.world("y")), 0) < AIMED) this.run("press start");
       return false;
     });
   }

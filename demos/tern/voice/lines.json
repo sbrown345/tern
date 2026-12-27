@@ -31,5 +31,10 @@
   "coolant":    ["mechanic", "The coolant hall. No coolant, no reactor."],
   "myshape":    ["mechanic", "It has my shape."],
   "tomend":     ["mechanic", "It ran to the break. It wants to mend it."],
-  "itheld":     ["mechanic", "It held. That's the first one I've mended."]
+  "itheld":     ["mechanic", "It held. That's the first one I've mended."],
+  "reactor":    ["mechanic", "The core is out. Three breakers bring it back."],
+  "staywhere":  ["keeper",   "Stay where you are."],
+  "notbreak":   ["mechanic", "I'm not here to break it. Look."],
+  "thirteen":   ["keeper",   "Thirteen."],
+  "counted":    ["mechanic", "It counted me, too."]
 }

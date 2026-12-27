@@ -410,7 +410,8 @@ def paired(walls):
     # And from near by, a wall brings the loft over it.
     for i, f in single if "low" in LEVEL else ():
         over = next((j for loft in LOFTS for j in [beside(f, 0, loft, f["top"])] if j is not None), None)
-        if over is not None and not f["slope"]:
+        # One that changes is a wall of its own.
+        if over is not None and not f["slope"] and not any(NAMES[walls[over]["part"]] in states for states in LEVEL.get("props", {}).values()):
             add((i, over), NAMES[f["part"]], top=ROOF, lofts=(over,), loft=LOFTS.index(NAMES[walls[over]["part"]]) + 1)
     # What is left at either end of a railing goes with those beside it, which are then there twice.
     for i, f in single:
@@ -1718,8 +1719,8 @@ def more(level, walls, used, leaves):
     if not K.TELLS:
         return []
     # For each prop, its walls and the parts of its states.
-    props = {c: [[i for i, f in enumerate(walls) for (x, y) in f["cells"][:1] if NAMES[f["part"]] == states[0] and at(x + SIDES[f["side"]][0][0], y + SIDES[f["side"]][0][1]) == c], [used.index(NAMES.index(p)) for p in states],
-                 *next((x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == c)] for c, states in level.get("props", {}).items()}
+    props = {c: [[i for i, f in enumerate(walls) for (x, y) in f["cells"][:1] if NAMES[f["part"]] == states[0] and at(x + SIDES[f["side"]][0][0], y + SIDES[f["side"]][0][1]) == c[0]], [used.index(NAMES.index(p)) for p in states],
+                 *next((x, y) for y in range(HIGH) for x in range(WIDE) if at(x, y) == c[0])] for c, states in level.get("props", {}).items()}
     unseen = [c for c, (own, *_) in props.items() if not own]
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}

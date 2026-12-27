@@ -511,6 +511,10 @@ def model(part):
         import coolmain
         coolmain.model(part)
         return
+    if part in K.HEART:
+        import heart
+        heart.model(part)
+        return
     if part in K.STARDECK:
         import deck
         deck.model(part)

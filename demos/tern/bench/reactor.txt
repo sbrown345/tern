@@ -1,0 +1,38 @@
+skip
+wait 200
+to 9.5 3.2
+until script.keeper.state > 3
+dash 12.0 3.0
+until script.keeper.state > 5
+shoot script.keeper 7
+dash 13.0 6.0
+dash 14.2 9.5
+face 90
+press
+wait 300
+dash 12.0 10.5
+until script.keeper.state < 2
+until script.keeper.state > 3
+dash 9.5 10.6
+until script.keeper.state > 5
+shoot script.keeper 7
+dash 8.5 11.2
+face 0
+press
+wait 300
+dash 6.0 10.5
+until script.keeper.state < 2
+until script.keeper.state > 3
+dash 4.0 8.0
+until script.keeper.state > 5
+shoot script.keeper 7
+dash 3.7 9.5
+face 270
+press
+wait 9500
+dash 5.0 4.0
+dash 8.5 4.4
+dash 8.5 5.2
+face 0
+press
+wait 10000

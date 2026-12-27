@@ -33,5 +33,10 @@
     <audio id="SayMyshape" filename="myshape.wav"/>
     <audio id="SayTomend" filename="tomend.wav"/>
     <audio id="SayItheld" filename="itheld.wav"/>
+    <audio id="SayReactor" filename="reactor.wav"/>
+    <audio id="SayStaywhere" filename="staywhere.wav"/>
+    <audio id="SayNotbreak" filename="notbreak.wav"/>
+    <audio id="SayThirteen" filename="thirteen.wav"/>
+    <audio id="SayCounted" filename="counted.wav"/>
 </audios>
 </resources>

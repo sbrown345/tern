@@ -13,7 +13,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | C | The Petrel fills the window, and its shadow crosses the room | Star Deck | **In the story.** [How it works](#c-the-petrel) |
 | I | A helmet that shows the same place at another time | Garden | **In the story.** [How it works](#i-the-visor) |
 | D | A machine of liquid metal that falls apart and gathers again | Coolant Hall | **In the story.** [How it works](#d-the-liquid-metal) |
-| J | A boss as large as the room | Reactor | Open |
+| J | A boss as large as the room | Reactor | **In the story.** [How it works](#j-the-keeper) |
 
 ## How each one gets in
 
@@ -129,6 +129,21 @@ A pool on the floor of the coolant hall gets up in your shape and comes at you. 
 | The level, played, debug build | 61 ms | 102 ms | 36 of 638 frames over 100 ms |
 
 Its pictures take 5.07 of the 6.8 MB, about 1 MB of it for the metal.
+
+## J. The Keeper
+
+What looks after the station is a lamp 1.9 squares wide, on a neck that hangs from a rail round the Reactor's core. Its light looks for you. Stand in it for 0.7 seconds and the lamp turns red, rears up and slams down where you stood. While it lies there, shoot it: its shutter closes for eight seconds, and only then does a breaker hold. Five low alcoves are too small for it. You can't kill it. After the third breaker your gun goes down, and it makes way.
+
+- **Its head can point anywhere.** It is alike all round its axis, so 17 pictures by the angle to your eye are enough, turned on the screen as it lies. Twelve more have the shutter half shut and shut.
+- **Its neck is nine pieces on a curve** from the rail to the back of its head, each placed in the room by itself. Pieces off the screen or behind the head aren't drawn.
+- **It is not solid.** You can walk through its neck, and its light doesn't stop at a wall.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The level, camera held | 71 ms | 97 ms | 117 ms |
+| The level, played, debug build | 84 ms | 105 ms | 119 of 1,187 frames over 100 ms |
+
+It misses the goal of 100 ms by a little. The Keeper takes about 18 ms of a frame. Its level takes 5.6 of the 6.8 MB. `depth.ts` marks 0.185% of its pixels, over the limit of 0.05%: nearly all are a dark strip at the foot of the farthest walls.
 
 ## G. The cameras
 

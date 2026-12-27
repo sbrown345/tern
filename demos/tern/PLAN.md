@@ -178,8 +178,8 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 12. Reactor
 
 - **Why it's there:** it lights everything, and the rock's jolt put it out.
-- **How it goes:** three breakers on two floors, steam sweeping the gallery. The Keeper blocks you. It only knows that the one who keeps breaking its station has come with a gun.
-- **Moment:** after the third breaker, your gun lowers by itself. The Keeper looks at the lever, then at you, and steps aside.
+- **How it goes:** three breakers round a tall core. The Keeper hangs from a rail round it, a lamp as wide as a door is high, and its light hunts you. A breaker only holds while its eye is shut. It only knows that the one who keeps breaking its station has come with a gun.
+- **Moment:** after the third breaker, your gun lowers by itself. The Keeper looks at the lever, then at you, and steps aside. It has only ever counted twelve. "Thirteen."
 - **Ending:** one free capsule has your name on it. Tern falls away, dark, with one amber lamp still lit. The Petrel's lamps come out of the dark. The crew's lamps turn green one by one, Wren's last. GOOD NIGHT, MECHANIC.
 
 Each blue wall you broke without needing to leaves one lamp amber.
@@ -241,4 +241,5 @@ A trick for speed goes in where a place needs it.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
 8. **The Breach. Playable,** with its holes and the hull's end.
 9. **Coolant Hall. Playable.** It is level 9 in the list until Outside and the Cold Store are built.
-10. **Outside, Cold Store, Reactor, the end.**
+10. **Reactor. Playable,** as level 10 until those two are built. Still to come: the ending.
+11. **Outside, Cold Store, the end.**
