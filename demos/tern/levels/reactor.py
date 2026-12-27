@@ -48,9 +48,10 @@ PPPPPPPPPPPPPPPPPP
             cues=[(0, arm(0)), (0, keeper("gazes")), (1000, speak("notbreak")), (3600, keeper("yields")), (3600, sound("SERVO")), (6400, speak("thirteen"))],
         ),
         lit=film(
-            6000,
-            eyes=[(0, HERE), (800, 9.0, 2.6, 0, 0), (2600, 9.0, 2.4, 0, -0.35), (6000, 9.0, 2.4, 0, -0.35)],
-            cues=[(300, prop("5", 1)), (300, prop("4up", 1)), (300, prop("5up", 1)), (300, sound("POWER")), *[(300 + 350 * i, thing(f"glow{i}", 1)) for i in range(4)], (300, shake()), (300, lamps(100, 1400)), (2600, speak("counted")), (5900, leave())],
+            9600,
+            # From where art/heartbeat.py has its light: the camera only looks up while the core burns.
+            eyes=[(0, HERE), (1000, 9.0, 2.4, 0, 0), (3000, 9.0, 2.4, 0, 0), (4600, 9.0, 2.4, 0, -0.24), (9600, 9.0, 2.4, 0, -0.24)],
+            cues=[(1200, prop("5", 1)), (1200, prop("4up", 1)), (1200, prop("5up", 1)), (1200, sound("POWER")), (1200, heart()), (1200, shake()), (1200, lamps(40, 500)), *[(1200 + 350 * i, thing(f"glow{i}", 1)) for i in range(4)], (2800, sound("HEART")), (4400, speak("counted")), (6000, sound("HEART")), (6000, lamps(100, 3000)), (7600, sound("HEART")), (9500, leave())],
         ),
     ),
     script=[

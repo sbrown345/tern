@@ -7,6 +7,8 @@
     <bitmap id="DawnShade" filename="kit/dawnshade.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="DawnGlow" filename="kit/dawnglow.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="DawnSun" filename="kit/dawnsun.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="HeartBeat" filename="kit/heartbeat.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="HeartFire" filename="kit/heartfire.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="PlanetFar" filename="kit/planetfar.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Round" filename="kit/round.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Glare" filename="kit/glare.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -19,5 +21,7 @@
 <jsonData id="DawnShades1" filename="dawnShades1.json"/>
 <jsonData id="DawnAirs" filename="dawnAirs.json"/>
 <jsonData id="DawnSky" filename="dawnSky.json"/>
+<jsonData id="HeartWaves" filename="heartWaves.json"/>
+<jsonData id="HeartFires" filename="heartFires.json"/>
 <jsonData id="MeshBench" filename="meshBench.json"/>
 </resources>
