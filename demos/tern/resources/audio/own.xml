@@ -1,5 +1,22 @@
 <resources>
     <audios>
+        <audio id="Empty" filename="empty.wav"/>
+        <audio id="Door" filename="door.wav"/>
+        <audio id="Spit" filename="spit.wav"/>
+        <audio id="Shot" filename="shot.wav"/>
+        <audio id="Pain" filename="pain.wav"/>
+        <audio id="Locked" filename="locked.wav"/>
+        <audio id="Swap" filename="swap.wav"/>
+        <audio id="Pickup" filename="pickup.wav"/>
+        <audio id="Kill" filename="kill.wav"/>
+        <audio id="Hurt" filename="hurt.wav"/>
+        <audio id="Rockets" filename="rockets.wav"/>
+        <audio id="Key" filename="key.wav"/>
+        <audio id="Power" filename="power.wav"/>
+        <audio id="Launch" filename="launch.wav"/>
+        <audio id="Boom" filename="boom.wav"/>
+        <audio id="Clear" filename="clear.wav"/>
+        <audio id="Dead" filename="dead.wav"/>
         <audio id="Drip" filename="drip.wav"/>
         <audio id="Falls" filename="falls.wav"/>
         <audio id="Heart" filename="heart.wav"/>
@@ -8,5 +25,34 @@
         <audio id="Breath" filename="breath.wav"/>
         <audio id="Gasp" filename="gasp.wav"/>
         <audio id="Rub" filename="rub.wav"/>
+        <audio id="Arc" filename="arc.wav"/>
+        <audio id="Rivets" filename="rivets.wav"/>
+        <audio id="Flare" filename="flare.wav"/>
+        <audio id="Link" filename="link.wav"/>
+        <audio id="Through" filename="through.wav"/>
+        <audio id="Silence" filename="bedstores.wav"/>
+        <audio id="Bedgarden" filename="bedgarden.wav"/>
+        <audio id="Beddrain" filename="beddrain.wav"/>
+        <audio id="Bedwater" filename="bedwater.wav"/>
+        <audio id="Bedtram" filename="bedtram.wav"/>
+        <audio id="Bedloop" filename="bedloop.wav"/>
+        <audio id="Bedstardeck" filename="bedstardeck.wav"/>
+        <audio id="Bedbreach" filename="bedbreach.wav"/>
+        <audio id="Bedoutside" filename="bedoutside.wav"/>
+        <audio id="Bedcold" filename="bedcold.wav"/>
+        <audio id="Bedreactor" filename="bedreactor.wav"/>
+        <audio id="Spit2" filename="spit2.wav"/>
+        <audio id="Shot2" filename="shot2.wav"/>
+        <audio id="Shot3" filename="shot3.wav"/>
+        <audio id="Pain2" filename="pain2.wav"/>
+        <audio id="Pain3" filename="pain3.wav"/>
+        <audio id="Kill2" filename="kill2.wav"/>
+        <audio id="Hurt2" filename="hurt2.wav"/>
+        <audio id="Boom2" filename="boom2.wav"/>
+        <audio id="Drip2" filename="drip2.wav"/>
+        <audio id="Stomp2" filename="stomp2.wav"/>
+        <audio id="Breath2" filename="breath2.wav"/>
+        <audio id="Arc2" filename="arc2.wav"/>
+        <audio id="Rivets2" filename="rivets2.wav"/>
     </audios>
 </resources>

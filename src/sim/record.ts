@@ -9,7 +9,7 @@ import type { Simulator } from "./sim.ts";
 import { decodeWav, encodeWav, mixSoundtrack, type Pcm } from "./sound.ts";
 import { dynamicClipPcm } from "../toybox/audio.ts";
 
-const AUDIO_RATE = 22050;
+const AUDIO_RATE = 44100;
 
 export function videoFps(fps: number): number {
   if (!Number.isInteger(fps) || fps < 1 || fps > 240) throw new Error("--fps takes a whole number from 1 to 240");

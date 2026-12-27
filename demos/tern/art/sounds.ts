@@ -1,57 +1,140 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { writeFileSync } from "node:fs";
 import { encodeWav } from "../../../src/sim/sound.ts";
 
 // bun demos/tern/art/sounds.ts
-// Tern's own sounds. The rest are Kitbash's.
+// Gets Tern's sounds ready for the watch: ../audio/takes, which ../audio/sounds.json says how to ask for again, into ../resources/audio and ../source/Heard.mc.
 
-const RATE = 16000;
-const DIR = join(import.meta.dir, "..", "resources", "audio");
+const EFFECT_RATE = 32000, BED_RATE = 24000;
+const here = import.meta.dir, takes = join(here, "..", "audio", "takes"), resources = join(here, "..", "resources", "audio");
+type Take = { bed?: number[]; loud: number; most_ms?: number; takes?: number; also?: string; asked: string };
+const sounds = JSON.parse(readFileSync(join(here, "..", "audio", "sounds.json"), "utf8")) as Record<string, Take>;
+mkdirSync(resources, { recursive: true });
 
-function save(name: string, seconds: number, peak: number, sample: (t: number, u: number) => number) {
-  const n = Math.round(seconds * RATE);
-  const out = Float32Array.from({ length: n }, (_, i) => sample(i / RATE, i / n));
-  const loudest = out.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-9);
-  const fade = RATE * 0.003;
-  writeFileSync(join(DIR, `${name}.wav`), encodeWav(out.map((v, i) => (v / loudest) * peak * Math.min(1, i / fade, (n - 1 - i) / fade)), RATE));
+function decoded(name: string, rate: number, filters: string) {
+  const run = Bun.spawnSync(["ffmpeg", "-v", "error", "-i", join(takes, `${name}.flac`), "-af", filters, "-ac", "1", "-ar", String(rate), "-f", "f32le", "-"]);
+  if (!run.success) throw new Error(`${name}: ${run.stderr.toString()}`);
+  return new Float32Array(new Uint8Array(run.stdout).buffer);
+}
+const most = (v: Float32Array) => v.reduce((m, x) => Math.max(m, Math.abs(x)), 1e-9);
+
+// The loudest tenth of a second, as that is how loud a short sound seems.
+function loudest(v: Float32Array, rate: number) {
+  const n = Math.min(v.length, rate / 10);
+  let sum = 0, best = 0;
+  v.forEach((x, i) => {
+    sum += x * x - (i >= n ? v[i - n]! ** 2 : 0);
+    best = Math.max(best, sum);
+  });
+  return Math.sqrt(best / n);
 }
 
-// A drop closes a bubble under it, whose note climbs. Then the same from the far wall, twice.
-const plink = (t: number) => (t < 0 ? 0 : Math.sin(2 * Math.PI * (1050 * t + 2600 * t * t)) * Math.exp(-t * 34));
-save("drip", 0.75, 0.42, (t) => plink(t) + 0.3 * plink(t - 0.19) + 0.12 * plink(t - 0.4));
+// Bends what would clip.
+const soft = (x: number) => (Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28)));
 
-let seed = 71, low = 0, lower = 0;
-const noise = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
-save("falls", 1.1, 0.4, (_, u) => {
-  low += (noise() - low) * 0.22;
-  lower += (low - lower) * 0.02;
-  return (low - lower) * Math.sin(Math.PI * u) ** 0.8;
-});
-
-// Two low thumps, the second softer. A watch's speaker hardly plays the thump itself, so each has a knock on top.
-const thump = (t: number) => (t < 0 ? 0 : Math.sin(2 * Math.PI * (150 * t - 160 * t * t)) * Math.exp(-t * 26) + 0.35 * Math.sin(2 * Math.PI * 420 * t) * Math.exp(-t * 90));
-save("heart", 0.42, 0.6, (t) => thump(t) + 0.6 * thump(t - 0.17));
-
-// Tons of steel put down on plate: the knock, the plate that rings after it, and grit.
-const bell = (t: number, hz: number, dies: number) => Math.sin(2 * Math.PI * hz * t) * Math.exp(-t * dies);
-save("stomp", 0.5, 0.8, (t) => 1.2 * thump(t) + 0.5 * bell(t, 187, 9) + 0.3 * bell(t, 311, 12) + 0.16 * bell(t, 743, 20) + 0.5 * noise() * Math.exp(-t * 45) + 0.07 * noise() * Math.exp(-t * 9));
-
-// A winch that winds up, in time with the claw's rise.
-let turned = 0;
-save("servo", 0.74, 0.5, (_, u) => {
-  turned += (230 + 520 * u * u) / RATE;
-  const saw = 2 * (turned % 1) - 1;
-  low += (saw - low) * 0.35;
-  return low * (0.55 + 0.45 * Math.sin(2 * Math.PI * turned * 0.125)) * Math.min(1, u * 8);
-});
-
-// Breath in a helmet: in through the valve, a rest, out against the glass. The second is short of air.
-const band = (hz: number) => { let a = 0, b = 0; return (v: number) => { const k = 2 * Math.sin(Math.PI * hz / RATE); a += k * (v - a - 0.7 * b); b += k * a; return a; }; };
-for (const [name, seconds, peak] of [["breath", 2.2, 0.32], ["gasp", 0.95, 0.5]] as const) {
-  const into = band(1500), out = band(800);
-  save(name, seconds, peak, (_, u) => (u < 0.42 ? into(noise()) * Math.sin(Math.PI * u / 0.42) ** 1.5 * 0.8 : u > 0.5 ? out(noise()) * Math.sin(Math.PI * ((u - 0.5) / 0.5) ** 0.7) ** 1.3 : 0));
+const LEAD_S = 0.004, QUIET = 0.012;
+function effect(name: string, { loud, most_ms = Infinity }: Take) {
+  const raw = decoded(name, EFFECT_RATE, "highpass=f=70");
+  const quiet = QUIET * most(raw);
+  const first = Math.max(0, raw.findIndex((x) => Math.abs(x) > 3 * quiet) - LEAD_S * EFFECT_RATE);
+  const last = raw.findLastIndex((x) => Math.abs(x) > quiet);
+  const kept = raw.slice(first, Math.min(last, first + (most_ms / 1000) * EFFECT_RATE));
+  const gain = loud / loudest(kept, EFFECT_RATE), fadeIn = 0.002 * EFFECT_RATE, fadeOut = Math.min(0.12 * EFFECT_RATE, kept.length / 4);
+  return kept.map((x, i) => soft(x * gain) * Math.min(1, i / fadeIn, (kept.length - 1 - i) / fadeOut));
 }
 
-// A sleeve over frosted glass: a rasp that squeaks a little as it slows.
-const rasp = band(2600);
-save("rub", 0.5, 0.3, (_, u) => (rasp(noise()) * 0.9 + 0.12 * Math.sin(2 * Math.PI * (1500 + 500 * u) * u * 0.5) * u) * Math.sin(Math.PI * u) ** 0.8);
+// Comes up slowly, as it starts anew after every other sound.
+const RISES_S = 0.7, BED_MOST = 0.3;
+function bed(name: string, { loud }: Take) {
+  const raw = decoded(name, BED_RATE, "highpass=f=70,acompressor=threshold=-35dB:ratio=3:attack=80:release=600");
+  const gain = loud / Math.sqrt(raw.reduce((s, x) => s + x * x, 0) / raw.length), rises = RISES_S * BED_RATE;
+  return raw.map((x, i) => Math.tanh((x * gain) / BED_MOST) * BED_MOST * Math.sin((Math.PI / 2) * Math.min(1, i / rises, (raw.length - 1 - i) / rises)));
+}
+
+// A sound that is often heard has other takes: shot2 after shot.
+for (const [name, it] of Object.entries(sounds)) for (let n = 2; n <= (it.takes ?? 1); n++) sounds[name + n] = { ...it, takes: undefined, also: name };
+const names = Object.keys(sounds), lasts = new Map<string, number>();
+// The engine asks for Silence by name, and here that is the first level's bed.
+const id = (name: string) => (sounds[name]!.bed?.includes(0) ? "Silence" : name[0]!.toUpperCase() + name.slice(1));
+for (const name of names) {
+  const it = sounds[name]!, rate = it.bed ? BED_RATE : EFFECT_RATE;
+  const made = it.bed ? bed(name, it) : effect(name, it);
+  writeFileSync(join(resources, `${name}.wav`), encodeWav(made, rate));
+  lasts.set(name, Math.round((1000 * made.length) / rate));
+  console.log(name.padEnd(12), `${lasts.get(name)} ms`.padStart(9), `peak ${most(made).toFixed(2)}`);
+}
+writeFileSync(join(resources, "own.xml"), `<resources>\n    <audios>\n${names.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`);
+
+// In the order of the engine's CUE_ numbers, then Tuning.mc's.
+const effects = names.filter((n) => !sounds[n]!.bed && !sounds[n]!.also), beds = names.filter((n) => sounds[n]!.bed);
+const takesOf = (n: string) => [n, ...names.filter((other) => sounds[other]!.also === n)];
+const under: string[] = [];
+for (const n of beds) for (const level of sounds[n]!.bed!) under[level] = n;
+writeFileSync(join(here, "..", "source", "Heard.mc"), `// Written by art/sounds.ts.
+import Toybox.Audio;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+const CUE_MS = [${effects.map((n) => Math.max(...takesOf(n).map((take) => lasts.get(take)!))).join(", ")}] as Array<Number>;
+const BED_MS = ${lasts.get(beds[0]!)};
+
+// The app's own sounds, from CUE_MORE on.
+function moreCues() as Array<ResourceId> {
+    return [${effects.slice(effects.indexOf("drip")).map((n) => `Rez.Audios.${id(n)}`).join(", ")}] as Array<ResourceId>;
+}
+
+// Other takes of a sound, after its CUE_ number.
+function otherTakes() as Array<Array<Number or ResourceId> > {
+    return [${effects.flatMap((n, cue) => (sounds[n]!.takes ? [`[${[cue, ...takesOf(n).slice(1).map((take) => `Rez.Audios.${id(take)}`)].join(", ")}]`] : [])).join(", ")}] as Array<Array<Number or ResourceId> >;
+}
+
+// What each level sounds like while nothing happens.
+function beds() as Array<ResourceId> {
+    return [${under.map((n) => `Rez.Audios.${id(n)}`).join(", ")}] as Array<ResourceId>;
+}
+
+class Heard extends Sound {
+    private var mCue as Number = CUE_NONE;
+    private var mUntil as Number = 0;
+
+    private var mTakes as Array<Array<Audio.AudioResource>?> = new [CUE_MS.size()] as Array<Array<Audio.AudioResource>?>;
+    private var mTurn as Number = 0;
+
+    function initialize() {
+        Sound.initialize();
+        if (!plays()) { return; }
+        var others = otherTakes();
+        for (var i = 0; i < others.size(); i++) {
+            var cue = others[i][0] as Number;
+            var takes = [Sound.clip(cue)] as Array<Audio.AudioResource>;
+            for (var j = 1; j < others[i].size(); j++) { takes.add(WatchUi.loadResource(others[i][j] as ResourceId) as Audio.AudioResource); }
+            mTakes[cue] = takes;
+        }
+    }
+
+    protected function clip(cue as Number) as Audio.AudioResource {
+        var takes = mTakes[cue];
+        if (takes == null) { return Sound.clip(cue); }
+        mTurn = (mTurn + 1) % 6;
+        return takes[mTurn % takes.size()];
+    }
+
+    // Starting the clip that plays would stop it.
+    function play(cue as Number) as Void {
+        var now = System.getTimer();
+        if (cue == mCue && now < mUntil && mTakes[cue] == null) { return; }
+        mCue = cue;
+        mUntil = now + lasts(cue);
+        Sound.play(cue);
+    }
+
+    protected function quietLasts() as Number {
+        return BED_MS;
+    }
+
+    protected function lasts(cue as Number) as Number {
+        return CUE_MS[cue];
+    }
+}
+`);

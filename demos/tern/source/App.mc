@@ -158,14 +158,15 @@ class TernView extends Stage {
     }
 
     protected function voice() as Sound {
-        var made = Stage.voice();
+        var made = new Heard();
         made.on = loud;
+        made.quiet(beds()[number]);
         return made;
     }
 
     function turnSound() as Void {
         loud = !loud;
-        if (sound == null) { sound = Stage.voice(); }
+        if (sound == null) { sound = voice(); }
         (sound as Sound).on = !loud;
         (sound as Sound).toggle();
     }
@@ -285,6 +286,7 @@ class TernView extends Stage {
             if (walls != null) { goTo(false); }
         }
         Stage.enter(n);
+        if (sound != null) { (sound as Sound).quiet(beds()[n]); }
     }
 
     function begin(n as Number, bot as Boolean) as Void {
@@ -741,7 +743,10 @@ class TernView extends Stage {
         if (!(w.script as Story).falls) { holes += (w.script as Story).made; }
         if (number + 1 >= listed() - OFF_STORY) {
             at = AT_WON;
-            if (number + 1 == listed() - OFF_STORY) { finale = new Finale(mWidth); }
+            if (number + 1 == listed() - OFF_STORY) {
+                finale = new Finale(mWidth);
+                if (sound != null) { (sound as Sound).quiet(Rez.Audios.Bedstardeck); }
+            }
             return;
         }
         mCarryHealth = w.health < FULL_HEALTH / 2 ? FULL_HEALTH / 2 : w.health;

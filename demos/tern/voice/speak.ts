@@ -1,23 +1,23 @@
-// Records the lines of lines.json with Kokoro, an open text-to-speech model (Apache 2.0) that runs on this machine, for
-// ../resources/voice. They stand in for better ones: a recording called takes/NAME.wav wins over the model's.
+// Gets the lines of lines.json ready for ../resources/voice: takes/NAME.flac, spoken by ElevenLabs' Eleven v4, or for a line
+// that has none yet a stand-in by Kokoro, an open text-to-speech model (Apache 2.0) that runs on this machine.
 //   cd demos/tern/voice && bun install && bun speak.ts
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 type Speaker = "mechanic" | "keeper";
 const VOICES: Record<Speaker, { voice: string; speed: number }> = { mechanic: { voice: "bm_george", speed: 0.95 }, keeper: { voice: "bf_emma", speed: 0.82 } };
-const RATE = 16000, LOUD = 0.17, PEAK = 0.95;
+const RATE = 24000, LOUD = 0.17, PEAK = 0.95;
 const here = import.meta.dir, resources = join(here, "..", "resources", "voice"), cache = join(here, "..", "..", "..", "out", "tern", "voice");
 const lines = JSON.parse(readFileSync(join(here, "lines.json"), "utf8")) as Record<string, [Speaker, string]>;
 mkdirSync(cache, { recursive: true });
 mkdirSync(resources, { recursive: true });
 
 // Every line goes through ffmpeg: no silence round it, low sounds that the watch's speaker can't play taken out, and evened out. The Keeper speaks over the station's own loudspeakers.
-const EVEN = "silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse,highpass=f=220,acompressor=threshold=-20dB:ratio=3";
-const FILTERS: Record<Speaker, string> = { mechanic: EVEN, keeper: `${EVEN},highpass=f=420,lowpass=f=3400,apad=pad_dur=0.25,aecho=0.8:0.6:38|71:0.32|0.2` };
+const EVEN = "silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse,highpass=f=120,acompressor=threshold=-20dB:ratio=3";
+const FILTERS: Record<Speaker, string> = { mechanic: EVEN, keeper: `${EVEN},highpass=f=300,lowpass=f=6000,apad=pad_dur=0.25,aecho=0.8:0.6:38|71:0.32|0.2` };
 
 async function said(name: string, speaker: Speaker, words: string) {
-  const take = join(here, "takes", `${name}.wav`);
+  const take = join(here, "takes", `${name}.flac`);
   if (existsSync(take)) return take;
   const { voice, speed } = VOICES[speaker];
   const file = join(cache, `${name}-${Bun.hash(`${voice} ${speed} ${words}`).toString(16)}.wav`);

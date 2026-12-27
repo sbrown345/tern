@@ -1,6 +1,6 @@
 {
   "title": "MJ Tern",
-  "about": "Playable demo: a first-person game on a space station that has gone dark, told in short scenes and with hardly a word. Three of its levels, in plain grey.",
+  "about": "Playable demo: a first-person game on a space station that has gone dark, told in short scenes. Sound starts off: tap the crossed-out speaker on the title to turn it on.",
   "controls": {
     "up": "Walk, or stop",
     "down": "Step back, or stop",

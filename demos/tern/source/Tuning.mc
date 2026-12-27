@@ -25,11 +25,12 @@ const CUE_SERVO = CUE_MORE + 4;
 const CUE_BREATH = CUE_MORE + 5;
 const CUE_GASP = CUE_MORE + 6;
 const CUE_RUB = CUE_MORE + 7;
+const CUE_ARC = CUE_MORE + 8;
+const CUE_RIVETS = CUE_MORE + 9;
+const CUE_FLARE = CUE_MORE + 10;
+const CUE_LINK = CUE_MORE + 11;
+const CUE_THROUGH = CUE_MORE + 12;
 
-// The app's own sounds, from CUE_MORE on.
-function moreCues() as Array<ResourceId> {
-    return [Rez.Audios.Drip, Rez.Audios.Falls, Rez.Audios.Heart, Rez.Audios.Stomp, Rez.Audios.Servo, Rez.Audios.Breath, Rez.Audios.Gasp, Rez.Audios.Rub] as Array<ResourceId>;
-}
 // From about this many squares off the player's lantern leaves things dark, or 0 if it only fades.
 const LANTERN_DIES = 4.6;
 // The steepest slant that the pictures of a wall without large ones have. Fewer save memory, and what lies steeper is cut into more slices.

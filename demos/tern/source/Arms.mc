@@ -124,14 +124,14 @@ class Arms {
         if (weapon == FLARE) {
             if (burners.size() >= FLARES_MOST) { burners.remove(burners[0]); }
             burners.add(new Burner(world.x, world.y, world.z + FLIGHT_HEIGHT, Math.sin(world.heading).toFloat(), Math.cos(world.heading).toFloat()));
-            world.sound(CUE_LAUNCH);
+            world.sound(CUE_FLARE);
             world.hear();
             return FLARE_WAIT_MS;
         }
         world.lightFor = LIGHT_MS;
         world.flashes = weapon == ARC ? ARC_LIGHT : MUZZLE_LIGHT;
         if (weapon == RIVETS) { world.flash = FLASH_MS; }
-        world.sound(weapon == ARC ? CUE_SPIT : CUE_SHOT);
+        world.sound(weapon == ARC ? CUE_ARC : CUE_RIVETS);
         through(world, weapon);
         world.hear();
         return weapon == ARC ? ARC_WAIT_MS : RIVETS_WAIT_MS;
@@ -291,7 +291,7 @@ class Arms {
         end = 1 - end;
         world.flashes = ARC_LIGHT;
         world.lightFor = LIGHT_MS;
-        world.sound(CUE_DOOR);
+        world.sound(CUE_LINK);
     }
 
     // Puts a player who stands in either end back in front of its wall.
@@ -454,7 +454,7 @@ class Arms {
             world.y = to[1] + short * other(g).facesY;
             var heading = world.heading + g.turnTo(other(g));
             world.heading = heading < 0 ? heading + TURN : heading >= TURN ? heading - TURN : heading;
-            world.sound(CUE_SWAP);
+            world.sound(CUE_THROUGH);
             return;
         }
     }

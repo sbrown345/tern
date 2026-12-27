@@ -19,6 +19,7 @@ class Sound {
     var on as Boolean = true;
     private var mClips as Array<Audio.AudioResource>?;
     private var mSilence as Audio.AudioResource?;
+    private var mQuiet as ResourceId = Rez.Audios.Silence;
     private var mLast as Number = CUE_NONE;
     private var mAt as Number = 0;
     private var mQuietAt as Number = 0;
@@ -40,8 +41,13 @@ class Sound {
         mSilence = WatchUi.loadResource(Rez.Audios.Silence) as Audio.AudioResource;
     }
 
+    protected function plays() as Boolean {
+        return mClips != null;
+    }
+
     function toggle() as Void {
         on = !on;
+        if (!on && mClips != null) { Audio.Output.stop(); }
         Application.Storage.setValue(SOUND_KEY, on);
         play(CUE_PICKUP);
     }
@@ -52,15 +58,36 @@ class Sound {
             play(cue);
         } else if (System.getTimer() > mQuietAt && mSilence != null) {
             mLast = CUE_NONE;
-            start(mSilence as Audio.AudioResource, SILENCE_MS);
+            start(mSilence as Audio.AudioResource, quietLasts());
         }
+    }
+
+    // What plays between sounds, until this is called again.
+    function quiet(bed as ResourceId) as Void {
+        // Starting the clip that plays would stop it.
+        if (mClips == null || bed.equals(mQuiet)) { return; }
+        mQuiet = bed;
+        mSilence = WatchUi.loadResource(bed) as Audio.AudioResource;
+        if (mLast == CUE_NONE && System.getTimer() >= mSpeaksUntil) { mQuietAt = 0; }
+    }
+
+    protected function quietLasts() as Number {
+        return SILENCE_MS;
+    }
+
+    protected function clip(cue as Number) as Audio.AudioResource {
+        return (mClips as Array<Audio.AudioResource>)[cue];
+    }
+
+    protected function lasts(cue as Number) as Number {
+        return LONGEST_CUE_MS;
     }
 
     function play(cue as Number) as Void {
         var clips = mClips;
         if (clips == null || System.getTimer() < mSpeaksUntil && cue != CUE_DEAD || (cue < mLast && System.getTimer() - mAt < CUE_HOLD_MS)) { return; }
         mLast = cue;
-        start(clips[cue], LONGEST_CUE_MS);
+        start(clip(cue), lasts(cue));
     }
 
     function speak(line as ResourceId, lasts as Number) as Void {

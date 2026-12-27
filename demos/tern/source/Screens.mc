@@ -525,10 +525,12 @@ class Screens extends Overlay {
         var x = mWidth * 0.895;
         var y = mHeight * 0.5;
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, 27);
+        dc.fillCircle(x, y, 31);
+        dc.setPenWidth(3);
+        dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(x, y, 30);
         dc.setColor(loud ? AMBER : PALE, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([[x - 15, y - 5], [x - 8, y - 5], [x, y - 13], [x, y + 13], [x - 8, y + 5], [x - 15, y + 5]] as Array<Graphics.Point2D>);
-        dc.setPenWidth(3);
         if (loud) {
             dc.drawArc(x, y, 8, Graphics.ARC_COUNTER_CLOCKWISE, 310, 50);
             dc.drawArc(x, y, 15, Graphics.ARC_COUNTER_CLOCKWISE, 310, 50);
