@@ -218,6 +218,7 @@ class TernView extends Stage {
         tape = new Tape(mWidth, mHeight, [] as Array<Array>, [] as Array<Graphics.BufferedBitmap>, 0);
         (mSaving as Saving).tape = tape;
         var dc = (tape as Object) as Graphics.Dc;
+        (mSaving as Saving).since = System.getTimer();
         try {
             picture(dc, w);
             linked(dc, w);
@@ -225,6 +226,31 @@ class TernView extends Stage {
         } finally {
             tape = null;
         }
+    }
+
+    // Puts what one screen in sight shows before the frame that shows it, or returns false if none is left. Each is a callback's work. One camera can see another's screen.
+    private function screened(w as World, it as Saving) as Boolean {
+        var cameras = (w.script as Story).cameras;
+        for (var i = 0; i < cameras.size(); i++) {
+            if (cameras[i].empty == null || cameras[i].seenAt < it.since || it.filmed.indexOf(i) >= 0) { continue; }
+            it.filmed.add(i);
+            var on = it.tape as Tape;
+            var frame = on.all;
+            on.all = [] as Array<Array>;
+            tape = on;
+            try {
+                cameras[i].develop(still(w, cameras[i].at, mWidth, mHeight));
+                people(w, cameras[i], it.since);
+            } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+                // That screen is blank then.
+                on.all = [] as Array<Array>;
+            } finally {
+                tape = null;
+            }
+            on.all.addAll(frame);
+            return true;
+        }
+        return false;
     }
 
     // Where a picture that was drawn is from, and which pixel of that it begins at. A camera's own has no place to come from. `many` is how many sheets there are, as counting them takes long.
@@ -425,7 +451,7 @@ class TernView extends Stage {
     private function goOnSaving() as Void {
         var it = mSaving;
         if (it == null) { return; }
-        if (it.tape == null) { sketch(world as World); } else { keep(it); }
+        if (it.tape == null) { sketch(world as World); } else if (!screened(world as World, it)) { keep(it); }
     }
 
     private function keep(it as Saving) as Void {
@@ -713,7 +739,12 @@ class TernView extends Stage {
         for (var i = 0; i < cameras.size(); i++) {
             if (cameras[i].due(now) && (next == null || cameras[i].takenAt < next.takenAt)) { next = cameras[i]; }
         }
-        if (next == null) { return; }
+        if (next != null) { people(w, next, now); }
+    }
+
+    // Puts whoever moves on a camera's picture.
+    private function people(w as World, next as Camera, now as Number) as Void {
+        var story = w.script as Story;
         var dc = next.clear();
         var solid = w.monsters;
         if (story.ghosts.size() > 0) { w.monsters = solid.slice(0, null).addAll(story.ghosts) as Array<Monster>; }

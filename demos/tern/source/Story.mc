@@ -329,6 +329,7 @@ class Story extends Script {
             var at = ((sunside as Sunside).pictures() as Array).indexOf(picture);
             if (at >= 0) { return [FROM_FIXED << 16 | FIXED_ROUND + at, 0, 0] as Array<Number>; }
         }
+        if (silver != null && (silver as Silver).ice() == picture) { return [FROM_FIXED << 16 | FIXED_ICE, 0, 0] as Array<Number>; }
         if (deck != null) {
             var ship = (deck as Deck).pictures();
             for (var i = 0; i < ship.size(); i++) {

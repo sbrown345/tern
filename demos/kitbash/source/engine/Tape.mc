@@ -6,6 +6,11 @@ enum { TAPE_COLOR, TAPE_FILL, TAPE_STROKE, TAPE_PEN, TAPE_BLEND, TAPE_CLIP, TAPE
 // While there is one, what a frame draws on its way to the screen goes on it too.
 var tape as Tape? = null;
 
+// What to draw on a picture with.
+function paper(picture as Graphics.BufferedBitmap) as Graphics.Dc {
+    return tape == null ? picture.getDc() : (tape as Tape).surface(picture);
+}
+
 // Stands in for the screen and writes down what is drawn, as the watch gives no app the pixels of a picture. Each entry begins with what was done and on which surface: 0 is the screen, and any other a picture that the frame drew first.
 (:extendedCode)
 class Tape {

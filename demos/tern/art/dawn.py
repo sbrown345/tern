@@ -99,7 +99,7 @@ def bake(preview=None):
     near = nearest(at)
     face = np.array([normal[on][near == m].mean(0) for m in range(GROUND)])
     shaken = flat + np.stack([grain(tall, wide, 5) - 0.5, grain(tall, wide, 6) - 0.5], -1) * np.clip(0.02 + 0.09 * (1 - far / 337), 0.02, 0.08)[..., None]
-    shade = np.full((tall, wide), 255)
+    shade = np.zeros((tall, wide), int)
     shade[on] = nearest(shaken[on])
     parts = 0.62
     strip = np.clip(np.floor((along / parts + 1) / 2 * AIRS + grain(tall, wide, 8) - 0.5), 0, AIRS - 1).astype(int)

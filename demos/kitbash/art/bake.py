@@ -45,6 +45,9 @@ SECTORS = 16
 SOLID, FLOOR, GOO, EXIT, CRATE, RAMP, AIR, PIT, DOOR = 0, 1, 2, 3, 4, 5, 7, 8, 10
 DOOR_KINDS = "DRLKGH"
 
+# What a picture of numbers is stored with. A watch draws no other into a buffer that has a palette.
+NUMBERS = '<palette disableTransparency="true">' + "".join("<color>%02x%02x%02x</color>" % ((i >> 5) * 32, (i >> 2 & 7) * 32, (i & 3) * 64) for i in range(256)) + "</palette>"
+
 
 def edges(farthest, nearest, step, haze=0.12):
     """How far off each strip that the watch lays a floor or a ceiling in starts, and where the last one ends. The darker it is out there, the longer a strip may be."""
@@ -1827,7 +1830,7 @@ def main(asked):
     for n in pictures + sprites + [f"model-{name}" for name in K.MODELS] + grounds + ["sky", "tread", "riser", "risers"]:
         # The floors would be 4 of the app's 9 MB unpacked, and each is only read once a level. Unpacked, a picture's edges are only solid or not.
         packed = ' packingFormat="png"' if n in grounds or n == "sky" or n in K.SOFT else ""
-        lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"{packed}/>')
+        lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"{packed}/>' if n != "model-silver" else f'    <bitmap id="model_silver" filename="kit/{n}.png" dithering="none">{NUMBERS}</bitmap>')
     lines += ['    <bitmap id="Icon" filename="icon.png"/>', "</drawables>"]
     lines += [f'<jsonData id="Level{n}" filename="level{n}.json"/>' for n in map(K.tag, range(len(K.LEVELS)))]
     lines += [f'<jsonData id="Books{n}{i}" filename="books{n}{i}.json"/>' for n in map(K.tag, range(len(K.LEVELS))) for i in range(BOOK_FILES)]
@@ -1924,6 +1927,7 @@ const SOFT_SPRITES = {json.dumps([sprites.index(n) for n in K.SOFT])} as Array<N
 const MONSTER_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.MONSTERS])} as Array<Number>;
 const ITEM_MODELS = {json.dumps([[*K.MODELS].index(K.MODEL_OF[c]) if c in K.MODEL_OF else -1 for c in K.ITEMS])} as Array<Number>;
 const BARREL_MODEL = {[*K.MODELS].index(K.MODEL_OF["o"]) if "o" in K.MODEL_OF else -1};
+const MIRROR_MODEL = {[*K.MODELS].index("silver") if "silver" in K.MODELS else -1};
 const UNLIT = 0x{K.UNLIT:06X};
 const EYE_SPRITE = {sprites.index(K.EYES) if K.EYES else -1};
 const EYE_PIXELS = {sizes[sprites.index(K.EYES)][0] if K.EYES else 1};

@@ -52,6 +52,7 @@ class Hole {
         }
         mCuts.add(picture);
         mCutKeys.add(key);
+        // Not `paper`, as the stack has no room for one more call here.
         var dc = tape == null ? picture.getDc() : (tape as Tape).surface(picture);
         dc.clearClip();
         dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);

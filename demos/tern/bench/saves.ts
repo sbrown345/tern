@@ -27,13 +27,11 @@ const LEFT_OUT = new Set([
   "mesh", "meshes", "cameras", "mFeeds", "motes", "outlook", "mWrecks", "kept", "mRunning", "mHealth", "mSwings", "mHere", "mAt", "mCue", "lids", "blinkMs", "words", "hint", "wordsFor", "wordsMs", "caption", "captionFor", "line", "lineFor", "next", "spaceFor", "spaceMs", "hand",
   "punch", "hits", "burners", "mTicksFor", "mFatal", "mLaunched", "mBolt", "mBoltFor", "mBoltKind", "mTracers", "mTracersFor", "mFresh", "rush", "mWrecksFrom", "mHitsFrom", "mOwn", "mMan", "mBurns", "hole", "mHoles", "box", "mPoints", "mManyPoints", "mFewPoints", "mMiddle", "wall",
   "ways", "welds", "mFinds", "mWorld", "ready", "mBreath", "mHullDue", "mFree", "mFlinch", "mSeesFor", "mStrike", "mPair", "mStepMs", "mSpeedX", "mSpeedY", "claw", "mTint", "mTints", "mUnlit", "mLook", "mDisc", "mPictures", "mKeys", "mShades", "changed", "mAge", "mPooled", "mThrownX", "mThrownY", "mTurned", "hits", "mHits", "thrownX", "thrownY", "drops", "mSince",
-  "mShown", "mShownLight", "mWanted", "books", "sees", "mBook", "mBookOf", "mWall", "mDawn", "mDawns", "mirrors", "pits", "links", "story", "lay", "mGlows", "mOther", "tints",
+  "mShown", "mShownLight", "mWanted", "books", "sees", "mBook", "mBookOf", "mWall", "mDawn", "mDawns", "mFrost", "mSeen", "mMirrored", "mPlated", "mirrors", "pits", "links", "story", "lay", "mGlows", "mOther", "tints",
 ]);
 
 // Of a ride that is over, and of a giant: its claw starts again, and a foot in the air is put down.
 const PAST = /^world\.script\.(lampZ|mFalls|mGone|giant\.(mAimX|mAimY|mWaits|mFeet\[\d\]\[2\]))$/;
-// The Loop's screens show cameras, whose pictures are drawn as it goes and come from no file.
-const HAS_FEEDS = "loop";
 
 type Things = Map<string, string | number>;
 
@@ -124,8 +122,9 @@ function check(prg: string, out: string, level: string, part: number) {
   const before = things(session, at("view.world"));
   const saved = [...session.sim.storage].filter(([k]) => /^[sp]\d/.test(k)).map(([, v]) => JSON.stringify(v).length);
   const from = (session.sim.storage.get("p0.0") as Value[])[1] as number[];
+  const painted = ((session.sim.storage.get("p0.0") as Value[])[4] as Value[][]).filter((colours) => colours.length).length;
   const nowhere = from.filter((f) => f >> 16 === 0).length;
-  if (nowhere && level !== HAS_FEEDS) wrong.push(`${nowhere} of ${from.length} pictures have no source`);
+  if (nowhere) wrong.push(`${nowhere} of ${from.length} pictures have no source`);
 
   session.run("set view.frozen true; call view.resume; set view.world.armed false; wait 100ms");
   const name = join(out, `${level}-${part}`);
@@ -161,6 +160,6 @@ function check(prg: string, out: string, level: string, part: number) {
   player.play(lines.slice(cut).join("\n"));
   if (session.sim.crash) wrong.push(JSON.stringify(session.sim.crash).slice(0, 700));
   else if (!player.won) wrong.push("did not reach the exit");
-  console.log(`${level} at ${part}: ${saved.reduce((a, b) => a + b, 0)} characters in ${saved.length} values, ${off}% of the view differs, drawn in ${Math.round(drawnMs)} ms, ${wrong.length ? `WRONG\n  ${wrong.slice(0, 25).join("\n  ")}` : "right"}`);
+  console.log(`${level} at ${part}: ${saved.reduce((a, b) => a + b, 0)} characters in ${saved.length} values, ${painted} painted pictures, ${off}% of the view differs, drawn in ${Math.round(drawnMs)} ms, ${wrong.length ? `WRONG\n  ${wrong.slice(0, 25).join("\n  ")}` : "right"}`);
   if (wrong.length) process.exit(1);
 }

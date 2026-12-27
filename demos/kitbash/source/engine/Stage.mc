@@ -734,7 +734,7 @@ class Stage extends WatchUi.View {
         w.puffs = [] as Array<Remains>;
         put(w, script, at);
         (mCast as Cast).blends = false;
-        picture(seen.getDc(), w);
+        picture(paper(seen), w);
         (mCast as Cast).blends = true;
         put(w, script, was);
         w.monsters = those[0] as Array<Monster>;

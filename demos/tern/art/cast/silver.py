@@ -202,6 +202,14 @@ def cut(o, armless):
     b.free()
 
 
+def aim(cam, kind):
+    down = math.radians(S.LOOKS_DOWN) if kind == "pool" else 0
+    away, lying = S.NEARER.get(kind, S.AWAY), kind in ("pool", "drop")
+    cam.location = (0, -away * math.cos(down), away * math.sin(down) if lying else S.EYE)
+    cam.rotation_euler = (math.pi / 2 - down, 0, 0)
+    cam.data.lens, cam.data.shift_y = 36 * away / S.frame(kind), 0 if lying else (S.MIDDLE - S.EYE) / S.frame(kind)
+
+
 def main(names):
     RAW.mkdir(parents=True, exist_ok=True)
     scene, cam = render.studio()
@@ -220,12 +228,7 @@ def main(names):
         frame = S.frame(pose[0])
         # What is in the air has more light from below, or its lower half would be lost against the dark.
         floor.color = (0.42, 0.46, 0.54, 1) if pose[0] == "drop" else FLOOR
-        lying = pose[0] in ("pool", "drop")
-        down = math.radians(S.LOOKS_DOWN) if pose[0] == "pool" else 0
-        away = S.NEARER.get(pose[0], S.AWAY)
-        cam.location = (0, -away * math.cos(down), away * math.sin(down) if lying else S.EYE)
-        cam.rotation_euler = (math.pi / 2 - down, 0, 0)
-        cam.data.lens, cam.data.shift_y = 36 * away / frame, 0 if lying else (S.MIDDLE - S.EYE) / frame
+        aim(cam, pose[0])
         scene.render.resolution_x = scene.render.resolution_y = round(frame * S.TAKEN)
         for v in views:
             o.rotation_euler.z = -math.radians(v)

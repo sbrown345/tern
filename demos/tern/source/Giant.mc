@@ -580,9 +580,8 @@ class Giant {
     private function put(dc as Graphics.Dc, which as Number, at as Number, toX as Float, toY as Float, acrossX as Float, acrossY as Float, downX as Float, downY as Float, color as Number) as Void {
         var look = mLooks[which][at];
         look[:tintColor] = color;
-        var joints = mJoints[which];
-        var u = joints[at + at];
-        var v = joints[at + at + 1];
+        var u = mJoints[which][at + at];
+        var v = mJoints[which][at + at + 1];
         mMatrix.setMatrix([acrossX, downX, toX - acrossX * u - downX * v, acrossY, downY, toY - acrossY * u - downY * v]);
         dc.drawBitmap2(0, 0, mSheets[which], look);
     }

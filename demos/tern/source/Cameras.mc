@@ -47,8 +47,9 @@ class Camera {
     }
 
     function develop(whole as Graphics.BufferedBitmap) as Void {
-        var made = fresh();
-        var dc = made.getDc();
+        // On tape it is only drawn again.
+        var made = tape == null ? fresh() : empty as Graphics.BufferedBitmap;
+        var dc = paper(made);
         var matrix = new Graphics.AffineTransform();
         matrix.setMatrix([FEED_SCALE, 0.0, FEED_WIDE / 2 - FEED_SCALE * whole.getWidth() / 2, 0.0, FEED_SCALE, FEED_TALL / 2 - FEED_SCALE * whole.getHeight() / 2]);
         dc.drawBitmap2(0, 0, whole, {:transform => matrix, :filterMode => Graphics.FILTER_MODE_BILINEAR});
@@ -56,7 +57,7 @@ class Camera {
         for (var y = 0; y < FEED_TALL; y += 4) { dc.fillRectangle(0, y, FEED_WIDE, 2); }
         empty = made;
         if (picture == null) { picture = fresh(); }
-        (picture as Graphics.BufferedBitmap).getDc().drawBitmap(0, 0, made);
+        paper(picture as Graphics.BufferedBitmap).drawBitmap(0, 0, made);
     }
 
     // Finds what in the empty room can hide someone, column by column.
@@ -121,7 +122,7 @@ class Camera {
 
     // Without anyone in it yet.
     function clear() as Graphics.Dc {
-        var dc = (picture as Graphics.BufferedBitmap).getDc();
+        var dc = paper(picture as Graphics.BufferedBitmap);
         dc.drawBitmap(0, 0, empty as Graphics.BufferedBitmap);
         return dc;
     }

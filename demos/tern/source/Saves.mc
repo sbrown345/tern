@@ -27,10 +27,10 @@ const IS_SMOOTH = 1 << 20;
 
 // Where a picture is from, over the number of which one.
 enum { FROM_NOWHERE, FROM_SURFACE, FROM_SHEET, FROM_LIT, FROM_PLANE, FROM_SPRITE, FROM_MODEL, FROM_MESH, FROM_MAN, FROM_FIXED, FROM_LIGHT, FROM_MOTE, FROM_BEAM, FROM_AROUND }
-enum { FIXED_SKY, FIXED_TREAD, FIXED_RISER, FIXED_RISERS, FIXED_PLANET, FIXED_PLANET_FAR, FIXED_PETREL_FAR, FIXED_PETREL_NEAR, FIXED_ROUND, FIXED_GLARE }
+enum { FIXED_SKY, FIXED_TREAD, FIXED_RISER, FIXED_RISERS, FIXED_PLANET, FIXED_PLANET_FAR, FIXED_PETREL_FAR, FIXED_PETREL_NEAR, FIXED_ROUND, FIXED_GLARE, FIXED_ICE }
 
 function fixedPictures() as Array<ResourceId> {
-    return [Rez.Drawables.sky, Rez.Drawables.tread, Rez.Drawables.riser, Rez.Drawables.risers, Rez.Drawables.Planet, Rez.Drawables.PlanetFar, Rez.Drawables.PetrelFar, Rez.Drawables.PetrelNear, Rez.Drawables.Round, Rez.Drawables.Glare] as Array<ResourceId>;
+    return [Rez.Drawables.sky, Rez.Drawables.tread, Rez.Drawables.riser, Rez.Drawables.risers, Rez.Drawables.Planet, Rez.Drawables.PlanetFar, Rez.Drawables.PetrelFar, Rez.Drawables.PetrelNear, Rez.Drawables.Round, Rez.Drawables.Glare, Rez.Drawables.LeakIce] as Array<ResourceId>;
 }
 
 function savedGames() as Array<Array<Number> > {
@@ -76,6 +76,9 @@ class Saving {
     private var mEntry as Array<Number>;
     private var mState as Array?;
     var tape as Tape?;
+    // When its frame was drawn, and which cameras are on the tape.
+    var since as Number = 0;
+    var filmed as Array<Number> = [] as Array<Number>;
     private var mView as TernView;
     private var mSheets as Number = sheets().size();
     private var mAt as Number = 0;
@@ -84,6 +87,8 @@ class Saving {
     // Each picture that was drawn, where it is from, and how far into that it begins.
     private var mPictures as Array<Object> = [] as Array<Object>;
     private var mFrom as Array<Array<Number> > = [] as Array<Array<Number> >;
+    // The colours of each, or none if they are its file's.
+    private var mColours as Array<Array<Number> > = [] as Array<Array<Number> >;
 
     function initialize(view as TernView, state as Array, level as Number, ms as Number) {
         var all = savedGames();
@@ -118,7 +123,7 @@ class Saving {
                 for (var i = 0; i < from.surfaces.size(); i++) { sizes.add(from.surfaces[i].getWidth()).add(from.surfaces[i].getHeight()); }
                 var origins = [] as Array<Number>;
                 for (var i = 0; i < mFrom.size(); i++) { origins.add(mFrom[i][0]); }
-                store(pieceKey(mId, 0), [SAVE_VERSION * 1000 + mSheets, origins, sizes, mPieces]);
+                store(pieceKey(mId, 0), [SAVE_VERSION * 1000 + mSheets, origins, sizes, mPieces, mColours]);
                 store("s" + mId, mState as Array);
                 mState = null;
                 return "";
@@ -187,7 +192,11 @@ class Saving {
         var at = mPictures.indexOf(picture);
         if (at >= 0) { return at; }
         mPictures.add(picture);
-        mFrom.add(mView.origin(picture, (tape as Tape).surfaces, mSheets));
+        var from = mView.origin(picture, (tape as Tape).surfaces, mSheets);
+        mFrom.add(from);
+        var kind = from[0] >> 16;
+        var colours = kind == FROM_FIXED || kind == FROM_MODEL ? (picture as Graphics.BufferedBitmap).getPalette() : null;
+        mColours.add(colours == null ? [] as Array<Number> : colours as Array<Number>);
         return mPictures.size() - 1;
     }
 }
@@ -197,6 +206,7 @@ class Shown {
     var picture as Graphics.BufferedBitmap;
     private var mId as Number;
     private var mFrom as Array<Number> = [] as Array<Number>;
+    private var mColours as Array<Array<Number> > = [] as Array<Array<Number> >;
     private var mHas as Array<Graphics.BufferedBitmap?> = [] as Array<Graphics.BufferedBitmap?>;
     private var mSurfaces as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mOnto as Array<Graphics.Dc> = [] as Array<Graphics.Dc>;
@@ -225,6 +235,7 @@ class Shown {
             mOnto.add(mSurfaces[i / 2].getDc());
         }
         mPieces = head[3] as Number;
+        mColours = head[4] as Array<Array<Number> >;
     }
 
     function done() as Boolean {
@@ -353,7 +364,14 @@ class Shown {
     private function get(which as Number) as Graphics.BufferedBitmap {
         var known = mHas[which];
         if (known == null) {
-            known = made(mFrom[which] >> 16, mFrom[which] & 0xFFFF);
+            var from = mFrom[which] >> 16;
+            var colours = mColours[which];
+            if (colours.size() == 0) {
+                known = made(from, mFrom[which] & 0xFFFF);
+            } else {
+                known = $.numbered(idOf(from, mFrom[which] & 0xFFFF), colours.size());
+                known.setPalette(colours);
+            }
             mHas[which] = known;
         }
         return known;
