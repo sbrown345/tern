@@ -1,11 +1,12 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findBrowser } from "../tools/find-browser.ts";
 
 const WAIT_MS = 20_000;
 const EVERY_MS = 50;
 
-export const BROWSER = process.env.CHROME ?? ["chromium", "google-chrome", "chrome"].map((name) => Bun.which(name)).find(Boolean) ?? undefined;
+export const BROWSER = findBrowser();
 
 interface Reply { id?: number; sessionId?: string; method?: string; params?: Record<string, unknown>; result?: unknown; error?: { message: string } }
 interface Evaluated { result: { value: unknown }; exceptionDetails?: { text: string; exception?: { description?: string } } }
@@ -57,7 +58,7 @@ export async function openBrowser() {
       throw new Error(`waited ${WAIT_MS / 1000} s for ${what}. The page said:\n${log.join("\n")}`);
     };
     const ready = () => until("the app", () => run<boolean>(`!!window.mj && !document.querySelector(".loading") && document.querySelector(".seat .message").hidden`).catch(() => false));
-    const key = (type: "keyDown" | "keyUp", name: string, code = name) => call("Input.dispatchKeyEvent", { type, key: name, code });
+    const key = (type: "keyDown" | "keyUp", name: string, code = name) => call("Input.dispatchKeyEvent", { type, key: name, code, ...(type === "keyDown" && name.length === 1 && { text: name }) });
     await call("Runtime.enable");
     await call("Page.enable");
     await call("Emulation.setFocusEmulationEnabled", { enabled: true });
