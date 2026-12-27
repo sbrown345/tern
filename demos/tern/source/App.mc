@@ -194,6 +194,7 @@ class TernView extends Stage {
     private function save() as Void {
         var w = world;
         var why = w == null || loads() || w.over != OVER_NOT ? "NOT YET" : (w.script as Story).unsaved(w);
+        if (why.length() == 0 && savedGames().size() >= MOST_SAVES) { why = SAVES_FULL; }
         if (why.length() > 0) {
             say(why);
             return;
