@@ -174,6 +174,7 @@ bun demos/tern/bench/route.ts out/new.prg tram out/steps.txt   # plays a level t
 bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody may end up in a wall
 bun demos/tern/bench/whole.ts out/new.prg out/steps.txt   # the whole story from start to end, played as one game
 bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
+bun demos/tern/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands
 ```
 
 Kitbash's checks take Tern's builds too:

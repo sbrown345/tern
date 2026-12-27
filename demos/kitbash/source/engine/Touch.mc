@@ -11,6 +11,8 @@ const SWIPE_WITHIN_MS = 450;
 
 class Touch {
     private var mZone as String = "";
+    // What the last finger still did when another landed before a frame had seen it lift.
+    private var mLeft as String = "";
     private var mDown as Boolean = false;
     private var mHolds as Boolean = false;
     private var mSwiped as Boolean = false;
@@ -27,11 +29,13 @@ class Touch {
 
     function forget() as Void {
         mZone = "";
+        mLeft = "";
         mDown = false;
         mHolds = false;
     }
 
     function land(zone as String) as Void {
+        if (mHolds) { mLeft = mZone; }
         mZone = zone;
         mDown = true;
         mHolds = false;
@@ -76,28 +80,32 @@ class Touch {
 
     function step(world as World, now as Number) as Void {
         if (mZone.length() == 0) { return; }
+        if (mLeft.length() > 0) {
+            move(world, mLeft, 0.0);
+            mLeft = "";
+        }
         if (mSwiped) {
             if (mHolds) { world.halt(); }
             forget();
             return;
         }
         if (mStops && mHolds && now >= mLetGoAt) {
-            move(world, 0.0);
+            move(world, mZone, 0.0);
             forget();
             return;
         }
         if (!mHolds && now - mLandedAt >= (mRising ? RISING_REST_MS : REST_MS)) {
             mHolds = true;
-            move(world, 1.0);
+            move(world, mZone, 1.0);
         }
     }
 
-    private function move(world as World, much as Float) as Void {
-        if (mZone.equals("left")) { world.turn = -much; }
-        if (mZone.equals("right")) { world.turn = much; }
-        if (mZone.equals("strafe left")) { world.strafe = -much; }
-        if (mZone.equals("strafe right")) { world.strafe = much; }
-        if (mZone.equals("walk")) { world.walk = much; }
-        if (mZone.equals("back")) { world.walk = -much; }
+    private function move(world as World, zone as String, much as Float) as Void {
+        if (zone.equals("left")) { world.turn = -much; }
+        if (zone.equals("right")) { world.turn = much; }
+        if (zone.equals("strafe left")) { world.strafe = -much; }
+        if (zone.equals("strafe right")) { world.strafe = much; }
+        if (zone.equals("walk")) { world.walk = much; }
+        if (zone.equals("back")) { world.walk = -much; }
     }
 }

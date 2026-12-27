@@ -72,6 +72,9 @@ const HIT_HALF = 38;
 const TIMED = 16;
 // So many frames go in one line of a debug build's log.
 const LOGGED = 64;
+const CALL_MS = 1800;
+const BEAT_MS = 350;
+const RIPPLE_MS = 900;
 
 // The title, the cards and what a story lays over the view.
 class Screens extends Overlay {
@@ -542,14 +545,29 @@ class Screens extends Overlay {
         if (!(view as TernView).menu.lists) { speaker(dc, (view as TernView).loud); }
     }
 
+    // Until the sound is on it swells twice in each CALL_MS, sends out rings and says what a tap does.
     private function speaker(dc as Graphics.Dc, loud as Boolean) as Void {
         var x = mWidth * 0.895;
         var y = mHeight * 0.5;
-        dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, 31);
+        var round = 30;
+        if (!loud) {
+            var since = System.getTimer() % CALL_MS;
+            dc.setPenWidth(4);
+            for (var i = 0; i < 2; i++) {
+                var out = (since - i * BEAT_MS) / RIPPLE_MS.toFloat();
+                if (out < 0 || out >= 1) { continue; }
+                dc.setColor(out < 0.4 ? AMBER : out < 0.7 ? COPPER : PICKED, Graphics.COLOR_TRANSPARENT);
+                dc.drawCircle(x, y, round + 40 * out);
+            }
+            if (since < 2 * BEAT_MS) { round += (5 * Math.sin(Math.PI * (since % BEAT_MS) / BEAT_MS)).toNumber(); }
+            dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(mWidth * 0.75, mHeight * 0.33, mSmall, "TAP FOR SOUND", Graphics.TEXT_JUSTIFY_CENTER);
+        }
+        dc.setColor(loud ? BLACK : PICKED, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x, y, round + 1);
         dc.setPenWidth(3);
         dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(x, y, 30);
+        dc.drawCircle(x, y, round);
         dc.setColor(loud ? AMBER : PALE, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([[x - 15, y - 5], [x - 8, y - 5], [x, y - 13], [x, y + 13], [x - 8, y + 5], [x - 15, y + 5]] as Array<Graphics.Point2D>);
         if (loud) {
