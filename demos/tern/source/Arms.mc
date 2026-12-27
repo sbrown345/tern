@@ -48,8 +48,8 @@ const LINK_MS = 160;
 // How near its wall the player goes through, and how far behind it a long frame may have put them.
 const LINK_CLEAR = 0.03;
 const BETWEEN = 0.49 - RADIUS;
-const LINK_DEEPEST = 0.21;
-const LINK_LEADS = 1.6;
+const LINK_DEEPEST = 0.5;
+const LINK_LEADS = 2.4;
 
 // How far to the right of the player the gun's shots leave it.
 const DRUM_ASIDE = 0.035;
@@ -294,9 +294,16 @@ class Arms {
         world.sound(CUE_DOOR);
     }
 
-    // Puts a player who stands in an end that is about to go back in front of its wall.
+    // Puts a player who stands in either end back in front of its wall.
+    function stepOut(world as World) as Void {
+        leave(gates[0], world);
+        leave(gates[1], world);
+    }
+
     private function leave(old as Gate?, world as World) as Void {
-        if (old == null || world.y.toNumber() * LEVEL_WIDE + world.x.toNumber() != old.cell) { return; }
+        if (old == null) { return; }
+        var cell = world.y.toNumber() * LEVEL_WIDE + world.x.toNumber();
+        if (cell != old.cell && cell != old.inside) { return; }
         var short = RADIUS + 0.01 - old.out(world.x, world.y);
         if (short <= 0) { return; }
         world.x += short * old.facesX;
@@ -307,16 +314,20 @@ class Arms {
     private function gate(level as Level, column as Number, row as Number, side as Number) as Gate? {
         var held = gates[1 - end];
         if (held != null && held.inside == row * LEVEL_WIDE + column && held.side == side || mStory.isProp(column, row)) { return null; }
+        // One wall can be in the lists alone, with the loft over it and with the wall beside it.
+        var all = [] as Array<Number>;
         for (var i = 0; i < level.walls.size(); i++) {
             var f = level.walls[i];
             var long = f >> 12 & 3;
-            if ((f >> 10 & 3) != side || long == 0 || f >> 24 != 0) { continue; }
+            if ((f >> 10 & 3) != side || long == 0 || (f >> 24 & 7) != 0) { continue; }
             var x = f & 31;
             var y = f >> 5 & 31;
             var fits = side == 0 ? y == row && x <= column && column < x + long : side == 1 ? y == row + 1 && x - long <= column && column < x : side == 2 ? x == column && y - long <= row && row < y : x == column + 1 && y <= row && row < y + long;
-            if (fits) { return level.parts[f >> 14 & 31] == SPACE_PART ? null : new Gate(end, column, row, side, i, level); }
+            if (!fits) { continue; }
+            if (level.parts[f >> 14 & 31] == SPACE_PART) { return null; }
+            all.add(i);
         }
-        return null;
+        return all.size() == 0 ? null : new Gate(end, column, row, side, all, level);
     }
 
     function other(gate as Gate) as Gate {

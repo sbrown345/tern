@@ -19,7 +19,7 @@ const RING_WIDEST = 26.0;
 // Each piece goes on past its corners by so much of the ring's width, as a line's ends are cut square.
 const PAST_CORNER = 0.14;
 // How far to the side of its middle the player still fits through.
-const FITS = 0.28;
+const FITS = 0.5 - RADIUS;
 const GATE_COLOURS = [0x3088FF, 0xFF8018] as Array<Number>;
 const GATE_GLOWS = [0x102C5C, 0x5C2C08] as Array<Number>;
 const GATE_CORES = [0xC8E8FF, 0xFFE8B0] as Array<Number>;
@@ -40,9 +40,11 @@ class Gate {
     var y as Float;
     var facesX as Number;
     var facesY as Number;
-    // Its place among the level's walls.
-    var wall as Number;
-    var hole as Hole;
+    // The places among the level's walls of those that are where it is, and that of the one that is in view.
+    var walls as Array<Number>;
+    var wall as Number = 0;
+    var hole as Hole?;
+    private var mHoles as Dictionary<Number, Hole> = {} as Dictionary<Number, Hole>;
     // Where it shows on the screen: left, top, right and foot, as `outline` last found.
     var box as Array<Float> = [0.0, 0.0, 0.0, 0.0] as Array<Float>;
     private var mPoints as Array<Graphics.Point2D>;
@@ -54,19 +56,16 @@ class Gate {
     private var mManyPoints as Array<Graphics.Point2D>;
     private var mFewPoints as Array<Graphics.Point2D>;
 
-    function initialize(which_ as Number, column as Number, row as Number, side_ as Number, wall_ as Number, level as Level) {
+    function initialize(which_ as Number, column as Number, row as Number, side_ as Number, walls_ as Array<Number>, level as Level) {
         which = which_;
         side = side_;
-        wall = wall_;
+        walls = walls_;
         facesX = FACES_X[side];
         facesY = FACES_Y[side];
         inside = row * LEVEL_WIDE + column;
         cell = inside + facesY * LEVEL_WIDE + facesX;
         x = column + 0.5 + facesX * 0.5;
         y = row + 0.5 + facesY * 0.5;
-        var f = level.walls[wall];
-        var long = f >> 12 & 3;
-        var along = (x - (f & 31)) * RUNS_X[side] + (y - (f >> 5 & 31)) * RUNS_Y[side];
         var step = RUNS_Y[side] * LEVEL_WIDE + RUNS_X[side];
         mShuts = (level.cells[inside + step] == CELL_SOLID || level.cells[cell + step] == CELL_SOLID) && (level.cells[inside - step] == CELL_SOLID || level.cells[cell - step] == CELL_SOLID);
         mMany = corners(GATE_CORNERS);
@@ -74,9 +73,21 @@ class Gate {
         mManyPoints = blank(GATE_CORNERS);
         mFewPoints = blank(GATE_FEW);
         mPoints = mManyPoints;
+        takes(level, walls[0]);
+    }
+
+    // Is to be cut out of one of its walls from now on.
+    function takes(level as Level, wall_ as Number) as Void {
+        wall = wall_;
+        hole = mHoles[wall];
+        if (hole != null) { return; }
+        var f = level.walls[wall];
+        var long = f >> 12 & 3;
+        var from = ((x - (f & 31)) * RUNS_X[side] + (y - (f >> 5 & 31)) * RUNS_Y[side]).toFloat();
         var talls = [] as Array<Float>;
         for (var i = 0; i < HOLE_COLUMNS; i++) { talls.add(GATE_TALL * Math.sin(Math.PI * (i + 0.5) / HOLE_COLUMNS).toFloat()); }
-        hole = new Hole((along / long).toFloat(), GATE_WIDE / long, GATE_UP, talls, talls);
+        hole = new Hole(from / long, GATE_WIDE / long, GATE_UP, talls, talls);
+        mHoles[wall] = hole as Hole;
     }
 
     private function blank(many as Number) as Array<Graphics.Point2D> {

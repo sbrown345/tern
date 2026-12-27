@@ -411,6 +411,7 @@ class Walls {
         if (mLights.many > 0 && mLights.face(f & 31, f >> 5 & 31, side, long) != UNLIT_WALL) { tint = mLights.whole(tint); }
         mHole = hole;
         face(dc, f >> 14 & 31, at[0], at[1], at[2], at[3], at[4], at[5], tint, false, (EYE - eye) * focal, long, 1.0);
+        if (f >= WALL_LOFTED) { face(dc, level.lofts[(f >> 27) - 1], at[0], at[1], at[2], at[3], at[4], at[5], tint, false, (EYE - eye + WALL) * focal, long, 1.0); }
     }
 
     private function leaf(dc as Graphics.Dc, cast as Cast) as Number {

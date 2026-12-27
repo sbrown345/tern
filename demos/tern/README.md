@@ -142,7 +142,7 @@ Outside takes 71 and 96 ms played, with 13 of 826 frames over 100 ms and 4.48 MB
 
 The Cold Store takes 59 and 99 ms played, with 65 of 1,390 frames over 100 ms and 5.94 MB for pictures. The slowest, up to 142 ms, come while walking in, when the whole hall and its reflection are in view. `depth.ts` marks 0.238% of its pixels: the floor doesn't mirror a low doorway.
 
-With both ends of a link open and close to the player, whatever shows through is a second view to draw. In random play that takes 79 to 118 ms at p50 and 106 to 190 ms at p95 on the levels after The Loop. The Breach is the slowest, with single frames up to 254 ms.
+With both ends of a link open, whatever shows through the nearer one is a second view to draw. In random play on the levels after The Loop that takes 82 to 118 ms at p50 and 123 to 191 ms at p95, with single frames up to 274 ms in The Breach. An end that is small on the screen shows only its glow.
 
 The app has 764 KB of memory. A play through the whole story takes up to 729 KB, and leaves nothing behind from one level to the next. The watch counts references, so `Story.drop` has to undo every pair of objects that hold each other.
 

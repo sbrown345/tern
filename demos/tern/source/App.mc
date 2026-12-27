@@ -19,6 +19,8 @@ const MORE_ROCKETS = "CHARGES";
 // The levels at the end of the list that no other leads to.
 const OFF_STORY = 2;
 // Each drum that a level hands out, and that level's number. Whoever starts at a later one has it already.
+// Of an end's width on the screen.
+const VEILED_TO = 62;
 const FOUND = [[FLARE, 2], [ARC, 3], [RIVETS, 4], [LINKER, 5]] as Array<Array<Number> >;
 
 function listed() as Number {
@@ -514,7 +516,7 @@ class TernView extends Stage {
             var to;
             var gate = ((w.script as Story).arms as Arms).gates[n == 0 ? ranks[0] : 1 - ranks[0]] as Gate;
             var opens = ((w.script as Story).arms as Arms).linked() && (n == 1 || ranks[2] < 0);
-            var own = upTo(book, mFrom, ranks[n + 1], gate.wall);
+            var own = upTo(book, mFrom, ranks[n + 1], gate);
             to = own >> 10;
             own &= NOT_IN_BOOK;
             // Few names, as the watch's stack has no room for more under this.
@@ -542,21 +544,28 @@ class TernView extends Stage {
                 (walls as Walls).draw(dc, beyond, BOOK_HEAD, beyond.size(), mAjar, mThrough as Cast, -1);
                 back();
                 dc.clearClip();
-                (walls as Walls).patch(dc, w.level.walls[gate.wall], gate.hole);
+                (walls as Walls).patch(dc, w.level.walls[gate.wall], gate.hole as Hole);
             }
             gate.rim(dc, mLights as Lights);
         }
         (walls as Walls).draw(dc, book, mFrom, book.size(), mAjar, mCast as Cast, -1);
     }
 
-    // From where on a book's walls are nearer than a rank, times 1024, plus where one of those before is, or NOT_IN_BOOK.
-    private function upTo(book as Array<Number>, at as Number, rank as Number, wall as Number) as Number {
+    // From where on a book's walls are nearer than a rank, times 1024, plus where an end's wall is among those before, or NOT_IN_BOOK. The end then takes that one.
+    private function upTo(book as Array<Number>, at as Number, rank as Number, gate as Gate) as Number {
         var own = NOT_IN_BOOK;
+        var walls = gate.walls;
+        var one = walls[0];
+        var many = walls.size();
         var end = book.size();
         while (at < end) {
             var it = book[at];
             if ((it >> 10 & 1023) < rank) { break; }
-            if ((it & 1023) == wall) { own = at; }
+            it &= 1023;
+            if (it == one || many > 1 && walls.indexOf(it) > 0) {
+                own = at;
+                if (it != gate.wall) { gate.takes((world as World).level, it); }
+            }
             at++;
         }
         return at << 10 | own;
@@ -587,7 +596,8 @@ class TernView extends Stage {
         var left = box[0] < 0 ? 0 : box[0].toNumber();
         var right = box[2] > mWidth ? mWidth : box[2].toNumber() + 1;
         if (right <= left) { return null; }
-        if (to == null) {
+        // Too small for what is beyond to be made out, which would take as long to draw as from close by.
+        if (to == null || right - left < VEILED_TO && box[0] > 0 && box[2] < mWidth) {
             dc.setColor(dimmed(GATE_COLOURS[gate.which], 0.22), Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon(points);
             return null;

@@ -30,10 +30,12 @@ class Rounds {
     }
 
     // Returns whether the player has just been put back.
-    function advance(world as World) as Boolean {
+    function advance(world as World, arms as Arms) as Boolean {
         if (world.x < mAt || world.y > mBelow) { return false; }
         var behind = world.doors[mDoors[1]];
         if (behind.open > 0 && Math.sin(world.heading) < LOOKS_ON && world.x < mAt + ROUND_LAST) { return false; }
+        // Only one of the rooms has the end of a link in its wall.
+        arms.stepOut(world);
         world.x -= mBack;
         world.doors[mDoors[0]].open = behind.open;
         behind.open = world.doors[mDoors[2]].open;

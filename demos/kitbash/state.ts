@@ -1,6 +1,7 @@
 import { Session } from "../../src/session.ts";
 import { resolvePath } from "../../src/sim/debug.ts";
 import { valueToJson } from "../../src/sim/sim.ts";
+import { MFloat } from "../../src/vm/values.ts";
 
 // Starts a level and waits until it can be seen.
 export function begin(session: Session, level: string | number, bot = false) {
@@ -16,5 +17,9 @@ export function begin(session: Session, level: string | number, bot = false) {
 export function play(prg: string, randomSeed?: number) {
   const session = new Session(prg, { randomSeed });
   session.start();
-  return { session, number: (path: string) => Number(valueToJson(resolvePath(session.sim, path))) };
+  const number = (path: string) => {
+    const value = resolvePath(session.sim, path);
+    return value instanceof MFloat ? value.v : Number(valueToJson(value));
+  };
+  return { session, number };
 }

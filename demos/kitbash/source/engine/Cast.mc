@@ -457,6 +457,7 @@ class Cast {
 
     private function findStill(world as World, here as Number, upper as Boolean) as Void {
         var level = world.level;
+        mWorld = world;
         mHere = here;
         mUpper = upper;
         mItems = world.items.size();

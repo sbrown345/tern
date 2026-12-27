@@ -363,7 +363,7 @@ class Story extends Script {
         }
         if (mPaces >= 0) { pace(step, world); }
         if (!dodged) { teach(world); }
-        if (rounds != null && (rounds as Rounds).advance(world)) { happen(ON_ROUND, (rounds as Rounds).many, world); }
+        if (rounds != null && (rounds as Rounds).advance(world, arms as Arms)) { happen(ON_ROUND, (rounds as Rounds).many, world); }
         for (var i = 0; i < mLooks.size(); i++) {
             var off = (world.heading - Math.toRadians(mLooks[i]) + TURN).toFloat();
             off -= (off / TURN).toNumber() * TURN;
