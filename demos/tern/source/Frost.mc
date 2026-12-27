@@ -5,6 +5,7 @@ import Toybox.Math;
 // As art/leakice.py has them.
 const FROST_STEPS = 31;
 const FROST_LEANS = 8;
+const FROST_NUMBERS = FROST_STEPS * FROST_LEANS + 1;
 const FROST_GROWS_MS = 2600;
 const FROST_WIDE = 2.6;
 const FROST_LOW = 0.04;
@@ -91,7 +92,7 @@ class Frost {
             colours.addAll(mEdge);
             for (var i = now + 1; i < FROST_STEPS; i++) { colours.addAll(mClear); }
         }
-        return colours;
+        return colours.slice(0, FROST_NUMBERS);
     }
 
     // Of its squares, the one at `which`. `age` is for how long it has been freezing, in milliseconds.

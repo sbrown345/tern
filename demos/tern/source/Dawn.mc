@@ -12,6 +12,9 @@ const DAWN_RAYS = 4;
 const DAWN_WAVES = 8;
 const DAWN_LEVELS = 6;
 const DAWN_AIRS = 24 * DAWN_LEVELS;
+const DAWN_SHADES = 224;
+const DAWN_GLOWS = DAWN_AIRS + DAWN_CELLS * DAWN_FLASHES + DAWN_FOLDS * DAWN_RAYS;
+const DAWN_RINGS = 64;
 // From which step on the night's lights fade, and by which they are gone.
 const DAWN_FADES = 8;
 const DAWN_DARK = 16;
@@ -44,9 +47,9 @@ class Dawn {
     private var mBoltMs as Number = 0;
 
     function initialize() {
-        mShade = numbered(Rez.Drawables.DawnShade);
-        mGlow = numbered(Rez.Drawables.DawnGlow);
-        mSun = numbered(Rez.Drawables.DawnSun);
+        mShade = numbered(Rez.Drawables.DawnShade, DAWN_SHADES);
+        mGlow = numbered(Rez.Drawables.DawnGlow, DAWN_GLOWS);
+        mSun = numbered(Rez.Drawables.DawnSun, DAWN_RINGS);
         mShades = WatchUi.loadResource(Rez.JsonData.DawnShades0) as Array<Array<Number> >;
         mShades.addAll(WatchUi.loadResource(Rez.JsonData.DawnShades1) as Array<Array<Number> >);
         mAirs = WatchUi.loadResource(Rez.JsonData.DawnAirs) as Array<Array<Number> >;

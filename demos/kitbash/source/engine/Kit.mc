@@ -12,10 +12,11 @@ const SMALL = 2;
 const SMALL_MOST = 4;
 const MIDDLE = 1;
 
-// A picture of numbers up to 255, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
-function numbered(id as ResourceId) as Graphics.BufferedBitmap {
+// A picture of numbers under `many`, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
+// A watch draws it in here only if it is stored with a palette no longer than `many`, and `setPalette` takes only lists as long as that.
+function numbered(id as ResourceId, many as Number) as Graphics.BufferedBitmap {
     var numbers = [] as Array<Number>;
-    for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
+    for (var i = 0; i < many; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
     var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
     var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
     out.getDc().drawBitmap(0, 0, picture);
@@ -129,7 +130,7 @@ class Kit {
             var i = mWanted[done - mAhead];
             if (i >= mSheets.size() + mLitSheets.size()) {
                 i -= mSheets.size() + mLitSheets.size();
-                models[i] = i == MIRROR_MODEL ? numbered(modelSheets()[i]) : whole(modelSheets()[i]);
+                models[i] = i == MIRROR_MODEL ? numbered(modelSheets()[i], 256) : whole(modelSheets()[i]);
                 cells[i] = WatchUi.loadResource(modelCells()[i]) as Array<Numeric>;
                 done++;
                 return;
