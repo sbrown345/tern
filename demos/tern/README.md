@@ -12,7 +12,8 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | UP, DOWN | Walk, step back, or stop |
 | Hold a finger on the left or right | Turn |
 | Hold a finger in the middle, or in a bottom corner | Walk, or strafe |
-| Swipe up | Turn the gun to its next drum |
+| Swipe up | Turn the gun to its next drum, or take the visor off |
+| Swipe down | Put the visor on, once you have it |
 | Any button in a scene | Skip it |
 | BACK | Pause, or go on. On the title, leave |
 
@@ -45,6 +46,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Specks and beams.** A level's `motes` is the box that specks drift in, and `beams` are the lamps that a script turns with `beam(n)`, or puts out with `beam(-1)`. `source/Motes.mc` and `source/Beams.mc` draw them. [FEATURES.md](FEATURES.md#f-the-specks) says how.
 - **Holes in walls.** `K` in a map is a cracked wall and `H` a panel of the hull. A level's `mends` names the group of machines that weld its holes shut, in `source/Mends.mc`. `gale(x, y)` pulls everything loose to a place, and `fall()` drops the crew's lamps. A level has at most 11 doors, and a run of them side by side counts as one.
 - **Open space.** `*` in a map is a square with nothing in it. It can't be walked on and can't touch the map's edge. `outlook` says which way the planet is, in degrees. `source/Outlook.mc` draws it.
+- **Another time.** `then` in a level is what its visor says, and `THEN` in `art/plan.py` what each part was. `alarm` lists that time's lamps, and `then=True` or `now=True` on a thing says that it is only there in one of them. `visor(1)` in a script gives the player the visor and `visor(0)` lifts it. A prop that is something else in the past can only be pressed there. `source/Visor.mc` moves it.
 - **A side of glass.** `deck` in a level says from where to where its window goes. `shutters(ms)`, `petrel()` and `adrift()` in a script open it, send the ship past and take away the weight. `source/Deck.mc` draws all of it. `glass` names the two halves of a pane, and `outlook_up` lifts the planet over the horizon.
 - **Speech.** `speak("NAME")` in a script says a line of [`voice/lines.json`](voice/lines.json) once in a game, with subtitles. The watch plays one sound at a time, so other sounds are left out meanwhile. The recordings are stand-ins, made by [`voice/speak.ts`](voice/speak.ts) with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model (Apache 2.0). A better recording saved as `voice/takes/NAME.wav` replaces one the next time that runs. After adding a line, bake everything, as the levels know lines by their number.
 - **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
@@ -115,7 +117,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 | Level | p50 | p95 | Most |
 | --- | --- | --- | --- |
 | Blackout Stores | 61.4 ms | 82.8 ms | 108.6 ms |
-| Garden | 73.5 ms | 107.4 ms | 127.8 ms |
+| Garden | 69.2 ms | 101.0 ms | 115.0 ms |
 | The Drain | 55.0 ms | 78.8 ms | 96.0 ms |
 | Waterworks | 65.8 ms | 98.2 ms | 122.9 ms |
 | The Tram | 62.7 ms | 86.7 ms | 101.2 ms |
@@ -125,7 +127,7 @@ On firmware 8.26, as mj predicts it. None of it has been checked on the watch. T
 
 Played from start to exit, The Drain takes about 62 ms at p50 and 85 ms at p95, with 5.95 of the 6.8 MB for pictures. Of the level's 1,483 frames, 13 take longer than 100 ms, up to 114 ms, all with the machine in view.
 
-The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. The Garden takes 60 and 101 ms played, with 52 of 961 frames over 100 ms and at most 117. It has no fights, and uses 3.3 of the 6.8 MB. A low doorway seen in its lake is black, as in Waterworks. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
+The tall halls made Waterworks and The Tram 10 to 12 ms slower than when all their rooms were one height. Played from start to exit, Blackout Stores takes about 78 ms at p50 and 109 ms at p95, with 77 of 780 frames over 100 ms, up to 131 ms, Waterworks 73 and 95 ms, and The Tram 78 and 104 ms, with 62 of 929 frames over 100 ms. Frames up to 133 ms come in The Tram's fight over the gulf. Walking past the workbench takes about 63 ms a frame, 25 of them for the bench. Its stand-in takes 18. The Garden takes 70 and 110 ms played, with 284 of 1,147 frames over 100 ms. It has no fights. A low doorway seen in its lake is black, as in Waterworks. Each jet of steam in view costs about 5 ms. The flights into the player's eyes there run at about 12 fps.
 
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 

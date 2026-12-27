@@ -94,7 +94,7 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 2. Garden
 
 - **Why it's there:** food and air for thirteen. It has a lake and a ceiling painted like a summer sky, because people go strange without one.
-- **How it goes:** in through a low potting room, then out under the sky: warm light, leaves, water. One square of the sky is out and only steel, and it sparks. Later, flyers that water the beds and ignore you. Turn two lamps so their beams meet on the vines over the gate.
+- **How it goes:** in through a low potting room, then out into a jungle: the beds have run wild, and the sky is stained and rusty. A visor by the lake shows the room 214 days ago, with warm light, a blue sky, and flyers that tend the beds. Find both lamps in the past, and turn them so their beams meet on the vines over the gate.
 - **Moment:** the vines pull back. Then the Keeper puts the lamps and the sky out. In the dark, through the round window in the gate, a light moves between the stars. A ship.
 - **Clue:** if you blew a wall to get in, the petals on the lake all drift towards the hole.
 - **Sends you on:** the Keeper shuts the gate in your face. DO NOT OPEN. The only other way is the drain under the lake.
@@ -226,7 +226,7 @@ A trick for speed goes in where a place needs it.
 1. **Mend the three levels we had. Done.** The Stores' door now needs the power, the tram ride faces the fight, the mender finishes its work in view, hits show their side, and the heavy warns before it swings.
 2. **The Drain. Playable,** with the hunt. Still to come: falling water in the last room.
 3. **Adrenaline. In The Tram,** and in the Trial Room.
-4. **Garden,** with the ship far off.
+4. **Garden. Playable,** with the visor and the ship far off.
 5. **Star Deck. Playable,** with the ship close.
 6. **Test rooms** for the mirror floor and the changing rooms.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.

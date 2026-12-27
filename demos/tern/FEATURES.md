@@ -11,7 +11,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | F | Thick clouds of drifting specks that light colours and blasts throw about | Garden. Later Outside and Reactor | **In the story.** [How it works](#f-the-specks) |
 | G | Cameras that open doors and set traps far away | The Loop | **In the story.** [How it works](#g-the-cameras) |
 | C | The Petrel fills the window, and its shadow crosses the room | Star Deck | **In the story.** [How it works](#c-the-petrel) |
-| I | A helmet that shows the same place at another time | Garden | Open. Needs a test of how three sets of walls fit in memory |
+| I | A helmet that shows the same place at another time | Garden | **In the story.** [How it works](#i-the-visor) |
 | D | A machine of liquid metal that falls apart and gathers again | Waterworks | Open. That level has only 0.1 MB left, so it may need another place |
 | J | A boss as large as the room | Reactor | Open |
 
@@ -52,6 +52,22 @@ Pollen hangs in the Garden's air. It is in the Trial Room too, where charges can
 | 16 clouds in view, in the Trial Room | 14 ms |
 | About 6 clouds in view, in the Garden | 6 to 11 ms |
 | Both beams in view | Up to 9 ms before they lost a quarter of their shapes |
+
+## I. The visor
+
+The Garden has gone wild. A gardener's visor lies by the lake, and through it you see the room as it was 214 days ago: a summer sky, trimmed beds, and the machines tending them. Ivy hides both lamps now, so you find them in the past. Swipe down for the visor and up to take it off. You can walk about in either time.
+
+- **One map, two of everything on it.** Each part of a wall has a twin, and each floor and ceiling a second picture. The level's lists of walls are the same, so the watch only reads another table.
+- **The past is lit by its own lamps.** They are baked as the emergency lamps are in Blackout Stores, and they stay on when the Keeper puts the others out.
+- **The wipe is two still pictures.** The room is drawn once at each time, then the visor's edge slides over the two. Drawing both rooms in every frame took 200 ms a frame.
+- **It shows, it doesn't change.** What you do there happens now: turn a hidden lamp and the ivy is off it.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The level, camera held | 69 ms | 101 ms | 115 ms |
+| The level, played, debug build | 70 ms | 110 ms | 284 of 1,147 frames over 100 ms |
+
+Its pictures take 5.23 of the 6.8 MB, against 3.61 before, and 0.87 more while the visor moves. The slow views look across the lake along the whole room. A third time would not fit.
 
 ## B. Adrenaline
 

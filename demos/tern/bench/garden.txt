@@ -2,6 +2,7 @@ wait 2500
 to 5.0 2.2
 to 6.6 2.4
 to 6.6 4.5
+wait 7500
 to 4.6 4.7
 to 4.6 8.5
 face 270
@@ -13,6 +14,8 @@ wait 3200
 to 14.4 10.6
 to 14.4 8.5
 face 90
+down
+wait 1000
 press
 wait 15500
 to 14.4 4.6

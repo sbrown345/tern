@@ -16,6 +16,9 @@ class Touch {
     private var mSwiped as Boolean = false;
     private var mRising as Boolean = false;
     private var mStops as Boolean = false;
+    // Whether a swipe down counts too, and whether the last one was.
+    var minds as Boolean = false;
+    var fell as Boolean = false;
     private var mLandedAt as Number = 0;
     private var mLetGoAt as Number = 0;
     private var mSwipedAt as Number = 0;
@@ -47,7 +50,7 @@ class Touch {
         mLetGoAt = mHolds ? now : now + REST_MS;
     }
 
-    // Returns whether this is the moment it turned out to be a swipe up.
+    // Returns whether this is the moment it turned out to be a swipe.
     function drag(type as WatchUi.DragType, x as Number, y as Number) as Boolean {
         var now = System.getTimer();
         if (type == WatchUi.DRAG_TYPE_START) {
@@ -58,6 +61,8 @@ class Touch {
             return false;
         }
         var up = mFromY - y;
+        fell = minds && up < 0;
+        if (fell) { up = -up; }
         mRising = up > RISES && up > (x - mFromX).abs();
         if (mSwiped || !mRising || up < SWIPE_UP_PIXELS || now - mLandedAt > SWIPE_WITHIN_MS) { return false; }
         mSwiped = true;

@@ -51,8 +51,8 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -107,6 +107,7 @@ class Story extends Script {
     var mends as Mends?;
     var outlook as Outlook?;
     var deck as Deck?;
+    var visor as Visor?;
     // Machines that only a camera sees.
     var ghosts as Array<Monster> = [] as Array<Monster>;
     private var mPatrols as Array<Patrol> = [] as Array<Patrol>;
@@ -177,6 +178,8 @@ class Story extends Script {
         if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number, mOptions[HAS_OUTLOOK_UP] as Float); }
         from = mOptions[HAS_DECK] as Array;
         if (from.size() > 0) { deck = new Deck(from as Array<Float>); }
+        from = mOptions[HAS_VISOR] as Array;
+        if (from.size() > 0) { visor = new Visor(from); }
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
         from = mOptions[HAS_PATROLS] as Array;
         for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
@@ -294,6 +297,7 @@ class Story extends Script {
         (arms as Arms).advance(step, world);
         if (motes != null) { (motes as Motes).advance(step, world); }
         if (beams != null) { (beams as Beams).advance(step); }
+        if (visor != null) { (visor as Visor).advance(step); }
         if ((rush as Adrenaline).charge != null) { (rush as Adrenaline).advance(step, world); }
         wordsFor -= step;
         wordsMs += step;
@@ -382,10 +386,17 @@ class Story extends Script {
         return dx * dx + dy * dy < HOLDS_FROM * HOLDS_FROM && (world.z - wire[WIRE_HEAD]).abs() < HOLDS_UP;
     }
 
+    // Whether something hides a prop that is only seen at the level's other time.
+    private function buried(prop as Array, level as Level) as Boolean {
+        var part = mParts[(prop[2] as Array<Number>)[0]] >> 14 & 31;
+        return level.then[part] != part;
+    }
+
     // The prop that the player stands before and START would press, or -1.
     private function within(world as World) as Number {
         for (var i = 0; i < mPresses.size(); i++) {
             var prop = mProps[mPresses[i]];
+            if (visor != null && (visor as Visor).part < 1 && buried(prop, world.level)) { continue; }
             var dx = (prop[0] as Number) + 0.5 - world.x;
             var dy = (prop[1] as Number) + 0.5 - world.y;
             if (dx.abs() + dy.abs() > 2 * PRESS_TO) { continue; }
@@ -684,6 +695,13 @@ class Story extends Script {
             (deck as Deck).lift();
         } else if (what == DO_STAY) {
             mHere = [one as Float, a[at + 2] as Float, a[at + 3] as Float, 0.0] as Array<Float>;
+        } else if (what == DO_VISOR) {
+            if (one == 1) {
+                (visor as Visor).owned = true;
+                (visor as Visor).down = true;
+            } else {
+                (visor as Visor).off();
+            }
         } else if (what == DO_SPEAK) {
             if (spoken.indexOf(one) < 0) {
                 spoken.add(one as Number);

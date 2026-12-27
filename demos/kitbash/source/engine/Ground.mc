@@ -64,6 +64,11 @@ class Plan {
         for (var i = 0; i <= strips; i++) { mRows.add(i < farStrips ? ((farthest - edges[i]) * farAlong).toNumber() : FAR_ROWS + ((middle - edges[i]) * nearAlong).toNumber()); }
     }
 
+    // Takes another picture of the same squares.
+    function show(map as Graphics.BufferedBitmap) as Void {
+        mMap = map;
+    }
+
     // Keeps only what lies on the viewer's side of a shaft, as its walls are drawn before a ceiling, or all of it from inside.
     function beside(shaft as Array<Number>, x as Float) as Void {
         var from = x < shaft[2] ? 0 : ((shaft[2] - mLeft) * mPixels).toNumber();

@@ -24,5 +24,8 @@
   "sunlight":   ["mechanic", "Sunlight. The door has power."],
   "breach":     ["mechanic", "No doors left. So I cut my own."],
   "lastwall":   ["mechanic", "Last wall. The sleepers are behind it."],
-  "alltwelve":  ["keeper",   "All twelve."]
+  "alltwelve":  ["keeper",   "All twelve."],
+  "visor":      ["mechanic", "A gardener's visor. It remembers this room."],
+  "summer":     ["mechanic", "Two hundred days ago. It was summer in here."],
+  "ivy":        ["mechanic", "The lamps are still there. Under the ivy."]
 }

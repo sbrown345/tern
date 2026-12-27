@@ -9,7 +9,7 @@ import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces", "mended"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
@@ -77,7 +77,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak, visor = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor"))
 
 
 def screen(words, ms, hint=""):
@@ -251,4 +251,4 @@ def story(level, props, doors):
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
             [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
-             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))]]]
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else []]]

@@ -72,6 +72,7 @@ const LOGGED = 64;
 class Screens extends Overlay {
     // The subtitle that is shown, and a picture of each of its rows.
     private var mSaid as String = "";
+    private var mLabel as Graphics.BufferedBitmap?;
     private var mSubtitle as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mTimes as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
     private var mTimed as Number = 0;
@@ -337,8 +338,21 @@ class Screens extends Overlay {
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }
         if (story.wordsFor > 0) { sign(dc, story); }
+        if (story.visor != null) { visor(dc, story.visor as Visor, story.lineFor <= 0 && w.saysFor <= 0); }
         if (story.lineFor > 0) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
         if (story.captionFor > 0) { text(dc, 0.42, mLarge, story.caption, PALE); }
+    }
+
+    private function visor(dc as Graphics.Dc, it as Visor, says as Boolean) as Void {
+        if (it.part <= 0) { return; }
+        it.draw(dc);
+        if (it.part < 1 || !says) { return; }
+        var made = mLabel;
+        if (made == null) {
+            made = words(dc, mSmall, it.label, AMBER);
+            mLabel = made;
+        }
+        show(dc, 0.5, 0.12, made);
     }
 
     // What is being said, for whoever has the sound off. The Keeper's words are in its lamps' colour.

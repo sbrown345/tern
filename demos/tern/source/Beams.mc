@@ -67,7 +67,8 @@ class Beams {
         return picture;
     }
 
-    function draw(dc as Graphics.Dc, walls as Walls, w as World, lights as Lights) as Void {
+    // With `unturned` also those of lamps that nobody has turned yet.
+    function draw(dc as Graphics.Dc, walls as Walls, w as World, lights as Lights, unturned as Boolean) as Void {
         var sees = w.level.sees[w.y.toNumber() * LEVEL_WIDE + w.x.toNumber()];
         if (sees == null) { return; }
         var sin = walls.sin;
@@ -75,6 +76,7 @@ class Beams {
         var inside = w.level.isLow(walls.x, walls.y);
         var drifts = System.getTimer() / RAY_DRIFTS_MS % RAY_LONG;
         for (var i = 0; i < mAll.size(); i++) {
+            if (!unturned && mTurns[i] < 0) { continue; }
             var it = mAll[i];
             var part = mTurns[i] <= 0 ? 0.0 : mTurns[i] >= RAY_TURNS_MS ? 1.0 : mTurns[i].toFloat() / RAY_TURNS_MS;
             part = part * part * (3 - 2 * part);
@@ -141,7 +143,7 @@ class Beams {
                 dc.drawBitmap2(0, 0, mPicture, {:bitmapX => drifts, :bitmapY => 0, :bitmapWidth => window, :bitmapHeight => RAY_TALL, :transform => mMatrix, :tintColor => RAY_TINT});
                 dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
             }
-            if (to == 1.0 && ahead + deeper > RAY_NEAREST) {
+            if (clear && to == 1.0 && ahead + deeper > RAY_NEAREST) {
                 var scale = walls.focal / (ahead + deeper);
                 lights.gleam(dc, walls.middle + (aside + over) * scale, walls.horizon + (walls.eye - up - toZ) * scale, RAY_SPOT * scale, RAY_SPOT_TINT);
             }

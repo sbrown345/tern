@@ -6,6 +6,7 @@
 uv run demos/kitbash/art/bake.py [part or level number ...]
 """
 import functools
+import contextlib
 import graphlib
 import json
 import math
@@ -1492,18 +1493,28 @@ def tinted(walls):
     return [int("".join(f"{int(min(255, max(0, v * f * 1.05) * 255)):02x}" for v in c), 16) for c in colours for f in fog], nearest
 
 
+@contextlib.contextmanager
+def other_time():
+    """While the emergency lamps burn, or as it was at another time, whose lamps those are."""
+    global LAMPS, DIM, LEVEL
+    kept = LAMPS, DIM, LEVEL
+    LAMPS, DIM, LEVEL = [(x, y, *(colour or ["alarm"])) for x, y, *colour in LEVEL["alarm"]], DIM * LEVEL.get("alarm_dim", ALARM_DIM), {**LEVEL, "past": True}
+    try:
+        yield
+    finally:
+        LAMPS, DIM, LEVEL = kept
+
+
 def alarmed():
-    """The tints and rows of the walls when only the emergency lamps burn, or nothing if the level has none."""
-    global LAMPS, DIM
+    """The tints and rows of the walls when only the emergency lamps burn, or nothing if the level has none. For another time, also the tints of whoever stands there."""
     if "alarm" not in LEVEL:
         return []
-    kept = LAMPS, DIM
-    LAMPS, DIM = [(x, y, *(colour or ["alarm"])) for x, y, *colour in LEVEL["alarm"]], DIM * LEVEL.get("alarm_dim", ALARM_DIM)
-    walls = faces()
-    paired(walls)
-    LAMPS, DIM = kept
+    with other_time():
+        walls = faces()
+        paired(walls)
+        figures = [glows()] if LEVEL.get("then") else []
     tints, rows = tinted(walls)
-    return [tints, [int(r) for r in rows]]
+    return [tints, [int(r) for r in rows], *figures]
 
 
 def books(cell, walls, index, pairs):
@@ -1606,6 +1617,11 @@ def planes(level):
     return [("floor", LOW, level.get("pixels", K.FLOOR_PIXELS)), ("ceiling", CEILING, level.get("ceiling", K.CEILING_PIXELS))] + ([("raised", UP, K.RAISED_PIXELS)] + [("roof", SECOND_CEILING, K.CEILING_PIXELS)] * any("U" in row for row in level["zones"].split("\n")) if hilly and "roof" not in level and "storey" not in level else [("raised", UP, K.RAISED_PIXELS)] + low if hilly else low)
 
 
+def twice(level):
+    """The pictures again as they were at another time, if the level shows that."""
+    return [(name, plane, pixels, False) for name, plane, pixels in planes(level)] + [(f"{name}then", plane, pixels, True) for name, plane, pixels in planes(level) if level.get("then")]
+
+
 def packed(f, colour, used):
     """One number for a wall, as the watch takes longer to read a second one than to take this apart: x, y, side, squares long, or 0 for one across a square, part, colour of light, half squares high, and which of the level's lofts it has over it."""
     return f["x"] | f["y"] << 5 | (f["side"] & 3) << 10 | (len(f["cells"]) if f["side"] < 4 else 0) << 12 | used.index(f["part"]) << 14 | colour << 19 | int(f["base"] * 2) << 24 | f.get("loft", 0) << 27
@@ -1623,13 +1639,15 @@ def bake(n, pool):
         # A level can name what nobody walks to, as another way leads there.
     check(level["name"], [(c, q) for c, q in spots if c not in level.get("apart", "")])
     boxes = []
-    for name, plane, pixels in planes(level):
-        picture = (hall_ground if STOREY else ground)(pixels, plane)
+    for name, plane, pixels, then in twice(level):
+        with other_time() if then else contextlib.nullcontext():
+            picture = (hall_ground if STOREY else ground)(pixels, plane)
         save(picture, f"{name}{K.tag(n)}.png")
         if STOREY and plane == CEILING:
             flat = undersides(picture, pixels)
         left, _, _, head = box(plane)
-        boxes.append([left * pixels - RIM, head * pixels + RIM, pixels])
+        if not then:
+            boxes.append([left * pixels - RIM, head * pixels + RIM, pixels])
     walls = hall_faces() if STOREY else faces()
     paired(walls)
     hilly = "zones" in level
@@ -1647,6 +1665,8 @@ def bake(n, pool):
     if "mends" in level:
         leaves["mended"] = NAMES.index("mended")
     used = sorted({f["part"] for f in walls} | {*leaves.values()} | {NAMES.index(p) for p in K.WAGON if "track" in LEVEL} | {NAMES.index(p) for states in level.get("props", {}).values() for p in states})
+    if level.get("then"):
+        used = sorted({*used} | {NAMES.index(K.THEN[NAMES[p]]) for p in used if NAMES[p] in K.THEN})
     assert len(used) <= 32 and (not LANTERN or all(NAMES[p] in K.CELLAR for p in used)), f"{level['name']}: {len(used)} parts, or one that a lantern can't light"
     start = next(q for c, q in spots if c == "@")
     lay = lambda x, y: sum(leads(x, y, *d) << i for i, d in enumerate(STEPS)) | is_fenced(x, y, 1) << 4 | is_fenced(x, y, -1) << 5 | is_sky(x, y) << 8 | is_raised(x, y) << 9 | is_upper(x, y) << 10 if is_open(x, y) else 0
@@ -1704,7 +1724,7 @@ def more(level, walls, used, leaves):
     assert not unseen, f"{level['name']}: no wall shows props {unseen}"
     models = {K.MODEL_OF[c] for row in ROWS for c in row if c in K.MODEL_OF} | {t["sprite"] for t in K.things(level).values() if t.get("sprite") in K.MODELS} | {*level.get("models", ())}
     models = {K.SMALLER[m] if m in level.get("small", ()) else m for m in models}
-    return [[used.index(leaves[c]) if c in leaves else -1 for c in (*DOOR_KINDS, "mended")], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows()]
+    return [[used.index(leaves[c]) if c in leaves else -1 for c in (*DOOR_KINDS, "mended")], K.story(level, props, DOORS), sorted([*K.MODELS].index(m) for m in models), list(level.get("shaft", ())), [used.index(NAMES.index(p)) for p in LOFTS], [list(b) for b in level.get("low", ())], alarmed(), float(level.get("roofhaze", 0.12)), glows(), [used.index(NAMES.index(K.THEN.get(NAMES[p], NAMES[p]))) for p in used] if level.get("then") else []]
 
 
 # The brightest tint, which leaves room for a flash to show on a figure.
@@ -1772,7 +1792,7 @@ def main(asked):
         list(shaped)
     pictures = [f"{p}-{n}{s}" for n in range(3) for p in NAMES for s in range(3) if has(p, n)] + [f"{p}-lit" for p in NAMES if has(p, 0)]
     sprites = [n for names, _ in K.SPRITES for n in names]
-    grounds = [f"{g}{K.tag(n)}" for n in range(len(K.LEVELS)) for g, *_ in planes(K.LEVELS[n])]
+    grounds = [f"{g}{K.tag(n)}" for n in range(len(K.LEVELS)) for g, *_ in twice(K.LEVELS[n])]
     lines = ["<resources>", "<drawables>"]
     save(sky(), "sky.png")
     for name, (wide, tall) in (("tread", K.TREAD), ("riser", K.RISER)):
@@ -1900,7 +1920,7 @@ function modelSheets() as Array<ResourceId> {{
 
 // Each level's floor and ceiling, then its raised floor and the ceiling over that.
 function grounds() as Array<Array<ResourceId> > {{
-    return [{", ".join("[" + refs("Drawables", [f"{g}{K.tag(n)}" for g, *_ in planes(K.LEVELS[n])]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
+    return [{", ".join("[" + refs("Drawables", [f"{g}{K.tag(n)}" for g, *_ in twice(K.LEVELS[n])]) + "]" for n in range(len(K.LEVELS)))}] as Array<Array<ResourceId> >;
 }}
 
 function levelNames() as Array<String> {{

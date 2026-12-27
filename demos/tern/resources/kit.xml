@@ -240,6 +240,27 @@
     <bitmap id="sunlamp_10" filename="kit/sunlamp-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_11" filename="kit/sunlamp-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_12" filename="kit/sunlamp-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wild_10" filename="kit/wild-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wild_11" filename="kit/wild-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wild_12" filename="kit/wild-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wilds_10" filename="kit/wilds-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wilds_11" filename="kit/wilds-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wilds_12" filename="kit/wilds-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="gloom_10" filename="kit/gloom-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="gloom_11" filename="kit/gloom-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="gloom_12" filename="kit/gloom-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glooms_10" filename="kit/glooms-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glooms_11" filename="kit/glooms-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glooms_12" filename="kit/glooms-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwild_10" filename="kit/hallwild-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwild_11" filename="kit/hallwild-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwild_12" filename="kit/hallwild-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wildbed_10" filename="kit/wildbed-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wildbed_11" filename="kit/wildbed-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wildbed_12" filename="kit/wildbed-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ivylamp_10" filename="kit/ivylamp-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ivylamp_11" filename="kit/ivylamp-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ivylamp_12" filename="kit/ivylamp-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="watcha_10" filename="kit/watcha-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="watcha_11" filename="kit/watcha-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="watcha_12" filename="kit/watcha-12.png" dithering="none" automaticPalette="false"/>
@@ -474,6 +495,27 @@
     <bitmap id="sunlamp_20" filename="kit/sunlamp-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_21" filename="kit/sunlamp-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="sunlamp_22" filename="kit/sunlamp-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wild_20" filename="kit/wild-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wild_21" filename="kit/wild-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wild_22" filename="kit/wild-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wilds_20" filename="kit/wilds-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wilds_21" filename="kit/wilds-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wilds_22" filename="kit/wilds-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="gloom_20" filename="kit/gloom-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="gloom_21" filename="kit/gloom-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="gloom_22" filename="kit/gloom-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glooms_20" filename="kit/glooms-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glooms_21" filename="kit/glooms-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glooms_22" filename="kit/glooms-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwild_20" filename="kit/hallwild-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwild_21" filename="kit/hallwild-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="hallwild_22" filename="kit/hallwild-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wildbed_20" filename="kit/wildbed-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wildbed_21" filename="kit/wildbed-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="wildbed_22" filename="kit/wildbed-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ivylamp_20" filename="kit/ivylamp-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ivylamp_21" filename="kit/ivylamp-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="ivylamp_22" filename="kit/ivylamp-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="watcha_20" filename="kit/watcha-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="watcha_21" filename="kit/watcha-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="watcha_22" filename="kit/watcha-22.png" dithering="none" automaticPalette="false"/>
@@ -639,6 +681,9 @@
     <bitmap id="floorGarden" filename="kit/floorGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingGarden" filename="kit/ceilingGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofGarden" filename="kit/roofGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorthenGarden" filename="kit/floorthenGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingthenGarden" filename="kit/ceilingthenGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofthenGarden" filename="kit/roofthenGarden.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorDrain" filename="kit/floorDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingDrain" filename="kit/ceilingDrain.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorWaterworks" filename="kit/floorWaterworks.png" dithering="none" automaticPalette="false" packingFormat="png"/>

@@ -55,6 +55,11 @@ class TernView extends Stage {
     var times as Boolean = false;
     var safe as Boolean = false;
     private var mFreed as Boolean = false;
+    // Whether what is drawn is the level at its other time.
+    private var mThen as Boolean = false;
+    // While the visor moves, the room as it was drawn last, then at the other time.
+    private var mOnto as Graphics.Dc?;
+    private var mViews as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mWidth as Number = 0;
     private var mHeight as Number = 0;
     private var mEndedAt as Number = 0;
@@ -239,6 +244,11 @@ class TernView extends Stage {
             strike();
         }
         mFreed = false;
+        mViews = [] as Array<Graphics.BufferedBitmap>;
+        if (mThen) {
+            mThen = false;
+            if (walls != null) { goTo(false); }
+        }
         Stage.enter(n);
     }
 
@@ -272,6 +282,10 @@ class TernView extends Stage {
 
     function swipe() as Void {
         var w = world;
+        if (w != null && (w.script as Story).visor != null && ((w.script as Story).visor as Visor).down) {
+            lower(w, false);
+            return;
+        }
         var before = w == null ? GUN : w.weapon;
         Stage.swipe();
         if (w != null && w.weapon != before) { w.say(DRUM_NAMES[w.weapon]); }
@@ -330,14 +344,79 @@ class TernView extends Stage {
         return true;
     }
 
+    // For the visor, the room at both times is drawn once each. Those two pictures are all that shows until it has come to rest, as both rooms in every frame would take twice as long.
+    protected function canvas(dc as Graphics.Dc, w as World) as Graphics.Dc? {
+        var visor = (w.script as Story).visor;
+        if (visor == null) { return dc; }
+        if (mViews.size() == 2) {
+            mOnto = null;
+            if (!visor.rests()) { return null; }
+            visor.ready = false;
+            mViews = [] as Array<Graphics.BufferedBitmap>;
+        }
+        if (mViews.size() == 0) {
+            if (visor.down == mThen) { return dc; }
+            if (visor.rests()) {
+                turnTo(w, visor);
+                return dc;
+            }
+        } else {
+            turnTo(w, visor);
+        }
+        mViews.add(Graphics.createBufferedBitmap({:width => mWidth, :height => mHeight}).get() as Graphics.BufferedBitmap);
+        visor.ready = mViews.size() == 2;
+        mOnto = mViews[mViews.size() - 1].getDc();
+        return mOnto;
+    }
+
+    private function turnTo(w as World, visor as Visor) as Void {
+        mThen = visor.down;
+        goTo(mThen);
+        visor.dress(w, mThen);
+    }
+
+    private function wipe(dc as Graphics.Dc, visor as Visor) as Void {
+        var first = mThen == (mViews.size() == 2) ? 0 : 1;
+        dc.drawBitmap(0, 0, mViews[mViews.size() == 2 ? first : 0]);
+        if (mViews.size() < 2 || visor.part <= 0) { return; }
+        dc.setClip(0, 0, mWidth, visor.edge(mHeight));
+        dc.drawBitmap(0, 0, mViews[1 - first]);
+        dc.clearClip();
+    }
+
+    function swipeDown() as Void {
+        var w = world;
+        if (at == AT_PLAY && w != null && (w.script as Story).scene == null) { lower(w, true); }
+    }
+
+    private function lower(w as World, down as Boolean) as Void {
+        var visor = (w.script as Story).visor;
+        if (visor == null || !visor.owned || visor.down == down) { return; }
+        visor.down = down;
+        w.sound(CUE_SERVO);
+    }
+
     protected function rest(dc as Graphics.Dc, w as World) as Void {
+        var visor = (w.script as Story).visor;
+        touch.minds = visor != null && visor.owned;
+        if (mViews.size() > 0) {
+            if (mOnto != null) { hang(mOnto as Graphics.Dc, w); }
+            wipe(dc, visor as Visor);
+            utter(w.script as Story);
+            return;
+        }
         linked(dc, w);
-        var beams = (w.script as Story).beams;
-        if (beams != null) { beams.draw(dc, walls as Walls, w, mLights as Lights); }
-        var motes = (w.script as Story).motes;
-        if (motes != null) { motes.draw(dc, walls as Walls, w, mLights as Lights); }
+        hang(dc, w);
         watch(w);
         utter(w.script as Story);
+    }
+
+    // What hangs in the air of the whole room.
+    private function hang(dc as Graphics.Dc, w as World) as Void {
+        var beams = (w.script as Story).beams;
+        if (beams != null) { beams.draw(dc, walls as Walls, w, mLights as Lights, (w.script as Story).visor == null || mThen); }
+        var motes = (w.script as Story).motes;
+        if (motes != null) { motes.draw(dc, walls as Walls, w, mLights as Lights); }
     }
 
     private function utter(story as Story) as Void {

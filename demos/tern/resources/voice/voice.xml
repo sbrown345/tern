@@ -26,5 +26,8 @@
     <audio id="SayBreach" filename="breach.wav"/>
     <audio id="SayLastwall" filename="lastwall.wav"/>
     <audio id="SayAlltwelve" filename="alltwelve.wav"/>
+    <audio id="SayVisor" filename="visor.wav"/>
+    <audio id="SaySummer" filename="summer.wav"/>
+    <audio id="SayIvy" filename="ivy.wav"/>
 </audios>
 </resources>

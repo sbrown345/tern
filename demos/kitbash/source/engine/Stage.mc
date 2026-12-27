@@ -278,6 +278,8 @@ class Stage extends WatchUi.View {
         }
     }
 
+    function swipeDown() as Void {}
+
     // Starts at a level, for testing.
     function begin(n as Number, bot as Boolean) as Void {
         at = AT_PLAY;
@@ -359,7 +361,8 @@ class Stage extends WatchUi.View {
                 prepare(dc);
             } else {
                 play(world as World);
-                picture(dc, world as World);
+                var onto = canvas(dc, world as World);
+                if (onto != null) { picture(onto, world as World); }
                 rest(dc, world as World);
                 if (mHall != null) { (mHall as Hall).draw(dc, walls as Walls, mCast as Cast, mLights as Lights); }
                 (mOverlay as Overlay).over(dc, self, world as World, mKit as Kit, mLights as Lights);
@@ -447,8 +450,9 @@ class Stage extends WatchUi.View {
         mRoof = level.roof;
         mHasWater = level.mirrors.size() > 0;
         mSnug = level.lows.size() > 0;
-        for (var i = 0; i < kit.planes.size(); i++) {
-            var snug = mSnug && i == kit.planes.size() - 1;
+        var many = kit.planes.size() / (level.then.size() > 0 ? 2 : 1);
+        for (var i = 0; i < many; i++) {
+            var snug = mSnug && i == many - 1;
             var up = i % 2 == 1 || snug;
             // From the open wagon the ceiling is nearer, and then more of its strips' ends show.
             var drop = up ? WALL - EYE - (level.track.size() > 0 ? DECK : 0.0) : EYE;
@@ -629,6 +633,21 @@ class Stage extends WatchUi.View {
     // Draws an app's own sky, all over the view. Returns whether there is one.
     protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
         return false;
+    }
+
+    // What this frame's view of the room is drawn on, if it is drawn at all.
+    protected function canvas(dc as Graphics.Dc, w as World) as Graphics.Dc? {
+        return dc;
+    }
+
+    // Shows the level as it was at its other time, or as it is.
+    protected function goTo(then as Boolean) as Void {
+        var made = walls as Walls;
+        var planes = (mKit as Kit).planes;
+        var many = planes.size() / 2;
+        made.level.alarm(then);
+        made.wear(then);
+        for (var i = 0; i < many; i++) { mPlans[i].show(planes[then ? i + many : i]); }
     }
 
     // Draws what an app has on the floor, before all that stands on it.
@@ -845,7 +864,7 @@ class Stage extends WatchUi.View {
         made.sin = Math.sin(w.heading).toFloat();
         made.cos = Math.cos(w.heading).toFloat();
         made.heading = w.heading;
-        var bright = w.brightness();
+        var bright = made.level.alarmed && made.level.then.size() > 0 ? 1.0 : w.brightness();
         made.bright = bright;
         made.sector = ((w.heading / (TURN / SECTORS)).toNumber() % SECTORS + SECTORS) % SECTORS;
         made.start();
@@ -1223,7 +1242,9 @@ class Controls extends WatchUi.BehaviorDelegate {
     function onDrag(event as WatchUi.DragEvent) as Boolean {
         if (mView.at != AT_PLAY) { return false; }
         var at = event.getCoordinates();
-        if (mView.touch.drag(event.getType(), at[0], at[1])) { mView.swipe(); }
+        if (mView.touch.drag(event.getType(), at[0], at[1])) {
+            if (mView.touch.fell) { mView.swipeDown(); } else { mView.swipe(); }
+        }
         return true;
     }
 
@@ -1234,8 +1255,10 @@ class Controls extends WatchUi.BehaviorDelegate {
             mView.choose(way == WatchUi.SWIPE_LEFT ? 1 : -1);
             return true;
         }
-        if (mView.at != AT_PLAY || way != WatchUi.SWIPE_UP) { return false; }
-        if (mView.touch.swipe()) { mView.swipe(); }
+        if (mView.at != AT_PLAY || way != WatchUi.SWIPE_UP && (way != WatchUi.SWIPE_DOWN || !mView.touch.minds)) { return false; }
+        if (mView.touch.swipe()) {
+            if (way == WatchUi.SWIPE_DOWN) { mView.swipeDown(); } else { mView.swipe(); }
+        }
         return true;
     }
 }

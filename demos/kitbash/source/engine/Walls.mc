@@ -80,6 +80,8 @@ class Walls {
     private var mUnit as Array<Float> = [] as Array<Float>;
     // The same and more for `face`, together as the watch takes longer to read a field than to work out a wall. Without the largest pictures or the smallest it has the middle ones.
     private var mSheets as Array<Array> = [] as Array<Array>;
+    // Those, and what light catches, as they are and as they were at the level's other time.
+    private var mTimes as Array<Array<Array> > = [] as Array<Array<Array> >;
     private var mSlants as Array<Float>;
     private var mTints as Array<Number>;
     // The level's tints at each brightness there has been.
@@ -151,9 +153,28 @@ class Walls {
             mTallness.add(TALLNESS[level.parts[i]]);
             mLitTall.add(LIT_TALL[level.parts[i]]);
         }
+        var then = level.then;
+        if (then.size() > 0) {
+            var was = [[], [], []] as Array<Array>;
+            for (var i = 0; i < mSheets.size(); i++) {
+                var from = i - i % mParts + then[i % mParts];
+                was[0].add(mSheets[from]);
+                was[1].add(mPictures[from]);
+            }
+            for (var i = 0; i < mParts; i++) { was[2].add(mShines[then[i]]); }
+            mTimes = [[mSheets, mPictures, mShines] as Array<Array>, was];
+        }
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_POINT};
         mPlainLook = {:transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_POINT};
         mShineLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mShineMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_POINT};
+    }
+
+    // Puts on what the walls were like at the level's other time, or takes it off.
+    function wear(then as Boolean) as Void {
+        var time = mTimes[then ? 1 : 0];
+        mSheets = time[0] as Array<Array>;
+        mPictures = time[1] as Array<Array<Graphics.BufferedBitmap> >;
+        mShines = time[2] as Array<Array<Graphics.BufferedBitmap> >;
     }
 
     function start() as Void {

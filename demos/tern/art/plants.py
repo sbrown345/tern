@@ -16,9 +16,9 @@ TRAYS = (0.24, 0.66, 1.08)
 
 def materials():
     L.materials()
-    for name, colour in (("leafdark", (0.09, 0.27, 0.13)), ("leaf", (0.20, 0.47, 0.17)), ("leaflight", (0.38, 0.64, 0.22)), ("leafyoung", (0.62, 0.78, 0.30)), ("earth", (0.20, 0.13, 0.09)), ("bark", (0.38, 0.27, 0.18)), ("vine", (0.24, 0.36, 0.14)), ("tomato", (0.88, 0.20, 0.10)), ("petal", (0.97, 0.62, 0.72)), ("lemon", (0.98, 0.80, 0.22))):
+    for name, colour in (("leafdark", (0.09, 0.27, 0.13)), ("leaf", (0.20, 0.47, 0.17)), ("leaflight", (0.38, 0.64, 0.22)), ("leafyoung", (0.62, 0.78, 0.30)), ("earth", (0.20, 0.13, 0.09)), ("bark", (0.38, 0.27, 0.18)), ("vine", (0.24, 0.36, 0.14)), ("tomato", (0.88, 0.20, 0.10)), ("petal", (0.97, 0.62, 0.72)), ("lemon", (0.98, 0.80, 0.22)), ("stain", (0.20, 0.30, 0.31)), ("stainlow", (0.15, 0.24, 0.23)), ("rust", (0.36, 0.20, 0.11))):
         P.material(name, colour, 0.6, noise=0.15)
-    for name, colour, glow in (("sky0", (0.70, 0.84, 0.88), 0.22), ("sky1", (0.56, 0.76, 0.88), 0.22), ("sky2", (0.45, 0.68, 0.86), 0.22), ("sky3", (0.36, 0.60, 0.83), 0.22), ("cloud", (0.98, 0.98, 0.96), 0.3), ("far", (0.56, 0.72, 0.74), 0.2), ("hill", (0.44, 0.64, 0.46), 0.15), ("wood", (0.27, 0.48, 0.29), 0.1), ("sunlight", (1.0, 0.94, 0.70), 1.1), ("night", (0.0, 0.0, 0.01), 0.1)):
+    for name, colour, glow in (("sky0", (0.70, 0.84, 0.88), 0.22), ("sky1", (0.56, 0.76, 0.88), 0.22), ("sky2", (0.45, 0.68, 0.86), 0.22), ("sky3", (0.36, 0.60, 0.83), 0.22), ("cloud", (0.98, 0.98, 0.96), 0.3), ("far", (0.56, 0.72, 0.74), 0.2), ("hill", (0.44, 0.64, 0.46), 0.15), ("wood", (0.27, 0.48, 0.29), 0.1), ("sunlight", (1.0, 0.94, 0.70), 1.1), ("night", (0.0, 0.0, 0.01), 0.1), ("bloom", (0.30, 0.95, 1.0), 1.3), ("bloomdeep", (0.62, 0.45, 1.0), 1.0)):
         P.material(name, colour, 1.0, glow=glow)
 
 
@@ -219,6 +219,85 @@ def sunlamp():
     L.disc(0.5, 0.42, 0.13, -0.09, 0.0, "steel")
     L.ring(0.5, 0.42, 0.12, 0.022, -0.1, "copper")
     P.box(0.485, 0.515, 0.3, 0.54, -0.11, -0.08, "copper", 0.004)
+
+
+def blooms(chance, many, x0, x1, z0, z1, y=-0.12):
+    """Flowers that have learnt to glow, in twos and threes."""
+    for _ in range(many):
+        x, z = chance.uniform(x0, x1), chance.uniform(z0, z1)
+        name = "bloom" if chance.random() < 0.75 else "bloomdeep"
+        for _ in range(chance.randint(1, 3)):
+            P.stud(x + chance.uniform(-0.05, 0.05), z + chance.uniform(-0.05, 0.05), name, chance.uniform(0.012, 0.026), y)
+
+
+def jungle(chance, high, many, hang):
+    """Big leaves all over, and vines that hang down in front of them."""
+    place = lambda: ((chance.uniform(-0.1, 1.1), chance.uniform(-0.04, 0.05), high * chance.random() ** 0.8), (chance.uniform(-0.8, 0.8), chance.uniform(-0.9, -0.3), chance.uniform(-1.0, 0.5)))
+    bunch(chance, many, place, 0.24, 0.5, darker=0.9)
+    for _ in range(hang):
+        creeper(chance, chance.uniform(0.04, 0.96), high, chance.uniform(0.35, 0.8) * high, -math.pi / 2 + chance.uniform(-0.2, 0.2), 0.022)
+
+
+def wild(i=0):
+    """The bed that nobody has cut for a long time."""
+    chance = random.Random(41 + i)
+    P.box(0, 1, 0, 1.5, 0.11, 0.12, "gunmetal", 0)
+    for z in TRAYS:
+        P.box(0, 1, z - 0.07, z + 0.03, -0.045, 0.1, "steel", 0.012)
+    P.box(0, 1, 0, 1.5, 0.09, 0.11, "leafdark", 0)
+    jungle(chance, 1.5, 230, 5)
+    blooms(chance, 7, 0.05, 0.95, 0.15, 1.4)
+
+
+def wilds():
+    each(wild)
+
+
+def gloom(i=0):
+    """The painted sky, stained and torn, with the plants up over it."""
+    h = K.height("mural")
+    chance = random.Random(61 + i)
+    for n, (z0, z1) in enumerate(((0, 0.66), (0.66, 1.33), (1.33, h))):
+        P.box(0, 1, z0, z1, 0.08, 0.12, ("stainlow", "stain", "stain")[n], 0)
+        P.box(0, 1, z1 - 0.008, z1 + 0.008, 0.045, 0.06, "gunmetal", 0)
+    for _ in range(6):
+        x, z = chance.uniform(0.1, 0.9), chance.uniform(0.4, h - 0.15)
+        L.plate(x - chance.uniform(0.05, 0.16), x + chance.uniform(0.05, 0.16), z - 0.1, z + chance.uniform(0.05, 0.3), 0.06, 0.08, chance.choice(("rust", "gunmetal", "sky2")), 0.04, 0.004)
+    P.box(0, 1, h - 0.05, h, 0.02, 0.12, "gunmetal", 0.01)
+    bunch(chance, 90, lambda: ((chance.uniform(-0.1, 1.1), 0.0, 0.75 * chance.random() ** 2), (chance.uniform(-0.8, 0.8), chance.uniform(-0.9, -0.3), chance.uniform(-0.6, 0.9))), 0.24, 0.5, darker=1.0)
+    for _ in range(5):
+        creeper(chance, chance.uniform(0.04, 0.96), h, chance.uniform(0.5, 1.9), -math.pi / 2 + chance.uniform(-0.2, 0.2), 0.022)
+    blooms(chance, 5, 0.05, 0.95, 0.1, h - 0.2)
+
+
+def glooms():
+    each(gloom)
+
+
+def hallwild():
+    def one(i):
+        wild(i)
+        L.raised(lambda: gloom(i), 1.5)
+    each(one)
+
+
+def wildbed():
+    planter()
+    chance = random.Random(17)
+    h = K.EYE
+    bunch(chance, 170, lambda: ((chance.uniform(-0.1, 1.1), -0.03, h * chance.random() ** 0.6), (chance.uniform(-0.7, 0.7), chance.uniform(-0.9, -0.3), chance.uniform(-1.2, 0.0))), 0.2, 0.5, darker=0.9)
+    blooms(chance, 4, 0.1, 0.9, 0.1, h - 0.1)
+
+
+def ivylamp():
+    """The lamp is behind all that. Only a bit of its copper ring gives it away."""
+    P.box(0, 1, 0, 1.5, 0.11, 0.12, "gunmetal", 0)
+    P.box(0, 1, 0, 1.5, 0.09, 0.11, "leafdark", 0)
+    L.disc(0.5, 0.98, 0.33, 0.0, 0.08, "gunmetal")
+    L.ring(0.5, 0.98, 0.30, 0.04, -0.01, "copper")
+    chance = random.Random(77)
+    jungle(chance, 1.5, 210, 7)
+    blooms(chance, 5, 0.05, 0.95, 0.15, 1.4)
 
 
 def crown(chance, many, middle, wide, tall, long):

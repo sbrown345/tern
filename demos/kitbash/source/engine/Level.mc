@@ -125,6 +125,8 @@ class Level {
     var alarmed as Boolean = false;
     // The tints, and which row of them each wall has, by the lamps that don't burn now. Empty if there are no others.
     private var mOther as Array<Array<Number> > = [] as Array<Array<Number> >;
+    // In a level that also shows another time, what each of its parts was then, by their place in `parts`. The emergency lamps are that time's.
+    var then as Array<Number> = [] as Array<Number>;
     // Whether any square is cut in half.
     var slanted as Boolean = false;
     // Whether its books hold what a tipped view shows.
@@ -189,6 +191,7 @@ class Level {
             haze = a[35] as Float;
             mGlows = a[36] as Array<Number>;
             glows = mGlows.size() > 0;
+            then = a[37] as Array<Number>;
         } else {
             var door = parts.indexOf(DOOR_PART);
             leaves = [door, door, door, parts.indexOf(CRACK_PART)] as Array<Number>;
@@ -278,6 +281,11 @@ class Level {
         var last = tints;
         tints = mOther[0];
         mOther[0] = last;
+        if (mOther.size() > 2) {
+            last = mGlows;
+            mGlows = mOther[2];
+            mOther[2] = last;
+        }
     }
 
     function isLow(x as Float, y as Float) as Boolean {
