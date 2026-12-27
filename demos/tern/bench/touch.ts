@@ -1,4 +1,4 @@
-// bun demos/tern/bench/touch.ts Tern.prg   fails if a control stays on after its finger has lifted and another has landed, in one frame or later
+// bun demos/tern/bench/touch.ts Tern.prg   fails if a control stays on after its finger has lifted and another has landed, in one frame or later, or if a scene, a swipe or a button breaks what a finger or a button does
 import { play } from "../../kitbash/state.ts";
 import { Player } from "./route.ts";
 
@@ -20,5 +20,23 @@ for (const first of CONTROLS) for (const second of CONTROLS) {
     player.run("call view.world.halt; call view.touch.forget");
   }
 }
-console.log(`${stuck} stuck`);
+
+const wrong = (what: string, steps: string[], want: string) => {
+  const player = new Player(play(process.argv[2]!, 77).session, TRIAL_ROOM);
+  player.begin(true);
+  player.run(`wait 1s; ${steps.join("; wait 200ms; ")}; wait 200ms`);
+  const got = ["turn", "strafe", "walk"].map((way) => Number(player.world(way))).join(" ");
+  if (got === want) return;
+  console.log(`${what}: ${got}, not ${want}`);
+  stuck++;
+};
+const land = (zone: string) => `call view.touch.land "${zone}"`;
+const SWIPE = "set view.touch.mSwiped true", LIFT = "call view.touch.lift";
+wrong("a finger held through a scene", [land("right"), "set view.world.staged true", "set view.world.staged false"], "1 0 0");
+wrong("UP while a finger walks", [land("walk"), "press up"], "0 0 1");
+wrong("lifting after that", [land("walk"), "press up", LIFT], "0 0 0");
+wrong("a swipe from a turn during a button walk", ["press up", land("right"), SWIPE], "0 0 1");
+wrong("a swipe from a turn", [land("right"), SWIPE], "0 0 0");
+wrong("UP twice", ["press up", "press up"], "0 0 0");
+console.log(`${stuck} wrong`);
 process.exit(stuck ? 1 : 0);

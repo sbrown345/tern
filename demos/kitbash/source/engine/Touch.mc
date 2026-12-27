@@ -85,7 +85,7 @@ class Touch {
             mLeft = "";
         }
         if (mSwiped) {
-            if (mHolds) { world.halt(); }
+            if (mHolds) { move(world, mZone, 0.0); }
             forget();
             return;
         }
@@ -94,10 +94,9 @@ class Touch {
             forget();
             return;
         }
-        if (!mHolds && now - mLandedAt >= (mRising ? RISING_REST_MS : REST_MS)) {
-            mHolds = true;
-            move(world, mZone, 1.0);
-        }
+        if (now - mLandedAt >= (mRising ? RISING_REST_MS : REST_MS)) { mHolds = true; }
+        // Again in every frame, as a scene or a button may have stopped it since.
+        if (mHolds) { move(world, mZone, 1.0); }
     }
 
     private function move(world as World, zone as String, much as Float) as Void {
