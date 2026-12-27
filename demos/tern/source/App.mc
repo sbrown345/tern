@@ -409,7 +409,7 @@ class TernView extends Stage {
         } else {
             turnTo(w, visor);
         }
-        mViews.add(Graphics.createBufferedBitmap({:width => mWidth, :height => mHeight}).get() as Graphics.BufferedBitmap);
+        mViews.add(Graphics.createBufferedBitmap({:width => mWidth, :height => mHeight, :colorDepth => 16}).get() as Graphics.BufferedBitmap);
         visor.ready = mViews.size() == 2;
         mOnto = mViews[mViews.size() - 1].getDc();
         return mOnto;

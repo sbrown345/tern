@@ -35,6 +35,9 @@ for (let level = 0, film = false; !film && !failed; level++) {
   if (film) player.run(`wait ${FILM_S}s`);
   steps.push(...player.steps);
 }
+// Such as pictures that hold more of the graphics pool than a watch has survived.
+const hazard = sim.warnings.find((w) => w.kind === "hazard");
+if (hazard) failed ||= hazard.text;
 if (out) writeFileSync(out, steps.join("; "));
 console.log(failed || `the whole story in ${(sim.clock / 6e7).toFixed(1)} minutes`);
 if (failed) process.exit(1);

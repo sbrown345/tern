@@ -18,7 +18,7 @@ class Outlook {
     function initialize(faces as Number, up as Float) {
         // Copied, as it would take the first frame that shows it a while to unpack it.
         var picture = WatchUi.loadResource(Rez.Drawables.Planet) as WatchUi.BitmapResource;
-        mPlanet = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight()}).get() as Graphics.BufferedBitmap;
+        mPlanet = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :colorDepth => 16}).get() as Graphics.BufferedBitmap;
         mPlanet.getDc().drawBitmap(0, 0, picture);
         mUp = up;
         mFaces = Math.toRadians(faces).toFloat();
