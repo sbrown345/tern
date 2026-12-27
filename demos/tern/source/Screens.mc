@@ -36,6 +36,8 @@ const SUBTITLE_AT_FOOT = 0.84;
 // How dark the film gets behind its last words, of 255.
 const WORDS_DIM = 150;
 const SUBTITLE_APART = 0.055;
+const STRIP_ASIDE = 7;
+const STRIP_COLOUR = 0x90000000;
 // Two faint arrows show where a finger strafes, until it has done so for a while.
 const ARROWS = 0x7A8088;
 const ARROWS_FOR_MS = 45000;
@@ -344,7 +346,7 @@ class Screens extends Overlay {
         if (story.crewFor > 0) { crew(dc, story, holes); }
         if (story.wordsFor > 0) { sign(dc, story); }
         if (story.visor != null) { visor(dc, story.visor as Visor, story.lineFor <= 0 && w.saysFor <= 0); }
-        if (story.lineFor > 0) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
+        if (story.lineFor > 0) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 || story.hand ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
         if (story.captionFor > 0) { text(dc, 0.42, mLarge, story.caption, PALE); }
     }
 
@@ -368,10 +370,21 @@ class Screens extends Overlay {
             mSubtitle = [] as Array<Graphics.BufferedBitmap>;
             var cut = words.find("\n");
             var colour = keeper ? AMBER : PALE;
-            if (cut != null) { mSubtitle.add(self.words(dc, mSmall, words.substring(0, cut) as String, colour)); }
-            mSubtitle.add(self.words(dc, mSmall, (cut == null ? words : words.substring(cut + 1, words.length())) as String, colour));
+            if (cut != null) { mSubtitle.add(backed(dc, words.substring(0, cut) as String, colour)); }
+            mSubtitle.add(backed(dc, (cut == null ? words : words.substring(cut + 1, words.length())) as String, colour));
         }
         for (var i = 0; i < mSubtitle.size(); i++) { show(dc, 0.5, down + (i - mSubtitle.size() + 1) * SUBTITLE_APART, mSubtitle[i]); }
+    }
+
+    // Words on a dark strip, for bright rooms.
+    private function backed(dc as Graphics.Dc, say as String, colour as Number) as Graphics.BufferedBitmap {
+        var said = words(dc, mSmall, say, colour);
+        var picture = Graphics.createBufferedBitmap({:width => said.getWidth() + 2 * STRIP_ASIDE, :height => (mHeight * SUBTITLE_APART).toNumber(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
+        var on = picture.getDc();
+        on.setFill(STRIP_COLOUR);
+        on.fillRectangle(0, 0, picture.getWidth(), picture.getHeight());
+        on.drawBitmap(STRIP_ASIDE, (picture.getHeight() - said.getHeight()) / 2, said);
+        return picture;
     }
 
     // Two lids that meet in the middle.

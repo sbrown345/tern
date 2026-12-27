@@ -27,7 +27,7 @@ PPPPPPPPPPPPPPPPPP
     lamps=[(2, 3, "amber"), (2, 9, "amber"), (6, 9, "blue"), (12, 9, "blue"), (6, 4, "blue"), (12, 3, "blue"), (13, 6, "amber"), (16, 5, "amber"), (16, 9, "amber")],
     props={"2": ["deckswitch1", "deckswitch0"], "3": ["leak", "leakfull", "leakcold"]},
     models=("silver",), silver=dict(at=(9, 7), leak=("3", (9, 10), "spray")),
-    flight=flight([(0, 1.4, 1.4, 60, 0), (900, 1.5, 2.0, 80, 0)], glide=1200),
+    flight=flight([(0, 1.4, 3.5, 120, 0), (900, 1.5, 3.2, 105, 0)], glide=1200),
     gives=dict(cells=30, charges=3),
     light=88,
     things=dict(
