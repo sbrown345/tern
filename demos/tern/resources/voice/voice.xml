@@ -51,5 +51,9 @@
     <audio id="SayNotbreak" filename="notbreak.wav"/>
     <audio id="SayThirteen" filename="thirteen.wav"/>
     <audio id="SayCounted" filename="counted.wav"/>
+    <audio id="SayOwnname" filename="ownname.wav"/>
+    <audio id="SayAllpower" filename="allpower.wav"/>
+    <audio id="SayStopping" filename="stopping.wav"/>
+    <audio id="SayGoodnight" filename="goodnight.wav"/>
 </audios>
 </resources>

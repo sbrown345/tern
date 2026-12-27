@@ -32,6 +32,9 @@ const SIGN_FACE = 0x0C0E12;
 const SIGN_HINT = 0xF0E6D0;
 const SUBTITLE_DOWN = 0.195;
 const SUBTITLE_UNDER_HINT = 0.3;
+const SUBTITLE_AT_FOOT = 0.84;
+// How dark the film gets behind its last words, of 255.
+const WORDS_DIM = 150;
 const SUBTITLE_APART = 0.055;
 // Two faint arrows show where a finger strafes, until it has done so for a while.
 const ARROWS = 0x7A8088;
@@ -241,7 +244,7 @@ class Screens extends Overlay {
         } else if (at == AT_DEAD) {
             card(dc, "NO PULSE", w.level.name, "", "START  TRY AGAIN", 0xFF4030);
         } else {
-            card(dc, "END OF THE LINE", "TIME " + clock(view.pastMs), (view as TernView).holes == 0 ? "NO HOLES IN THE HULL" : (view as TernView).holes + ((view as TernView).holes == 1 ? " HOLE" : " HOLES") + " IN THE HULL", "START  TITLE", AMBER);
+            card(dc, "END OF THE LINE", "TIME " + clock(view.pastMs), hull((view as TernView).holes), "START  TITLE", AMBER);
         }
     }
 
@@ -558,6 +561,47 @@ class Screens extends Overlay {
         var x = mWidth / 2;
         var y = mHeight * down;
         dc.fillPolygon([[x - 9, y], [x + 9, y], [x, y + 8 * way]] as Array<Graphics.Point2D>);
+    }
+
+    // The story's end, then how the player did.
+    function finale(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
+        it.draw(dc);
+        if (it.over()) {
+            card(dc, "GOOD NIGHT", "TIME " + clock(view.pastMs), hull(view.holes), "START  TITLE", GREEN);
+            return;
+        }
+        var turned = it.turned();
+        if (turned >= 0) { woken(dc, turned, view.holes); }
+        if (it.lineFor > 0 && it.ms < FINALE_WORDS_MS) { subtitle(dc, SPOKEN[it.line], KEEPER_SAYS[it.line], it.ms < FINALE_LID_MS ? SUBTITLE_AT_FOOT : turned < 0 ? SUBTITLE_DOWN : SUBTITLE_UNDER_HINT); }
+        if (it.ms > FINALE_WORDS_MS) {
+            var dims = (it.ms - FINALE_WORDS_MS) / 6;
+            dc.setFill((dims > WORDS_DIM ? WORDS_DIM : dims) << 24);
+            dc.fillRectangle(0, 0, mWidth, mHeight);
+            text(dc, 0.42, mLarge, "GOOD NIGHT,", PALE);
+            text(dc, 0.52, mLarge, "MECHANIC", PALE);
+        }
+        var dark = it.dark();
+        if (dark <= 0) { return; }
+        dc.setFill((dark > 255 ? 255 : dark) << 24);
+        dc.fillRectangle(0, 0, mWidth, mHeight);
+    }
+
+    // The sleepers' lamps, amber until they are safe. Each hole that nobody needed leaves one so.
+    private function woken(dc as Graphics.Dc, turned as Number, holes as Number) as Void {
+        var spoilt = holes < HULL_LAMPS ? holes : HULL_LAMPS - 1;
+        for (var i = 0; i < HULL_LAMPS; i++) {
+            var way = Math.toRadians(LAMPS_FROM + LAMPS_APART * i);
+            var x = mWidth / 2 + mWidth * LAMPS_OUT * Math.sin(way);
+            var y = mHeight / 2 - mHeight * LAMPS_OUT * Math.cos(way);
+            dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, LAMP_PIXELS + 3);
+            dc.setColor(i < turned && i >= spoilt ? GREEN : AMBER, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, LAMP_PIXELS);
+        }
+    }
+
+    private function hull(holes as Number) as String {
+        return holes == 0 ? "NO HOLES IN THE HULL" : holes + (holes == 1 ? " HOLE" : " HOLES") + " IN THE HULL";
     }
 
     private function card(dc as Graphics.Dc, title as String, first as String, second as String, third as String, colour as Number) as Void {

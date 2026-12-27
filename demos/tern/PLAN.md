@@ -1,6 +1,6 @@
 # MJ Tern: the plan
 
-Spoilers for the whole game. Levels 1 to 5 are playable. The rest is a proposal.
+Spoilers for the whole game, which can be played from start to end.
 
 ## The rule for every place
 
@@ -241,7 +241,7 @@ A trick for speed goes in where a place needs it.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
 8. **The Breach. Playable,** with its holes and the hull's end.
 9. **Coolant Hall. Playable.**
-10. **Reactor. Playable.** Still to come: the ending.
+10. **Reactor. Playable.**
 11. **Outside. Playable.**
 12. **Cold Store. Playable.**
-13. **The end.**
+13. **The end. Playable.**

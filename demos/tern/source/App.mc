@@ -63,6 +63,8 @@ class TernView extends Stage {
     private var mWidth as Number = 0;
     private var mHeight as Number = 0;
     private var mEndedAt as Number = 0;
+    var finale as Finale?;
+    private var mFilmedAt as Number = 0;
     // The last walls of the book in hand, and from which on, while an end of a link is on one of them.
     private var mBook as Array<Number>?;
     private var mFrom as Number = 0;
@@ -227,12 +229,30 @@ class TernView extends Stage {
 
     // Only the station is behind the title, and no level is held.
     function onUpdate(dc as Graphics.Dc) as Void {
+        if (finale != null) {
+            film(dc, finale as Finale);
+            return;
+        }
         if (at != AT_TITLE) {
             Stage.onUpdate(dc);
             return;
         }
         if (walls != null) { pack(); }
         (mOverlay as Screens).title(dc, self);
+        WatchUi.requestUpdate();
+    }
+
+    // The story's end has the watch to itself, as its pictures need the room of a level's.
+    private function film(dc as Graphics.Dc, it as Finale) as Void {
+        if (walls != null) { pack(); }
+        var now = System.getTimer();
+        var step = now - mFilmedAt;
+        mFilmedAt = now;
+        if (!it.over()) {
+            it.advance(step > MAX_REAL_MS ? MAX_REAL_MS : step, sound);
+            if (it.over()) { mEndedAt = now; }
+        }
+        (mOverlay as Screens).finale(dc, self, it);
         WatchUi.requestUpdate();
     }
 
@@ -260,6 +280,7 @@ class TernView extends Stage {
 
     function leave() as Void {
         chosen = at == AT_WON ? first : number;
+        finale = null;
         choose(0);
         at = AT_TITLE;
         touch.forget();
@@ -634,6 +655,12 @@ class TernView extends Stage {
 
     function skip() as Boolean {
         var w = world;
+        if (finale != null) {
+            if ((finale as Finale).over()) { return false; }
+            (finale as Finale).end();
+            mEndedAt = System.getTimer();
+            return true;
+        }
         if (wipes()) {
             var it = w as World;
             if (((it.script as Story).rime as Rime).stroke()) { it.sound(CUE_RUB); }
@@ -652,7 +679,7 @@ class TernView extends Stage {
             pick();
             return;
         }
-        if (System.getTimer() - mEndedAt < ENDED_MS) { return; }
+        if (finale != null && skip() || System.getTimer() - mEndedAt < ENDED_MS) { return; }
         if (at == AT_WON) {
             leave();
             return;
@@ -689,9 +716,11 @@ class TernView extends Stage {
             return;
         }
         pastMs += w.ms;
-        holes += (w.script as Story).made;
+        // Where the hull goes and every lamp falls, a hole is the only way on.
+        if (!(w.script as Story).falls) { holes += (w.script as Story).made; }
         if (number + 1 >= listed() - OFF_STORY) {
             at = AT_WON;
+            if (number + 1 == listed() - OFF_STORY) { finale = new Finale(mWidth); }
             return;
         }
         mCarryHealth = w.health < FULL_HEALTH / 2 ? FULL_HEALTH / 2 : w.health;

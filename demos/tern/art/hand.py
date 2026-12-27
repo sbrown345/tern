@@ -1,6 +1,9 @@
-"""Makes the watch's pictures of the finished gun with each of its heads, of the opening, from its renders and Star Deck's, of the name and of steam, and its fonts. `bake.py` runs this first."""
+"""Makes the watch's pictures of the finished gun with each of its heads, of the opening, from its renders and Star Deck's, of the name and of steam, of its end, and its fonts. `bake.py` runs this first."""
+import json
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy.ndimage import gaussian_filter
 
 import letters
 import horizon
@@ -31,6 +34,8 @@ SPACE = np.array([4, 5, 10]) / 255
 OUTSIDE, STARS = 466, 260
 PLANET_ACROSS, PLANET_LEFT, PLANET_DOWN = 2.1, -0.85, 0.42
 LOGO_WIDE = 236
+# How wide the end's film was shot, as in farewell.py, and how large a picture of it gets.
+FILMED, LARGEST = 466, 400
 STEAM_WIDE = 40
 # How solid the middle of a puff is, from a young one to one that is nearly gone.
 STEAM = (0.64, 0.50, 0.34, 0.16)
@@ -213,6 +218,89 @@ def steam():
         save(np.dstack([shade * k for k in (0.94, 0.98, 1.0)] + [level * solid]), K.MADE / f"steam{n}.png")
 
 
+def farewell():
+    """What the end's film shows: each pose of Tern and the Petrel cut out, the window it is seen by, the player's own capsule and the frost that comes last."""
+    kit = K.APP / "resources" / "farewell"
+    kit.mkdir(exist_ok=True)
+    raw, rows, tables = K.OUT / "raw", [], {}
+    for name, id in (("tern", "FarTern"), ("petrelcomes", "FarShip")):
+        lamps, table = json.loads((raw / f"{name}.json").read_text()), []
+        for i, at in enumerate(lamps):
+            a = np.asarray(Image.open(raw / f"{name}-{i:02d}.png").convert("RGBA")).astype(np.float32) / 255
+            left, top, right, foot = box(a[..., 3] > 0.02)
+            a = a[top:foot, left:right]
+            grain = min(1, LARGEST / max(a.shape[:2]))
+            if grain < 1:
+                a = np.asarray(Image.fromarray((np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]) * 255).astype(np.uint8)).resize((round(a.shape[1] * grain), round(a.shape[0] * grain)), Image.LANCZOS)).astype(np.float32) / 255
+                a[..., :3] /= np.maximum(a[..., 3:], 1e-3)
+            save(a, kit / f"{name}{i}.png")
+            rows.append((f"{id}{i}", f"{name}{i}"))
+            table.append([float(left), float(top), round(float(grain), 4), *(round(k * FILMED, 1) for spot in at for k in spot)])
+        tables[name] = table
+    own = Image.open(raw / "own13.png").convert("RGB").resize((FILMED, FILMED), Image.LANCZOS)
+    save(np.asarray(own).astype(np.float32) / 255 * np.array([0.92, 0.94, 1.0]), kit / "own.png")
+    save(port(), kit / "port.png")
+    frost = np.asarray(Image.open(K.APP / "resources" / "kit" / "frost.png").convert("RGBA")).astype(np.float32) / 255
+    c = np.linspace(-1, 1, frost.shape[0])
+    frost[..., 3] *= np.clip((np.hypot(*np.meshgrid(c, c)) - 0.42) / 0.45, 0, 1) ** 1.2
+    save(frost, kit / "rim.png")
+    rows += [("FarOwn", "own"), ("FarPort", "port"), ("FarRim", "rim")]
+    (kit / "farewell.xml").write_text("<resources>\n<drawables>\n" + "\n".join(f'    <bitmap id="{id}" filename="{file}.png" dithering="none" automaticPalette="false" packingFormat="png"/>' for id, file in rows) + "\n</drawables>\n</resources>\n")
+    listed = lambda id, many: ", ".join(f"Rez.Drawables.{id}{i}" for i in range(many))
+    (K.APP / "source" / "Farewell.mc").write_text(f"""// Written by art/hand.py.
+import Toybox.Lang;
+
+// How wide the view was that these are measured in, in pixels.
+const FILMED = {FILMED}.0;
+// How much farther off, or nearer, each pose is than the one before.
+const TERN_GROWS = 1.085;
+const SHIP_NEARS = 1.098;
+// Of each pose: its picture's left and top in that view, how many of its pixels one of the view's gets, then where each lamp is. The ship's middle comes last.
+const TERN_POSES = {tables["tern"]} as Array<Array<Float> >;
+const SHIP_POSES = {tables["petrelcomes"]} as Array<Array<Float> >;
+
+function ternPoses() as Array<ResourceId> {{
+    return [{listed("FarTern", len(tables["tern"]))}] as Array<ResourceId>;
+}}
+
+function shipPoses() as Array<ResourceId> {{
+    return [{listed("FarShip", len(tables["petrelcomes"]))}] as Array<ResourceId>;
+}}
+""")
+
+
+def port():
+    """A capsule's window from inside: a padded rim round eight sides of glass."""
+    side = FILMED * 2
+    x, y = np.meshgrid(*[(np.arange(side) + 0.5) / side * 2 - 1] * 2)
+
+    def off(wide, tall, cut):
+        """How far out of the eight sides a place is."""
+        a, b = abs(x) - wide, abs(y) - tall
+        return np.maximum(np.maximum(a, b), (abs(x) + abs(y) - wide - tall + cut) / np.sqrt(2))
+
+    glass = off(0.76, 0.80, 0.36)
+    # The pads swell between their seams.
+    way = np.arctan2(y, x) / np.pi * 8
+    seam = abs((way + 0.5) % 1 - 0.5) * 2
+    swell = np.clip(1 - ((glass - 0.19) / 0.15) ** 2, 0, 1) ** 0.5 * np.clip(seam * 5, 0, 1) ** 0.4
+    high = np.where(glass < 0.045, np.clip(1 - ((glass - 0.022) / 0.024) ** 2, 0, 1) ** 0.5 * 0.35, swell * 0.9)
+    high = gaussian_filter(high, 3)
+    dy, dx = np.gradient(high, 2 / side)
+    long = np.sqrt(1 + (dx * 0.16) ** 2 + (dy * 0.16) ** 2)
+    # Cold light comes in by the glass, and a little warm light from behind the head.
+    from_glass = np.clip((-(x * dx + y * dy) * -0.16 / np.maximum(np.hypot(x, y), 0.1)) / long + 0.18, 0, 1)
+    from_above = np.clip((0.55 + dy * 0.10) / long, 0, 1)
+    pad, rim = np.array([0.34, 0.30, 0.26]), np.array([0.26, 0.30, 0.36])
+    skin = np.where((glass < 0.045)[..., None], rim, pad * (0.35 + 0.65 * np.clip(high * 1.4, 0, 1))[..., None])
+    a = skin * (from_above[..., None] * np.array([0.75, 0.62, 0.50]) + from_glass[..., None] * np.array([0.35, 0.55, 0.85]))
+    a *= np.clip(1.25 - 0.9 * np.clip(glass, 0, 1), 0, 1)[..., None]
+    a += np.random.default_rng(2).normal(0, 0.006, (side, side, 1))
+    solid = np.clip(glass * side / 4 + 0.5, 0, 1)
+    whole = np.dstack([np.clip(a, 0, 1), solid]).reshape(FILMED, 2, FILMED, 2, 4).mean((1, 3))
+    return whole
+
+
 def main():
     K.MADE.mkdir(parents=True, exist_ok=True)
     gun()
@@ -221,5 +309,6 @@ def main():
     horizon.main()
     wren()
     logo()
+    farewell()
     letters.main(K.APP / "resources" / "fonts")
     steam()

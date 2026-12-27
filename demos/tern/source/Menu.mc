@@ -105,6 +105,7 @@ class MenuControls extends Controls {
 
     function onBack() as Boolean {
         if (mGame.rushes() && mGame.rush().undo()) { return true; }
+        if (mGame.finale != null && mGame.skip()) { return true; }
         if (!mGame.chooses()) { return Controls.onBack(); }
         if (mGame.menu.debugs) {
             mGame.pause();

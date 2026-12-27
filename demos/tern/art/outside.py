@@ -39,11 +39,14 @@ def materials():
     glow("beacon", (1.0, 0.10, 0.04), 5)
 
 
-def ring(chance):
+def ring(chance, gone=()):
+    """All its cabins but those `gone`, which lie next to each other."""
     out, low, high = RING + WIDE / 2, -TALL / 2, TALL / 2
-    F.lathe([(RING - WIDE / 2 + 0.03, low + 0.05), (out - 0.03, low + 0.05), (out - 0.03, high - 0.05), (RING - WIDE / 2 + 0.03, high - 0.05)], "steel", 0, 192)
+    F.lathe([(RING - WIDE / 2 + 0.03, low + 0.05), (out - 0.03, low + 0.05), (out - 0.03, high - 0.05), (RING - WIDE / 2 + 0.03, high - 0.05)], "steel", 0, 192, *((gone[-1] + 1) * 360 / CABINS, 360 - len(gone) * 360 / CABINS) if gone else ())
     each = 360 / CABINS
     for i in range(CABINS):
+        if i in gone:
+            continue
         # Some stand out of the ring, and no two neighbours are alike.
         big = i % 6 == 2
         r, h = out + (0.16 if big else 0.03 * (i % 2)), high + (0.13 if big else 0.02 * (i % 3))

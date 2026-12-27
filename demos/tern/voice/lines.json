@@ -49,5 +49,9 @@
   "staywhere":  ["keeper",   "Stay where you are."],
   "notbreak":   ["mechanic", "I'm not here to break it. Look."],
   "thirteen":   ["keeper",   "Thirteen."],
-  "counted":    ["mechanic", "It counted me, too."]
+  "counted":    ["mechanic", "It counted me, too."],
+  "ownname": ["mechanic", "Thirteen capsules. One has my name on it."],
+  "allpower": ["mechanic", "It gave us everything it had."],
+  "stopping": ["mechanic", "She's stopping. She can see us."],
+  "goodnight": ["keeper", "Good night, Mechanic."]
 }
