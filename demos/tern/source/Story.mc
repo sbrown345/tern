@@ -89,6 +89,8 @@ class Story extends Script {
     // Whether all the lamps drop, one after the other.
     var falls as Boolean = false;
     var gale as Gale?;
+    private var mWrecks as Wrecks?;
+    private var mWrecksFrom as Number = 0;
     // The player's eyelids: how long they take to shut, how long they stay so and how long they take to open, and for how long that has gone on, or -1.
     var lids as Array<Number> = [0, 0, 0] as Array<Number>;
     var blinkMs as Number = -1;
@@ -189,7 +191,7 @@ class Story extends Script {
         }
         from = mOptions[HAS_ROUNDS] as Array;
         if (from.size() > 0) { rounds = new Rounds(from); }
-        if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number, mOptions[HAS_OUTLOOK_UP] as Float); }
+        if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number, mOptions[HAS_OUTLOOK_UP] as Float, false); }
         from = mOptions[HAS_DECK] as Array;
         if (from.size() > 0) { deck = new Deck(from as Array<Float>); }
         from = mOptions[HAS_VISOR] as Array;
@@ -250,6 +252,10 @@ class Story extends Script {
             if (t[8] == 1) { world.level.cells[(t[1] as Float).toNumber() * LEVEL_WIDE + (t[0] as Float).toNumber()] = CELL_BARREL; }
         }
         world.propsVersion++;
+        var hull = [] as Array<Number>;
+        var torn = mOptions[HAS_HULL] as Array<Array<Number> >;
+        for (var i = 0; outlook == null && i < torn.size(); i++) { hull.add(torn[i][0]); }
+        mWrecks = new Wrecks(world, hull);
         for (var i = 0; i < world.monsters.size(); i++) {
             world.monsters[i].group = mGroups[i];
             world.monsters[i].deaf = mGroups[i] >= 0 && mGroups[i] == mOptions[HAS_DEAF] as Number;
@@ -321,6 +327,7 @@ class Story extends Script {
         hand = false;
         Script.advance(step, world);
         (arms as Arms).advance(step, world);
+        (mWrecks as Wrecks).advance(step, world, scene != null);
         if (motes != null) { (motes as Motes).advance(step, world); }
         if (beams != null) { (beams as Beams).advance(step); }
         if (visor != null) { (visor as Visor).advance(step); }
@@ -498,6 +505,7 @@ class Story extends Script {
                 if (hull[i][0] != which) { continue; }
                 turn(hull[i][1], 1);
                 lose();
+                if (outlook == null) { world.say("HOLE IN THE HULL"); }
             }
             if (mends != null) { (mends as Mends).tear(which, world); }
             happen(ON_BROKE, which, world);
@@ -574,6 +582,8 @@ class Story extends Script {
         var charge = (rush as Adrenaline).charge;
         if (charge != null) { at.add([charge.x, charge.y, charge.z] as Array<Float>); }
         if (mends != null) { at.addAll((mends as Mends).places()); }
+        mWrecksFrom = at.size();
+        if (mWrecks != null) { at.addAll((mWrecks as Wrecks).places()); }
         mOwn = at.size();
         if (giant != null) { at.addAll((giant as Giant).places()); }
         if (silver != null) { at.addAll((silver as Silver).places()); }
@@ -593,6 +603,8 @@ class Story extends Script {
             } else {
                 (silver as Silver).show(dc, walls, lights, i - mOwn);
             }
+        } else if (i >= mWrecksFrom) {
+            (mWrecks as Wrecks).show(dc, walls, lights, i - mWrecksFrom);
         } else if (i < (arms as Arms).burners.size()) {
             (arms as Arms).show(dc, walls, lights, i);
         } else if (i == (arms as Arms).burners.size() && (rush as Adrenaline).charge != null) {

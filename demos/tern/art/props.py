@@ -191,7 +191,7 @@ JOBS = {
     **{name: (made(lambda: spark(0)), ALONG, (0, 0, 0), 2.2, (64, 64)) for name in ("drone0", "drone1", "brute0", "brute1", "brute2", "warden0", "warden1", "health", "ammo", "key", "barrel", "rockets")},
     **{f"{name}{n}-{v}": (turned(lambda build=build, n=n: build(n), v * 360 / K.MODELS[name].get("round", K.VIEWS_ROUND)), (0, -5, K.MODELS[name]["rise"]), (0, 0, 0), 2.1, (512, 512)) for name, build in MODELS.items() for n in range(K.MODELS[name].get("poses", 1)) for v in range(K.MODELS[name].get("first", 0), K.views(K.MODELS[name]))},
     **{f"eye{n}": (made(lambda n=n: pupil(n)), ALONG, (0, 0, 0), 2.2, (128, 128)) for n in (0, 1)},
-    **{name: (made(T.JOBS[name][0]) if name[0] in "rt" else T.JOBS[name][0], *T.JOBS[name][1:]) for name in ("rocket0", "rocket1", "turned0", "turned1", *(f"boom{n}" for n in range(5)), "puff")},
+    **{name: (made(T.JOBS[name][0]) if name[0] in "rt" else T.JOBS[name][0], *T.JOBS[name][1:]) for name in ("rocket0", "rocket1", "turned0", "turned1", "puff")},
     **{f"grip{n}": (made(lambda n=n: grip(n)), ALONG, (0, 0, 0), 2.2, (512, 512)) for n in (0, 1)},
     "hand": (made(hand), ALONG, (0, 0, 0), 2.2, (512, 512)),
     **{f"spark{n}": (made(lambda n=n: spark(n)), ALONG, (0, 0, 0), 2.2, (256, 256)) for n in (0, 1)},

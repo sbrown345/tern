@@ -178,8 +178,10 @@ def planet():
     b = b * np.clip(np.minimum(np.minimum(x, 1 - x) * 9, y * 14), 0, 1)[..., None]
     # Its thin air fades more slowly than 16 bits can show, so each pixel goes to one of the two nearest colours.
     steps = np.array([31, 63, 31])
-    b = np.where(b > 0.004, np.floor(np.clip(b, 0, 1) * steps + np.random.default_rng(5).random((*b.shape[:2], 1))).clip(0, steps) / steps, 0)
-    save(b, K.APP / "resources" / "kit" / "planet.png")
+    half = b.reshape(PLANET_TALL // 2, 2, PLANET_WIDE // 2, 2, 3).mean((1, 3))
+    for a, name in ((b, "planet"), (half, "planetfar")):
+        a = np.where(a > 0.004, np.floor(np.clip(a, 0, 1) * steps + np.random.default_rng(5).random((*a.shape[:2], 1))).clip(0, steps) / steps, 0)
+        save(a, K.APP / "resources" / "kit" / f"{name}.png")
 
 
 def petrel():

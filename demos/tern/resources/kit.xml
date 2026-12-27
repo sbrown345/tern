@@ -827,11 +827,15 @@
     <bitmap id="rocket1" filename="kit/rocket1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="turned0" filename="kit/turned0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="turned1" filename="kit/turned1.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="boom0" filename="kit/boom0.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="boom1" filename="kit/boom1.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="boom2" filename="kit/boom2.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="boom3" filename="kit/boom3.png" dithering="none" automaticPalette="false"/>
-    <bitmap id="boom4" filename="kit/boom4.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="boom0" filename="kit/boom0.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom1" filename="kit/boom1.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom2" filename="kit/boom2.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom3" filename="kit/boom3.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom4" filename="kit/boom4.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom5" filename="kit/boom5.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom6" filename="kit/boom6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom7" filename="kit/boom7.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="boom8" filename="kit/boom8.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="puff" filename="kit/puff.png" dithering="none" automaticPalette="false"/>
     <bitmap id="steam0" filename="kit/steam0.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="steam1" filename="kit/steam1.png" dithering="none" automaticPalette="false" packingFormat="png"/>

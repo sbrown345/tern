@@ -4,6 +4,7 @@
     <bitmap id="PetrelFar" filename="kit/petrelfar.png" dithering="none" automaticPalette="false"/>
     <bitmap id="PetrelNear" filename="kit/petrelnear.png" dithering="none" automaticPalette="false"/>
     <bitmap id="Planet" filename="kit/planet.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="PlanetFar" filename="kit/planetfar.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Round" filename="kit/round.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Glare" filename="kit/glare.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Wren" filename="kit/wren.png" dithering="none" automaticPalette="false" packingFormat="png"/>

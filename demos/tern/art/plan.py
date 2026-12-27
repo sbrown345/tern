@@ -56,17 +56,21 @@ WAGON = TRAIN
 ICON = "door"
 HEIGHTS.update({"crate": EYE, "planter": EYE, "wildbed": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "gloom": 2.0, "glooms": 2.0, "hallgreen": 3.5, "hallwild": 3.5, "halldeck": 3.5, "hallcold": 3.5, "hallcapsule": 3.5, **{p: 2.0 for p in STARDECK + HEART + SKIN + WHITE if p.endswith("up")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 
+# The fireball, from blast.py.
+BLAST_PICTURES, BLAST_PIXELS = 9, 60
+BLAST = tuple(f"boom{n}" for n in range(BLAST_PICTURES))
+
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 8), (["rockets"], 8), (["launcher0", "launcher1"], 8),
-           (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), ([f"boom{n}" for n in range(5)], 96), (["puff"], 32),
+           (["rocket0", "rocket1"], 64), (["turned0", "turned1"], 64), *(([n], 0) for n in BLAST), (["puff"], 32),
            (["steam0"], 0), (["steam1"], 0), (["steam2"], 0), (["steam3"], 0), (["grip0", "grip1"], 60), (["hand"], 40), (["spark0", "spark1"], 32), (["eye0", "eye1"], 20), (["blades"], 0), (["shade"], 0),
            ([f"brazier{n}" for n in range(3)], 8), (["lamp"], 56)]
 
 # Made by hand.py from the finished art, apart from what cast/sheets.py makes.
 MADE = OUT / "ready"
 STEAM = tuple(f"steam{n}" for n in range(4))
-READY = {**{n: MADE / f"{n}.png" for n in STEAM}, "blades": APP / "resources" / "cast" / "rotor.png", "shade": APP / "resources" / "cast" / "flyershadow.png"}
-SOFT = ("blades", "shade", *STEAM)
+READY = {**{n: MADE / f"{n}.png" for n in (*STEAM, *BLAST)}, "blades": APP / "resources" / "cast" / "rotor.png", "shade": APP / "resources" / "cast" / "flyershadow.png"}
+SOFT = ("blades", "shade", *STEAM, *BLAST)
 SHADE_REACH = 0.28
 
 
