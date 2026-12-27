@@ -6,7 +6,7 @@ import { MFloat } from "../../../src/vm/values.ts";
 import { play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 
-// bun demos/tern/bench/route.ts Tern.prg level [steps.txt]
+// bun demos/tern/bench/route.ts Tern.prg level [steps.txt] [loud]
 // Plays a level to its exit by where to go, not by recorded buttons, which end up elsewhere as soon as a frame takes a little longer. Writes what it did as steps for `mj record`.
 //
 // A route such as stores.txt has one move a line: to X Y, round N, which walks east until a level's rooms have come round so often, face DEGREES, press, swipe, skip, wait MS, fight, blast X Y, which turns to a wall and sends charges at it until it is open, until PATH < NUMBER, and mark THING..., which waits for time to slow and taps what is named: charge, or drum and which.
@@ -61,8 +61,9 @@ export class Player {
     return this.world("script.rush.phase") === THINKS;
   }
 
-  begin() {
+  begin(loud = false) {
     this.run("wait 1s");
+    if (loud) this.run("call view.turnSound");
     this.run(`call view.begin ${this.level} false`);
     while (!this.session.sim.crash && resolvePath(this.session.sim, "view.walls") === null) this.tick();
   }
@@ -185,10 +186,10 @@ export class Player {
 export const routeOf = (level: string) => readFileSync(join(import.meta.dir, `${level}.txt`), "utf8");
 
 if (import.meta.main) {
-  const [prg, level, out] = process.argv.slice(2);
+  const [prg, level, out, loud] = process.argv.slice(2);
   if (!prg || !level || !LEVELS.includes(level)) throw new Error(`bun demos/tern/bench/route.ts Tern.prg ${LEVELS.join("|")} [steps.txt]`);
   const player = new Player(play(prg, 77).session, LEVELS.indexOf(level));
-  player.begin();
+  player.begin(loud === "loud");
   player.play(routeOf(level));
   if (out) writeFileSync(out, player.steps.join("; "));
   const { crash, clock } = player.session.sim;

@@ -133,7 +133,10 @@ class Beams {
                 var window = long < RAY_LONG ? long.toNumber() : RAY_LONG;
                 downX *= wide;
                 downY *= wide;
-                mMatrix.setMatrix([(x1 - x0) / window, downX, x0 - downX * RAY_TALL / 2, (y1 - y0) / window, downY, y0 - downY * RAY_TALL / 2]);
+                var alongX = (x1 - x0) / window;
+                var alongY = (y1 - y0) / window;
+                // The matrix counts from the whole picture's corner.
+                mMatrix.setMatrix([alongX, downX, x0 - drifts * alongX - downX * RAY_TALL / 2, alongY, downY, y0 - drifts * alongY - downY * RAY_TALL / 2]);
                 dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
                 dc.drawBitmap2(0, 0, mPicture, {:bitmapX => drifts, :bitmapY => 0, :bitmapWidth => window, :bitmapHeight => RAY_TALL, :transform => mMatrix, :tintColor => RAY_TINT});
                 dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);

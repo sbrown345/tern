@@ -137,7 +137,7 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 ### 7. Star Deck
 
 - **Why it's there:** the one place the crew can look out.
-- **How it goes:** press two switches. The shutters rise, and sunlight powers the door.
+- **How it goes:** press two switches. The shutters rise, and once the machines are down sunlight powers the door.
 - **Moment:** the planet fills the glass. The Petrel comes in, blots out the light as it passes, and goes on. The dock is dark. Then the ring shudders and stops, and cups and crates lift off the floor.
 - **Fight:** flyers as black shapes against the planet.
 - **Clue:** the dock lost its power when you blew out the fuse line in the Stores.
@@ -203,11 +203,9 @@ A level can afford one dear effect. The goal is 60 ms a frame in play, 100 ms at
 | A console's screen | 0.9 ms each | mj, test rooms |
 | A drip | 5 to 14 ms once, when its sound starts | mj |
 | Rings in a puddle | 0.5 ms | Guess |
-| The ship far off, and close | 1 ms, and 3 ms | Guess |
+| The ship far off | 1 ms | Guess |
 | Lamp beams | 2 to 3 ms | Guess |
 | Mirror floor, rooms that change | Not known | Need a test room first |
-
-The Star Deck's art is over the memory limit (7.7 MB), so the ship only fits once that is cut down.
 
 ## Speed and places, together
 
@@ -218,7 +216,7 @@ A trick for speed goes in where a place needs it.
 | Get things ready in quiet frames | A different head on the gun for every weapon, the opening's flights | In |
 | Work out a link's view once | The Loop: small rooms round the linker, never a long view through it | In |
 | Little to see in the dark | The Drain: the torch, puddles, and the giant in one room | In: 62 ms at p50 with the hunt |
-| Keep floors and ceilings while the player stands still | Star Deck's window, the Watch Room's screens | Works, waits for its level as it takes 0.41 MB |
+| Keep floors and ceilings while the player stands still | The Watch Room's screens | Works, waits for its level as it takes 0.41 MB |
 | Skip what walls hide | Nothing yet: it speeds up only the views that are fast already | Out |
 
 ## Order of work
@@ -229,7 +227,7 @@ A trick for speed goes in where a place needs it.
 2. **The Drain. Playable,** with the hunt. Still to come: falling water in the last room.
 3. **Adrenaline. In The Tram,** and in the Trial Room.
 4. **Garden,** with the ship far off.
-5. **Star Deck,** at finished quality, with the ship close.
+5. **Star Deck. Playable,** with the ship close.
 6. **Test rooms** for the mirror floor and the changing rooms.
 7. **The Loop. Playable,** with its cameras. Still to come: it hands out the linker drum.
 8. **The Breach. Playable,** with its holes and the hull's end.

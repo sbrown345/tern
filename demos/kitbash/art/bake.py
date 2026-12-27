@@ -255,6 +255,9 @@ def edge_over(x, y, side):
     if is_void(x, y):
         return []
     dx, dy = SIDES[side][0]
+    if "glass" in LEVEL and is_void(x + dx, y + dy):
+        part = LEVEL["glass"][(x + y) % 2]
+        return [(part, 0.0, False)] + over_low(None, part, False)
     c, sky, up = at(x + dx, y + dy), is_sky(x, y), is_raised(x, y)
     if side > 3 or is_covered(x, y, dx, dy):
         if (dx, dy) != solid_corner(x, y):
@@ -934,7 +937,8 @@ def ground(p, plane):
     holes = np.zeros((HIGH * p, WIDE * p), bool)
     is_hole = lambda x, y: is_water(x, y) or is_pit(x, y) or is_void(x, y)
     yy, xx = np.mgrid[0:p, 0:p] / p
-    paving = {kind: K.paving(kind, p, xx, yy, tile_noise) or plates_of(p, xx, yy, kind) for kind in (("vaulting" if LANTERN else "ceiling",) if top else ("flags",) if LANTERN else ("floor", "yard", "grating"))}
+    tiled = LEVEL.get("tiles", "")
+    paving = {kind: K.paving(tiled + kind, p, xx, yy, tile_noise) or plates_of(p, xx, yy, kind) for kind in (("vaulting" if LANTERN else "ceiling",) if top else ("flags",) if LANTERN else ("floor", "yard", "grating"))}
     lamps = {(int(x), int(y)): colour for x, y, colour in LAMPS}
     for y in range(foot, head):
         for x in range(left, right):
@@ -1494,7 +1498,7 @@ def alarmed():
     if "alarm" not in LEVEL:
         return []
     kept = LAMPS, DIM
-    LAMPS, DIM = [(x, y, "alarm") for x, y in LEVEL["alarm"]], DIM * ALARM_DIM
+    LAMPS, DIM = [(x, y, *(colour or ["alarm"])) for x, y, *colour in LEVEL["alarm"]], DIM * LEVEL.get("alarm_dim", ALARM_DIM)
     walls = faces()
     paired(walls)
     LAMPS, DIM = kept

@@ -585,6 +585,7 @@ class Stage extends WatchUi.View {
         if (!shuts(w)) {
             far(dc, made, book, ajar == 1 ? 0 : 1);
             low(dc, made, book, ajar == 1 ? 0 : 1);
+            underfoot(dc, made);
         }
         var sloping = book[5] >> 12;
         var upper = (flags & BOOK_UPPER) != 0;
@@ -629,6 +630,9 @@ class Stage extends WatchUi.View {
     protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
         return false;
     }
+
+    // Draws what an app has on the floor, before all that stands on it.
+    protected function underfoot(dc as Graphics.Dc, made as Walls) as Void {}
 
     // Whether walls near by hide all of the floor and ceiling, which then aren't drawn.
     protected function shuts(w as World) as Boolean {

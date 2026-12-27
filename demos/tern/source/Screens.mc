@@ -30,6 +30,9 @@ const STRIPE_LEANS = 9;
 const STRIPE_HIGH = 14;
 const SIGN_FACE = 0x0C0E12;
 const SIGN_HINT = 0xF0E6D0;
+const SUBTITLE_DOWN = 0.195;
+const SUBTITLE_UNDER_HINT = 0.3;
+const SUBTITLE_APART = 0.055;
 // Two faint arrows show where a finger strafes, until it has done so for a while.
 const ARROWS = 0x7A8088;
 const ARROWS_FOR_MS = 45000;
@@ -67,6 +70,9 @@ const LOGGED = 64;
 
 // The title, the cards and what a story lays over the view.
 class Screens extends Overlay {
+    // The subtitle that is shown, and a picture of each of its rows.
+    private var mSaid as String = "";
+    private var mSubtitle as Array<Graphics.BufferedBitmap> = [] as Array<Graphics.BufferedBitmap>;
     private var mTimes as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
     private var mTimed as Number = 0;
     private var mTimedAt as Number = 0;
@@ -331,7 +337,22 @@ class Screens extends Overlay {
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }
         if (story.wordsFor > 0) { sign(dc, story); }
+        if (story.lineFor > 0) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
         if (story.captionFor > 0) { text(dc, 0.42, mLarge, story.caption, PALE); }
+    }
+
+    // What is being said, for whoever has the sound off. The Keeper's words are in its lamps' colour.
+    private function subtitle(dc as Graphics.Dc, words as String, keeper as Boolean, down as Float) as Void {
+        // Text is slow, so it is drawn once.
+        if (!mSaid.equals(words)) {
+            mSaid = words;
+            mSubtitle = [] as Array<Graphics.BufferedBitmap>;
+            var cut = words.find("\n");
+            var colour = keeper ? AMBER : PALE;
+            if (cut != null) { mSubtitle.add(self.words(dc, mSmall, words.substring(0, cut) as String, colour)); }
+            mSubtitle.add(self.words(dc, mSmall, (cut == null ? words : words.substring(cut + 1, words.length())) as String, colour));
+        }
+        for (var i = 0; i < mSubtitle.size(); i++) { show(dc, 0.5, down + (i - mSubtitle.size() + 1) * SUBTITLE_APART, mSubtitle[i]); }
     }
 
     // Two lids that meet in the middle.

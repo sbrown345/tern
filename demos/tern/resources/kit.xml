@@ -63,6 +63,18 @@
     <bitmap id="table_00" filename="kit/table-00.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_01" filename="kit/table-01.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_02" filename="kit/table-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_00" filename="kit/deck-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_01" filename="kit/deck-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_02" filename="kit/deck-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_00" filename="kit/deckrib-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_01" filename="kit/deckrib-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_02" filename="kit/deckrib-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_00" filename="kit/glassl-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_01" filename="kit/glassl-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_02" filename="kit/glassl-02.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_00" filename="kit/glassr-00.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_01" filename="kit/glassr-01.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_02" filename="kit/glassr-02.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_10" filename="kit/panel-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_11" filename="kit/panel-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="panel_12" filename="kit/panel-12.png" dithering="none" automaticPalette="false"/>
@@ -255,6 +267,45 @@
     <bitmap id="table_10" filename="kit/table-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_11" filename="kit/table-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_12" filename="kit/table-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_10" filename="kit/deck-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_11" filename="kit/deck-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_12" filename="kit/deck-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckup_10" filename="kit/deckup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckup_11" filename="kit/deckup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckup_12" filename="kit/deckup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="halldeck_10" filename="kit/halldeck-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="halldeck_11" filename="kit/halldeck-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="halldeck_12" filename="kit/halldeck-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_10" filename="kit/deckrib-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_11" filename="kit/deckrib-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_12" filename="kit/deckrib-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckribup_10" filename="kit/deckribup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckribup_11" filename="kit/deckribup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckribup_12" filename="kit/deckribup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipe_10" filename="kit/deckpipe-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipe_11" filename="kit/deckpipe-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipe_12" filename="kit/deckpipe-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipeup_10" filename="kit/deckpipeup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipeup_11" filename="kit/deckpipeup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipeup_12" filename="kit/deckpipeup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_10" filename="kit/glassl-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_11" filename="kit/glassl-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_12" filename="kit/glassl-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glasslup_10" filename="kit/glasslup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glasslup_11" filename="kit/glasslup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glasslup_12" filename="kit/glasslup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_10" filename="kit/glassr-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_11" filename="kit/glassr-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_12" filename="kit/glassr-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassrup_10" filename="kit/glassrup-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassrup_11" filename="kit/glassrup-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassrup_12" filename="kit/glassrup-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch1_10" filename="kit/deckswitch1-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch1_11" filename="kit/deckswitch1-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch1_12" filename="kit/deckswitch1-12.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch0_10" filename="kit/deckswitch0-10.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch0_11" filename="kit/deckswitch0-11.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch0_12" filename="kit/deckswitch0-12.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_10" filename="kit/chasm-10.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_11" filename="kit/chasm-11.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_12" filename="kit/chasm-12.png" dithering="none" automaticPalette="false"/>
@@ -450,6 +501,45 @@
     <bitmap id="table_20" filename="kit/table-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_21" filename="kit/table-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_22" filename="kit/table-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_20" filename="kit/deck-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_21" filename="kit/deck-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_22" filename="kit/deck-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckup_20" filename="kit/deckup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckup_21" filename="kit/deckup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckup_22" filename="kit/deckup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="halldeck_20" filename="kit/halldeck-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="halldeck_21" filename="kit/halldeck-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="halldeck_22" filename="kit/halldeck-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_20" filename="kit/deckrib-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_21" filename="kit/deckrib-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_22" filename="kit/deckrib-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckribup_20" filename="kit/deckribup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckribup_21" filename="kit/deckribup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckribup_22" filename="kit/deckribup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipe_20" filename="kit/deckpipe-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipe_21" filename="kit/deckpipe-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipe_22" filename="kit/deckpipe-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipeup_20" filename="kit/deckpipeup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipeup_21" filename="kit/deckpipeup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckpipeup_22" filename="kit/deckpipeup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_20" filename="kit/glassl-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_21" filename="kit/glassl-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_22" filename="kit/glassl-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glasslup_20" filename="kit/glasslup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glasslup_21" filename="kit/glasslup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glasslup_22" filename="kit/glasslup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_20" filename="kit/glassr-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_21" filename="kit/glassr-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_22" filename="kit/glassr-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassrup_20" filename="kit/glassrup-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassrup_21" filename="kit/glassrup-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassrup_22" filename="kit/glassrup-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch1_20" filename="kit/deckswitch1-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch1_21" filename="kit/deckswitch1-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch1_22" filename="kit/deckswitch1-22.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch0_20" filename="kit/deckswitch0-20.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch0_21" filename="kit/deckswitch0-21.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckswitch0_22" filename="kit/deckswitch0-22.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_20" filename="kit/chasm-20.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_21" filename="kit/chasm-21.png" dithering="none" automaticPalette="false"/>
     <bitmap id="chasm_22" filename="kit/chasm-22.png" dithering="none" automaticPalette="false"/>
@@ -474,6 +564,10 @@
     <bitmap id="bunk_lit" filename="kit/bunk-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="locker_lit" filename="kit/locker-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="table_lit" filename="kit/table-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deck_lit" filename="kit/deck-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="deckrib_lit" filename="kit/deckrib-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassl_lit" filename="kit/glassl-lit.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="glassr_lit" filename="kit/glassr-lit.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone0" filename="kit/drone0.png" dithering="none" automaticPalette="false"/>
     <bitmap id="drone1" filename="kit/drone1.png" dithering="none" automaticPalette="false"/>
     <bitmap id="brute0" filename="kit/brute0.png" dithering="none" automaticPalette="false"/>
@@ -557,6 +651,9 @@
     <bitmap id="floorLoop" filename="kit/floorLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingLoop" filename="kit/ceilingLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofLoop" filename="kit/roofLoop.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="floorStardeck" filename="kit/floorStardeck.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="ceilingStardeck" filename="kit/ceilingStardeck.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="roofStardeck" filename="kit/roofStardeck.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="floorBreach" filename="kit/floorBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="ceilingBreach" filename="kit/ceilingBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="roofBreach" filename="kit/roofBreach.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -576,6 +673,7 @@
 <jsonData id="LevelWaterworks" filename="levelWaterworks.json"/>
 <jsonData id="LevelTram" filename="levelTram.json"/>
 <jsonData id="LevelLoop" filename="levelLoop.json"/>
+<jsonData id="LevelStardeck" filename="levelStardeck.json"/>
 <jsonData id="LevelBreach" filename="levelBreach.json"/>
 <jsonData id="LevelWorkshop" filename="levelWorkshop.json"/>
 <jsonData id="LevelTrial" filename="levelTrial.json"/>
@@ -597,6 +695,9 @@
 <jsonData id="BooksLoop0" filename="booksLoop0.json"/>
 <jsonData id="BooksLoop1" filename="booksLoop1.json"/>
 <jsonData id="BooksLoop2" filename="booksLoop2.json"/>
+<jsonData id="BooksStardeck0" filename="booksStardeck0.json"/>
+<jsonData id="BooksStardeck1" filename="booksStardeck1.json"/>
+<jsonData id="BooksStardeck2" filename="booksStardeck2.json"/>
 <jsonData id="BooksBreach0" filename="booksBreach0.json"/>
 <jsonData id="BooksBreach1" filename="booksBreach1.json"/>
 <jsonData id="BooksBreach2" filename="booksBreach2.json"/>

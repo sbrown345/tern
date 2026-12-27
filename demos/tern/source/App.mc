@@ -263,6 +263,7 @@ class TernView extends Stage {
         pastMs = 0;
         holes = 0;
         told = -1;
+        spoken = [] as Array<Number>;
         owned = [GUN, LAUNCHER] as Array<Number>;
         mCarryHealth = FULL_HEALTH;
         mCarryAmmo = FIRST_AMMO;
@@ -294,10 +295,20 @@ class TernView extends Stage {
     }
 
     protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
-        var outlook = ((world as World).script as Story).outlook;
+        var story = (world as World).script as Story;
+        var outlook = story.outlook;
         if (outlook == null) { return false; }
-        outlook.draw(dc, made);
+        if (story.deck != null) {
+            (story.deck as Deck).beyond(dc, made, outlook);
+        } else {
+            outlook.draw(dc, made);
+        }
         return true;
+    }
+
+    protected function underfoot(dc as Graphics.Dc, made as Walls) as Void {
+        var deck = ((world as World).script as Story).deck;
+        if (deck != null) { deck.shine(dc, made); }
     }
 
     protected function shuts(w as World) as Boolean {
@@ -326,6 +337,16 @@ class TernView extends Stage {
         var motes = (w.script as Story).motes;
         if (motes != null) { motes.draw(dc, walls as Walls, w, mLights as Lights); }
         watch(w);
+        utter(w.script as Story);
+    }
+
+    private function utter(story as Story) as Void {
+        var line = story.next;
+        if (line < 0) { return; }
+        story.next = -1;
+        story.line = line;
+        story.lineFor = SPOKEN_MS[line];
+        if (sound != null) { (sound as Sound).speak(spokenLines()[line], SPOKEN_MS[line]); }
     }
 
     protected function develops(w as World) as Boolean {

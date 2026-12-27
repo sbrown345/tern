@@ -7,6 +7,10 @@ import plan as K
 
 # The planet from a window: how many pixels of it, and how many times as wide all of it would be.
 PLANET_WIDE, PLANET_TALL, PLANET_PART = 520, 300, 1.55
+# Its near side has nothing but these squares.
+SHIP_RACKS = (5, 21)
+# How long the ship is in squares, as in petrel.py, and how many pixels a square of it gets.
+SHIP_LONG, SHIP_PIXELS = 30, 28
 STAR = K.OUT.parent / "star" / "raw"
 # Of the watch's pixels in one of the render's.
 GRAIN = 0.228
@@ -143,6 +147,19 @@ def planet():
     steps = np.array([31, 63, 31])
     b = np.where(b > 0.004, np.floor(np.clip(b, 0, 1) * steps + np.random.default_rng(5).random((*b.shape[:2], 1))).clip(0, steps) / steps, 0)
     save(b, K.APP / "resources" / "kit" / "planet.png")
+
+
+def petrel():
+    """The ship that passes the Star Deck, each of its two pictures as wide as she is long."""
+    for name in ("petrelfar", "petrelnear"):
+        a = np.asarray(Image.open(K.OUT / "raw" / f"{name}.png").convert("RGBA")).astype(np.float32) / 255
+        a = small(a, (round(SHIP_LONG * SHIP_PIXELS), round(a.shape[0] / a.shape[1] * SHIP_LONG * SHIP_PIXELS)))
+        a[..., 3] = a[..., 3] > 0.5
+        if name == "petrelnear":
+            first, last = (k * SHIP_PIXELS for k in SHIP_RACKS)
+            assert not a[:, :first, 3].any() and not a[:, last:, 3].any()
+            a = a[:, first:last]
+        save(a * a[..., 3:], K.APP / "resources" / "kit" / f"{name}.png")
 
 
 def logo():

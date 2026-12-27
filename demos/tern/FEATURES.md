@@ -10,7 +10,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | E | Cut holes you can walk through. Machines mend them | The Breach | **In the story.** [How it works](#e-the-holes) |
 | F | Thick clouds of drifting specks that light colours and blasts throw about | Garden. Later Outside and Reactor | **In the story.** [How it works](#f-the-specks) |
 | G | Cameras that open doors and set traps far away | The Loop | **In the story.** [How it works](#g-the-cameras) |
-| C | The Petrel fills the window, and its shadow crosses the room | Star Deck | Open. That room's art has to shrink from 7.7 MB first |
+| C | The Petrel fills the window, and its shadow crosses the room | Star Deck | **In the story.** [How it works](#c-the-petrel) |
 | I | A helmet that shows the same place at another time | Garden | Open. Needs a test of how three sets of walls fit in memory |
 | D | A machine of liquid metal that falls apart and gathers again | Waterworks | Open. That level has only 0.1 MB left, so it may need another place |
 | J | A boss as large as the room | Reactor | Open |
@@ -113,6 +113,21 @@ The Loop's crew rooms repeat until you turn back. A screen by the door shows you
 | The level, played, debug build | 82 ms | 119 ms | 210 of 1,137 frames over 100 ms |
 
 It misses the goal of 100 ms. The slow views look across the watch room at both live screens, with the hall's machines behind them. Its pictures take 6.11 of the 6.8 MB at most.
+
+## C. The Petrel
+
+The Star Deck is a tall room with one side of glass, twelve squares wide. Two breakers roll the shutters up. The planet is behind them, and then the ship that should have fetched everyone slides past without stopping. Its shadow crosses the floor, the ring shudders, and cups and canisters lift off. Three flyers wake at the glass and are only shapes against the light.
+
+- **The ship is two flat pictures, not a model.** Its hull passes seven squares beyond the glass and its near racks four, so they slide over each other. Each is drawn in slanted upright strips, as far as the window shows it, so it has true perspective from anywhere in the room.
+- **Its shadow is worked out.** The sun comes in through each pane and lands on the floor. The part of it that the ship stands in front of is left out.
+- **Everything beyond the glass is copied to buffers** while the level loads. A picture's first use from a resource took up to 180 ms.
+
+| Cost | p50 | p95 | Longest |
+| --- | --- | --- | --- |
+| The level, camera held | 64 ms | 85 ms | 106 ms |
+| The level, played, debug build | 87 ms | 119 ms | 137 of 656 frames over 100 ms |
+
+The slow ones are the fight, with the ship still in view. Its pictures take 5.88 of the 6.8 MB.
 
 ## E. The holes
 

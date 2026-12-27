@@ -67,13 +67,13 @@ PPPPPPPPPPPPPPPPPP
         opening=film(
             15000,
             eyes=[(0, 1.45, 4.4, 158, 0), (5600, INTO), (15000, HERE)],
-            cues=[(0, space(5600)), (9000, shake()), (9000, sound("BOOM")), (9100, slide("yours", 0.2, 0.0, 800)), (9600, lamps(55, 60)), (9800, lamps(100, 60)), (10000, sound("POWER")), (10000, lamps(30, 500)), (10600, crew(4400)), (13000, caption("NIGHT 61", 2000))],
+            cues=[(0, space(5600)), (9000, shake()), (9000, sound("BOOM")), (9100, slide("yours", 0.2, 0.0, 800)), (9600, lamps(55, 60)), (9800, lamps(100, 60)), (10000, sound("POWER")), (10000, lamps(30, 500)), (10600, crew(4400)), (11800, speak("stores")), (13000, caption("NIGHT 61", 2000))],
         ),
         # Black, then one red lamp after the other. The last ones show who came in meanwhile.
         blackout=film(
             11400,
             eyes=[(0, HERE), (1500, HERE), (2400, 5.3, 10.2, 180, 0), (8600, 5.4, 9.9, 180, 0), (9200, 8.5, 10.7, 0, 0), (11400, 8.5, 10.7, 0, 0)],
-            cues=[(0, lamps(10, 60)), (0, sound("DEAD")), (100, shake()), (1000, stand("first", 5.6, 7.3, 0)), (1000, stand("second", 4.9, 5.4, 0)), *[(t, act) for n, t in enumerate((3300, 4300, 5300, 6300, 6300, 6300), 1) for act in (thing(f"red{n}", 1), sound("LOCKED"))], (6300, alarm(1)), (6300, lamps(20, 60)), (7300, sound("SERVO")), (7300, wake("second")), (9100, screen("STAY WHERE\nYOU ARE", 2200, "YOU HAVE AIR.")), (11400, listen(1))],
+            cues=[(0, lamps(10, 60)), (0, sound("DEAD")), (100, shake()), (1000, stand("first", 5.6, 7.3, 0)), (1000, stand("second", 4.9, 5.4, 0)), *[(t, act) for n, t in enumerate((3300, 4300, 5300, 6300, 6300, 6300), 1) for act in (thing(f"red{n}", 1), sound("LOCKED"))], (6300, alarm(1)), (6300, lamps(20, 60)), (7300, sound("SERVO")), (7300, wake("second")), (8900, speak("stay")), (9100, screen("STAY WHERE\nYOU ARE", 2200, "YOU HAVE AIR.")), (11400, listen(1))],
         ),
     ),
     script=[
@@ -84,6 +84,6 @@ PPPPPPPPPPPPPPPPPP
         when(enter(1, 4, 9, 8), wake("first"), needs=["power"]),
         # Somebody has put the power back.
         when(enter(12, 4, 15, 8), sound("POWER"), alarm(0), lamps(100, 900), *[thing(f"red{n}", 0) for n in range(1, 7)], needs=["power"]),
-        when(enter(13, 10, 14, 11), screen("NO POWER", 2600, "FUSE BY THE SHELVES"), sound("LOCKED"), unless=["power"]),
+        when(enter(13, 10, 14, 11), screen("NO POWER", 2600, "FUSE BY THE SHELVES"), sound("LOCKED"), speak("fuse"), unless=["power"]),
     ],
 )

@@ -58,7 +58,7 @@ PPPPPPPPPPPPPPPPPP
     ),
     gives=dict(cells=24),
     script=[
-        when(enter(1, 9, 4, 11), scene("steam")),
+        when(enter(1, 9, 4, 11), scene("steam"), speak("waterworks")),
         when(landed, scene("mended")),
         when(press("1"), prop("1", 1), sound("LOCKED"), mark("one"), scene("first")),
         when(press("2"), prop("2", 1), sound("LOCKED"), mark("two"), scene("second")),

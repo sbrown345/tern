@@ -22,6 +22,8 @@ const inCut = (kind: number, x: number, y: number) => kind < 0 && ((x % 1) - 0.5
 // In a square cut in half, all on its open side.
 const spotsIn = (kind: number) => (kind < 0 ? [[0.25, 0.25], [0.35, 0.1], [0.1, 0.35]].map(([x, y]) => [0.5 - x! * CUTS[-kind]![0]!, 0.5 - y! * CUTS[-kind]![1]!] as const) : SPOTS);
 const CRATE = 4, EDGE_SAMPLES = 3;
+// How far under the horizon Deck.mc paints the floor's far end itself.
+const FLOOR_FOG = 24;
 const MARK = 0xffff00ff, WORST = 12, MOST_WRONG_PART = 0.0005;
 
 interface Flight { west: number; east: number; foot: number; head: number; high: number }
@@ -216,6 +218,10 @@ class Depths {
       if (resolvePath(this.sim, "self.inWater", scope) === true) return ["a ceiling upside down", (_, v) => (v > 0 ? drop / v : Infinity)];
       const name = up ? "a ceiling" : Math.abs(eye.z - drop - number("view.world.level.raised")) < 0.01 ? "the raised floor" : "the low floor";
       return [name, (_, v) => (up ? (v < 0 ? drop / -v : Infinity) : v > 0 ? drop / v : Infinity)];
+    }
+    if (of === "Deck" && fn === "beyond") {
+      const glass = (u: number) => { const z = (number("self.mAt") - eye.y) / (eye.cos - u * eye.sin); return z > 0 ? z : Infinity; };
+      return ["the window", (u, v) => (v > 0 && v < (2 * FLOOR_FOG) / this.canvas!.h ? Math.min(eye.z / v, glass(u)) : glass(u))];
     }
     if (of === "Hall" && fn === "plain") return ["a ceiling", (_, v) => (v < 0 ? (number("view.world.level.raised") - eye.z) / -v : Infinity)];
     if (fn === "lean" || fn === "between") {

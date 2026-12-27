@@ -51,13 +51,15 @@ const FACES = 3.1;
 
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED }
-enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK }
+enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
 // The level whose opening has been seen, so that a second try starts at once.
 var told as Number = -1;
+// The lines that have been spoken, which aren't again if a level is tried again.
+var spoken as Array<Number> = [] as Array<Number>;
 // The gun's drums that the player has, from one level to the next.
 var owned as Array<Number> = [GUN, LAUNCHER] as Array<Number>;
 
@@ -72,6 +74,10 @@ class Story extends Script {
     var wordsMs as Number = 0;
     var caption as String = "";
     var captionFor as Number = 0;
+    // The line that is being spoken, for so many more ms, and one that is to be.
+    var line as Number = 0;
+    var lineFor as Number = 0;
+    var next as Number = -1;
     var spaceFor as Number = 0;
     var spaceMs as Number = 0;
     // The twelve lamps, which turn from green to amber over `crewMs`, if that isn't 0.
@@ -100,6 +106,7 @@ class Story extends Script {
     var rounds as Rounds?;
     var mends as Mends?;
     var outlook as Outlook?;
+    var deck as Deck?;
     // Machines that only a camera sees.
     var ghosts as Array<Monster> = [] as Array<Monster>;
     private var mPatrols as Array<Patrol> = [] as Array<Patrol>;
@@ -167,7 +174,9 @@ class Story extends Script {
         }
         from = mOptions[HAS_ROUNDS] as Array;
         if (from.size() > 0) { rounds = new Rounds(from); }
-        if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number); }
+        if (mOptions[HAS_OUTLOOK] as Number >= 0) { outlook = new Outlook(mOptions[HAS_OUTLOOK] as Number, mOptions[HAS_OUTLOOK_UP] as Float); }
+        from = mOptions[HAS_DECK] as Array;
+        if (from.size() > 0) { deck = new Deck(from as Array<Float>); }
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
         from = mOptions[HAS_PATROLS] as Array;
         for (var i = 0; i < from.size(); i++) { mPatrols.add(new Patrol(from[i] as Array)); }
@@ -289,6 +298,7 @@ class Story extends Script {
         wordsFor -= step;
         wordsMs += step;
         captionFor -= step;
+        lineFor -= step;
         spaceFor -= step;
         crewFor -= step;
         if (blinkMs >= 0) {
@@ -308,6 +318,7 @@ class Story extends Script {
         }
         if (mSlides.size() > 0) { glide(step, world); }
         if (gale != null) { (gale as Gale).advance(step, world); }
+        if (deck != null) { (deck as Deck).advance(step, world); }
         if (scene != null) {
             film(step, world);
             return;
@@ -665,6 +676,19 @@ class Story extends Script {
             falls = true;
             crewMs = 0;
             crewFor = LAMP_DROPS_MS + HULL_LAMPS * LAMP_FOLLOWS_MS;
+        } else if (what == DO_SHUTTERS) {
+            (deck as Deck).rise(one as Number);
+        } else if (what == DO_PETREL) {
+            (deck as Deck).pass();
+        } else if (what == DO_ADRIFT) {
+            (deck as Deck).lift();
+        } else if (what == DO_STAY) {
+            mHere = [one as Float, a[at + 2] as Float, a[at + 3] as Float, 0.0] as Array<Float>;
+        } else if (what == DO_SPEAK) {
+            if (spoken.indexOf(one) < 0) {
+                spoken.add(one as Number);
+                next = one as Number;
+            }
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
         }
@@ -778,7 +802,7 @@ class Story extends Script {
             var c = cues[mCue];
             var what = c[1] as Number;
             mCue++;
-            if (!short || what != DO_SOUND && what != DO_SHAKE && what != DO_SCREEN && what != DO_CAPTION && what != DO_CREW && what != DO_SPACE && what != DO_BLINK) { act(c, 1, world); }
+            if (!short || what != DO_SOUND && what != DO_SHAKE && what != DO_SCREEN && what != DO_CAPTION && what != DO_SPEAK && what != DO_CREW && what != DO_SPACE && what != DO_BLINK) { act(c, 1, world); }
         }
     }
 
@@ -836,6 +860,8 @@ class Story extends Script {
         while (mSlides.size() > 0) { glide((mSlides[0] as Array)[3] as Number, world); }
         wordsFor = 0;
         captionFor = 0;
+        lineFor = 0;
+        next = -1;
         spaceFor = 0;
         crewFor = 0;
         blinkMs = -1;

@@ -1,0 +1,30 @@
+<resources>
+<audios>
+    <audio id="SayStores" filename="stores.wav"/>
+    <audio id="SayStay" filename="stay.wav"/>
+    <audio id="SayFuse" filename="fuse.wav"/>
+    <audio id="SayGarden" filename="garden.wav"/>
+    <audio id="SayVines" filename="vines.wav"/>
+    <audio id="SayShip" filename="ship.wav"/>
+    <audio id="SayDonotopen" filename="donotopen.wav"/>
+    <audio id="SayDrain" filename="drain.wav"/>
+    <audio id="SayStill" filename="still.wav"/>
+    <audio id="SayGate" filename="gate.wav"/>
+    <audio id="SayWaterworks" filename="waterworks.wav"/>
+    <audio id="SayTram" filename="tram.wav"/>
+    <audio id="SayNohull" filename="nohull.wav"/>
+    <audio id="SayLoop" filename="loop.wav"/>
+    <audio id="SaySameroom" filename="sameroom.wav"/>
+    <audio id="SayGoback" filename="goback.wav"/>
+    <audio id="SayTwelve" filename="twelve.wav"/>
+    <audio id="SayHelmet" filename="helmet.wav"/>
+    <audio id="SayStardeck" filename="stardeck.wav"/>
+    <audio id="SayOnemore" filename="onemore.wav"/>
+    <audio id="SayPetrel" filename="petrel.wav"/>
+    <audio id="SayNotstopping" filename="notstopping.wav"/>
+    <audio id="SaySunlight" filename="sunlight.wav"/>
+    <audio id="SayBreach" filename="breach.wav"/>
+    <audio id="SayLastwall" filename="lastwall.wav"/>
+    <audio id="SayAlltwelve" filename="alltwelve.wav"/>
+</audios>
+</resources>

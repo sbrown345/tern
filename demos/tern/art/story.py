@@ -2,19 +2,21 @@
 
 A script is a list of rules: `when(event, *acts, needs=[...], unless=[...])`. Each runs once, the first time its event comes with all it `needs` done and nothing done that it is `unless`. Places are squares: x from the west, y from the south.
 """
+import json
 import math
 
 import plan as K
 
 # In the order of the enums in Story.mc.
 EVENTS = ["start", "enter", "press", "shot", "broke", "killed", "took", "landed", "arrived", "done", "round", "faces", "mended"]
-ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst"]
+ACTS = ["done", "prop", "thing", "lamps", "scene", "screen", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "caption", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak"]
 CUES = ["EMPTY", "DOOR", "SPIT", "SHOT", "PAIN", "LOCKED", "SWAP", "PICKUP", "KILL", "HURT", "ROCKETS", "KEY", "POWER", "LAUNCH", "BOOM", "CLEAR", "DEAD", "DRIP", "FALLS", "HEART", "STOMP", "SERVO"]
 # What the big machine does: it stands with its lamp out, turns its head, isn't there, walks while its lamp isn't in view, or walks.
 GIANT = ["asleep", "gazes", "gone", "stalks", "hunts"]
 ITEMS = ["health", "cells", "key", "charges"]
 DRUMS = ["bolts", "charges", "arc", "rivets", "flares", "linker"]
 HERE = None
+LINES = [*json.loads((K.APP / "voice" / "lines.json").read_text())]
 
 
 def when(event, *acts, needs=(), unless=()):
@@ -75,7 +77,7 @@ def act(name):
     return lambda *args: (name, *args)
 
 
-mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst"))
+mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak"))
 
 
 def screen(words, ms, hint=""):
@@ -215,7 +217,7 @@ def story(level, props, doors):
             args = [number(group_names, args[0], "group"), *args[1:]]
         elif name == "stand":
             args = [number(group_names, args[0], "group"), float(args[1]), float(args[2]), args[3]]
-        elif name == "gale":
+        elif name in ("gale", "stay"):
             args = [*map(float, args)]
         elif name == "open":
             args = [doors.index(args[0])]
@@ -227,6 +229,8 @@ def story(level, props, doors):
             args = [GIANT.index(args[0]), *map(float, args[1:] or (0, 0))]
         elif name == "sound":
             args = [CUES.index(args[0])]
+        elif name == "speak":
+            args = [LINES.index(args[0])]
         elif name == "screen":
             screens.append(args[:2])
             args = [len(screens) - 1, args[2]]
@@ -247,4 +251,4 @@ def story(level, props, doors):
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
             [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
-             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1)]]
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))]]]

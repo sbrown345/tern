@@ -22,6 +22,8 @@ class Sound {
     private var mLast as Number = CUE_NONE;
     private var mAt as Number = 0;
     private var mQuietAt as Number = 0;
+    // The watch plays one sound at a time. Until then that is speech, which only the player's end cuts off.
+    private var mSpeaksUntil as Number = 0;
 
     function initialize() {
         var saved = Application.Storage.getValue(SOUND_KEY);
@@ -56,9 +58,15 @@ class Sound {
 
     function play(cue as Number) as Void {
         var clips = mClips;
-        if (clips == null || (cue < mLast && System.getTimer() - mAt < CUE_HOLD_MS)) { return; }
+        if (clips == null || System.getTimer() < mSpeaksUntil && cue != CUE_DEAD || (cue < mLast && System.getTimer() - mAt < CUE_HOLD_MS)) { return; }
         mLast = cue;
         start(clips[cue], LONGEST_CUE_MS);
+    }
+
+    function speak(line as ResourceId, lasts as Number) as Void {
+        if (mClips == null || !on) { return; }
+        start(WatchUi.loadResource(line) as Audio.AudioResource, lasts);
+        mSpeaksUntil = mAt + lasts;
     }
 
     private function start(clip as Audio.AudioResource, lasts as Number) as Void {

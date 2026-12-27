@@ -39,15 +39,15 @@ PPPPPPPPWPWPPPPPPP
         torn=film(
             13000,
             eyes=[(0, 9.5, 7.8, 0, 0), (3400, 9.5, 7.9, 0, 0), (4600, 9.4, 8.8, 352, 0), (5500, 9.5, 10.2, 7, 0), (6200, 9.5, 11.6, 0, 0), (13000, 9.5, 11.6, 0, 0)],
-            cues=[(0, screen("", 0)), (0, shake()), (0, flicker(2600)), (100, ghost("late", 0)), *[(100, thing(f"can{n}", 1)) for n in range(5)], *[(t, burst(x, 11)) for t, x in ((0, 9), (450, 8), (750, 10), (1100, 7), (1400, 11))], (300, gale(9.5, 12.7)), (1900, fall()), (1900, sound("DEAD")), (3300, lamps(20, 1500)), (6000, blink(200, 500, 500)), (6350, space(6650)), (8200, caption("ALL TWELVE", 2600)), (13000, leave())],
+            cues=[(0, screen("", 0)), (0, shake()), (0, flicker(2600)), (100, ghost("late", 0)), *[(100, thing(f"can{n}", 1)) for n in range(5)], *[(t, burst(x, 11)) for t, x in ((0, 9), (450, 8), (750, 10), (1100, 7), (1400, 11))], (300, gale(9.5, 12.7)), (1900, fall()), (1900, sound("DEAD")), (3300, lamps(20, 1500)), (6000, blink(200, 500, 500)), (6350, space(6650)), (8200, speak("alltwelve")), (13000, leave())],
         ),
     ),
     script=[
-        when(start, scene("opening"), ghost("late", 1), screen("NO WAY\nTHROUGH", 2600, "CUT THE CRACKED WALLS")),
+        when(start, scene("opening"), ghost("late", 1), speak("breach"), screen("NO WAY\nTHROUGH", 2600, "CUT THE CRACKED WALLS")),
         when(enter(5, 1, 12, 6), wake("scout")),
         when(enter(5, 8, 12, 10), rush("guards", 5), wake("wings"), wake("guards")),
         *[when(broke(x, 11), mark("torn")) for x in range(7, 12)],
         when(done("torn"), scene("torn")),
-        when(killed("guards"), mark("clear"), screen("LAST WALL", 2600, "THE SLEEPERS ARE BEHIND IT")),
+        when(killed("guards"), mark("clear"), screen("LAST WALL", 2600, "THE SLEEPERS ARE BEHIND IT"), speak("lastwall")),
     ],
 )

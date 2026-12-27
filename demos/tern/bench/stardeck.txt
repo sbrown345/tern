@@ -1,0 +1,25 @@
+skip
+wait 300
+to 8.5 3.5
+to 8.5 5.5
+to 4.5 7.5
+to 3.4 9.5
+to 2.8 9.5
+face 270
+press 1 9
+wait 300
+to 3.5 9.5
+to 4.5 7.4
+to 13.4 7.4
+to 14.4 9.5
+to 15.4 9.5
+face 90
+press 16 9
+wait 12200
+fight
+to 10.5 6.5
+fight
+to 13.5 6.5
+fight
+to 14.6 6.5
+to 16.2 6.5

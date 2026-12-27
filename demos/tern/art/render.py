@@ -15,9 +15,12 @@ if what == "props":
     import things
     things.main(props.JOBS, names)
 elif what == "tiles":
+    import deck
     import lining
     import parts
-    lining.tiles(parts.RAW)
+    for of in (deck, lining):
+        if not names or of.__name__ in names:
+            of.tiles(parts.RAW)
 else:
     import look
     import parts

@@ -24,25 +24,27 @@ PROPS = ["fuse1", "fuse0", "screen", "air1", "air0", "valve1", "valve0", "button
 HIGH = ["upper", "footing", "flight", "rail", "panels"]
 # What goes on over a wall in a hall that is 3.5 squares high, where some rooms have a low ceiling.
 LOFTS = ["loft", "lofts", "loftribs", "loftwin", "racks", "hallwalls", "hallracks"]
-STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural")}
+STACKS = {"panel": ("hallwalls", "loft"), "shelves": ("hallracks", "racks"), "green": ("hallgreen", "mural"), "deck": ("halldeck", "deckup")}
 TRAIN = ["cabside", "cabnose", "cabback"]
 # The Garden's: plants and painted sky.
 GARDEN = ["green", "greens", "mural", "murals", "hallgreen", "planter", "vines1", "vines0", "sunlamp"]
 # The Loop's: crew rooms, and a room of screens.
 WATCH = ["watcha", "watchb", "live1", "live0", "watchup", "watchclue", "bunk", "locker", "table"]
+# The Star Deck's: finished walls, and a window that takes up one side of the room. Its squares go by turns, as a post stands between every two.
+STARDECK = ["deck", "deckup", "halldeck", "deckrib", "deckribup", "deckpipe", "deckpipeup", "glassl", "glasslup", "glassr", "glassrup", "deckswitch1", "deckswitch0"]
 # What the torch lights, and nothing else can.
 CELLAR, HALL = ["drain", "drainpipe", "draingate", "drains", "drainpatch", "drainway", "wheel1", "wheel0"], []
 DERIVED = {"chasm": "footing"}
-NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + [*DERIVED]
-SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")))
+NAMES = [*dict.fromkeys(PARTS.values())] + PROPS + HIGH + TRAIN + CELLAR + LOFTS + GARDEN + WATCH + STARDECK + [*DERIVED]
+SLIGHT = ("panels", "upper", "chasm", "arrow", "way", "space", "mended", "drains", "drainpatch", "drainway", "wheel1", "wheel0", *PROPS, *LOFTS, *(p for p in GARDEN if p != "planter"), *(p for p in WATCH if p not in ("bunk", "locker", "table")), *(p for p in STARDECK if p not in ("deck", "deckrib", "glassl", "glassr")))
 PAIRS = {"panel": ("panels", 2), "loft": ("lofts", 2), "green": ("greens", 2), "mural": ("murals", 2), "drain": ("drains", 2)}
 CLIFFS = {}
 LONG = ()
 DRAWN = ("rail",)
-OPEN = ("rail", "flight")
+OPEN = ("rail", "flight", "glassl", "glasslup", "glassr", "glassrup")
 WAGON = TRAIN
 ICON = "door"
-HEIGHTS.update({"crate": EYE, "planter": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "hallgreen": 3.5, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
+HEIGHTS.update({"crate": EYE, "planter": EYE, "table": EYE, "watchup": 2.0, "watchclue": 2.0, "mural": 2.0, "murals": 2.0, "hallgreen": 3.5, "halldeck": 3.5, **{p: 2.0 for p in STARDECK if p.endswith("up")}, "upper": 1.0, **{p: 3.5 if "hall" in p else 2.0 for p in LOFTS}, "footing": 1.0, "flight": 1.0, "rail": 1.45, "chasm": 1.0, **{p: 1.36 for p in TRAIN}})
 
 # The names that the engine draws come first, then Tern's own, then those that only some levels load. What has a model needs no picture here, and gets a tiny one.
 SPRITES = [(["drone0", "drone1"], 8), (["brute0", "brute1", "brute2"], 8), (["warden0", "warden1"], 8), (["health"], 8), (["ammo"], 8), (["key"], 8), (["barrel"], 8), (["gun"], 8), (["rockets"], 8), (["launcher0", "launcher1"], 8),
@@ -99,9 +101,9 @@ MODEL_OF = {"d": "flyer", "b": "heavy", "o": "canister", "h": "medkit", "a": "ce
 EYES = "eye0"
 UNLIT = 0xE0D2BE
 
-LAMP = {"sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0])}
+LAMP = {"sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0]), "planet": ([0.62, 0.80, 1.04], [0.7, 0.85, 1.0])}
 ROUND_LAMPS = True
-RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH)]
+RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK)]
 RAIL_COLOUR = 0x40444C
 SELF_LIT = {"watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62)}
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]
@@ -110,7 +112,7 @@ WOODEN_HATCH = False
 TELLS = True
 PACKED = True
 
-LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "breach", "workshop", "trial")]
+LEVELS = [importlib.import_module(name).LEVEL for name in ("stores", "garden", "drain", "waterworks", "tram", "loop", "stardeck", "breach", "workshop", "trial")]
 
 
 def tag(n):
@@ -119,10 +121,13 @@ def tag(n):
 
 def paving(kind, p, xx, yy, noise):
     """Checker plate on the floors, panels with cut-off corners on the ceilings. Those of The Drain are renders."""
-    if kind in ("flags", "vaulting"):
+    renders = {"flags": "drainfloor", "vaulting": "drainceiling", "deckfloor": "deckfloor", "deckceiling": "deckceiling"}.get(kind)
+    if renders:
         from PIL import Image
-        names = [OUT / "raw" / f"drain{'floor' if kind == 'flags' else 'ceiling'}-{i}.png" for i in range(3)]
-        return [np.asarray(Image.open(n).convert("RGB").resize((p, p), Image.LANCZOS)) / 255 * 1.25 for n in names]
+        out = [np.asarray(Image.open(OUT / "raw" / f"{renders}-{i}.png").convert("RGB").resize((p, p), Image.LANCZOS)) / 255 * 1.25 for i in range(3)]
+        # What is finer than these few pixels turns to specks from afar.
+        return [a + (a.mean((0, 1)) - a) * 0.5 for a in out] if kind.startswith("deck") else out
+    kind = kind.removeprefix("deck")
     out = []
     edge = np.minimum.reduce([xx, yy, 1 - xx, 1 - yy])
     for _ in range(3):

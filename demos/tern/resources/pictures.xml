@@ -1,6 +1,8 @@
 <resources>
 <drawables>
     <bitmap id="Outside" filename="kit/outside.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="PetrelFar" filename="kit/petrelfar.png" dithering="none" automaticPalette="false"/>
+    <bitmap id="PetrelNear" filename="kit/petrelnear.png" dithering="none" automaticPalette="false"/>
     <bitmap id="Planet" filename="kit/planet.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Logo" filename="kit/logo.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="MeshBench" filename="kit/mesh-bench.png" dithering="none" automaticPalette="false"/>

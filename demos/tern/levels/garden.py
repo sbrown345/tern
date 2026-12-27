@@ -46,13 +46,14 @@ BBSSSBBBBBBBBBBBBB
     scenes=dict(
         # The vines let go once both lamps are on them. Then the Keeper puts the lamps and the sky out, and something moves among the stars.
         gate=film(12600, [(0, 9.5, 9.4, 0, 0), (2400, 9.5, 9.7, 0, 0), (4600, 9.5, 11.0, 0, 0), (12600, 9.5, 11.05, 0, 0)],
-                  [(1700, prop("9", 1)), (1700, sound("SERVO")), (4600, beam(-1)), (4600, lamps(30, 500)), (4600, sound("DEAD")), (5200, thing("ship", 1)), (5200, slide("ship", 0.4, 0.06, 5000)), (9900, sound("LOCKED")), (9900, screen("DO NOT\nOPEN", 2600, "THE DRAIN LEADS ON")), (10300, thing("ship", 0)), (12500, lamps(60, 900)), (12500, open_((11, 3)))]),
+                  [(1700, prop("9", 1)), (1700, sound("SERVO")), (4600, beam(-1)), (4600, lamps(30, 500)), (4600, sound("DEAD")), (5200, thing("ship", 1)), (5200, slide("ship", 0.4, 0.06, 5000)), (6000, speak("ship")), (9900, sound("LOCKED")), (9900, speak("donotopen")), (9900, screen("DO NOT\nOPEN", 2600, "THE DRAIN LEADS ON")), (10300, thing("ship", 0)), (12500, lamps(60, 900)), (12500, open_((11, 3)))]),
         # Cuts, as nobody can see from over the lake.
         turn1=film(2800, [(0, 7.4, 4.6, 2, 0), (2800, 7.4, 4.6, 12, 0)], [(500, beam(0)), (500, sound("SERVO"))]),
         turn2=film(2800, [(0, 11.6, 4.6, 358, 0), (2800, 11.6, 4.6, 348, 0)], [(500, beam(1)), (500, sound("SERVO"))]),
     ),
     script=[
-        when(enter(8, 10, 10, 11), screen("GATE\nOVERGROWN", 2800, "TURN BOTH LAMPS"), unless=["both"]),
+        when(start, scene("opening"), speak("garden")),
+        when(enter(8, 10, 10, 11), screen("GATE\nOVERGROWN", 2800, "TURN BOTH LAMPS"), speak("vines"), unless=["both"]),
         when(press("1"), mark("one"), scene("turn1")),
         when(press("2"), mark("two"), scene("turn2")),
         when(done("two"), mark("both"), needs=["one"]),

@@ -36,14 +36,14 @@ PPPPPPPPPPPPPPPPPP
         flares=dict(at=(14.5, 8.5, 0.24), sprite="charges", facing=40, glow=1.3),
     ),
     script=[
-        when(start, scene("opening"), listen(0)),
+        when(start, scene("opening"), listen(0), speak("drain")),
         when(enter(5, 3, 6, 6), scene("machine")),
         when(enter(13, 8, 14, 8), drum("flares"), thing("flares", 0)),
         # Nobody sees it go.
-        when(enter(15, 8, 16, 8), gaze("gone"), prop("2", 1), thing("warm", 1), sound("LOCKED"), screen("GATE SHUT", 3200, "WHEEL AT THE INLET"), mark("shut")),
+        when(enter(15, 8, 16, 8), gaze("gone"), prop("2", 1), thing("warm", 1), sound("LOCKED"), screen("GATE SHUT", 3200, "WHEEL AT THE INLET"), speak("gate"), mark("shut")),
         when(enter(11, 9, 12, 11), scene("gone"), needs=SHUT, unless=TURNED),
         # It comes down in the corner behind them.
-        when(enter(5, 3, 8, 10), gaze("stalks", 10.4, 10.4), sound("STOMP"), shake(), say("DON'T LOOK AWAY"), needs=SHUT, unless=TURNED),
+        when(enter(5, 3, 8, 10), gaze("stalks", 10.4, 10.4), sound("STOMP"), shake(), say("DON'T LOOK AWAY"), speak("still"), needs=SHUT, unless=TURNED),
         when(press("1"), say("IT WON'T TURN YET"), sound("LOCKED"), unless=SHUT),
         when(press("1"), prop("1", 1), open_((16, 7)), mark("turned"), scene("behind"), needs=SHUT),
         when(enter(5, 3, 6, 5), say("SHOOT ITS LAMP"), needs=TURNED),
