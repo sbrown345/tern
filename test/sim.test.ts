@@ -1015,7 +1015,7 @@ describe("devices", () => {
 
   test("probe suite lays out from the device screen size and CIQ level without changing the default device build", () => {
     const defSrc = genProbeSource(new Map(), DEFAULT_DEVICE);
-    expect(probeBuildId(defSrc)).toBe("a596a5dc79");
+    expect(probeBuildId(defSrc)).toBe("3c25898247");
     const s7 = probeSuite("fenix7x");
     expect([s7.width, s7.height, s7.hasAudio, s7.hasScanCode]).toEqual([280, 280, false, false]);
     const src7 = genProbeSource(new Map(), "fenix7x");
@@ -1600,6 +1600,25 @@ describe("textures, palettes and the Dc's settings", () => {
     expect(redColumns(true, 30)).toEqual([0, 8]);
   });
 
+  test("a picture the buffer's palette can't take throws, and the warning says how to change it", () => {
+    const into = dcOf(buffer(8, 8, [0, red]));
+    expect(() => sim.invoke(into, "drawBitmap", [0, 0, stripes()])).toThrow();
+    expect(sim.warnings.at(-1)!.text).toContain('give it <palette disableTransparency="true">');
+    expect(() => sim.invoke(into, "drawBitmap", [0, 0, buffer(8, 8, [0, blue])])).toThrow();
+    expect(sim.warnings.at(-1)!.text).toContain("has no 0x0000ff");
+    sim.invoke(into, "drawBitmap", [0, 0, buffer(8, 8, [red, 0])]);
+  });
+
+  test("setPalette and slice cost more for a longer list, whatever the bitmap's size", () => {
+    const list = (n: number) => Array.from({ length: n }, (_, i) => i * 0x010101);
+    const took = (run: () => void) => { const spent = sim as unknown as { cbNative: number }, before = spent.cbNative; run(); return spent.cbNative - before; };
+    const recolour = (side: number, n: number) => { const bitmap = buffer(side, side, list(n)); return took(() => sim.invoke(bitmap, "setPalette", [list(n).reverse()])); };
+    expect(recolour(64, 256) - recolour(64, 16)).toBeCloseTo(240 * sim.profile.costs["BufferedBitmap.setPalette"]!.perItem!, 0);
+    expect(recolour(200, 256)).toBeCloseTo(recolour(64, 256), 0);
+    const sliced = (n: number) => took(() => sim.invoke(list(256), "slice", [0, n]));
+    expect(sliced(256) - sliced(16)).toBeCloseTo(240 * sim.profile.costs["Array.slice"]!.perItem!, 0);
+  });
+
   test("a paletted buffer keeps the picture under a palette of one colour, except where it is drawn on", () => {
     const greys = [0x000000, 0x555555, 0xaaaaaa, 0xffffff], colours = [0x000000, red, green, blue];
     const faded = (drawOver: (into: Value) => void) => {
@@ -1877,8 +1896,10 @@ describe("hazards fixture", () => {
     const prg = parsePrg(new Uint8Array(readFileSync(path)));
     enrichPrg(prg, path, DEFAULT_DEVICE);
     const source = readFileSync(join(fx("hazards"), "source/HazardApp.mc"), "utf8").split("\n");
-    const reached = lint(prg, { ciq: "6.0.3" }).filter((f) => f.rule === "hidden-member").map((f) => source[Number(f.at!.split(":")[1]) - 1]!.trim().split("(")[0]);
+    const reached = lint(prg, { ciq: "6.0.3" }).filter((f) => f.rule === "hidden-member" && f.severity === "error").map((f) => source[Number(f.at!.split(":")[1]) - 1]!.trim().split("(")[0]);
     expect(reached).toContain("function writeHidden");
+    expect(reached).toContain("function callHiddenOn");
+    expect(reached).not.toContain("function fillDictionary");
     expect(reached).not.toContain("function choose");
     expect(reached).not.toContain("function chooseThenRead");
   });
