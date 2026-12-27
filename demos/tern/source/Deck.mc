@@ -151,8 +151,14 @@ class Deck {
 
     // What is beyond the glass, before any wall: the sky, the ship, then the shutters over both.
     function beyond(dc as Graphics.Dc, made as Walls, sky as Outlook) as Void {
-        dc.setColor(0x000000, 0x000000);
-        dc.fillRectangle(0, 0, dc.getWidth(), dc.getHeight());
+        if (open > 0) {
+            sky.draw(dc, made);
+            if (mDawn != null) { (mDawn as Dawn).draw(dc, sky.left, sky.top); }
+            if (mShipMs >= 0 && made.y < mAt) {
+                layer(dc, made, mShip[0], SHIP_PIECE, nose(), mAt + SHIP_FAR);
+                layer(dc, made, mShip[1], RACKS_PIECE, nose() + RACKS_FROM, mAt + SHIP_NEAR);
+            }
+        }
         // The window's two ends, or as much of them as is ahead.
         var dy = mAt - made.y;
         var x0 = mWest - made.x;
@@ -177,8 +183,6 @@ class Deck {
         var right = made.middle + (x1 * made.cos - dy * made.sin) * far;
         var eye = made.eye;
         var level = made.horizon;
-        var foot = PANE_SILL + (PANE_HEAD - PANE_SILL) * open;
-        if (open > 0) { out(dc, made, sky, left, right, eye - foot, near > far ? near : far); }
         // The sill's panels have gaps between them, and the floor's pictures don't end quite where the wall does.
         dc.setFill(0xFF000000 | SLAT_LINE);
         var up = eye - PANE_SILL + 0.03;
@@ -189,6 +193,7 @@ class Deck {
         if (left > 0) { dc.fillRectangle(0, level, left, FLOOR_FOG); }
         if (right < 2 * made.middle) { dc.fillRectangle(right, level, 2 * made.middle - right, FLOOR_FOG); }
         if (open >= 1) { return; }
+        var foot = PANE_SILL + (PANE_HEAD - PANE_SILL) * open;
         dc.setFill(0xFF000000 | SLAT_COLOUR);
         up = eye - PANE_HEAD;
         under = eye - foot;
@@ -199,26 +204,6 @@ class Deck {
         dc.setColor(SLAT_EDGE, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(left, level + under * near, right, level + under * far);
         dc.setPenWidth(1);
-    }
-
-    // The sky and the ship, only where the glass can show them: its sides, how far its top is under the eye, and the scale of its nearer end.
-    private function out(dc as Graphics.Dc, made as Walls, sky as Outlook, left as Float, right as Float, up as Float, scale as Float) as Void {
-        var wide = dc.getWidth();
-        if (left < 0) { left = 0.0; }
-        if (right > wide) { right = wide.toFloat(); }
-        var top = made.horizon + up * scale;
-        if (top < 0) { top = 0.0; }
-        var foot = made.horizon + (made.eye - PANE_SILL) * scale;
-        if (foot > dc.getHeight()) { foot = dc.getHeight().toFloat(); }
-        if (right <= left || foot <= top) { return; }
-        dc.setClip(left, top, right - left + 1, foot - top + 1);
-        sky.draw(dc, made);
-        if (mDawn != null) { (mDawn as Dawn).draw(dc, sky.left, sky.top); }
-        if (mShipMs >= 0 && made.y < mAt) {
-            layer(dc, made, mShip[0], SHIP_PIECE, nose(), mAt + SHIP_FAR);
-            layer(dc, made, mShip[1], RACKS_PIECE, nose() + RACKS_FROM, mAt + SHIP_NEAR);
-        }
-        dc.clearClip();
     }
 
     // One of the ship's pictures, in upright strips as each is nearer or farther than the next.
