@@ -20,16 +20,6 @@ const BOLT_LEAST_MS = 240;
 const BOLT_MORE_MS = 700;
 const BOLT_COLOURS = [0x2A3050, 0x7078B0, 0xE0E4FF, 0x101428, 0x30365C, 0x7078A8] as Array<Number>;
 
-// A picture of numbers from 0 to 255, which setPalette gives their colours.
-function numbered(id as ResourceId) as Graphics.BufferedBitmap {
-    var numbers = [] as Array<Number>;
-    for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | ((i >> 2) & 7) << 13 | (i & 3) << 6); }
-    var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
-    var made = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
-    made.getDc().drawBitmap(0, 0, picture);
-    return made;
-}
-
 // The night over the planet, with its storms and its polar lights, until the sun comes up. At its last step the planet is as Outlook has it.
 (:extendedCode)
 class Dawn {

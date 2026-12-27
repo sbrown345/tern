@@ -12,6 +12,16 @@ const SMALL = 2;
 const SMALL_MOST = 4;
 const MIDDLE = 1;
 
+// A picture of numbers up to 255, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
+function numbered(id as ResourceId) as Graphics.BufferedBitmap {
+    var numbers = [] as Array<Number>;
+    for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
+    var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+    var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
+    out.getDc().drawBitmap(0, 0, picture);
+    return out;
+}
+
 // The pictures one level needs, in buffers, which the watch draws several times faster than resources.
 class Kit {
     // By size, then part, then slant. The largest are whole sheets of seven slants, as rows are padded to 64 bytes and a sheet wastes less.
@@ -172,16 +182,6 @@ class Kit {
 
     private function whole(id as ResourceId) as Graphics.BufferedBitmap {
         return copied(id, Graphics.ALPHA_BLENDING_PARTIAL);
-    }
-
-    // A picture of numbers up to 255, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
-    function numbered(id as ResourceId) as Graphics.BufferedBitmap {
-        var numbers = [] as Array<Number>;
-        for (var i = 0; i < 256; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
-        var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
-        var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
-        out.getDc().drawBitmap(0, 0, picture);
-        return out;
     }
 
     private function copied(id as ResourceId, edges as Graphics.AlphaBlending) as Graphics.BufferedBitmap {
