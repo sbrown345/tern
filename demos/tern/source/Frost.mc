@@ -58,7 +58,7 @@ class Frost {
             mEdge.add(FROST_EDGE);
             mClear.add(Graphics.COLOR_TRANSPARENT);
         }
-        mPlate = Graphics.createBufferedBitmap({:width => mWide, :height => mTall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        mPlate = $.buffer({:width => mWide, :height => mTall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         mLook = {:bitmapX => 0, :bitmapY => mCut, :bitmapWidth => 0, :bitmapHeight => mTall - mCut, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
     }
 

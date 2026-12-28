@@ -49,7 +49,7 @@ class Pilot {
     }
 
     private function log(what as String) as Void {
-        System.println("D " + (mLevel + 1) + " " + what + " " + System.getSystemStats().usedMemory / 1024 + " KB");
+        System.println("D " + (mLevel + 1) + " " + what + " " + System.getSystemStats().usedMemory / 1024 + " KB, room " + $.roomInKb() + " KB, refused " + refusals);
     }
 
     // Called before each frame. Returns whether it has chosen something that begins or leaves a level, which takes a callback of its own, as a press does.
@@ -75,6 +75,12 @@ class Pilot {
         }
         if (mStage != PILOT_PLAYS) {
             return visit(now);
+        }
+        if (view.at == AT_TITLE) {
+            log("gave up in move " + mMoves);
+            forget();
+            onward();
+            return true;
         }
         if (view.at == AT_DEAD) {
             fail("died");
@@ -155,11 +161,16 @@ class Pilot {
             mView.begin(mLevel, false);
             return;
         }
+        onward();
+    }
+
+    private function onward() as Void {
         mAgain = false;
         mView.safe = false;
         if (mLevel + 1 < listed() - OFF_STORY) {
+            var n = mLevel + 1;
             mLevel = -1;
-            mView.begin(mView.number + 1, false);
+            mView.begin(n, false);
         } else {
             finish();
         }

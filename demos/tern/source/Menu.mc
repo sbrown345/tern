@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP, ROW_FILM }
 (:debug)
 const DEBUGS = true;
 (:release)
@@ -48,7 +48,7 @@ class Menu {
     }
 
     function debug() as Void {
-        mRows = [ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT] as Array<Number>;
+        mRows = [ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_FILM] as Array<Number>;
         debugs = true;
         pick = 0;
     }
@@ -134,6 +134,7 @@ class Menu {
         if (what == ROW_TIMES) { return view.times ? "Frame times on" : "Frame times off"; }
         if (what == ROW_SAFE) { return view.safe ? "No harm on" : "No harm off"; }
         if (what == ROW_MAP) { return "Map"; }
+        if (what == ROW_FILM) { return "Ending"; }
         if (what == ROW_DEMO) { return view.flown ? "Demo done" : "Demo"; }
         if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "Debug" : what == ROW_FILL ? "Fill up" : "Next level"; }
         return what == ROW_PLAY ? "Play" : what == ROW_GO_ON ? "Go on" : what == ROW_LEVELS ? "Levels" : what == ROW_AGAIN ? "Start again" : "Exit to title";
@@ -155,6 +156,7 @@ class MenuControls extends Controls {
             if (key != WatchUi.KEY_ESC) { (mGame.pilot as Pilot).stop(); }
             return key != WatchUi.KEY_ESC;
         }
+        if (key != WatchUi.KEY_ESC && mGame.deaf()) { return true; }
         // onBack comes next, and must find the opening uncut.
         if (key == WatchUi.KEY_ESC && mGame.loads()) { return false; }
         if (mGame.rushes()) {
@@ -169,6 +171,7 @@ class MenuControls extends Controls {
     function onBack() as Boolean {
         if (mGame.pilot != null) {
             (mGame.pilot as Pilot).stop();
+            mGame.quits();
             return true;
         }
         if (mGame.quits()) { return true; }
@@ -203,6 +206,7 @@ class MenuControls extends Controls {
 
     function onDrag(event as WatchUi.DragEvent) as Boolean {
         if (mGame.pilot != null) { return true; }
+        if (event.getType() == WatchUi.DRAG_TYPE_START) { mGame.slides(); }
         if (mGame.wipes()) {
             mGame.rub(event.getType() == WatchUi.DRAG_TYPE_STOP ? null : event.getCoordinates());
             return true;
@@ -214,8 +218,9 @@ class MenuControls extends Controls {
         if (mGame.pilot != null) { return true; }
         if (!mGame.chooses()) { return Controls.onSelectable(event); }
         var zone = event.getInstance();
+        if (zone.getState() == :stateHighlighted) { mGame.lands(); }
         // It says so only of a finger that lifts where it landed.
-        if (zone.getState() == :stateSelected) { mGame.tap((zone.identifier as String).toNumber()); }
+        if (zone.getState() == :stateSelected && !mGame.misses()) { mGame.tap((zone.identifier as String).toNumber()); }
         return true;
     }
 
@@ -224,6 +229,7 @@ class MenuControls extends Controls {
         if (mGame.rushes() || mGame.wipes()) { return true; }
         if (!mGame.chooses()) { return Controls.onSwipe(event); }
         var way = event.getDirection();
+        if (mGame.misses() && way != WatchUi.SWIPE_RIGHT) { return true; }
         if (way == WatchUi.SWIPE_LEFT && mGame.menu.saves) {
             mGame.scrap();
             return true;

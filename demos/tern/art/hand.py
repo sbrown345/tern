@@ -8,6 +8,7 @@ from scipy.ndimage import gaussian_filter
 import letters
 import horizon
 import plan as K
+import reel
 
 # The planet from a window: how many pixels of it, and how many times as wide all of it would be.
 PLANET_WIDE, PLANET_TALL, PLANET_PART = 520, 300, 1.55
@@ -213,8 +214,8 @@ def farewell():
     """What the end's film shows: each pose of Tern and the Petrel cut out, the window it is seen by, the player's own capsule and the frost that comes last."""
     kit = K.APP / "resources" / "farewell"
     kit.mkdir(exist_ok=True)
-    raw, rows, tables = K.OUT / "raw", [], {}
-    for name, id in (("tern", "FarTern"), ("petrelcomes", "FarShip")):
+    raw, tables = K.OUT / "raw", {}
+    for name in ("tern", "petrelcomes"):
         lamps, table = json.loads((raw / f"{name}.json").read_text()), []
         for i, at in enumerate(lamps):
             a = np.asarray(Image.open(raw / f"{name}-{i:02d}.png").convert("RGBA")).astype(np.float32) / 255
@@ -225,7 +226,6 @@ def farewell():
                 a = np.asarray(Image.fromarray((np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]) * 255).astype(np.uint8)).resize((round(a.shape[1] * grain), round(a.shape[0] * grain)), Image.LANCZOS)).astype(np.float32) / 255
                 a[..., :3] /= np.maximum(a[..., 3:], 1e-3)
             save(a, kit / f"{name}{i}.png")
-            rows.append((f"{id}{i}", f"{name}{i}"))
             table.append([float(left), float(top), round(float(grain), 4), *(round(k * FILMED, 1) for spot in at for k in spot)])
         tables[name] = table
     own = Image.open(raw / "own13.png").convert("RGB").resize((FILMED, FILMED), Image.LANCZOS)
@@ -235,10 +235,7 @@ def farewell():
     c = np.linspace(-1, 1, frost.shape[0])
     frost[..., 3] *= np.clip((np.hypot(*np.meshgrid(c, c)) - 0.42) / 0.45, 0, 1) ** 1.2
     save(frost, kit / "rim.png")
-    rows += [("FarOwn", "own"), ("FarPort", "port"), ("FarRim", "rim")]
-    (kit / "farewell.xml").write_text("<resources>\n<drawables>\n" + "\n".join(f'    <bitmap id="{id}" filename="{file}.png" dithering="none" automaticPalette="false" packingFormat="png"/>' for id, file in rows) + "\n</drawables>\n<jsonData id=\"FarPoses\" filename=\"poses.json\"/>\n</resources>\n")
     (kit / "poses.json").write_text(json.dumps([tables["tern"], tables["petrelcomes"]], separators=(",", ":")))
-    listed = lambda id, many: ", ".join(f"Rez.Drawables.{id}{i}" for i in range(many))
     (K.APP / "source" / "Farewell.mc").write_text(f"""// Written by art/hand.py.
 import Toybox.Lang;
 
@@ -247,14 +244,8 @@ const FILMED = {FILMED}.0;
 // How much farther off, or nearer, each pose is than the one before.
 const TERN_GROWS = 1.085;
 const SHIP_NEARS = 1.098;
-function ternPoses() as Array<ResourceId> {{
-    return [{listed("FarTern", len(tables["tern"]))}] as Array<ResourceId>;
-}}
-
-function shipPoses() as Array<ResourceId> {{
-    return [{listed("FarShip", len(tables["petrelcomes"]))}] as Array<ResourceId>;
-}}
 """)
+    reel.main()
 
 
 def port():

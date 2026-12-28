@@ -33,7 +33,7 @@ class Hall {
         mBeam = level.beam;
         mLook = {:transform => mMatrix, :bitmapX => 0, :bitmapY => 0, :bitmapWidth => BEAM_PIXELS, :bitmapHeight => BEAM_PIXELS};
         mRowsOverGallery = Math.round(BEAM_PIXELS * (1 - mStorey / mBeam[2])).toNumber();
-        mGlow = Graphics.createBufferedBitmap({:width => BEAM_PIXELS, :height => BEAM_PIXELS, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        mGlow = $.buffer({:width => BEAM_PIXELS, :height => BEAM_PIXELS, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         var dc = mGlow.getDc();
         for (var x = 0; x < BEAM_PIXELS; x++) {
             var off = (2.0 * x + 1) / BEAM_PIXELS - 1;

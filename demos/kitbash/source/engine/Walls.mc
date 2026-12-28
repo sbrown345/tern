@@ -97,6 +97,7 @@ class Walls {
     private var mShineLook as Strip;
     // How many the level has. They go by their place among those from here on.
     private var mParts as Number;
+    private var mSticksOut as Array<Boolean> = [] as Array<Boolean>;
     private var mShines as Array<Array<Graphics.BufferedBitmap> > = [] as Array<Array<Graphics.BufferedBitmap> >;
     // For each kind of door, its part.
     private var mLeaves as Array<Number>;
@@ -153,6 +154,7 @@ class Walls {
         }
         for (var i = 0; i < mParts; i++) {
             mShines.add(kit.lit[level.parts[i]]);
+            mSticksOut.add(STICKS_OUT.indexOf(level.parts[i]) >= 0);
             mRails.add(RAILED.indexOf(level.parts[i]) < 0 ? 0 : RAIL_COLOUR);
             mTallness.add(TALLNESS[level.parts[i]]);
             mLitTall.add(LIT_TALL[level.parts[i]]);
@@ -475,6 +477,12 @@ class Walls {
             tint = mLights.whole(tint);
             lit = false;
         }
+        var rows = lit ? 8 * WRONG_ROWS : 4 * WRONG_ROWS;
+        if (mSticksOut[part]) {
+            // The slant whose picture was taken from where the player stands. By how the wall lies on the screen, a thing that sticks out would change its shape as they turn beside it. Without locals or a call, as this is as deep as the stack goes.
+            k = Math.round(((x0 + ax / 2) * ax + (z0 + az / 2) * az) / Math.sqrt(((x0 + ax / 2) * (x0 + ax / 2) + (z0 + az / 2) * (z0 + az / 2)) * (ax * ax + az * az)) / (2 * STEP)).toNumber();
+            rows = 8 * WRONG_ROWS;
+        }
         // The light pictures have only every other slant.
         if (lit && k % 2 != 0) { k += slope > k * STEP && k < MOST ? 1 : -1; }
         var nearest = za < zb ? za : zb;
@@ -497,7 +505,7 @@ class Walls {
         if (off < 0) { off = -off; }
         var reach = (sheet[4] as Float) / nearest;
         if (reach > high) { reach = high; }
-        var many = (off * reach / (lit ? 8 * WRONG_ROWS : 4 * WRONG_ROWS)).toNumber() + 1;
+        var many = (off * reach / rows).toNumber() + 1;
         if (many > MOST_SLICES) { many = MOST_SLICES; }
         var smeared = many >= SMEARED_FROM;
         if (lit) {
@@ -516,11 +524,9 @@ class Walls {
         }
         var glows = null as Array<Number>?;
         var glowScale = 0.0;
-        var glowLast = 0;
         if (glow != null) {
             glows = flip > 0 ? glow.tints : glow.murk;
             glowScale = glow.scale;
-            glowLast = glow.last;
             var spread = (((x0 + ax * to) / zb - (x0 + ax * from) / za) * focal / FADE_PIXELS).toNumber() + 1;
             if (spread > MOST_FADES) { spread = MOST_FADES; }
             if (spread > many) { many = spread; }
@@ -603,7 +609,7 @@ class Walls {
             look[:bitmapWidth] = next - p;
             if (glow != null) {
                 var far = ((zt + zw) / 2 * Math.sqrt(least / ((zs + zv) / 2)) * glowScale).toNumber();
-                tint = (glows as Array<Number>)[far > glowLast ? glowLast : far];
+                tint = (glows as Array<Number>)[far > glow.last ? glow.last : far];
                 look[:tintColor] = tint;
                 zw = zt;
                 zv = zs;

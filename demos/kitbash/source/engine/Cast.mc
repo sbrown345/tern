@@ -1108,13 +1108,10 @@ class Cast {
     // What a flyer throws on the floor under it, seen through a link.
     private function shade(dc as Graphics.Dc, walls as Walls, i as Number, foot as Float) as Void {
         var scale = walls.focal / mAheads[i];
-        var wide = mSprites[SHADE_SPRITE][1] as Number;
-        var across = 2 * SHADE_REACH * scale / wide;
+        var across = 2 * SHADE_REACH * scale;
         var down = across * (walls.eye - foot) / mAheads[i];
         if (down <= 0) { return; }
-        mMatrix.setMatrix([across, 0.0, walls.middle + mAsides[i] * scale - across * wide / 2, 0.0, down, walls.horizon + (walls.eye - foot) * scale - down * wide / 2]);
-        mLook[:tintColor] = 0xFFFFFF;
-        dc.drawBitmap2(0, 0, mSprites[SHADE_SPRITE][0] as Graphics.BufferedBitmap, mLook);
+        (mLights.shadows as Shadows).spot(dc, walls.middle + mAsides[i] * scale, walls.horizon + (walls.eye - foot) * scale, across, down);
     }
 
     private function burst(dc as Graphics.Dc, walls as Walls, x as Float, y as Float, height as Float, size as Float, part as Float, cold as Boolean) as Void {

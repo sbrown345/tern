@@ -11,6 +11,7 @@ const SHADOW_FADES_FROM = 4.0;
 const SHADOW_GONE_AT = 5.5;
 // The picture has one shadow in so many strengths, side by side.
 const SHADOW_STRENGTHS = 4;
+const SPOT_STRENGTH = 1;
 const SHADOW_WEAKEST = 0.68;
 const SHADOW_FULL_LIGHT = 300.0;
 const SHADOW_LONGER_A_SQUARE = 0.5;
@@ -81,16 +82,11 @@ class Shadows {
     private var mIdle as Boolean = false;
     private var mSize as Number;
 
-    function initialize(picture as Graphics.BitmapType) {
-        mSize = picture.getHeight();
-        mSheet = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => mSize, :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
-        mSheet.getDc().drawBitmap(0, 0, picture);
+    function initialize(sheet as Graphics.BufferedBitmap) {
+        mSheet = sheet;
+        mSize = sheet.getHeight();
         mOne = new Shadow(mSize);
         mOther = new Shadow(mSize);
-    }
-
-    function picture() as Graphics.BufferedBitmap {
-        return mSheet;
     }
 
     function drop() as Void {
@@ -428,6 +424,14 @@ class Shadows {
         if (half >= to) { return 0.0; }
         var most = (to * to - half * half) / (wide * (to + half * wide) + 0.0001);
         return most < over ? most : over;
+    }
+
+    // A plain round one, so many pixels across and down, with its middle at `x` and `y`.
+    function spot(dc as Graphics.Dc, x as Float, y as Float, across as Float, down as Float) as Void {
+        var size = mSize;
+        var matrix = new Graphics.AffineTransform();
+        matrix.setMatrix([across / size, 0.0, x - across * (SPOT_STRENGTH + 0.5), 0.0, down / size, y - down / 2]);
+        dc.drawBitmap2(0, 0, mSheet, {:transform => matrix, :bitmapX => SPOT_STRENGTH * size, :bitmapY => 0, :bitmapWidth => size, :bitmapHeight => size});
     }
 
     // Those on the floors from one height to another.

@@ -13,12 +13,12 @@ const SAVED = `${PAUSED}; press down; press down; press start; until view.note =
 const SIGN = (words: string, hint: string) => `${IN_LEVEL}; set view.world.script.words "${words}"; set view.world.script.hint "${hint}"; set view.world.script.wordsMs 0; set view.world.script.wordsFor 6000; wait 2s`;
 const SCREENS: Record<string, string> = {
   title: "wait 1500ms",
-  "title-second": "wait 1500ms; press down; wait 400ms",
+  "title-second": "wait 2s; press down; wait 400ms",
   "title-sound": "wait 1s; call view.turnSound; wait 400ms",
   "title-saves": `${SAVED}; relaunch; wait 1500ms`,
-  levels: "wait 1s; press down; press start; wait 400ms",
-  "levels-middle": "wait 1s; press down; press start; wait 200ms; press down; press down; press down; press down; press down; press down; wait 400ms",
-  "levels-last": "wait 1s; press down; press start; wait 200ms; press up; wait 400ms",
+  levels: "wait 2s; press down; press start; wait 400ms",
+  "levels-middle": "wait 2s; press down; press start; wait 200ms; press down; press down; press down; press down; press down; press down; wait 400ms",
+  "levels-last": "wait 2s; press down; press start; wait 200ms; press up; wait 400ms",
   "levels-here": `${PAUSED}; press down; press down; press down; press start; wait 400ms`,
   "levels-other": `${PAUSED}; press down; press down; press down; press start; press down; press down; wait 400ms`,
   map: `${PAUSED}; press down; press start; wait 400ms`,
@@ -29,8 +29,8 @@ const SCREENS: Record<string, string> = {
   saving: `${PAUSED}; press down; press down; press start; wait 150ms`,
   "saved-note": `${SAVED}; wait 200ms`,
   debug: `${PAUSED}; press up; press start; wait 300ms`,
-  saves: `${SAVED}; relaunch; wait 1s; press down; press start; wait 6s`,
-  "saves-delete": `${SAVED}; relaunch; wait 1s; press down; press start; wait 6s; swipe left; wait 300ms`,
+  saves: `${SAVED}; relaunch; wait 2s; press down; press start; wait 6s`,
+  "saves-delete": `${SAVED}; relaunch; wait 2s; press down; press start; wait 6s; swipe left; wait 300ms`,
   sign: SIGN("No power", "Find both breakers"),
   "sign-long": SIGN("Out across\\nthe Star Deck", "Burst it close to the leak, and wait"),
   hint: `${IN_LEVEL}; call view.world.say "Red buttons set off traps"; wait 200ms`,
@@ -39,7 +39,7 @@ const SCREENS: Record<string, string> = {
   hand: `${IN_LEVEL}; set view.world.script.crewFor 5000; wait 200ms`,
   dead: `${IN_LEVEL}; call view.world.hurt 500 0 0; wait 3s`,
   end: `${IN_LEVEL}; set view.pastMs 6130000; set view.holes 2; set view.at 5; wait 300ms`,
-  "good-night": `wait 1s; call view.begin 11 false; until view.walls != null 30s; wait 500ms; set view.world.over 2; wait 1s; press start; wait 3s`,
+  "good-night": `wait 1s; call view.begin 11 false; until view.walls != null 30s; wait 500ms; set view.world.over 2; wait 2s; press start; wait 3s`,
 };
 
 if (import.meta.main) {

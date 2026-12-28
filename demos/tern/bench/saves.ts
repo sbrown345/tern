@@ -24,7 +24,7 @@ const LEFT_OUT = new Set([
   "field", "says", "saysFor", "cue", "busy", "flash", "lightFor", "swapFor", "sinceLaunch", "hurtFor", "hurtWay", "shots", "flying", "blasts", "puffs", "flashes", "last", "shook", "waysVersion", "propsVersion", "walk", "turn", "strafe",
   "mReload", "mRefused", "mSpeed", "mTurning", "mSideways", "knowsSwipe", "warden",
   "poseFor", "painFor", "mPushFor", "mPushX", "mPushY", "driftX", "driftY", "dyingMs", "asked",
-  "mesh", "meshes", "cameras", "mFeeds", "motes", "outlook", "mWrecks", "kept", "mRunning", "mHealth", "mSwings", "mHere", "mAt", "mCue", "lids", "blinkMs", "words", "hint", "wordsFor", "wordsMs", "caption", "captionFor", "line", "lineFor", "next", "spaceFor", "spaceMs", "hand",
+  "mesh", "meshes", "cameras", "mFeeds", "motes", "outlook", "mWrecks", "kept", "mRunning", "mHealth", "mSwings", "mHere", "mAt", "mCue", "lids", "blinkMs", "words", "hint", "wordsFor", "wordsMs", "onSign", "caption", "captionFor", "line", "lineFor", "next", "spaceFor", "spaceMs", "hand",
   "punch", "hits", "burners", "mTicksFor", "mFatal", "mLaunched", "mBolt", "mBoltFor", "mBoltKind", "mTracers", "mTracersFor", "mFresh", "rush", "mWrecksFrom", "mHitsFrom", "mOwn", "mMan", "mBurns", "hole", "mHoles", "box", "mPoints", "mManyPoints", "mFewPoints", "mMiddle", "wall",
   "ways", "welds", "mFinds", "mWorld", "ready", "mBreath", "mHullDue", "mFree", "mFlinch", "mSeesFor", "mStrike", "mPair", "mStepMs", "mSpeedX", "mSpeedY", "claw", "mTint", "mTints", "mUnlit", "mLook", "mDisc", "mPictures", "mKeys", "mShades", "changed", "mAge", "mPooled", "mThrownX", "mThrownY", "mTurned", "hits", "mHits", "thrownX", "thrownY", "drops", "mSince",
   "mShown", "mShownLight", "mWanted", "books", "sees", "mBook", "mBookOf", "mWall", "mDawn", "mDawns", "mFrost", "mSeen", "mMirrored", "mPlated", "mirrors", "pits", "links", "story", "lay", "mGlows", "mOther", "tints",
@@ -105,9 +105,11 @@ function check(prg: string, out: string, level: string, part: number) {
 
   // A machine on its way down isn't kept.
   const dying = () => (at("view.world.monsters") as Value[]).some((_, i) => (at(`view.world.monsters[${i}].dyingFor`) as number) >= 0);
+  // The Silver in drops is kept as run together again: SILVER_TEARS and SILVER_BURSTS.
+  const scattered = () => level === "coolant" && [4, 5].includes(at("view.world.script.silver.state") as number);
   let note = "";
   for (let i = 0; i < TRIES && note !== "Saved"; i++) {
-    if (dying()) {
+    if (dying() || scattered()) {
       session.run("wait 200ms");
       continue;
     }
@@ -131,7 +133,7 @@ function check(prg: string, out: string, level: string, part: number) {
   const was = session.sim.screenshot();
   session.shot(`${name}-was.png`);
 
-  session.run("relaunch; wait 1s; press down; press start");
+  session.run("relaunch; wait 2s; press down; press start");
   const since = session.sim.clock;
   until(session, "the picture", () => at("view.seen") !== null && at("view.seen.mNext") === at("view.seen.mPieces") && (at("view.seen.mPiece") as Value[]).length === 0);
   const drawnMs = (session.sim.clock - since) / 1000;

@@ -34,6 +34,8 @@ const FROST_MS = 6000.0;
 const PUSH_BY = 0.22;
 const SKY_STARS = 46;
 const SKY_PLANET_DOWN = 0.60;
+// For the log: when each part begins, and what it is.
+const FINALE_PARTS = [[0, "capsule"], [FINALE_WINDOW_MS, "window"], [FINALE_THROWN_MS, "away"], [FINALE_TURNS_MS, "turn"], [FINALE_LIT_MS, "ship"], [FINALE_LAMPS_MS, "lamps"], [FINALE_FROST_MS, "frost"]] as Array<[Number, String]>;
 const TERN_LAMP = 0xFFA030;
 const SHIP_LAMP = 0xDCEBFF;
 const SHIP_BEACON = 0xFF5030;
@@ -51,14 +53,15 @@ class Finale {
     private var mSide as Number;
     private var mCue as Number = 0;
     private var mSays as Number = 0;
-    // What is still to load, one a frame, as each takes a while.
-    private var mWants as Array<ResourceId>;
-    private var mHas as Array<WatchUi.BitmapResource?> = [] as Array<WatchUi.BitmapResource?>;
+    private var mReel as Reel?;
     // Of each pose of Tern, then of the ship: its picture's left and top in the view that was filmed, how many of its pixels one of that view's gets, then where each lamp is. The ship's middle comes last.
     private var mTern as Array<Array<Float> >;
     private var mShip as Array<Array<Float> >;
-    private var mTouch as Graphics.Dc;
+    // Of each size: how far across and down each star is.
+    private var mStars as Array<Array<Float> > = [[], [], []] as Array<Array<Float> >;
     private var mOwn as WatchUi.BitmapResource?;
+    private var mOwnBytes as Number = 0;
+    private var mOpened as Boolean = false;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as { :transform as Graphics.AffineTransform, :tintColor as Graphics.ColorType, :filterMode as Graphics.FilterMode };
 
@@ -68,11 +71,14 @@ class Finale {
         mTern = poses[0];
         mShip = poses[1];
         mLook = {:transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
-        mTouch = (Graphics.createBufferedBitmap({:width => 8, :height => 8}).get() as Graphics.BufferedBitmap).getDc();
-        mOwn = WatchUi.loadResource(Rez.Drawables.FarOwn) as WatchUi.BitmapResource;
-        mWants = [Rez.Drawables.FarPort, Rez.Drawables.FarRim, Rez.Drawables.Planet] as Array<ResourceId>;
-        mWants.addAll(ternPoses());
-        mWants.addAll(shipPoses());
+        mReel = new Reel();
+        var seed = 23;
+        for (var i = 0; i < SKY_STARS; i++) {
+            for (var way = 0; way < 2; way++) {
+                seed = (seed * 1103 + 12345) & 0xFFFF;
+                mStars[i % 3].add((seed * (way == 0 ? 1.5 : 1.25) / 0x10000) * side);
+            }
+        }
     }
 
     function over() as Boolean {
@@ -82,9 +88,32 @@ class Finale {
     function end() as Void {
         ms = FINALE_ENDS_MS;
         lineFor = 0;
+        shut();
+        mReel = null;
+    }
+
+    // How many pictures it does without, as there was no room for them.
+    function lost() as Number {
+        return mReel == null ? 0 : (mReel as Reel).lost;
+    }
+
+    function held() as Number {
+        return mReel == null ? 0 : (mReel as Reel).bytesHeld;
+    }
+
+    // Before the first frame that shows any of it, once the level's own pictures are gone.
+    private function open() as Void {
+        mOpened = true;
+        try {
+            var own = $.opened(Rez.Drawables.FarOwn);
+            mOwnBytes = 2 * own.getWidth() * own.getHeight();
+            mOwn = own;
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {}
+    }
+
+    private function shut() as Void {
         mOwn = null;
-        mHas = [] as Array<WatchUi.BitmapResource?>;
-        mWants = [] as Array<ResourceId>;
+        mOwnBytes = 0;
     }
 
     // How many of the sleepers' lamps have turned, or -1 before they show.
@@ -118,13 +147,10 @@ class Finale {
             lineFor = SPOKEN_MS[line];
             mSays++;
             if (sound != null) { sound.speak(spokenLines()[line], SPOKEN_MS[line]); }
+            // The words take long enough to draw for one frame.
+            return;
         }
-        if (mHas.size() < mWants.size()) {
-            var made = WatchUi.loadResource(mWants[mHas.size()]) as WatchUi.BitmapResource;
-            // Unpacked now, not in the frame that first shows it.
-            mTouch.drawBitmap(0, 0, made);
-            mHas.add(made);
-        }
+        if (!mOpened) { open(); } else { (mReel as Reel).step(ms < FINALE_WINDOW_MS, mOwnBytes); }
     }
 
     function draw(dc as Graphics.Dc) as Void {
@@ -134,8 +160,9 @@ class Finale {
             capsule(dc);
             return;
         }
-        mOwn = null;
-        if (mHas.size() < 3) { return; }
+        shut();
+        if (mReel == null) { return; }
+        var reel = mReel as Reel;
         var since = ms - FINALE_THROWN_MS;
         var shake = since < 0 || since > SHAKES_MS ? 0.0 : (1 - since / SHAKES_MS) * SHAKES_BY;
         var jolt = shake * Math.sin(since * 0.071).toFloat();
@@ -147,16 +174,17 @@ class Finale {
         // It starts slowly, and then keeps on.
         var at = since < 0 ? 0.0 : since / TERN_POSE_MS;
         at = at * at / (at + 1.2);
-        var spot = pose(dc, mTern, 3, at, 3, x, y, 255);
+        var spot = pose(dc, mTern, REEL_TERN, at, 3, x, y, 255);
         // The Keeper's lamp shrinks less than all else, and never goes out.
         glow(dc, spot[0], spot[1], 5 + 26.0 / (1 + at * 0.28), TERN_LAMP);
         if (ms > FINALE_SHIP_MS) { ship(dc, jolt + (1 - turn) * TURNS_ACROSS * mSide * 1.4, SHIP_DOWN * mSide + (1 - turn) * TURNS_UP * mSide); }
         // The window shakes the other way.
-        lay(dc, mHas[0] as WatchUi.BitmapResource, 1.02, -jolt / 3, 0.0, 0xFFFFFF);
+        var port = reel.picture(REEL_PORT);
+        if (port != null) { dc.drawBitmap((mSide - port.getWidth()) / 2 - jolt / 3, 0, port); }
         var opens = part(FINALE_WINDOW_MS, LID_MS);
         if (opens < 1) { lids(dc, opens); }
         var cold = part(FINALE_FROST_MS, FROST_MS);
-        if (cold > 0) { lay(dc, mHas[1] as WatchUi.BitmapResource, 2.1 - 1.1 * cold, 0.0, 0.0, 0xFFFFFF); }
+        if (cold > 0) { lay(dc, reel.picture(REEL_TERN + mTern.size() + mShip.size()), 2.1 - 1.1 * cold, 0.0, 0.0, 0xFFFFFF); }
     }
 
     private function part(from as Number, lasts as Float) as Float {
@@ -167,9 +195,10 @@ class Finale {
     // The player's own, nearer and nearer, until its lid shuts over them.
     private function capsule(dc as Graphics.Dc) as Void {
         var near = ms / FINALE_LID_MS.toFloat();
-        lay(dc, mOwn as WatchUi.BitmapResource, 1.0 + PUSH_BY * near * near, 0.0, 0.0, 0xFFFFFF);
-        var shut = part(FINALE_LID_MS, LID_MS);
-        if (shut > 0) { lids(dc, 1 - shut); }
+        lay(dc, mOwn, 1.0 + PUSH_BY * near * near, 0.0, 0.0, 0xFFFFFF);
+        var closed = part(FINALE_LID_MS, LID_MS);
+        if (closed > 0) { lids(dc, 1 - closed); }
+        if (closed >= 1) { shut(); }
     }
 
     private function lids(dc as Graphics.Dc, open as Float) as Void {
@@ -180,7 +209,8 @@ class Finale {
     }
 
     // A picture as wide as the view, `grow` times that, about its middle.
-    private function lay(dc as Graphics.Dc, picture as WatchUi.BitmapResource, grow as Float, x as Float, y as Float, tint as Number) as Void {
+    private function lay(dc as Graphics.Dc, picture as WatchUi.BitmapResource or Graphics.BufferedBitmap or Null, grow as Float, x as Float, y as Float, tint as Number) as Void {
+        if (picture == null) { return; }
         var by = mSide * grow / picture.getWidth();
         var off = mSide * (1 - grow) / 2;
         mMatrix.setMatrix([by, 0.0, off + x, 0.0, by, off + y]);
@@ -189,16 +219,18 @@ class Finale {
     }
 
     private function sky(dc as Graphics.Dc, x as Float, y as Float) as Void {
-        var seed = 23;
-        for (var i = 0; i < SKY_STARS; i++) {
-            seed = (seed * 1103 + 12345) & 0xFFFF;
-            var across = (seed * 1.5 / 0x10000) * mSide + x;
-            seed = (seed * 1103 + 12345) & 0xFFFF;
-            var size = 1 + i % 3;
-            dc.setColor(STAR_COLOURS[i % 3], Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(across, (seed * 1.25 / 0x10000) * mSide + y, size, size);
+        for (var kind = 0; kind < mStars.size(); kind++) {
+            var stars = mStars[kind];
+            var size = 1 + kind;
+            dc.setColor(STAR_COLOURS[kind], Graphics.COLOR_TRANSPARENT);
+            for (var i = 0; i < stars.size(); i += 2) {
+                var across = stars[i] + x;
+                var down = stars[i + 1] + y;
+                if (across > -size && across < mSide && down > -size && down < mSide) { dc.fillRectangle(across, down, size, size); }
+            }
         }
-        var planet = mHas[2] as WatchUi.BitmapResource;
+        var planet = (mReel as Reel).picture(REEL_PLANET);
+        if (planet == null) { return; }
         dc.drawBitmap((mSide - planet.getWidth()) / 2 + x, SKY_PLANET_DOWN * mSide + y, planet);
     }
 
@@ -219,17 +251,25 @@ class Finale {
         // Tern gets farther off, and the ship nearer.
         var step = anchor == 3 ? 1 / TERN_GROWS : SHIP_NEARS;
         var tint = bright << 16 | bright << 8 | bright;
-        cut(dc, first + i, here, anchor, ax, ay, by * Math.pow(step, part).toFloat(), 0xFF000000 | tint);
-        if (part > 0.02 && i < most) { cut(dc, first + i + 1, next, anchor, ax, ay, by * Math.pow(step, part - 1).toFloat(), (part * 255).toNumber() << 24 | tint); }
+        var reel = mReel as Reel;
+        // One without its picture is the last that had one, or the next if that is ready.
+        var from = i;
+        while (from > 0 && reel.picture(first + from) == null) { from--; }
+        reel.pass(first, first + from);
+        var fades = from == i && reel.picture(first + i) != null;
+        var later = i < most && reel.picture(first + i + 1) != null;
+        if (fades || !later) { cut(dc, first + from, table[from], anchor, ax, ay, by * Math.pow(step, at - from).toFloat(), 0xFF000000 | tint); }
+        if (later && (part > 0.02 || !fades)) { cut(dc, first + i + 1, next, anchor, ax, ay, by * Math.pow(step, part - 1).toFloat(), (fades ? part * 255 : 255).toNumber() << 24 | tint); }
         return [ax, ay] as Array<Float>;
     }
 
     private function cut(dc as Graphics.Dc, which as Number, from as Array<Float>, anchor as Number, x as Float, y as Float, by as Float, tint as Number) as Void {
-        if (which >= mHas.size()) { return; }
+        var picture = (mReel as Reel).picture(which);
+        if (picture == null) { return; }
         var grain = by / from[2];
         mMatrix.setMatrix([grain, 0.0, x + (from[0] - from[anchor]) * by, 0.0, grain, y + (from[1] - from[anchor + 1]) * by]);
         mLook[:tintColor] = tint;
-        dc.drawBitmap2(0, 0, mHas[which] as WatchUi.BitmapResource, mLook);
+        dc.drawBitmap2(0, 0, picture, mLook);
     }
 
     // First there are only her lamps.
@@ -240,7 +280,7 @@ class Finale {
         at = last * (1 - Math.pow(1 - (at > 1.5 * last ? 1.0 : at / (1.5 * last)), 1.5)).toFloat();
         var middle = mShip[0].size() - 2;
         var bright = (part(FINALE_LIT_MS, SHIP_LIT_MS.toFloat()) * 255).toNumber();
-        var spot = pose(dc, mShip, 3 + mTern.size(), at, middle, x, y, bright);
+        var spot = pose(dc, mShip, REEL_TERN + mTern.size(), at, middle, x, y, bright);
         var i = at.toNumber();
         var here = mShip[i];
         var next = mShip[i < last ? i + 1 : i];

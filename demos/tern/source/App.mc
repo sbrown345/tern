@@ -16,6 +16,8 @@ const DECK_RIM = 0xC87840;
 const LINK_UNTIL_MS = 80;
 const QUIET_MS = 50;
 const NOTED_MS = 2500;
+// People press again while a black screen opens, and mean nothing on the title by it.
+const TITLE_DEAF_MS = 500;
 const SWIPE_HINT = "Swipe up: next drum";
 const NO_ROCKETS = "No charges";
 const MORE_ROCKETS = "Charges";
@@ -71,7 +73,11 @@ class TernView extends Stage {
     private var mHeight as Number = 0;
     private var mEndedAt as Number = 0;
     var finale as Finale?;
+    private var mTitleDrawn as Boolean = false;
+    private var mTitleSeenAt as Number?;
+    private var mFingerEarly as Boolean = false;
     private var mFilmedAt as Number = 0;
+    private var mFilmLog as FilmLog?;
     // The story that was left, whose parts still know it.
     private var mLeft as Story?;
     // The last walls of the book in hand, and from which on, while an end of a link is on one of them.
@@ -118,6 +124,34 @@ class TernView extends Stage {
     // Whether the menu is up.
     function chooses() as Boolean {
         return at == AT_TITLE || at == AT_PAUSE;
+    }
+
+    // Whether the title came up too lately for a button or a finger to be meant for it.
+    function deaf() as Boolean {
+        return at == AT_TITLE && (mTitleSeenAt == null || System.getTimer() - (mTitleSeenAt as Number) < TITLE_DEAF_MS);
+    }
+
+    function lands() as Void {
+        mFingerEarly = deaf();
+    }
+
+    // Comes when a finger first moves, which can be long after it landed.
+    function slides() as Void {
+        if (deaf()) { mFingerEarly = true; }
+    }
+
+    // Whether what a finger has just done isn't for the title, as it landed too early.
+    function misses() as Boolean {
+        var early = at == AT_TITLE && (mFingerEarly || deaf());
+        mFingerEarly = false;
+        return early;
+    }
+
+    // The title's first picture is on the screen only by its second frame.
+    private function noticeTitle() as Void {
+        if (at != AT_TITLE || mTitleSeenAt != null) { return; }
+        if (mTitleDrawn) { mTitleSeenAt = System.getTimer(); }
+        mTitleDrawn = true;
     }
 
     function rush() as Adrenaline {
@@ -179,7 +213,21 @@ class TernView extends Stage {
         var down = menu.down(at == AT_TITLE);
         var high = menu.high(at == AT_TITLE);
         for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + high * i)).toNumber(), mWidth, (mHeight * high).toNumber())); }
-        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.2).toNumber(), (mHeight * SPEAKER_DOWN).toNumber(), (mWidth * 0.6).toNumber(), (mHeight * SPEAKER_HIGH).toNumber())); }
+        if (at == AT_TITLE && !menu.lists) {
+            var left = (mWidth * 0.2).toNumber();
+            var wide = (mWidth * 0.6).toNumber();
+            var top = (mHeight * SPEAKER_DOWN).toNumber();
+            var tall = (mHeight * SPEAKER_HIGH).toNumber();
+            var first = (mHeight * down).toNumber();
+            var last = (mHeight * (down + high * menu.shown())).toNumber();
+            rows.add(zone(SPEAKER_ZONE.toString(), left, top, wide, tall));
+            // Only a zone tells when a finger lands, so the rest of the title has some that do nothing.
+            rows.add(zone("none", 0, 0, mWidth, first));
+            rows.add(zone("none", 0, last, mWidth, top - last));
+            rows.add(zone("none", 0, top, left, tall));
+            rows.add(zone("none", left + wide, top, mWidth - left - wide, tall));
+            rows.add(zone("none", 0, top + tall, mWidth, mHeight - top - tall));
+        }
         setLayout(rows);
     }
 
@@ -271,7 +319,6 @@ class TernView extends Stage {
         if (cut != null) {
             return [cut[0] < many ? FROM_SHEET << 16 | cut[0] : FROM_LIT << 16 | cut[0] - many, cut[1], cut[2]] as Array<Number>;
         }
-        if (((mLights as Lights).shadows as Shadows).picture() == picture) { return [FROM_FIXED << 16 | FIXED_SHADOW, 0, 0] as Array<Number>; }
         var those = [kit.planes, kit.sprites, kit.models, kit.steps, (mLights as Lights).pictures(), [kit.sky]] as Array<Array>;
         var from = [FROM_PLANE << 16 | number << 8, FROM_SPRITE << 16, FROM_MODEL << 16, FROM_FIXED << 16 | FIXED_TREAD, FROM_LIGHT << 16, FROM_FIXED << 16 | FIXED_SKY] as Array<Number>;
         for (var i = 0; i < those.size(); i++) {
@@ -366,6 +413,14 @@ class TernView extends Stage {
     }
 
     function tap(row as Number?) as Void {
+        try {
+            taps(row);
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+        }
+    }
+
+    private function taps(row as Number?) as Void {
         if (row == null || mSaving != null) { return; }
         if (row == SPEAKER_ZONE) {
             turnSound();
@@ -444,6 +499,10 @@ class TernView extends Stage {
             w.rockets = FULL_ROCKETS;
             owned = EVERY_DRUM;
             w.carries = owned;
+        } else if (row == ROW_FILM) {
+            resume();
+            at = AT_WON;
+            ends();
         } else {
             start((number + 1) % listed());
         }
@@ -458,10 +517,19 @@ class TernView extends Stage {
         enter(n);
     }
 
+    private function flies(by as Pilot) as Boolean {
+        try {
+            return by.fly();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+            return true;
+        }
+    }
+
     // Only the station is behind the title, and no level is held.
     function onUpdate(dc as Graphics.Dc) as Void {
         part();
-        if (pilot != null && (pilot as Pilot).fly()) {
+        if (pilot != null && flies(pilot as Pilot)) {
             WatchUi.requestUpdate();
             return;
         }
@@ -469,6 +537,7 @@ class TernView extends Stage {
             film(dc, finale as Finale);
             return;
         }
+        noticeTitle();
         if (note.length() > 0 && mSaving == null && System.getTimer() > mNoteUntil) { note = ""; }
         if (chooses() && menu.saves) {
             look(dc);
@@ -586,6 +655,7 @@ class TernView extends Stage {
         if (!it.over()) {
             it.advance(step > MAX_REAL_MS ? MAX_REAL_MS : step, sound);
             if (it.over()) { mEndedAt = now; }
+            if (DEBUGS) { (mFilmLog as FilmLog).add(it, step); }
         }
         (mOverlay as Screens).finale(dc, self, it);
         WatchUi.requestUpdate();
@@ -632,10 +702,14 @@ class TernView extends Stage {
 
     function leave() as Void {
         mKept = null;
+        mSaving = null;
         chosen = at == AT_WON ? first : number;
         finale = null;
         choose(0);
         at = AT_TITLE;
+        mTitleDrawn = false;
+        mTitleSeenAt = null;
+        mFingerEarly = true;
         touch.forget();
         refill(chosen);
         mViews = [] as Array<Graphics.BufferedBitmap>;
@@ -650,9 +724,9 @@ class TernView extends Stage {
         listen();
     }
 
-    // While a level loads that nobody has played yet, goes back to the title. One that comes back after a notification stays.
+    // From a level's loading card, which hides the pause menu too, goes back to the title.
     function quits() as Boolean {
-        if (at != AT_PLAY || finale != null || !loads() || world != null && (world as World).ms > 0) { return false; }
+        if (at == AT_TITLE || finale != null || !loads() || chooses() && menu.saves || saving()) { return false; }
         leave();
         pack();
         return true;
@@ -698,10 +772,6 @@ class TernView extends Stage {
         }
         if (gates[0] != null && gates[1] == null && through().lookFrom(w, (gates[0] as Gate).cell)) { return true; }
         return spentMs < QUIET_MS && w.calm() && (mOverlay as Screens).ready(dc, w);
-    }
-
-    protected function shadows() as Shadows? {
-        return new Shadows($.opened(Rez.Drawables.Shadow));
     }
 
     protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {
@@ -767,7 +837,7 @@ class TernView extends Stage {
         } else {
             turnTo(w, visor);
         }
-        mViews.add(Graphics.createBufferedBitmap({:width => mWidth, :height => mHeight, :colorDepth => 16}).get() as Graphics.BufferedBitmap);
+        mViews.add($.buffer({:width => mWidth, :height => mHeight, :colorDepth => 16}));
         visor.ready = mViews.size() == 2;
         mOnto = mViews[mViews.size() - 1].getDc();
         return mOnto;
@@ -1039,7 +1109,17 @@ class TernView extends Stage {
         if (((it.script as Story).rime as Rime).touch(to)) { it.sound(CUE_RUB); }
     }
 
+    // What a button starts can want graphics memory too.
     function skip() as Boolean {
+        try {
+            return skips();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+            return true;
+        }
+    }
+
+    private function skips() as Boolean {
         var w = world;
         if (finale != null) {
             if ((finale as Finale).over()) { return false; }
@@ -1052,10 +1132,20 @@ class TernView extends Stage {
             if (((it.script as Story).rime as Rime).stroke()) { it.sound(CUE_RUB); }
             return true;
         }
+        // What the scene leads to may open pictures of its own.
+        if (mOverlay != null) { (mOverlay as Screens).dropOutside(); }
         return w != null && walls != null && w.over == OVER_NOT && (w.script as Story).cut(w);
     }
 
     function go() as Void {
+        try {
+            goes();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+        }
+    }
+
+    private function goes() as Void {
         if (at == AT_PLAY) {
             var w = world;
             if (w != null && walls != null) { w.fire(); }
@@ -1072,6 +1162,13 @@ class TernView extends Stage {
         }
         at = AT_PLAY;
         enter(number);
+    }
+
+    private function ends() as Void {
+        finale = new Finale(mWidth);
+        mFilmedAt = System.getTimer();
+        if (DEBUGS) { mFilmLog = new FilmLog(); }
+        if (sound != null) { (sound as Sound).quiet(Rez.Audios.Bedstardeck); }
     }
 
     protected function end(w as World) as Void {
@@ -1091,10 +1188,7 @@ class TernView extends Stage {
         if (!(w.script as Story).falls) { holes += (w.script as Story).made; }
         if (number + 1 >= listed() - OFF_STORY) {
             at = AT_WON;
-            if (number + 1 == listed() - OFF_STORY) {
-                finale = new Finale(mWidth);
-                if (sound != null) { (sound as Sound).quiet(Rez.Audios.Bedstardeck); }
-            }
+            if (number + 1 == listed() - OFF_STORY) { ends(); }
             return;
         }
         mCarryHealth = w.health < FULL_HEALTH / 2 ? FULL_HEALTH / 2 : w.health;

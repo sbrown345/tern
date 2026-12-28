@@ -48,6 +48,7 @@ class Hole {
         }
         if (picture == null || picture.getWidth() != wide || picture.getHeight() != tall) {
             picture = null;
+            // Not `$.buffer`, for the same want of stack as below.
             picture = Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         }
         mCuts.add(picture);

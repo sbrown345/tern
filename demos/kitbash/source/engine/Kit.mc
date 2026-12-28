@@ -14,7 +14,48 @@ const MIDDLE = 1;
 
 // A file's picture, decoded for as long as it is held. Without `get`, a draw that finds no room to decode it ends the app past any `catch`, and a buffer made for its copy can push it out again.
 function opened(id as ResourceId) as WatchUi.BitmapResource {
-    return (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
+    try {
+        return (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
+    } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+        refusals++;
+        return (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
+    }
+}
+
+var refusals as Number = 0;
+
+// Asks twice, as Garmin's simulator now and then refuses a buffer that fits, and gives it at once when asked again.
+function buffer(options as { :width as Number, :height as Number, :palette as Array<Graphics.ColorType>, :colorDepth as Number, :alphaBlending as Graphics.AlphaBlending }) as Graphics.BufferedBitmap {
+    try {
+        return Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
+    } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+        refusals++;
+        return Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
+    }
+}
+
+// Large buffers first, as each takes about as long to make as a small one.
+const ROOM_SIDES = [[512, 256], [128, 128]] as Array<Array<Number> >;
+// More than a pool of 8 MB holds, even of the small ones alone.
+const ROOM_BUFFERS = 300;
+
+function roomInKb() as Number {
+    var all = [] as Array<Graphics.BufferedBitmap>;
+    var bytes = 0;
+    for (var i = 0; i < ROOM_SIDES.size(); i++) {
+        var wide = ROOM_SIDES[i][0];
+        var tall = ROOM_SIDES[i][1];
+        try {
+            // A release build refuses a loop without an end.
+            while (all.size() < ROOM_BUFFERS) {
+                all.add($.buffer({:width => wide, :height => tall, :colorDepth => 16}));
+                bytes += 2 * wide * tall;
+            }
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            refusals--;
+        }
+    }
+    return bytes / 1024;
 }
 
 // A picture of numbers under `many`, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
@@ -23,7 +64,7 @@ function numbered(id as ResourceId, many as Number) as Graphics.BufferedBitmap {
     var numbers = [] as Array<Number>;
     for (var i = 0; i < many; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
     var picture = $.opened(id);
-    var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
+    var out = $.buffer({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers});
     out.getDc().drawBitmap(0, 0, picture);
     return out;
 }
@@ -202,7 +243,7 @@ class Kit {
     private function cut(sheet as WatchUi.BitmapResource, first as Number, last as Number, wide as Number, tall as Number, top as Number) as Array<Graphics.BufferedBitmap> {
         var made = [] as Array<Graphics.BufferedBitmap>;
         for (var k = first; k <= last; k++) {
-            var picture = Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+            var picture = $.buffer({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
             picture.getDc().drawBitmap(-k * wide, -top, sheet);
             made.add(picture);
         }
@@ -215,7 +256,7 @@ class Kit {
 
     private function copied(id as ResourceId, edges as Graphics.AlphaBlending) as Graphics.BufferedBitmap {
         var picture = $.opened(id);
-        var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => edges}).get() as Graphics.BufferedBitmap;
+        var out = $.buffer({:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => edges});
         out.getDc().drawBitmap(0, 0, picture);
         return out;
     }

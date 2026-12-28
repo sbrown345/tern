@@ -11,8 +11,8 @@ AGENTS.md has the rules for every session. This skill has the rest. Read only th
 
 | Task | Read |
 | --- | --- |
-| Find where something lives | [CONTRIBUTING.md, "Layout"](../../../CONTRIBUTING.md#layout). The README's "Documentation" table lists the pages in `docs/`. |
-| Add a script step or a command | [CONTRIBUTING.md](../../../CONTRIBUTING.md), "Add a script step or a command" |
+| Find where something lives | [CONTRIBUTING.md, "Layout"](https://github.com/sbrown345/monkeyjump/blob/main/CONTRIBUTING.md#layout). The README's "Documentation" table lists the pages in `docs/`. |
+| Add a script step or a command | [CONTRIBUTING.md](https://github.com/sbrown345/monkeyjump/blob/main/CONTRIBUTING.md), "Add a script step or a command" |
 | Change the VM or language behaviour | "Language behaviour" below, then [garmin-diff.md](../verify-monkeyjump/features/garmin-diff.md) |
 | Change screen, colour, fonts, input or timings, or support another watch | "Other devices" below |
 | Change a drawing cost, a perf finding or a drawing technique | "Drawing performance" below |

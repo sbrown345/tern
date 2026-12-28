@@ -78,7 +78,7 @@ class Deck {
         var wide = picture.getWidth() / many;
         var out = [] as Array<Graphics.BufferedBitmap>;
         for (var i = 0; i < many; i++) {
-            var made = Graphics.createBufferedBitmap({:width => wide, :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+            var made = $.buffer({:width => wide, :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
             made.getDc().drawBitmap(-i * wide, 0, picture);
             out.add(made);
         }

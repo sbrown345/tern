@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[1] / "resources" / "kit" / "shadow.png"
+OUT = Path(__file__).resolve().parents[1] / "resources" / "cast" / "flyershadow.png"
 SIZE, STRENGTHS, DARKEST = 32, 4, 0.95
 
 across = np.abs((np.arange(SIZE) + 0.5) / SIZE * 2 - 1)

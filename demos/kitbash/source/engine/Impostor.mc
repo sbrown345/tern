@@ -55,8 +55,8 @@ class Impostor {
         facing = at[3];
         // The colours that its pictures are stored in, which only stand for their numbers.
         for (var i = 0; i < 256; i++) { mNumbered[i] = i >> 5 << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6; }
-        mNumbers = Graphics.createBufferedBitmap({:width => mSide, :height => mSide, :palette => mNumbered}).get() as Graphics.BufferedBitmap;
-        mPaint = Graphics.createBufferedBitmap({:width => mSide, :height => mSide, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        mNumbers = $.buffer({:width => mSide, :height => mSide, :palette => mNumbered});
+        mPaint = $.buffer({:width => mSide, :height => mSide, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         load();
         paint();
@@ -144,7 +144,7 @@ class Impostor {
 
     private function load() as Void {
         if (mHeld.size() >= IMPOSTOR_HELD) { mHeld = {} as Dictionary<Number, WatchUi.BitmapResource>; }
-        mHeld[mWanted] = WatchUi.loadResource(mPictures[mWanted]) as WatchUi.BitmapResource;
+        mHeld[mWanted] = $.opened(mPictures[mWanted]);
     }
 
     // The numbers are the picture's colours, so they only match while the buffer has that palette too.

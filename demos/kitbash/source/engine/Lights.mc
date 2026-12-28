@@ -103,7 +103,7 @@ class Lights {
     function initialize() {
         for (var i = 0; i < GLOW_WIDE.size(); i++) { mGlows.add(glow(GLOW_WIDE[i], GLOW_TALL[i])); }
         for (var i = 0; i < HALO_WIDE.size(); i++) { mHalos.add(glow(HALO_WIDE[i], HALO_WIDE[i])); }
-        mFlash = Graphics.createBufferedBitmap({:width => FLASH_WIDE, :height => FLASH_WIDE, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        mFlash = $.buffer({:width => FLASH_WIDE, :height => FLASH_WIDE, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         var dc = mFlash.getDc();
         dc.setColor(0x000000, 0x000000);
         dc.clear();
@@ -120,7 +120,7 @@ class Lights {
     }
 
     private function glow(wide as Number, tall as Number) as Graphics.BufferedBitmap {
-        var picture = Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var picture = $.buffer({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         var dc = picture.getDc();
         dc.setColor(0x000000, 0x000000);
         dc.clear();

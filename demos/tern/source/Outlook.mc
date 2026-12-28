@@ -31,7 +31,7 @@ class Outlook {
     function initialize(faces as Number, up as Float, far as Boolean) {
         // Copied, as it would take the first frame that shows it a while to unpack it.
         var picture = $.opened(far ? Rez.Drawables.PlanetFar : Rez.Drawables.Planet);
-        mPlanet = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :colorDepth => 16}).get() as Graphics.BufferedBitmap;
+        mPlanet = $.buffer({:width => picture.getWidth(), :height => picture.getHeight(), :colorDepth => 16});
         mPlanet.getDc().drawBitmap(0, 0, picture);
         if (far) { mGrows = new Graphics.AffineTransform(); }
         mUp = up;
