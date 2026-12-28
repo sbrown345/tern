@@ -64,6 +64,7 @@ class TernView extends Stage {
     // Plays by itself, in a debug build, and whether it has come to the end.
     var pilot as Pilot?;
     var flown as Boolean = false;
+    private var mShipTest as ShipTest?;
     // Whether what is drawn is the level at its other time.
     private var mThen as Boolean = false;
     // While the visor moves, the room as it was drawn last, then at the other time.
@@ -473,7 +474,10 @@ class TernView extends Stage {
         } else if (row == ROW_DEMO) {
             demo(0);
         } else if (row == ROW_WINDOW) {
+            resume();
             lookOut();
+        } else if (row == ROW_SHIP) {
+            testShip();
         } else if (row >= ROW_TIMES) {
             test(row, world as World);
         } else if (row == ROW_TITLE) {
@@ -488,6 +492,11 @@ class TernView extends Stage {
         flown = false;
         pilot = new Pilot(self);
         begin(n, false);
+    }
+
+    function testShip() as Void {
+        begin(DECK_LEVEL, false);
+        mShipTest = new ShipTest(self);
     }
 
     function lookOut() as Void {
@@ -540,6 +549,10 @@ class TernView extends Stage {
             WatchUi.requestUpdate();
             return;
         }
+        if (mShipTest != null && !(mShipTest as ShipTest).goes()) {
+            mShipTest = null;
+            if (at != AT_TITLE) { leave(); }
+        }
         if (finale != null) {
             film(dc, finale as Finale);
             return;
@@ -552,6 +565,7 @@ class TernView extends Stage {
         }
         if (at != AT_TITLE) {
             Stage.onUpdate(dc);
+            if (mShipTest != null) { (mShipTest as ShipTest).number(dc); }
             // From here, as a hole in a wall takes nearly all of the stack.
             if (mSaving != null && (mSaving as Saving).tape == null) { sketch(world as World); } else { goOnSaving(); }
             return;

@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP, ROW_FILM, ROW_WINDOW }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP, ROW_FILM, ROW_WINDOW, ROW_SHIP }
 (:debug)
 const DEBUGS = true;
 (:release)
@@ -38,7 +38,7 @@ class Menu {
     function open(paused as Boolean, saved as Boolean) as Void {
         mRows = (paused ? [ROW_GO_ON, ROW_MAP, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
         if (saved) { offerLoad(); }
-        if (DEBUGS) { mRows.addAll((paused ? [ROW_DEBUG] : [ROW_DEMO, ROW_WINDOW]) as Array<Number>); }
+        if (DEBUGS) { mRows.addAll((paused ? [ROW_DEBUG] : [ROW_DEMO, ROW_SHIP]) as Array<Number>); }
         lists = false;
         debugs = false;
         chart = null;
@@ -48,7 +48,7 @@ class Menu {
     }
 
     function debug() as Void {
-        mRows = [ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_FILM] as Array<Number>;
+        mRows = [ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_FILM, ROW_WINDOW] as Array<Number>;
         debugs = true;
         pick = 0;
     }
@@ -136,6 +136,7 @@ class Menu {
         if (what == ROW_MAP) { return "Map"; }
         if (what == ROW_FILM) { return "Ending"; }
         if (what == ROW_WINDOW) { return "Pane demo"; }
+        if (what == ROW_SHIP) { return "Pane modes"; }
         if (what == ROW_DEMO) { return view.flown ? "Demo done" : "Demo"; }
         if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "Debug" : what == ROW_FILL ? "Fill up" : "Next level"; }
         return what == ROW_PLAY ? "Play" : what == ROW_GO_ON ? "Go on" : what == ROW_LEVELS ? "Levels" : what == ROW_AGAIN ? "Start again" : "Exit to title";

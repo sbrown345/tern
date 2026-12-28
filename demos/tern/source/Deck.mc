@@ -65,6 +65,7 @@ class Deck {
     private var mFloatMs as Number = -1;
     private var mRest as Array<Float> = [] as Array<Float>;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
+    private var mTest as ShipTest?;
 
     function initialize(from as Array<Float>) {
         mWest = from[0];
@@ -104,6 +105,14 @@ class Deck {
 
     function rise(ms as Number) as Void {
         mOpensMs = ms;
+    }
+
+    // For a test, with the shutters up.
+    function hold(test as ShipTest, nose as Float) as Void {
+        mTest = test;
+        open = 1.0;
+        mOpensMs = 0;
+        mShipMs = ((mEast + SHIP_FROM - nose) / SHIP_SPEED * 1000).toNumber();
     }
 
     function pass() as Void {
@@ -168,7 +177,9 @@ class Deck {
 
     // What is beyond the glass, before any wall: the sky, the ship, then the shutters over both.
     function beyond(dc as Graphics.Dc, made as Walls, sky as Outlook) as Void {
-        if (open > 0) {
+        if (mTest != null) {
+            (mTest as ShipTest).beyond(dc, made, sky, self, nose(), mAt);
+        } else if (open > 0) {
             sky.draw(dc, made);
             if (mDawn != null) { (mDawn as Dawn).draw(dc, sky.left, sky.top); }
             if (mShipMs >= 0 && made.y < mAt) {
@@ -224,7 +235,7 @@ class Deck {
     }
 
     // One of the ship's pictures, in upright strips as each is nearer or farther than the next.
-    private function layer(dc as Graphics.Dc, made as Walls, pieces as Array<Graphics.BufferedBitmap>, squares as Number, nose as Float, at as Float) as Void {
+    function layer(dc as Graphics.Dc, made as Walls, pieces as Array<Graphics.BufferedBitmap>, squares as Number, nose as Float, at as Float) as Void {
         var all = (pieces.size() * squares).toFloat();
         var dy = at - made.y;
         // What of it the window shows from here.
