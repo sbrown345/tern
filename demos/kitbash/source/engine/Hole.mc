@@ -61,21 +61,18 @@ class Hole {
         dc.drawBitmap(-column, 0, sheet);
         var bend = 1 - 1 / slant;
         var rows = tall / high * (slant < 1 ? slant : 1.0);
-        var ends = mEnds;
-        var tops = mTops;
-        var feet = mFeet;
         var middle = EYE - mUp;
         var steep = slant - 1;
         var left = mAlong - mWide;
         left = (bend == 0 ? left : (1 - 1 / (1 + left * steep)) / bend) * wide;
         for (var i = 0; i < HOLE_COLUMNS; i++) {
-            var right = ends[i];
+            var right = mEnds[i];
             right = (bend == 0 ? right : (1 - 1 / (1 + right * steep)) / bend) * wide;
-            var up = tops[i];
+            var up = mTops[i];
             var scale = rows * (1 - (left + right) / 2 / wide * bend);
             var top = (eyeRow + (middle - up) * scale).toNumber();
             var from = left.toNumber();
-            dc.setClip(from, top, right.toNumber() - from, ((up + feet[i]) * scale).toNumber() + 1);
+            dc.setClip(from, top, right.toNumber() - from, ((up + mFeet[i]) * scale).toNumber() + 1);
             dc.clear();
             left = right;
         }

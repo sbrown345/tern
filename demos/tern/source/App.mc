@@ -59,6 +59,9 @@ class TernView extends Stage {
     var loud as Boolean = false;
     var times as Boolean = false;
     var safe as Boolean = false;
+    // Plays by itself, in a debug build, and whether it has come to the end.
+    var pilot as Pilot?;
+    var flown as Boolean = false;
     // Whether what is drawn is the level at its other time.
     private var mThen as Boolean = false;
     // While the visor moves, the room as it was drawn last, then at the other time.
@@ -397,6 +400,8 @@ class TernView extends Stage {
         } else if (row == ROW_DEBUG) {
             menu.debug();
             listen();
+        } else if (row == ROW_DEMO) {
+            demo(0);
         } else if (row >= ROW_TIMES) {
             test(row, world as World);
         } else if (row == ROW_TITLE) {
@@ -405,6 +410,12 @@ class TernView extends Stage {
             resume();
             if (row == ROW_AGAIN) { enter(number); }
         }
+    }
+
+    function demo(n as Number) as Void {
+        flown = false;
+        pilot = new Pilot(self);
+        begin(n, false);
     }
 
     private function test(row as Number, w as World) as Void {
@@ -435,6 +446,10 @@ class TernView extends Stage {
     // Only the station is behind the title, and no level is held.
     function onUpdate(dc as Graphics.Dc) as Void {
         part();
+        if (pilot != null && (pilot as Pilot).fly()) {
+            WatchUi.requestUpdate();
+            return;
+        }
         if (finale != null) {
             film(dc, finale as Finale);
             return;
@@ -446,7 +461,8 @@ class TernView extends Stage {
         }
         if (at != AT_TITLE) {
             Stage.onUpdate(dc);
-            goOnSaving();
+            // From here, as a hole in a wall takes nearly all of the stack.
+            if (mSaving != null && (mSaving as Saving).tape == null) { sketch(world as World); } else { goOnSaving(); }
             return;
         }
         if (walls != null) { pack(); }
@@ -458,7 +474,7 @@ class TernView extends Stage {
     private function goOnSaving() as Void {
         var it = mSaving;
         if (it == null) { return; }
-        if (it.tape == null) { sketch(world as World); } else if (!screened(world as World, it)) { keep(it); }
+        if (!screened(world as World, it)) { keep(it); }
     }
 
     private function keep(it as Saving) as Void {

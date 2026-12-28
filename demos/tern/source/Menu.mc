@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO }
 (:debug)
 const DEBUGS = true;
 (:release)
@@ -31,7 +31,7 @@ class Menu {
     function open(paused as Boolean, saved as Boolean) as Void {
         mRows = (paused ? [ROW_GO_ON, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
         if (saved) { offerLoad(); }
-        if (paused && DEBUGS) { mRows.add(ROW_DEBUG); }
+        if (DEBUGS) { mRows.add(paused ? ROW_DEBUG : ROW_DEMO); }
         lists = false;
         debugs = false;
         saves = false;
@@ -90,12 +90,16 @@ class Menu {
         pick = (pick + by + size()) % size();
     }
 
+    function aim(row as Number) as Void {
+        pick = mRows.indexOf(row);
+    }
+
     function picked() as Number {
         return mRows[pick];
     }
 
     function down(onTitle as Boolean) as Float {
-        return onTitle && !lists ? TITLE_ROWS_DOWN - (mRows.size() > 2 ? TITLE_ROW_UP : 0.0) : ROWS_DOWN;
+        return onTitle && !lists ? TITLE_ROWS_DOWN - TITLE_ROW_UP * (mRows.size() - 2) : ROWS_DOWN;
     }
 
     function label(row as Number, view as TernView) as String {
@@ -105,6 +109,7 @@ class Menu {
         if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "SAVE" : "LOAD"; }
         if (what == ROW_TIMES) { return view.times ? "FRAME TIMES ON" : "FRAME TIMES OFF"; }
         if (what == ROW_SAFE) { return view.safe ? "NO HARM ON" : "NO HARM OFF"; }
+        if (what == ROW_DEMO) { return view.flown ? "DEMO DONE" : "DEMO"; }
         if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "DEBUG" : what == ROW_FILL ? "FILL UP" : "NEXT LEVEL"; }
         return what == ROW_PLAY ? "PLAY" : what == ROW_GO_ON ? "GO ON" : what == ROW_LEVELS ? "LEVELS" : what == ROW_AGAIN ? "START AGAIN" : "EXIT TO TITLE";
     }
@@ -121,6 +126,10 @@ class MenuControls extends Controls {
 
     function onKeyPressed(event as WatchUi.KeyEvent) as Boolean {
         var key = event.getKey();
+        if (mGame.pilot != null) {
+            if (key != WatchUi.KEY_ESC) { (mGame.pilot as Pilot).stop(); }
+            return key != WatchUi.KEY_ESC;
+        }
         // onBack comes next, and must find the opening uncut.
         if (key == WatchUi.KEY_ESC && mGame.loads()) { return false; }
         if (mGame.rushes()) {
@@ -133,6 +142,10 @@ class MenuControls extends Controls {
     }
 
     function onBack() as Boolean {
+        if (mGame.pilot != null) {
+            (mGame.pilot as Pilot).stop();
+            return true;
+        }
         if (mGame.quits()) { return true; }
         if (mGame.rushes() && mGame.rush().undo()) { return true; }
         if (mGame.finale != null && mGame.skip()) { return true; }
@@ -156,6 +169,7 @@ class MenuControls extends Controls {
     }
 
     function onTap(event as WatchUi.ClickEvent) as Boolean {
+        if (mGame.pilot != null) { return true; }
         if (!mGame.rushes()) { return Controls.onTap(event); }
         var at = event.getCoordinates();
         mGame.rush().tap(at[0], at[1], mGame.walls as Walls, mGame.world as World);
@@ -163,6 +177,7 @@ class MenuControls extends Controls {
     }
 
     function onDrag(event as WatchUi.DragEvent) as Boolean {
+        if (mGame.pilot != null) { return true; }
         if (mGame.wipes()) {
             mGame.rub(event.getType() == WatchUi.DRAG_TYPE_STOP ? null : event.getCoordinates());
             return true;
@@ -171,6 +186,7 @@ class MenuControls extends Controls {
     }
 
     function onSelectable(event as WatchUi.SelectableEvent) as Boolean {
+        if (mGame.pilot != null) { return true; }
         if (!mGame.chooses()) { return Controls.onSelectable(event); }
         var zone = event.getInstance();
         // It says so only of a finger that lifts where it landed.
@@ -179,6 +195,7 @@ class MenuControls extends Controls {
     }
 
     function onSwipe(event as WatchUi.SwipeEvent) as Boolean {
+        if (mGame.pilot != null) { return true; }
         if (mGame.rushes() || mGame.wipes()) { return true; }
         if (!mGame.chooses()) { return Controls.onSwipe(event); }
         var way = event.getDirection();

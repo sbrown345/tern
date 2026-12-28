@@ -43,7 +43,7 @@ const BREATH_QUICK_MS = 1300;
 class Sunside {
     private var mSails as Array<Array<Numeric> >;
     // Of each sail how far round it is, from edge on to the sun, at 0, to across it, at 1, and where it turns to.
-    private var mTurns as Array<Float> = [] as Array<Float>;
+    var mTurns as Array<Float> = [] as Array<Float>;
     private var mGoals as Array<Float> = [] as Array<Float>;
     private var mBoxes as Array<Array<Float> >;
     private var mFloors as Array<Array<Float> >;
