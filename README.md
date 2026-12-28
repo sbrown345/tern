@@ -1,6 +1,8 @@
 <p align="center"><img src="assets/tern/header.png" alt="Tern: a white bird above the name, in front of a dark station with a planet outside its windows"></p>
 
-You work nights on Tern, a space station where the other twelve of the crew are asleep. On night 61 there's a bang. Your mug slides along the bench into Wren's, the lights drop, and the door out of the stores has lost its power.
+Tern is a first-person shooter for the Garmin fēnix 9 Pro.
+
+You work nights on a space station, also called Tern, where the other twelve of the crew are asleep. On night 61 there's a bang. Your mug slides along the bench into Wren's, the lights drop, and the door out of the stores has lost its power.
 
 The gun is lying on the floor by the racks. You pick it up and shoot the fuse box with it, which puts out what light there was. Then red emergency lamps come on, one after another, down the aisle behind you, and two machines are standing in it. A sign on the wall says *Stay where you are*.
 
