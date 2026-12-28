@@ -29,6 +29,7 @@ const SCRIM = 0xD6151B1E;
 const HEADING_AT = 45;
 const HEADING_ASIDE = 12;
 const COUNT_AT = 425;
+const MAP_NAME_AT = 60;
 const LOGO_AT = 26;
 const PILL_SLIDES_MS = 140;
 const PILL_JUMPS_AFTER_MS = 400;
@@ -42,6 +43,7 @@ const DISC_ACROSS = 86;
 const DISC_ROUND = 17;
 const NAME_ACROSS = 115;
 const PLAYS_ACROSS = 385;
+const HERE_ACROSS = 357;
 const LIGHTS = 12;
 const LIGHT_WIDE = 14;
 const LIGHT_HIGH = 12;
@@ -567,12 +569,12 @@ class Screens extends Overlay {
     }
 
     // In small letters where the round screen has no room for capitals.
-    private function heading(dc as Graphics.Dc, say as String) as Void {
-        var off = mHeight / 2 - px(HEADING_AT) + dc.getFontHeight(mPlate) / 2;
+    private function heading(dc as Graphics.Dc, down as Number, say as String) as Void {
+        var off = mHeight / 2 - px(down) + dc.getFontHeight(mPlate) / 2;
         var room = 2 * Math.sqrt(mHeight * mHeight / 4 - off * off) - 2 * px(HEADING_ASIDE);
         var large = say.toUpper();
         var fits = dc.getTextWidthInPixels(large, mPlate) <= room;
-        line(dc, HEADING_AT, fits ? mPlate : mBody, fits ? large : say, LIT);
+        line(dc, down, fits ? mPlate : mBody, fits ? large : say, LIT);
     }
 
     private function bar(dc as Graphics.Dc, part as Float) as Void {
@@ -722,8 +724,15 @@ class Screens extends Overlay {
         } else if (menu.lists) {
             behind(dc, Rez.Drawables.Levels);
         }
+        var chart = menu.chart;
+        if (chart != null) {
+            chart.draw(dc, view.world as World);
+            heading(dc, MAP_NAME_AT, (view.world as World).level.name);
+            if (chart.exits) { line(dc, COUNT_AT, mStrong, "Exit", LIGHT_EDGE); }
+            return;
+        }
         var says = view.note.length() > 0 ? view.note : menu.lists ? "Levels" : menu.debugs ? "Debug" : "";
-        if (says.length() > 0 && (menu.lists || !onTitle)) { heading(dc, says); }
+        if (says.length() > 0 && (menu.lists || !onTitle)) { heading(dc, HEADING_AT, says); }
         var first = menu.top();
         var shown = menu.shown();
         var high = mHeight * menu.high(onTitle);
@@ -737,7 +746,7 @@ class Screens extends Overlay {
             var middle = down + high * (i + 0.5);
             var colour = row == menu.pick ? WHITE : LIT;
             if (menu.lists) {
-                level(dc, middle, menu.label(row, view), row == menu.pick);
+                level(dc, middle, menu.label(row, view), row == menu.pick, !onTitle && row == view.number);
             } else if (onTitle) {
                 marked(dc, middle, menu.icon(row), mRow, menu.label(row, view), colour);
             } else {
@@ -753,22 +762,24 @@ class Screens extends Overlay {
     }
 
     // Its number in a disc, or its first letter if it has none, and its name.
-    private function level(dc as Graphics.Dc, middle as Float, name as String, picked as Boolean) as Void {
+    private function level(dc as Graphics.Dc, middle as Float, name as String, picked as Boolean, here as Boolean) as Void {
         var gap = name.find(" ") as Number;
         var numbered = name.toNumber() != null;
         var x = px(DISC_ACROSS);
         dc.setAntiAlias(true);
-        if (picked) {
-            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        var mark = here ? LIGHT_EDGE : WHITE;
+        if (picked || here) {
+            dc.setColor(mark, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(x, middle, px(DISC_ROUND + 2));
         }
-        dc.setColor(picked ? DISC_PICKED : DISC, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(here ? LIGHT : picked ? DISC_PICKED : DISC, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, middle, px(DISC_ROUND));
         dc.setAntiAlias(false);
-        dc.setColor(picked ? WHITE : LIT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(here || picked ? mark : LIT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, middle, mStrong, name.substring(0, numbered ? gap : 1) as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (here) { dc.drawText(px(picked ? HERE_ACROSS : PLAYS_ACROSS), middle - ICON_WIDE / 2, mIcons, "h", Graphics.TEXT_JUSTIFY_CENTER); }
+        dc.setColor(picked ? WHITE : here ? mark : FADED, Graphics.COLOR_TRANSPARENT);
         if (picked) { dc.drawText(px(PLAYS_ACROSS), middle - ICON_WIDE / 2, mIcons, "t", Graphics.TEXT_JUSTIFY_CENTER); }
-        dc.setColor(picked ? WHITE : FADED, Graphics.COLOR_TRANSPARENT);
         dc.drawText(px(NAME_ACROSS), middle, picked ? mStrong : mBody, numbered ? name.substring(gap + 1, null) as String : name, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 

@@ -111,7 +111,7 @@ function check(prg: string, out: string, level: string, part: number) {
       session.run("wait 200ms");
       continue;
     }
-    session.run("call view.pause; press down; press start");
+    session.run("call view.pause; press down; press down; press start");
     until(session, "the end of saving", () => !session.sim.crash && at("view.mSaving") === null);
     note = text("view.note");
     if (note === "Saved") break;

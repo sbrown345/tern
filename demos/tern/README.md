@@ -6,7 +6,8 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 
 | Control | What it does |
 | --- | --- |
-| UP and DOWN in a menu, or a tap | Choose a row. **LEVELS** goes straight to any level |
+| UP and DOWN in a menu, or a tap | Choose a row. **LEVELS** goes straight to any level, and marks the one you are in |
+| MAP in the pause menu | The plan of the level, with an arrow where you are and the way out in green. BACK, START or a tap closes it |
 | The speaker on the title | Turn the sound on. Every launch starts silent |
 | START | Pick the row. In a level, fire. When a hand shows, press what is in front of you, or take the zip line |
 | UP, DOWN | Walk, step back, or stop |

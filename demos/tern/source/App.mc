@@ -169,7 +169,7 @@ class TernView extends Stage {
             hold(mWidth, mHeight);
             return;
         }
-        if (menu.saves) {
+        if (menu.saves || menu.chart != null) {
             setLayout([zone("0", 0, 0, mWidth, mHeight)] as Array<WatchUi.Drawable>);
             return;
         }
@@ -364,7 +364,7 @@ class TernView extends Stage {
             turnSound();
             return;
         }
-        if (!menu.saves) { menu.pick = menu.top() + row; }
+        if (!menu.saves && menu.chart == null) { menu.pick = menu.top() + row; }
         pick();
     }
 
@@ -380,6 +380,10 @@ class TernView extends Stage {
             mShown.remove(it[SAVE_ID]);
             seen = null;
             browse();
+            return;
+        }
+        if (menu.chart != null) {
+            unlist();
             return;
         }
         if (menu.lists) {
@@ -398,6 +402,9 @@ class TernView extends Stage {
             save();
         } else if (row == ROW_LOAD) {
             browse();
+        } else if (row == ROW_MAP) {
+            menu.map(new Chart((world as World).level, mWidth));
+            listen();
         } else if (row == ROW_DEBUG) {
             menu.debug();
             listen();

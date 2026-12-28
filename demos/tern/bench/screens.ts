@@ -9,7 +9,7 @@ import { play } from "../../kitbash/state.ts";
 const AT_ONCE = 8;
 const IN_LEVEL = "wait 1s; call view.begin 1 false; until view.walls != null 20s; wait 200ms; call view.skip; wait 1500ms";
 const PAUSED = `${IN_LEVEL}; press back; wait 300ms`;
-const SAVED = `${PAUSED}; press down; press start; until view.note == "Saved" 20s`;
+const SAVED = `${PAUSED}; press down; press down; press start; until view.note == "Saved" 20s`;
 const SIGN = (words: string, hint: string) => `${IN_LEVEL}; set view.world.script.words "${words}"; set view.world.script.hint "${hint}"; set view.world.script.wordsMs 0; set view.world.script.wordsFor 6000; wait 2s`;
 const SCREENS: Record<string, string> = {
   title: "wait 1500ms",
@@ -19,11 +19,14 @@ const SCREENS: Record<string, string> = {
   levels: "wait 1s; press down; press start; wait 400ms",
   "levels-middle": "wait 1s; press down; press start; wait 200ms; press down; press down; press down; press down; press down; press down; wait 400ms",
   "levels-last": "wait 1s; press down; press start; wait 200ms; press up; wait 400ms",
+  "levels-here": `${PAUSED}; press down; press down; press down; press start; wait 400ms`,
+  "levels-other": `${PAUSED}; press down; press down; press down; press start; press down; press down; wait 400ms`,
+  map: `${PAUSED}; press down; press start; wait 400ms`,
   loading: "wait 1s; call view.begin 1 false; wait 1200ms",
   play: IN_LEVEL,
   pause: PAUSED,
   "pause-last": `${PAUSED}; press up; wait 300ms`,
-  saving: `${PAUSED}; press down; press start; wait 150ms`,
+  saving: `${PAUSED}; press down; press down; press start; wait 150ms`,
   "saved-note": `${SAVED}; wait 200ms`,
   debug: `${PAUSED}; press up; press start; wait 300ms`,
   saves: `${SAVED}; relaunch; wait 1s; press down; press start; wait 6s`,

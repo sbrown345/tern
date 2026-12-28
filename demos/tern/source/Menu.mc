@@ -1,18 +1,19 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP }
 (:debug)
 const DEBUGS = true;
 (:release)
 const DEBUGS = false;
 // So many levels show at once, and so many rows of any other menu. A longer list moves along.
 const LEVELS_SHOWN = 5;
-const ROWS_SHOWN = 7;
+const ROWS_SHOWN = 8;
 // Of the screen: from one row to the next, and the middle of all of them.
 const TITLE_ROW = 56 / 466.0;
 const LEVEL_ROW = 54 / 466.0;
 const PAUSE_ROW = 47 / 466.0;
+const FULL_PAUSE_ROW = 43 / 466.0;
 const TITLE_MIDDLE = 262 / 466.0;
 const LEVELS_MIDDLE = 235 / 466.0;
 const PAUSE_MIDDLE = 233 / 466.0;
@@ -30,15 +31,17 @@ class Menu {
     // Whether it goes through the saved games, how many there are, and whether it asks if the one in view may go.
     var saves as Boolean = false;
     var asks as Boolean = false;
+    var chart as Chart?;
     private var mSaved as Number = 0;
     private var mRows as Array<Number> = [ROW_PLAY, ROW_LEVELS] as Array<Number>;
 
     function open(paused as Boolean, saved as Boolean) as Void {
-        mRows = (paused ? [ROW_GO_ON, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
+        mRows = (paused ? [ROW_GO_ON, ROW_MAP, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
         if (saved) { offerLoad(); }
         if (DEBUGS) { mRows.add(paused ? ROW_DEBUG : ROW_DEMO); }
         lists = false;
         debugs = false;
+        chart = null;
         saves = false;
         asks = false;
         pick = 0;
@@ -57,6 +60,10 @@ class Menu {
         pick = 0;
     }
 
+    function map(made as Chart) as Void {
+        chart = made;
+    }
+
     function offerLoad() as Void {
         if (mRows.indexOf(ROW_LOAD) >= 0) { return; }
         var at = mRows.indexOf(ROW_LEVELS);
@@ -69,7 +76,8 @@ class Menu {
     }
 
     function close() as Void {
-        pick = mRows.indexOf(saves ? ROW_LOAD : ROW_LEVELS);
+        pick = mRows.indexOf(chart != null ? ROW_MAP : saves ? ROW_LOAD : ROW_LEVELS);
+        chart = null;
         lists = false;
         saves = false;
         asks = false;
@@ -92,6 +100,7 @@ class Menu {
     }
 
     function move(by as Number) as Void {
+        if (chart != null) { return; }
         asks = false;
         pick = (pick + by + size()) % size();
     }
@@ -105,7 +114,7 @@ class Menu {
     }
 
     function high(onTitle as Boolean) as Float {
-        return lists ? LEVEL_ROW : onTitle ? TITLE_ROW : PAUSE_ROW;
+        return lists ? LEVEL_ROW : onTitle ? TITLE_ROW : shown() < ROWS_SHOWN ? PAUSE_ROW : FULL_PAUSE_ROW;
     }
 
     function down(onTitle as Boolean) as Float {
@@ -124,6 +133,7 @@ class Menu {
         if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "Save" : "Load"; }
         if (what == ROW_TIMES) { return view.times ? "Frame times on" : "Frame times off"; }
         if (what == ROW_SAFE) { return view.safe ? "No harm on" : "No harm off"; }
+        if (what == ROW_MAP) { return "Map"; }
         if (what == ROW_DEMO) { return view.flown ? "Demo done" : "Demo"; }
         if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "Debug" : what == ROW_FILL ? "Fill up" : "Next level"; }
         return what == ROW_PLAY ? "Play" : what == ROW_GO_ON ? "Go on" : what == ROW_LEVELS ? "Levels" : what == ROW_AGAIN ? "Start again" : "Exit to title";
@@ -174,7 +184,7 @@ class MenuControls extends Controls {
             mGame.menu.asks = false;
             return true;
         }
-        if (mGame.menu.lists || mGame.menu.saves) {
+        if (mGame.menu.lists || mGame.menu.saves || mGame.menu.chart != null) {
             mGame.unlist();
             return true;
         }
