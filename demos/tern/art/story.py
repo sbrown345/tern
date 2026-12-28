@@ -86,8 +86,12 @@ def act(name):
 mark, prop, thing, lamps, scene, wake, open_, arm, sound, say, train, pace, crew, listen, slide, space, shake, leave, lose, blink, draw, drum, stand, rush, gaze, alarm, beam, ghost, blast, flicker, gale, fall, burst, shutters, petrel, adrift, stay, speak, visor, metal, freeze, blinded, sail, wipe, dawn, heart, descend = (act(name) for name in ("done", "prop", "thing", "lamps", "scene", "wake", "open", "arm", "sound", "say", "train", "pace", "crew", "listen", "slide", "space", "shake", "leave", "lose", "blink", "draw", "drum", "stand", "rush", "gaze", "alarm", "beam", "ghost", "blast", "flicker", "gale", "fall", "burst", "shutters", "petrel", "adrift", "stay", "speak", "visor", "metal", "freeze", "blinded", "sail", "wipe", "dawn", "heart", "descend"))
 
 
+# For `speak`: a sign has the same words, so no subtitle repeats them.
+ON_SIGN = 1
+
+
 def screen(words, ms, hint=""):
-    """A sign: what it says, then where to go."""
+    """A sign: what it says, then where to go. It waits for a line that is being spoken."""
     return "screen", words, hint, ms
 
 
@@ -294,7 +298,7 @@ def story(level, props, doors):
         elif name == "sound":
             args = [CUES.index(args[0])]
         elif name == "speak":
-            args = [LINES.index(args[0])]
+            args = [LINES.index(args[0]), *args[1:]]
         elif name == "screen":
             screens.append(args[:2])
             args = [len(screens) - 1, args[2]]

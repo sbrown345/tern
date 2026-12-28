@@ -52,6 +52,6 @@ PPPPPPPPPPPPPPPPPP
         when(done("east"), speak("onemore"), unless=["west"]),
         when(done("west"), scene("window"), mark("lit"), needs=["east"]),
         when(done("east"), scene("window"), mark("lit"), needs=["west"]),
-        when(killed("shoal"), open_((15, 6)), sound("DOOR"), screen("Door open", 2400, "The sun gave it power"), speak("sunlight")),
+        when(killed("shoal"), open_((15, 6)), sound("DOOR"), speak("sunlight")),
     ],
 )

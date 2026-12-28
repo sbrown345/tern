@@ -95,6 +95,7 @@ class Story extends Script {
     var line as Number = 0;
     var lineFor as Number = 0;
     var next as Number = -1;
+    var onSign as Boolean = false;
     var spaceFor as Number = 0;
     var spaceMs as Number = 0;
     // The twelve lamps, which turn from green to amber over `crewMs`, if that isn't 0.
@@ -397,7 +398,7 @@ class Story extends Script {
         for (var i = 0; i < of.size(); i++) { kept.add(of[i] == null ? [] : (of[i] as Kept).keep()); }
         return [world.keep(), machines, unseen, things, shows, rules, kept, ways,
             gale == null ? [] : (gale as Gale).keep(), mends == null ? [] : (mends as Mends).keep(world), train == null ? [] : (train as Train).keep(), keepTips(level),
-            [mMarks, mCell, mRuns, mPaces, mFaces, mDims, mDimTo, mDimMs, mFlickers, made, falls, crewFor, crewMs, level.alarmed], mSlides];
+            [mMarks, mCell, mRuns, mPaces, mFaces, mDims, mDimTo, mDimMs, mFlickers, made, falls, crewFor, crewMs, level.alarmed, words, hint, wordsFor, wordsMs], mSlides];
     }
 
     function take(a as Array, world as World) as Void {
@@ -454,6 +455,13 @@ class Story extends Script {
         falls = it[10] as Boolean;
         crewFor = it[11] as Number;
         crewMs = it[12] as Number;
+        // An older build kept no sign.
+        if (it.size() > 14) {
+            words = it[14] as String;
+            hint = it[15] as String;
+            wordsFor = it[16] as Number;
+            wordsMs = it[17] as Number;
+        }
         mSlides = a[13] as Array<Array>;
         findPresses();
         world.unlock();
@@ -515,6 +523,10 @@ class Story extends Script {
         return ends;
     }
 
+    function signWaits() as Boolean {
+        return !onSign && (lineFor > 0 || next >= 0);
+    }
+
     function advance(step as Number, world as World) as Void {
         if (!mStarted) { begin(world); }
         hand = false;
@@ -525,8 +537,10 @@ class Story extends Script {
         if (beams != null) { (beams as Beams).advance(step); }
         if (visor != null) { (visor as Visor).advance(step); }
         if ((rush as Adrenaline).charge != null) { (rush as Adrenaline).advance(step, world); }
-        wordsFor -= step;
-        wordsMs += step;
+        if (!signWaits()) {
+            wordsFor -= step;
+            wordsMs += step;
+        }
         captionFor -= step;
         lineFor -= step;
         spaceFor -= step;
@@ -1051,6 +1065,8 @@ class Story extends Script {
             if (spoken.indexOf(one) < 0) {
                 spoken.add(one as Number);
                 next = one as Number;
+                onSign = a.size() > at + 2;
+                if (!onSign && wordsMs > 0) { wordsFor = 0; }
             }
         } else if (what == DO_GAZE) {
             (giant as Giant).turnTo(one as Number, a[at + 2] as Float, a[at + 3] as Float);
