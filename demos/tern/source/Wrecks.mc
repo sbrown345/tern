@@ -190,6 +190,7 @@ class Wreck {
             var acrossY = scale * b[BIT_WIDE] * Math.sin(turn).toFloat();
             var tips = 0.45;
             if (b[BIT_LIES] > 0) {
+                if (up <= 0) { continue; }
                 tips = up / ahead;
                 acrossY *= tips;
             } else {
