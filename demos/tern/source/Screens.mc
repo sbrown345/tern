@@ -161,14 +161,18 @@ class Screens extends Overlay {
         mBanners = mBody;
     }
 
+    function forget() as Void {
+        Overlay.forget();
+        mLogo = null;
+        mBehind = null;
+        mBehindIs = null;
+    }
+
     function loading(dc as Graphics.Dc, view as Stage, part as Float) as Void {
         dc.setColor(GROUND, GROUND);
         dc.clear();
         // The whole of it is there once the first frame is drawn, which may have needed the picture.
         if (part < 1) { mOutside = null; }
-        mLogo = null;
-        mBehind = null;
-        mBehindIs = null;
         fetched([HEAD_BOLTS] as Array<Number>);
         line(dc, 205, mHead, levelNames()[view.number], LIT);
         bar(dc, part);
