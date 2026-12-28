@@ -181,6 +181,7 @@ To compare two builds, with the same camera path, link, fights and story routes,
 bun src/cli.ts build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/old
 bun demos/tern/bench/route.ts out/new.prg tram out/steps.txt   # plays a level to its exit, and writes its steps for `mj record`
+bun demos/tern/bench/devtools.ts out/new.prg   # the Station tab in DevTools: a button for each level, and a map of it
 bun demos/tern/bench/links.ts out/new.prg      # random play with links: nobody may end up in a wall
 bun demos/tern/bench/whole.ts out/new.prg out/steps.txt   # the whole story from start to end, played as one game
 bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level

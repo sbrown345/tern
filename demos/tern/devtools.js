@@ -1,6 +1,6 @@
 // Written again from the source, as the page can't read constants.
 const WIDE = 18, HIGH = 14, TURN = 2 * Math.PI, HEAD = 1.1, FOOT = 2.2;
-const LEVELS = ["1 Blackout Stores", "3 The Drain", "4 Waterworks", "5 The Tram", "Wren's Workshop", "Trial Room"];
+const LEVELS = ["1 Blackout Stores", "2 Garden", "3 The Drain", "4 Waterworks", "5 The Tram", "6 The Loop", "7 Star Deck", "8 The Breach", "9 Outside", "10 Cold Store", "11 Coolant", "12 Reactor", "Wren's Workshop", "Trial Room"];
 const SOLID = 0, CRATE = 4, AIR = 7, PIT = 8, DOOR = 10, CRACK = 3;
 const [ENTER, PRESS] = [1, 2], HAS_WIRE = 6;
 const MACHINES = [["Flyer", "#ff9a5c"], ["Heavy", "#ff5fa8"], ["Keeper", "#5cc8ff"]];
@@ -43,9 +43,10 @@ function drawFloor(ctx, px, view) {
   ctx.fillStyle = "#0b0d12";
   ctx.fillRect(0, 0, WIDE, HIGH);
   ctx.globalAlpha = 0.75;
-  view.mKit.planes.forEach((picture, i) => {
+  const { planes } = view.mKit, now = planes.slice(0, planes.length / (level.then.length ? 2 : 1)), roof = level.lows.length ? now.length - 1 : -1;
+  now.forEach((picture, i) => {
     const [left, head, pixels] = level.boxes[i];
-    if (i % 2 === 0) ctx.drawImage(picture, left / pixels, HIGH - head / pixels, picture.width / pixels, picture.height / pixels);
+    if (i % 2 === 0 && i !== roof) ctx.drawImage(picture, left / pixels, HIGH - head / pixels, picture.width / pixels, picture.height / pixels);
   });
   ctx.globalAlpha = 1;
   level.cells.slice(0, WIDE * HIGH).forEach((cell, i) => {
