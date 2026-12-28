@@ -13,7 +13,7 @@ OUT = HERE.parents[2] / "assets" / "tern"
 WHITE, LIT = (255, 255, 255), (238, 238, 238)
 # Each line under the name: what it says, how large it is and its colour.
 HEADER_SAYS = []
-SOCIAL_SAYS = [("Night shift. Just me, and twelve sleepers.", 40, LIT), ("A game for Garmin watches", 30, LIT)]
+SOCIAL_SAYS = [("Night shift. Just me, and twelve sleepers.", 40, LIT), ("A game for the Garmin fēnix 9 Pro", 30, LIT)]
 PICTURE_DOWN = 0.46
 WASH_REACH = (0.68, 0.85)
 WASH = [(0, (16, 21, 23, 0.78)), (0.58, (16, 21, 23, 0.48)), (1, (10, 14, 16, 0.76))]
