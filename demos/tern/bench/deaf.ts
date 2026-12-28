@@ -150,8 +150,9 @@ check("a finger in play and in the pause menu, at once", (g) => {
 check("a swipe right as the app opens is left for BACK", (g) => {
   g.waitTo(SOON_MS);
   let left = false;
-  const dispatch = (g.sim as any).dispatch.bind(g.sim);
-  (g.sim as any).dispatch = (calls: [string, unknown[]][]) => {
+  const inner = g.sim as unknown as { dispatch(calls: [string, unknown[]][]): boolean };
+  const dispatch = inner.dispatch.bind(g.sim);
+  inner.dispatch = (calls) => {
     const handled = dispatch(calls);
     if (calls[0]![0] === "onSwipe") left = !handled;
     return handled;

@@ -115,6 +115,7 @@ class Reel {
 }
 
 // How long the frames of each part of the film take, for a debug build's log.
+(:extendedCode)
 class FilmLog {
     private var mPart as Number = 0;
     private var mFrames as Number = 0;

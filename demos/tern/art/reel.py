@@ -16,6 +16,7 @@ NAMES = ["port", "planet"] + [f"tern{i}" for i in range(30)] + [f"petrelcomes{i}
 # How long one strip may take to unpack: while the capsule shuts slowly, and while Tern flies away.
 EARLY_MS, LATE_MS, LATE_FROM = 28.0, 12.0, "tern7"
 ROWS = 4
+STRIPS_A_FUNCTION = 64
 # So that no edge of the window shows as it shakes.
 PORT_GROWS, PORT_SHAKES = 1.02, 4
 
@@ -70,13 +71,19 @@ def main():
         sizes.append([whole.width, whole.height, int(whole.mode == "RGBA"), *lefts])
     (FROM / "farewell.xml").write_text("<resources>\n<drawables>\n" + '    <bitmap id="FarOwn" filename="own.png" dithering="none" automaticPalette="false" packingFormat="png"/>\n' + "\n".join(rows) + '\n</drawables>\n<jsonData id="FarPoses" filename="poses.json"/>\n<jsonData id="ReelSizes" filename="reel.json"/>\n</resources>\n')
     (FROM / "reel.json").write_text(json.dumps(sizes, separators=(",", ":")))
+    # monkeyc 9.3 breaks down over one (:extendedCode) function with all of them.
+    parts = [range(at, min(at + STRIPS_A_FUNCTION, len(rows))) for at in range(0, len(rows), STRIPS_A_FUNCTION)]
+    joined = "".join(f"    all.addAll(reelStrips{i}());\n" for i in range(1, len(parts)))
+    lists = "".join(f"\n(:extendedCode)\nfunction reelStrips{i}() as Array<ResourceId> {{\n    return [{', '.join(f'Rez.Drawables.Reel{k}' for k in part)}] as Array<ResourceId>;\n}}\n" for i, part in enumerate(parts))
     (APP / "source" / "ReelStrips.mc").write_text(f"""// Written by art/reel.py.
 import Toybox.Lang;
 
+(:extendedCode)
 function reelStrips() as Array<ResourceId> {{
-    return [{", ".join(f"Rez.Drawables.Reel{i}" for i in range(len(rows)))}] as Array<ResourceId>;
+    var all = reelStrips0();
+{joined}    return all;
 }}
-""")
+{lists}""")
     print(len(rows), "strips of", len(sizes), "pictures")
 
 
