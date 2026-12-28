@@ -342,6 +342,7 @@ class Silver {
         if (all.size() > 0 || state != SILVER_BURSTS) { return; }
         mPooled = 1.0;
         turn(SILVER_RUNS);
+        if (mLeak.size() > 0 && !leaks()) { world.say("Shoot it by the leak"); }
     }
 
     // As a pool it goes after the player, or to the leak, and flows under doors.

@@ -47,7 +47,7 @@ PPPPPPPPPPPPPPPPPP
         rises=film(
             5200,
             eyes=[(0, HERE), (900, 7.6, 5.6, 45, 0), (1700, 7.6, 5.6, 45, 0), (4300, 7.9, 5.9, 45, 0), (5200, HERE)],
-            cues=[(0, screen("", 0)), (1500, metal(1)), (1500, sound("SERVO")), (2700, speak("myshape")), (5000, screen("No shot kills it", 3600, "Burst it close to the leak"))],
+            cues=[(0, screen("", 0)), (1500, metal(1)), (1500, sound("SERVO")), (2700, speak("myshape")), (5000, mark("risen"))],
         ),
         held=film(
             6800,
@@ -61,6 +61,8 @@ PPPPPPPPPPPPPPPPPP
         when(enter(5, 3, 7, 6), mark("near")),
         when(enter(1, 3, 3, 6), mark("near")),
         when(done("near"), scene("rises")),
+        # Not in the scene, as one that is cut short shows no signs.
+        when(done("risen"), screen("Lead it to the leak", 5000, "Then shoot it there")),
         when(plugged, sound("LOCKED"), speak("tomend")),
         when(press("2"), freeze()),
         when(enter(15, 3, 16, 3), scene("ride")),
