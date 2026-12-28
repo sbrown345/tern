@@ -16,6 +16,8 @@ const DECK_RIM = 0xC87840;
 const LINK_UNTIL_MS = 80;
 const QUIET_MS = 50;
 const NOTED_MS = 2500;
+// People press again while a black screen opens, and mean nothing on the title by it.
+const TITLE_DEAF_MS = 500;
 const SWIPE_HINT = "Swipe up: next drum";
 const NO_ROCKETS = "No charges";
 const MORE_ROCKETS = "Charges";
@@ -71,6 +73,8 @@ class TernView extends Stage {
     private var mHeight as Number = 0;
     private var mEndedAt as Number = 0;
     var finale as Finale?;
+    private var mTitleDrawn as Boolean = false;
+    private var mTitleSeenAt as Number?;
     private var mFilmedAt as Number = 0;
     // The story that was left, whose parts still know it.
     private var mLeft as Story?;
@@ -118,6 +122,18 @@ class TernView extends Stage {
     // Whether the menu is up.
     function chooses() as Boolean {
         return at == AT_TITLE || at == AT_PAUSE;
+    }
+
+    // Whether the title came up too lately for a button to be meant for it.
+    function deaf() as Boolean {
+        return at == AT_TITLE && (mTitleSeenAt == null || System.getTimer() - (mTitleSeenAt as Number) < TITLE_DEAF_MS);
+    }
+
+    // The title's first picture is on the screen only by its second frame.
+    private function noticeTitle() as Void {
+        if (at != AT_TITLE || mTitleSeenAt != null) { return; }
+        if (mTitleDrawn) { mTitleSeenAt = System.getTimer(); }
+        mTitleDrawn = true;
     }
 
     function rush() as Adrenaline {
@@ -485,6 +501,7 @@ class TernView extends Stage {
             film(dc, finale as Finale);
             return;
         }
+        noticeTitle();
         if (note.length() > 0 && mSaving == null && System.getTimer() > mNoteUntil) { note = ""; }
         if (chooses() && menu.saves) {
             look(dc);
@@ -653,6 +670,8 @@ class TernView extends Stage {
         finale = null;
         choose(0);
         at = AT_TITLE;
+        mTitleDrawn = false;
+        mTitleSeenAt = null;
         touch.forget();
         refill(chosen);
         mViews = [] as Array<Graphics.BufferedBitmap>;

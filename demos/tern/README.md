@@ -9,6 +9,7 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | UP and DOWN in a menu, or a tap | Choose a row. **LEVELS** goes straight to any level, and marks the one you are in |
 | MAP in the pause menu | The plan of the level, with an arrow where you are and the way out in green. BACK, START or a tap closes it |
 | The speaker on the title | Turn the sound on. Every launch starts silent |
+| START, UP or DOWN in the title's first half second | Nothing, so that a second press while the app opens starts no level |
 | START | Pick the row. In a level, fire. When a hand shows, press what is in front of you, or take the zip line |
 | UP, DOWN | Walk, step back, or stop |
 | Hold a finger on the left or right | Turn |
@@ -189,6 +190,7 @@ bun demos/tern/bench/demo.ts out/new.prg  # the DEMO of a debug build, which pla
 bun demos/tern/bench/pictures.ts out/new.prg out/pictures  # ten saves at once: the pictures of all of them, after the app opens and after each level
 bun demos/tern/bench/routes.ts  # after changing a route: writes the routes for that DEMO
 bun demos/tern/bench/screens.ts out/new.prg out/screens  # a picture of every menu, card and sign
+bun demos/tern/bench/deaf.ts out/new.prg       # buttons do nothing until the title has shown for half a second
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 ```
 

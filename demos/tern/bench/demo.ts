@@ -16,7 +16,7 @@ if (only) {
   const { sim } = session;
   sim.vm.stackSlots = STACK_LEFT;
   const from = LEVELS.indexOf(only);
-  session.run("wait 1s");
+  session.run("wait 2s");
   if (from < 0) session.run("press up; wait 200ms; press start");
   else session.run(`call view.demo ${from}`);
   const said = () => sim.log.map((l) => (typeof l === "string" ? l : l.text)).filter((l) => l.startsWith("D "));

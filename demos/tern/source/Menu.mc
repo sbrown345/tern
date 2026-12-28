@@ -155,6 +155,7 @@ class MenuControls extends Controls {
             if (key != WatchUi.KEY_ESC) { (mGame.pilot as Pilot).stop(); }
             return key != WatchUi.KEY_ESC;
         }
+        if (key != WatchUi.KEY_ESC && mGame.deaf()) { return true; }
         // onBack comes next, and must find the opening uncut.
         if (key == WatchUi.KEY_ESC && mGame.loads()) { return false; }
         if (mGame.rushes()) {
