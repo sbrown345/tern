@@ -9,16 +9,18 @@ const DEBUGS = false;
 // So many levels show at once, and so many rows of any other menu. A longer list moves along.
 const LEVELS_SHOWN = 5;
 const ROWS_SHOWN = 8;
+const TITLE_ROWS_FULL = 5;
 // Of the screen: from one row to the next, and the middle of all of them.
 const TITLE_ROW = 56 / 466.0;
+const FULL_TITLE_ROW = 48 / 466.0;
 const LEVEL_ROW = 54 / 466.0;
 const PAUSE_ROW = 47 / 466.0;
 const FULL_PAUSE_ROW = 43 / 466.0;
 const TITLE_MIDDLE = 262 / 466.0;
 const LEVELS_MIDDLE = 235 / 466.0;
 const PAUSE_MIDDLE = 233 / 466.0;
-const SPEAKER_DOWN = 397 / 466.0;
-const SPEAKER_HIGH = 48 / 466.0;
+const SPEAKER_MIDDLE = 421 / 466.0;
+const SPEAKER_FEELS_FROM = 356 / 466.0;
 
 // What the title and the pause offer, or the list of levels over either.
 (:extendedCode)
@@ -114,7 +116,7 @@ class Menu {
     }
 
     function high(onTitle as Boolean) as Float {
-        return lists ? LEVEL_ROW : onTitle ? TITLE_ROW : shown() < ROWS_SHOWN ? PAUSE_ROW : FULL_PAUSE_ROW;
+        return lists ? LEVEL_ROW : onTitle ? (shown() < TITLE_ROWS_FULL ? TITLE_ROW : FULL_TITLE_ROW) : shown() < ROWS_SHOWN ? PAUSE_ROW : FULL_PAUSE_ROW;
     }
 
     function down(onTitle as Boolean) as Float {

@@ -68,7 +68,7 @@ function check(what: string, how: (g: Game) => string[]) {
 }
 
 // Where the title's Play and its speaker are, and the pause menu's third row.
-const PLAY = [233, 206], SPEAKER = [233, 420], SAVE = [233, 163];
+const PLAY = [233, 206], SPEAKER = [233, 420], BESIDE_SPEAKER = [[233, 384], [70, 390], [396, 390], [233, 460]], SAVE = [233, 163];
 
 // Slides by so much, if at all, just before it lifts.
 function finger(g: Game, [x, y]: number[], ms: number, dy = 0) {
@@ -87,6 +87,7 @@ const INPUTS: Record<string, (g: Game, ms: number) => void> = {
   START: button("start"), UP: button("up"), DOWN: button("down"),
   "a tap on Play": (g, ms) => finger(g, PLAY, ms),
   "a tap on the speaker": (g, ms) => finger(g, SPEAKER, ms),
+  ...Object.fromEntries(BESIDE_SPEAKER.map((at) => [`a tap near the speaker, at ${at.join(" ")}`, (g: Game, ms: number) => finger(g, at, ms)])),
   "a swipe up": (g, ms) => finger(g, [233, 300], ms, -150),
   "a swipe down": (g, ms) => finger(g, [233, 150], ms, 150),
   "a swipe up from no row": (g, ms) => finger(g, [233, 455], ms, -150),

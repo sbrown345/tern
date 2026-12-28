@@ -717,7 +717,7 @@ class Screens extends Overlay {
             line(dc, SHORT_AT, mBody, "Out of memory", LIT);
             return;
         }
-        speaker(dc, view.loud, mHeight * (SPEAKER_DOWN + SPEAKER_HIGH / 2));
+        speaker(dc, view.loud, mHeight * SPEAKER_MIDDLE);
     }
 
     // Until the sound is on it sends out two rings in each CALL_MS and says what a tap does.

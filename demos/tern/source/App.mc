@@ -215,19 +215,14 @@ class TernView extends Stage {
         var high = menu.high(at == AT_TITLE);
         for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + high * i)).toNumber(), mWidth, (mHeight * high).toNumber())); }
         if (at == AT_TITLE && !menu.lists) {
-            var left = (mWidth * 0.2).toNumber();
-            var wide = (mWidth * 0.6).toNumber();
-            var top = (mHeight * SPEAKER_DOWN).toNumber();
-            var tall = (mHeight * SPEAKER_HIGH).toNumber();
             var first = (mHeight * down).toNumber();
             var last = (mHeight * (down + high * menu.shown())).toNumber();
-            rows.add(zone(SPEAKER_ZONE.toString(), left, top, wide, tall));
+            var top = (mHeight * SPEAKER_FEELS_FROM).toNumber();
+            if (top < last) { top = last; }
+            rows.add(zone(SPEAKER_ZONE.toString(), 0, top, mWidth, mHeight - top));
             // Only a zone tells when a finger lands, so the rest of the title has some that do nothing.
             rows.add(zone("none", 0, 0, mWidth, first));
-            rows.add(zone("none", 0, last, mWidth, top - last));
-            rows.add(zone("none", 0, top, left, tall));
-            rows.add(zone("none", left + wide, top, mWidth - left - wide, tall));
-            rows.add(zone("none", 0, top + tall, mWidth, mHeight - top - tall));
+            if (top > last) { rows.add(zone("none", 0, last, mWidth, top - last)); }
         }
         setLayout(rows);
     }
