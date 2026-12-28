@@ -418,7 +418,7 @@ class Silver {
         }
         if (state >= SILVER_PLUGS) {
             // Loaded early, so that the freeze doesn't stutter.
-            if (mFrost == null) { mFrost = new Frost(numbered(Rez.Drawables.LeakIce, FROST_NUMBERS), mLeak[0] + 0.5, mLeak[1] + 1.0); }
+            if (mFrost == null) { mFrost = new Frost(numbered(Rez.Drawables.LeakIce, FROST_NUMBERS), mLeak[0] + 0.5, mLeak[1] + 1.0, FROST_TOP); }
             if (state == SILVER_FROZEN) { (mFrost as Frost).draw(dc, walls, i - drops.size(), mFor); }
             return;
         }

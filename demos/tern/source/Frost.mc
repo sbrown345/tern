@@ -34,6 +34,8 @@ class Frost {
     private var mFoot as Float;
     private var mWide as Number;
     private var mTall as Number;
+    // The first row of the picture that is under the ceiling.
+    private var mCut as Number;
     private var mSeen as Number = -1;
     private var mGlint as Number = 0;
     private var mRows as Array<Array<Number> > = [] as Array<Array<Number> >;
@@ -44,19 +46,20 @@ class Frost {
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as Strip;
 
-    function initialize(numbers as Graphics.BufferedBitmap, middle as Float, foot as Float) {
+    function initialize(numbers as Graphics.BufferedBitmap, middle as Float, foot as Float, ceiling as Float) {
         mNumbers = numbers;
         mMiddle = middle;
         mFoot = foot;
         mWide = numbers.getWidth();
         mTall = numbers.getHeight();
+        mCut = ceiling < FROST_TOP ? Math.ceil((FROST_TOP - ceiling) / (FROST_TOP - FROST_LOW) * mTall).toNumber() : 0;
         for (var i = 0; i < FROST_COLOURS.size(); i++) { mRows.add(FROST_COLOURS[i].slice(null, null)); }
         for (var i = 0; i < FROST_LEANS; i++) {
             mEdge.add(FROST_EDGE);
             mClear.add(Graphics.COLOR_TRANSPARENT);
         }
         mPlate = Graphics.createBufferedBitmap({:width => mWide, :height => mTall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
-        mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => mTall, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
+        mLook = {:bitmapX => 0, :bitmapY => mCut, :bitmapWidth => 0, :bitmapHeight => mTall - mCut, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
     }
 
     // For a tape.

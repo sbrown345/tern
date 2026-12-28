@@ -206,6 +206,14 @@ def descent(level):
     return [*at, *lights, *map(K.NAMES.index, parts)]
 
 
+def ice(level):
+    """The middle of the wall that frost creeps over, which faces south, and its y."""
+    assert not ("ice" in level and "descent" in level), f"{level['name']}: Story.show draws only one of ice and a descent"
+    if "ice" in level:
+        assert level["ice"][0] % 1 == 0.5, f"{level['name']}: ice is drawn square by square, so its middle has to be the middle of one"
+    return [*map(float, level.get("ice", ()))]
+
+
 def silver(level, props):
     """The square where the liquid metal lies, its model's number, the square before the leak that it can fill, which prop that is, and which thing sprays from it."""
     if "silver" not in level:
@@ -307,4 +315,4 @@ def story(level, props, doors):
     gives = level.get("gives", {})
     return [out, [[x, y, own, states] for own, states, x, y in props.values()], rules, made, screens, [group_names.index(groups[q]) if q in groups else -1 for q in where],
             [level.get("light", 100), int(level.get("armed", True)), gives.get("cells", 0), gives.get("charges", 0), [[doors.index(d), prop_names.index(p)] for d, p in level.get("hull", {}).items()], [*map(float, level["ride"])] if "ride" in level else [], 1 << marked(level["needs_wire"]) if "needs_wire" in level else 0, group_names.index(level["deaf"]) if "deaf" in level else -1, [DRUMS.index(d) for d in gives.get("drums", [])], giant(level), motes(level), cameras(level, thing_names), [float(level["loop"]["at"]), float(level["loop"]["back"]), float(level["loop"]["below"]), [doors.index(d) for d in level["loop"]["doors"]]] if "loop" in level else [],
-             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else [], silver(level, props), great(level), sunside(level), [group_names.index(level["court"][0]), [float(k) for at in level["court"][1] for k in at]] if "court" in level else [], bool(level.get("locked")), [*map(float, level.get("pane", ()))], worker(level, thing_names), descent(level)]]
+             [[group_names.index(g), [float(k) for at in way for k in at]] for g, way in level.get("patrols", {}).items()], group_names.index(level["mends"]) if "mends" in level else -1, level.get("outlook", -1), float(level.get("outlook_up", -0.1)), [*map(float, level.get("deck", ()))], [level["then"], [i for i, t in enumerate(things_here.values()) if t.get("then")], [i for i, t in enumerate(things_here.values()) if t.get("now")]] if "then" in level else [], silver(level, props), great(level), sunside(level), [group_names.index(level["court"][0]), [float(k) for at in level["court"][1] for k in at]] if "court" in level else [], bool(level.get("locked")), [*map(float, level.get("pane", ()))], worker(level, thing_names), descent(level), ice(level)]]
