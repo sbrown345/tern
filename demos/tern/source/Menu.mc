@@ -6,13 +6,16 @@ enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAV
 const DEBUGS = true;
 (:release)
 const DEBUGS = false;
-// So many rows show at once. A longer list moves along.
-const ROWS_SHOWN = 5;
+// So many levels show at once, and so many rows of any other menu. A longer list moves along.
+const LEVELS_SHOWN = 5;
+const ROWS_SHOWN = 7;
 // Of the screen, for each row.
-const ROW_HIGH = 0.105;
-const ROWS_DOWN = 0.29;
-const TITLE_ROWS_DOWN = 0.72;
-const TITLE_ROW_UP = 0.08;
+const ROW_HIGH = 48 / 466.0;
+const TITLE_ROWS_DOWN = 132 / 466.0;
+const LEVEL_ROWS_DOWN = 92 / 466.0;
+const PAUSE_ROWS_DOWN = 107 / 466.0;
+const SPEAKER_APART = 14 / 466.0;
+const SPEAKER_HIGH = 48 / 466.0;
 
 // What the title and the pause offer, or the list of levels over either.
 (:extendedCode)
@@ -75,13 +78,14 @@ class Menu {
     }
 
     function shown() as Number {
-        return size() < ROWS_SHOWN ? size() : ROWS_SHOWN;
+        var most = lists ? LEVELS_SHOWN : ROWS_SHOWN;
+        return size() < most ? size() : most;
     }
 
     // The row that is the highest on the screen.
     function top() as Number {
         var most = size() - shown();
-        var from = pick - ROWS_SHOWN / 2;
+        var from = pick - shown() / 2;
         return from < 0 ? 0 : from > most ? most : from;
     }
 
@@ -99,19 +103,23 @@ class Menu {
     }
 
     function down(onTitle as Boolean) as Float {
-        return onTitle && !lists ? TITLE_ROWS_DOWN - TITLE_ROW_UP * (mRows.size() - 2) : ROWS_DOWN;
+        return lists ? LEVEL_ROWS_DOWN : onTitle ? TITLE_ROWS_DOWN : PAUSE_ROWS_DOWN;
+    }
+
+    function speakerDown() as Float {
+        return TITLE_ROWS_DOWN + ROW_HIGH * mRows.size() + SPEAKER_APART;
     }
 
     function label(row as Number, view as TernView) as String {
         if (lists) { return levelNames()[row]; }
         var what = mRows[row];
-        if (what == ROW_SOUND) { return view.loud ? "SOUND ON" : "SOUND OFF"; }
-        if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "SAVE" : "LOAD"; }
-        if (what == ROW_TIMES) { return view.times ? "FRAME TIMES ON" : "FRAME TIMES OFF"; }
-        if (what == ROW_SAFE) { return view.safe ? "NO HARM ON" : "NO HARM OFF"; }
-        if (what == ROW_DEMO) { return view.flown ? "DEMO DONE" : "DEMO"; }
-        if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "DEBUG" : what == ROW_FILL ? "FILL UP" : "NEXT LEVEL"; }
-        return what == ROW_PLAY ? "PLAY" : what == ROW_GO_ON ? "GO ON" : what == ROW_LEVELS ? "LEVELS" : what == ROW_AGAIN ? "START AGAIN" : "EXIT TO TITLE";
+        if (what == ROW_SOUND) { return view.loud ? "Sound on" : "Sound off"; }
+        if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "Save" : "Load"; }
+        if (what == ROW_TIMES) { return view.times ? "Frame times on" : "Frame times off"; }
+        if (what == ROW_SAFE) { return view.safe ? "No harm on" : "No harm off"; }
+        if (what == ROW_DEMO) { return view.flown ? "Demo done" : "Demo"; }
+        if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "Debug" : what == ROW_FILL ? "Fill up" : "Next level"; }
+        return what == ROW_PLAY ? "Play" : what == ROW_GO_ON ? "Go on" : what == ROW_LEVELS ? "Levels" : what == ROW_AGAIN ? "Start again" : "Exit to title";
     }
 }
 

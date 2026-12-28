@@ -9,7 +9,7 @@ def breaker(prop_, name, bright):
 
 
 LEVEL = dict(
-    tag="Reactor", name="12  REACTOR",
+    tag="Reactor", name="12 Reactor",
     dim=(0.25, 0.28, 0.36), plates=(1, 1, 1), facing=0, pixels=26, ceiling=20, coarse=("deckrib",),
     roof=3.5, low=[(8, 1, 10, 2), (4, 12, 6, 13), (12, 12, 14, 13), (1, 4, 3, 6), (15, 4, 17, 6)],
     loft="deckup", lofts={"deckrib": "deckribup", "core0": "core0up", "corelever0": "core0up"}, tiles="deck",
@@ -55,12 +55,12 @@ PPPPPPPPPPPPPPPPPP
         ),
     ),
     script=[
-        when(start, screen("NO POWER", 2600, "THROW THREE BREAKERS"), speak("reactor")),
+        when(start, screen("No power", 2600, "Throw three breakers"), speak("reactor")),
         when(enter(3, 2, 14, 11), scene("wakes")),
-        when(enter(3, 3, 14, 11), say("STAY OUT OF ITS LIGHT")),
+        when(enter(3, 3, 14, 11), say("Stay out of its light")),
         breaker("1", "west", 86), breaker("2", "north", 86), breaker("3", "east", 86),
         *[when(done(n), scene("yields"), needs=ALL) for n in ALL],
         when(press("4"), mark("lit"), prop("4", 1), scene("lit"), needs=ALL),
-        when(press("4"), say("NO POWER YET"), sound("LOCKED"), unless=["lit"]),
+        when(press("4"), say("No power yet"), sound("LOCKED"), unless=["lit"]),
     ],
 )

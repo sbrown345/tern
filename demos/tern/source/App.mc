@@ -16,9 +16,9 @@ const DECK_RIM = 0xC87840;
 const LINK_UNTIL_MS = 80;
 const QUIET_MS = 50;
 const NOTED_MS = 2500;
-const SWIPE_HINT = "SWIPE UP: NEXT DRUM";
-const NO_ROCKETS = "NO CHARGES";
-const MORE_ROCKETS = "CHARGES";
+const SWIPE_HINT = "Swipe up: next drum";
+const NO_ROCKETS = "No charges";
+const MORE_ROCKETS = "Charges";
 // The levels at the end of the list that no other leads to.
 const OFF_STORY = 2;
 // Each drum that a level hands out, and that level's number. Whoever starts at a later one has it already.
@@ -176,7 +176,7 @@ class TernView extends Stage {
         var rows = [] as Array<WatchUi.Drawable>;
         var down = menu.down(at == AT_TITLE);
         for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + ROW_HIGH * i)).toNumber(), mWidth, (mHeight * ROW_HIGH).toNumber())); }
-        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.78).toNumber(), (mHeight * 0.4).toNumber(), (mWidth * 0.22).toNumber(), (mHeight * 0.2).toNumber())); }
+        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.2).toNumber(), (mHeight * menu.speakerDown()).toNumber(), (mWidth * 0.6).toNumber(), (mHeight * SPEAKER_HIGH).toNumber())); }
         setLayout(rows);
     }
 
@@ -199,7 +199,7 @@ class TernView extends Stage {
 
     private function save() as Void {
         var w = world;
-        var why = w == null || loads() || w.over != OVER_NOT ? "NOT YET" : (w.script as Story).unsaved(w);
+        var why = w == null || loads() || w.over != OVER_NOT ? "Not yet" : (w.script as Story).unsaved(w);
         if (why.length() == 0 && savedGames().size() >= MOST_SAVES) { why = SAVES_FULL; }
         if (why.length() > 0) {
             say(why);
@@ -207,7 +207,7 @@ class TernView extends Stage {
         }
         var it = w as World;
         mSaving = new Saving(self, [stampOf(it.level), holes, pastMs, first, mCarryHealth, mCarryAmmo, mCarryRockets, owned, spoken, dodged, (it.script as Story).keep(it)], number, pastMs + it.ms);
-        note = "SAVING";
+        note = "Saving";
     }
 
     private function say(words as String) as Void {
@@ -339,7 +339,7 @@ class TernView extends Stage {
         if (kept[0] == stampOf(w.level)) {
             story.take(kept[10] as Array, w);
         } else {
-            w.say("LEVEL HAS CHANGED");
+            w.say("Level has changed");
         }
     }
 

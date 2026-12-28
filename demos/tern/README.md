@@ -65,7 +65,8 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../kit
 - **Saved games.** There is room for 10 saves, and each takes about 5 to 16 KB. `source/Saves.mc` stores what the level has come to, and a picture of the view. The watch lets no app store a picture that it drew, so `Tape.mc` in Kitbash's engine writes down one frame's drawing, and the list of saves draws that again from the game's own pictures without loading the level. The screens in The Loop show what their cameras see, drawn once more for the save. Shots, blasts and machines on their way down aren't kept, and no game can be saved during a scene, a ride or a rush. After a change to what `Story.keep` returns, or to a tape, raise `SAVE_VERSION`. A save of a level whose map has changed since starts that level again.
 - **Speech.** `speak("NAME")` in a script says a line of [`voice/lines.json`](voice/lines.json) once in a game, with subtitles. The watch plays one sound at a time, so other sounds are left out meanwhile. The recordings are [ElevenLabs](https://elevenlabs.io) voices in `voice/takes`, and [`voice/speak.ts`](voice/speak.ts) gets them ready for the watch. A line without one is spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model (Apache 2.0). After adding a line, bake everything, as the levels know lines by their number.
 - **Sounds.** ElevenLabs made these too, from the words in [`audio/sounds.json`](audio/sounds.json). [`art/sounds.ts`](art/sounds.ts) trims and evens out `audio/takes`. Between other sounds each level plays a quiet bed of its own, which also keeps the watch's speaker warm. A sound that is often heard, such as the gun, has two or three takes that are played in turn. The watch plays only one sound at a time, so a shot, the hit and the kill are mixed into one clip beforehand: `layers` lists the parts of each, and [`audio/layers.json`](audio/layers.json) the words they were made from.
-- **Letters and logo.** [`art/letters.py`](art/letters.py) draws the game's own font in three sizes. [`art/logo.py`](art/logo.py) and [`art/outside.py`](art/outside.py) render the logo and the station in Blender.
+- **Menus, signs and words.** One design for all of them: white and grey on black, a white pill with a hard shadow for what is picked or what a button does, and a light enamel plate for the station's signs. `source/Screens.mc` draws it, with its measures in pixels of a 466-pixel screen. Only what means something in play has a colour, such as health, each drum's cells and the Keeper's words. Words are in sentence case.
+- **Letters and logo.** [`art/letters.py`](art/letters.py) makes the watch's fonts and the name on the title. Headings are Roboto Condensed and all else is Arimo, both under the SIL Open Font License in [`art/fonts`](art/fonts). [`art/outside.py`](art/outside.py) renders the station in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
 
 ## A new machine
@@ -86,7 +87,6 @@ blender -b --factory-startup --python demos/tern/art/render.py -- props
 blender -b --factory-startup --python demos/tern/art/render.py -- tiles
 blender -b --factory-startup --python demos/tern/art/star/gun.py -- held charge spent lying
 blender -b --factory-startup --python demos/tern/art/outside.py
-blender -b --factory-startup --python demos/tern/art/logo.py
 sh demos/tern/art/cast/render_all.sh
 uv run demos/tern/art/cast/sheets.py
 uv run demos/tern/art/bake.py
@@ -186,6 +186,7 @@ bun demos/tern/bench/saves.ts out/new.prg out/saves  # every level saved part of
 bun demos/tern/bench/memory.ts out/new.prg  # every level left and started again, looking for memory never given back
 bun demos/tern/bench/demo.ts out/new.prg  # the DEMO of a debug build, which plays the whole story on the watch by itself
 bun demos/tern/bench/routes.ts  # after changing a route: writes the routes for that DEMO
+bun demos/tern/bench/screens.ts out/new.prg out/screens  # a picture of every menu, card and sign
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 ```
 

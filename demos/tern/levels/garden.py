@@ -4,12 +4,12 @@ from story import *
 GATE = (9.5, 11.95, 0.85)
 
 LEVEL = dict(
-    tag="Garden", name="2  GARDEN",
+    tag="Garden", name="2 Garden",
     haze=0.035, roofhaze=0.0, dim=(0.56, 0.72, 0.74), plates=(1, 1, 1), facing=20, pixels=28, ceiling=22, ashlar="panel",
     # In through a potting room as low as a man, then out under the sky. The way down to the drain is low again.
     roof=3.5, low=[(1, 1, 8, 4), (9, 1, 15, 4)],
     loft="gloom", lofts={},
-    parts={"P": "wild", "c": "wildbed"}, coarse=("greens", "door", "ribs", "shelves", "panel", "wilds", "planter"), then="214 DAYS AGO",
+    parts={"P": "wild", "c": "wildbed"}, coarse=("greens", "door", "ribs", "shelves", "panel", "wilds", "planter"), then="214 days ago",
     # Which squares have a floor of its own, and where in them grass grows.
     lawns=[(4, 4, 15, 12)], grass=[(3.9, 9.7, 7.6, 12.1), (11.4, 9.7, 15.1, 12.1), (3.9, 3.9, 5.6, 5.8), (13.0, 3.9, 15.1, 5.8), (3.9, 5.2, 4.5, 7.8), (14.5, 5.2, 15.1, 7.8)],
     torn=[(11, 9)], pane=(9.5, 12, 0, 0.84, 0.42, 0.1),
@@ -51,17 +51,17 @@ BBSSSBBBBBBBBBBBBB
     scenes=dict(
         # The vines let go once both lamps are on them. Then the Keeper puts the lamps and the sky out, and something moves among the stars.
         gate=film(12600, [(0, 9.5, 9.4, 0, 0), (2400, 9.5, 9.7, 0, 0), (4600, 9.5, 11.0, 0, 0), (12600, 9.5, 11.05, 0, 0)],
-                  [(0, visor(0)), (1700, prop("9", 1)), (1700, sound("SERVO")), (4600, beam(-1)), (4600, lamps(30, 500)), (4600, sound("DEAD")), (5200, thing("ship", 1)), (5200, slide("ship", 0.4, 0.06, 5000)), (6000, speak("ship")), (9900, sound("LOCKED")), (9900, speak("donotopen")), (9900, screen("DO NOT\nOPEN", 2600, "THE DRAIN LEADS ON")), (10300, thing("ship", 0)), (12500, lamps(60, 900)), (12500, open_((11, 3)))]),
+                  [(0, visor(0)), (1700, prop("9", 1)), (1700, sound("SERVO")), (4600, beam(-1)), (4600, lamps(30, 500)), (4600, sound("DEAD")), (5200, thing("ship", 1)), (5200, slide("ship", 0.4, 0.06, 5000)), (6000, speak("ship")), (9900, sound("LOCKED")), (9900, speak("donotopen")), (9900, screen("Do not\nopen", 2600, "The Drain leads on")), (10300, thing("ship", 0)), (12500, lamps(60, 900)), (12500, open_((11, 3)))]),
         # The room turns into what it was, from its top down.
         visor=film(6400, [(0, HERE), (900, 7.9, 4.7, 312, -0.2), (1500, 7.9, 4.7, 312, -0.2), (2500, 8.6, 4.4, 5, 0), (6400, 9.6, 4.6, -8, 0)],
-                   [(900, speak("visor")), (1300, thing("visor", 0)), (1300, sound("PICKUP")), (3300, visor(1)), (3300, sound("SERVO")), (4100, speak("summer")), (6400, say("SWIPE UP: VISOR OFF"))]),
+                   [(900, speak("visor")), (1300, thing("visor", 0)), (1300, sound("PICKUP")), (3300, visor(1)), (3300, sound("SERVO")), (4100, speak("summer")), (6400, say("Swipe up: visor off"))]),
         # Cuts, as nobody can see from over the lake.
-        turn1=film(2800, [(0, 7.4, 4.6, 2, 0), (2800, 7.4, 4.6, 12, 0)], [(0, visor(0)), (500, beam(0)), (500, sound("SERVO")), (2800, say("SWIPE DOWN: VISOR"))]),
+        turn1=film(2800, [(0, 7.4, 4.6, 2, 0), (2800, 7.4, 4.6, 12, 0)], [(0, visor(0)), (500, beam(0)), (500, sound("SERVO")), (2800, say("Swipe down: visor"))]),
         turn2=film(2800, [(0, 11.6, 4.6, 358, 0), (2800, 11.6, 4.6, 348, 0)], [(0, visor(0)), (500, beam(1)), (500, sound("SERVO"))]),
     ),
     script=[
         when(start, scene("opening"), speak("garden")),
-        when(enter(8, 10, 10, 11), screen("GATE\nOVERGROWN", 2800, "FIND BOTH LAMPS"), speak("vines"), unless=["both"]),
+        when(enter(8, 10, 10, 11), screen("Gate\novergrown", 2800, "Find both lamps"), speak("vines"), unless=["both"]),
         when(enter(6, 4, 10, 5), mark("worn"), scene("visor")),
         when(enter(4, 6, 4, 8), speak("ivy"), needs=["worn"], unless=["one"]),
         when(press("1"), prop("1", 1), mark("one"), scene("turn1")),

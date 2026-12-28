@@ -4,7 +4,7 @@ from story import *
 BOTH = ["read", "wren"]
 
 LEVEL = dict(
-    tag="Cold", name="10  COLD STORE",
+    tag="Cold", name="10 Cold Store",
     dim=(0.60, 0.64, 0.70), plates=(1, 1, 1), facing=0, pixels=30, ceiling=20, coarse=("cold", "own", "door", "deck"), roofhaze=0.05,
     # In by the rock's way, low and dark, to a white hall, and out by a low door.
     roof=3.5, low=[(1, 4, 5, 8), (12, 3, 17, 6)], polished=(5, 4, 12, 11),
@@ -42,10 +42,10 @@ JJJJJJJJJJJJJJJJJJ
             21500,
             eyes=[(0, HERE), (900, 10.7, 7.5, 90, 0), (20300, 10.95, 7.5, 90, 0), (21500, HERE)],
             cues=[(300, prop("2", 1)), (300, prop("2up", 1)), (300, sound("POWER")),
-                  (1100, screen("STAY WHERE\nYOU ARE", 4400, "YOU HAVE AIR THERE")), (1300, speak("haveair")),
-                  (6000, screen("DO NOT\nOPEN", 4600, "NO AIR BEHIND THIS DOOR")), (6200, speak("noair")),
-                  (11100, screen("TWELVE LEFT", 4300, "TO KEEP BREATHING")), (11300, speak("keepbreathing")),
-                  (16000, screen("PLEASE STOP", 4000)), (16200, speak("pleasestop")), (20000, arm(0))],
+                  (1100, screen("Stay where\nyou are", 4400, "You have air there")), (1300, speak("haveair")),
+                  (6000, screen("Do not\nopen", 4600, "No air behind this door")), (6200, speak("noair")),
+                  (11100, screen("Twelve left", 4300, "To keep breathing")), (11300, speak("keepbreathing")),
+                  (16000, screen("Please stop", 4000)), (16200, speak("pleasestop")), (20000, arm(0))],
         ),
         wren=film(
             7200,
@@ -58,9 +58,9 @@ JJJJJJJJJJJJJJJJJJ
         when(parted, speak("theymove")),
         when(clicked, speak("wontfire")),
         when(press("2"), scene("read"), mark("read")),
-        when(press("1"), wipe(), say("WIPE THE FROST")),
+        when(press("1"), wipe(), say("Wipe the frost")),
         when(wiped, prop("1", 1), speak("wren"), scene("wren")),
-        when(press("3"), say("THIS ONE IS EMPTY"), sound("LOCKED")),
-        *[when(done(n), speak("sheneeds"), open_((12, 4)), sound("DOOR"), screen("SEND THEM TO\nTHE PETREL", 4200, "NO POWER. REACTOR BELOW"), needs=BOTH) for n in BOTH],
+        when(press("3"), say("This one is empty"), sound("LOCKED")),
+        *[when(done(n), speak("sheneeds"), open_((12, 4)), sound("DOOR"), screen("Send them to\nthe Petrel", 4200, "No power. Reactor below"), needs=BOTH) for n in BOTH],
     ],
 )

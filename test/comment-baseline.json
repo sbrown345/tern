@@ -121,6 +121,7 @@
     "demos/tern/bench/routes.ts": 1,
     "demos/tern/bench/run.ts": 9,
     "demos/tern/bench/saves.ts": 7,
+    "demos/tern/bench/screens.ts": 1,
     "demos/tern/bench/touch.ts": 1,
     "demos/tern/bench/trace.ts": 2,
     "demos/tern/bench/walk.ts": 2,

@@ -2,7 +2,7 @@
 from story import *
 
 LEVEL = dict(
-    tag="Trial", name="TRIAL ROOM",
+    tag="Trial", name="Trial Room",
     dim=(0.26, 0.28, 0.34), plates=(1, 1, 1), facing=0, pixels=30, ceiling=24, coarse=("crack", "mended"),
     map="""
 PPPPPPPPPPPPPPPPPP

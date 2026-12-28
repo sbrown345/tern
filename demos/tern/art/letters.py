@@ -1,138 +1,93 @@
-"""Tern's own letters, whose corners are cut like its walls' panels. `bake.py` runs this to make the watch's fonts, and `logo.py` builds the name from the same strokes."""
+"""Tern's letters and its name, for `bake.py`. The type is Roboto Condensed for headings and Arimo for all else, both under the SIL Open Font License in `fonts`.
+
+uv run --with pillow --with fonttools demos/tern/art/letters.py
+"""
 import math
+import string
+from pathlib import Path
 
-try:
-    from PIL import Image, ImageDraw
-except ModuleNotFoundError:
-    # Blender's own Python, which only needs the strokes.
-    Image = None
+from PIL import Image, ImageDraw, ImageFont
 
-TALL = 6
-WEIGHT = 1.05
-APART = 1.55
-FINE = 12
-# Their capitals' height in pixels.
-SIZES = {"Small": 18, "Middle": 24, "Large": 33}
-O = [(1.1, 0), (2.9, 0), (4, 1.1), (4, 4.9), (2.9, 6), (1.1, 6), (0, 4.9), (0, 1.1), (1.1, 0)]
-P = [(0, 6), (0, 0), (2.9, 0), (4, 1.1), (4, 2.4), (2.9, 3.5), (0, 3.5)]
-# Strokes from the top left corner, x to the right and y down.
-LETTERS = {
-    "A": [[(0, 6), (0, 1.3), (1.3, 0), (2.7, 0), (4, 1.3), (4, 6)], [(0, 3.9), (4, 3.9)]],
-    "B": [[(0, 0), (2.8, 0), (3.8, 1), (3.8, 1.9), (2.8, 2.9), (0, 2.9)], [(2.8, 2.9), (4, 4), (4, 4.9), (2.9, 6), (0, 6), (0, 0)]],
-    "C": [[(4, 1.5), (4, 1.1), (2.9, 0), (1.1, 0), (0, 1.1), (0, 4.9), (1.1, 6), (2.9, 6), (4, 4.9), (4, 4.5)]],
-    "D": [[(0, 0), (2.7, 0), (4, 1.3), (4, 4.7), (2.7, 6), (0, 6), (0, 0)]],
-    "E": [[(3.8, 0), (0, 0), (0, 6), (3.8, 6)], [(0, 3), (3.1, 3)]],
-    "F": [[(3.8, 0), (0, 0), (0, 6)], [(0, 3), (3.1, 3)]],
-    "G": [[(4, 1.5), (4, 1.1), (2.9, 0), (1.1, 0), (0, 1.1), (0, 4.9), (1.1, 6), (2.9, 6), (4, 4.9), (4, 3.2), (2.3, 3.2)]],
-    "H": [[(0, 0), (0, 6)], [(4, 0), (4, 6)], [(0, 3), (4, 3)]],
-    "I": [[(0, 0), (0, 6)]],
-    "J": [[(3.4, 0), (3.4, 4.9), (2.3, 6), (1.1, 6), (0, 4.9), (0, 4.4)]],
-    "K": [[(0, 0), (0, 6)], [(0, 3.2), (1.1, 3.2), (4, 0)], [(1.1, 3.2), (4, 6)]],
-    "L": [[(0, 0), (0, 6), (3.6, 6)]],
-    "M": [[(0, 6), (0, 0), (0.4, 0), (2.5, 2.6), (4.6, 0), (5, 0), (5, 6)]],
-    "N": [[(0, 6), (0, 0), (0.4, 0), (3.8, 6), (4.2, 6), (4.2, 0)]],
-    "O": [O],
-    "P": [P],
-    "Q": [O, [(2.5, 4.3), (4.2, 6.2)]],
-    "R": [P, [(1.9, 3.5), (4, 6)]],
-    "S": [[(4, 1.4), (4, 1.1), (2.9, 0), (1.1, 0), (0, 1.1), (0, 1.9), (1.1, 3), (2.9, 3), (4, 4.1), (4, 4.9), (2.9, 6), (1.1, 6), (0, 4.9), (0, 4.6)]],
-    "T": [[(0, 0), (4, 0)], [(2, 0), (2, 6)]],
-    "U": [[(0, 0), (0, 4.9), (1.1, 6), (2.9, 6), (4, 4.9), (4, 0)]],
-    "V": [[(0, 0), (0, 2.6), (2, 6), (4, 2.6), (4, 0)]],
-    "W": [[(0, 0), (0, 4.9), (1.1, 6), (1.7, 6), (2.8, 4.9), (3.9, 6), (4.5, 6), (5.6, 4.9), (5.6, 0)], [(2.8, 4.9), (2.8, 1.8)]],
-    "X": [[(0, 0), (4, 6)], [(4, 0), (0, 6)]],
-    "Y": [[(0, 0), (0, 1.4), (2, 3.4), (4, 1.4), (4, 0)], [(2, 3.4), (2, 6)]],
-    "Z": [[(0, 0), (4, 0), (4, 0.4), (0, 5.6), (0, 6), (4, 6)]],
-    "0": [O, [(2, 2.6), (2, 3.4)]],
-    "1": [[(0.8, 1.2), (2, 0), (2, 6)], [(0.6, 6), (3.4, 6)]],
-    "2": [[(0, 1.4), (0, 1.1), (1.1, 0), (2.9, 0), (4, 1.1), (4, 2.2), (0, 5.7), (0, 6), (4, 6)]],
-    "3": [[(0, 1.1), (1.1, 0), (2.9, 0), (4, 1.1), (4, 1.9), (2.9, 2.95), (1.5, 2.95)], [(2.9, 2.95), (4, 4), (4, 4.9), (2.9, 6), (1.1, 6), (0, 4.9)]],
-    "4": [[(2.6, 0), (0, 3.9), (0, 4.4), (4.1, 4.4)], [(3.1, 2.6), (3.1, 6)]],
-    "5": [[(3.8, 0), (0.2, 0), (0.2, 2.6), (2.9, 2.6), (4, 3.7), (4, 4.9), (2.9, 6), (1.1, 6), (0, 5)]],
-    "6": [[(3.6, 0), (1.9, 0), (0, 1.9), (0, 4.9), (1.1, 6), (2.9, 6), (4, 4.9), (4, 3.8), (2.9, 2.7), (0, 2.7)]],
-    "7": [[(0, 0), (4, 0), (4, 0.8), (1.5, 6)]],
-    "8": [[(1.1, 0), (2.9, 0), (3.8, 1), (3.8, 1.9), (2.8, 2.9), (1.2, 2.9), (0.2, 1.9), (0.2, 1), (1.1, 0)], [(1.2, 2.9), (0, 4), (0, 4.9), (1.1, 6), (2.9, 6), (4, 4.9), (4, 4), (2.8, 2.9)]],
-    "9": [[(0.4, 6), (2.1, 6), (4, 4.1), (4, 1.1), (2.9, 0), (1.1, 0), (0, 1.1), (0, 2.2), (1.1, 3.3), (4, 3.3)]],
-    ".": [[(0, 5.9), (0, 6)]],
-    ",": [[(0.5, 5.9), (0, 7)]],
-    ":": [[(0, 1.9), (0, 2)], [(0, 4.9), (0, 5)]],
-    "/": [[(2.8, -0.3), (0, 6.3)]],
-    "-": [[(0, 3.1), (2.2, 3.1)]],
-    "'": [[(0, 0), (0, 1.2)]],
-    "!": [[(0, 0), (0, 3.8)], [(0, 5.9), (0, 6)]],
-    "?": [[(0, 1.2), (0, 1.1), (1.1, 0), (2.7, 0), (3.8, 1.1), (3.8, 2), (1.9, 3.4), (1.9, 4)], [(1.9, 5.9), (1.9, 6)]],
-    "%": [[(4, 0), (0, 6)], [(0.4, 0.5), (0.4, 1.2)], [(3.6, 4.8), (3.6, 5.5)]],
-    "+": [[(0, 3.1), (3.4, 3.1)], [(1.7, 1.4), (1.7, 4.8)]],
-    "(": [[(1.2, 0), (0, 1.2), (0, 4.8), (1.2, 6)]],
-    ")": [[(0, 0), (1.2, 1.2), (1.2, 4.8), (0, 6)]],
+HERE = Path(__file__).resolve().parent
+TEXT = string.ascii_letters + string.digits + ".,:!?'-+/%()"
+# Its file, size, least line height, tracking in pixels, and the letters it has. The largest only says how a game ended, as all its letters would take twice the memory.
+FONTS = {
+    "Body": ("Arimo", 24, 28, -0.5, TEXT),
+    "Plate": ("RobotoCondensed", 34, 36, -0.8, TEXT),
+    "Head": ("RobotoCondensed", 42, 44, -1.4, TEXT),
+    "Big": ("RobotoCondensed", 52, 54, -1.5, "".join(sorted(set("NopulseGoodnightEndoftheline")))),
 }
+WIDEST = 256
+FINE = 8
+NAME, NAME_SIZE, NAME_APART = "TERN", 46, 3
+BIRD_HIGH, BIRD_OVER = 36, 10
+# Half of the bird, from its beak round its wing to its tail: right and up.
+BIRD = [(0, 0.95), (0.12, 0.62), (0.20, 0.36), (0.95, 0.74), (1.55, 0.60), (3.05, -0.30), (1.60, 0.16), (0.95, 0.14), (0.27, -0.12), (0.17, -0.50), (0.46, -1.45), (0.0, -0.72)]
 
 
-def wide(letter):
-    return max(x for stroke in LETTERS[letter] for x, _ in stroke)
+def face(name, size):
+    made = ImageFont.truetype(str(HERE / "fonts" / f"{name}.ttf"), size, layout_engine=ImageFont.Layout.BASIC)
+    made.set_variation_by_axes([400])
+    return made
 
 
-def outlines(stroke, weight=WEIGHT):
-    """The four corners of each straight piece of a stroke, and a cut square over each joint."""
-    half, out = weight / 2, []
-    for (x0, y0), (x1, y1) in zip(stroke, stroke[1:]):
-        long = math.hypot(x1 - x0, y1 - y0)
-        u, v = (x1 - x0) / long * half, (y1 - y0) / long * half
-        out.append([(x0 + v, y0 - u), (x1 + v, y1 - u), (x1 - v, y1 + u), (x0 - v, y0 + u)])
-    c = half * math.tan(math.pi / 8)
-    for (xa, ya), (x, y), (xb, yb) in joints(stroke):
-        square = (xa == x or ya == y) and (xb == x or yb == y)
-        k = half if square else c
-        out.append([(x - half, y - k), (x - k, y - half), (x + k, y - half), (x + half, y - k), (x + half, y + k), (x + k, y + half), (x - k, y + half), (x - half, y + k)])
-    return out
-
-
-def joints(stroke):
-    """Each corner between two pieces, with the points before and after it. An end counts as a square corner."""
-    round_ = stroke[0] == stroke[-1]
-    before = [stroke[-2] if round_ else stroke[0], *stroke[:-1]]
-    after = [*stroke[1:], stroke[1] if round_ else stroke[-1]]
-    return list(zip(before, stroke, after))
-
-
-def picture(letter, cap):
-    """A letter for capitals of so many pixels, and how far it moves the pen."""
-    unit = cap / (TALL + WEIGHT)
-    pad = 2
-    size = math.ceil((wide(letter) + WEIGHT) * unit) + 2 * pad, math.ceil(cap * 1.35) + 2 * pad
-    big = Image.new("L", (size[0] * FINE, size[1] * FINE))
-    draw = ImageDraw.Draw(big)
-    for stroke in LETTERS[letter]:
-        for shape in outlines(stroke):
-            draw.polygon([(((x + WEIGHT / 2) * unit + pad) * FINE, ((y + WEIGHT / 2) * unit + pad) * FINE) for x, y in shape], fill=255)
-    return big.resize(size, Image.BOX), pad, round((wide(letter) + APART + WEIGHT * 0.45) * unit)
-
-
-def font(name, cap, folder):
-    line, top = round(cap * 1.5), round(cap * 0.22)
-    made = {c: picture(c, cap) for c in LETTERS}
-    widest = 256
+def font(name, folder):
+    family, size, line, tracking, letters = FONTS[name]
+    f = face(family, size)
+    cap = -f.getbbox("H", anchor="ls")[1]
+    # Capitals stand in the middle of the line, so that a row's words stand in the middle of its pill. The watch cuts off what hangs below a line.
+    foot = max(f.getbbox(c, anchor="ls")[3] for c in letters)
+    line = max(line, cap + 2 * foot)
+    base = round((line + cap) / 2)
     x = y = tall = 0
-    places = {}
-    for c, (a, _, _) in made.items():
-        if x + a.width > widest:
-            x, y, tall = 0, y + tall, 0
-        places[c] = x, y
-        x, tall = x + a.width, max(tall, a.height)
-    sheet = Image.new("L", (widest, y + tall))
-    lines = [f'info face="Tern{name}" size={cap} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0 outline=0',
-             f"common lineHeight={line} base={top + cap} scaleW={sheet.width} scaleH={sheet.height} pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4",
-             f'page id=0 file="{name.lower()}.png"', f"chars count={len(made) + 1}",
-             f"char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance={round(cap * 0.45)} page=0 chnl=15"]
-    for c, (a, pad, on) in made.items():
-        sheet.paste(a, places[c])
-        lines.append(f"char id={ord(c)} x={places[c][0]} y={places[c][1]} width={a.width} height={a.height} xoffset={-pad} yoffset={top - pad} xadvance={on} page=0 chnl=15")
+    places, pictures = [], []
+    for c in letters:
+        left, top, right, under = f.getbbox(c, anchor="ls")
+        wide, high = right - left, under - top
+        if x + wide + 1 > WIDEST:
+            x, y, tall = 0, y + tall + 1, 0
+        pictures.append((c, x - left, y - top))
+        places.append(f"char id={ord(c)} x={x} y={y} width={wide} height={high} xoffset={left} yoffset={base + top} xadvance={round(f.getlength(c) + tracking)} page=0 chnl=15")
+        x, tall = x + wide + 1, max(tall, high)
+    sheet = Image.new("L", (WIDEST, y + tall))
+    draw = ImageDraw.Draw(sheet)
+    for c, across, down in pictures:
+        draw.text((across, down), c, font=f, fill=255, anchor="ls")
+    lines = [f'info face="Tern{name}" size={size} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0 outline=0',
+             f"common lineHeight={line} base={base} scaleW={sheet.width} scaleH={sheet.height} pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4",
+             f'page id=0 file="{name.lower()}.png"', f"chars count={len(places) + 1}",
+             f"char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance={round(f.getlength(' ') + tracking)} page=0 chnl=15", *places]
     sheet.convert("RGB").save(folder / f"{name.lower()}.png", optimize=True)
     (folder / f"{name.lower()}.fnt").write_text("\n".join(lines) + "\n")
 
 
-def main(folder):
+def logo(path):
+    """The bird over the name it gave the station."""
+    f = face("RobotoCondensed", NAME_SIZE * FINE)
+    cap = -f.getbbox("H", anchor="ls")[1]
+    wide = math.ceil(sum(f.getlength(c) + NAME_APART * FINE for c in NAME))
+    unit = BIRD_HIGH * FINE / (max(y for _, y in BIRD) - min(y for _, y in BIRD))
+    big = Image.new("L", (wide, (BIRD_HIGH + BIRD_OVER) * FINE + cap))
+    draw = ImageDraw.Draw(big)
+    top = max(y for _, y in BIRD)
+    draw.polygon([(wide / 2 + s * x * unit, (top - y) * unit) for s, half in ((1, BIRD), (-1, BIRD[::-1])) for x, y in half], fill=255)
+    x = NAME_APART * FINE / 2
+    for c in NAME:
+        draw.text((x, big.height), c, font=f, fill=255, anchor="ls")
+        x += f.getlength(c) + NAME_APART * FINE
+    small = big.resize((round(big.width / FINE), round(big.height / FINE)), Image.BOX)
+    white = Image.new("L", small.size, 255)
+    Image.merge("RGBA", (white, white, white, small)).save(path, optimize=True)
+
+
+def main(resources):
+    folder = resources / "fonts"
     folder.mkdir(parents=True, exist_ok=True)
-    for name, cap in SIZES.items():
-        font(name, cap, folder)
-    (folder / "fonts.xml").write_text("<fonts>\n" + "".join(f'    <font id="{name}" filename="{name.lower()}.fnt" antialias="true"/>\n' for name in SIZES) + "</fonts>\n")
+    for name in FONTS:
+        font(name, folder)
+    (folder / "fonts.xml").write_text("<fonts>\n" + "".join(f'    <font id="{name}" filename="{name.lower()}.fnt" antialias="true"/>\n' for name in FONTS) + "</fonts>\n")
+    logo(resources / "kit" / "logo.png")
+
+
+if __name__ == "__main__":
+    main(HERE.parent / "resources")

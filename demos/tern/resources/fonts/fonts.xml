@@ -1,5 +1,6 @@
 <fonts>
-    <font id="Small" filename="small.fnt" antialias="true"/>
-    <font id="Middle" filename="middle.fnt" antialias="true"/>
-    <font id="Large" filename="large.fnt" antialias="true"/>
+    <font id="Body" filename="body.fnt" antialias="true"/>
+    <font id="Plate" filename="plate.fnt" antialias="true"/>
+    <font id="Head" filename="head.fnt" antialias="true"/>
+    <font id="Big" filename="big.fnt" antialias="true"/>
 </fonts>

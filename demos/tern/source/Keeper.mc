@@ -299,10 +299,10 @@ class Keeper {
         world.sound(CUE_PAIN);
         if (state == KEEPER_LIES) {
             turnTo(KEEPER_BLIND);
-            world.say("ITS EYE IS SHUT");
+            world.say("Its eye is shut");
         } else if (state != KEEPER_BLIND) {
             mFlinch = FLINCHES_MS;
-            world.say("WAIT TILL IT'S DOWN");
+            world.say("Wait till it's down");
         }
         return true;
     }

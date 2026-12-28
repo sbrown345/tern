@@ -5,7 +5,7 @@ DRIFTS = [("cup", 4.6, 6.3), ("cup", 4.9, 6.5), ("canister", 7.3, 10.6), ("canis
 HIGH = {"cup": 0.09, "canister": 0.3, "helmet": 0.09}
 
 LEVEL = dict(
-    tag="Stardeck", name="7  STAR DECK",
+    tag="Stardeck", name="7 Star Deck",
     dim=(0.24, 0.27, 0.36), plates=(1, 1, 1), facing=0, pixels=28, ceiling=20, coarse=("deckrib", "door", "glassl", "glassr"),
     # The way in and the two bays are as low as a room.
     roof=3.5, low=[(1, 1, 17, 5), (1, 9, 3, 10), (15, 9, 17, 10), (15, 6, 17, 7)],
@@ -45,13 +45,13 @@ PPPPPPPPPPPPPPPPPP
         ),
     ),
     script=[
-        when(start, scene("opening"), ghost("shoal", 1), screen("STAR DECK", 2400, "FIND BOTH BREAKERS"), speak("stardeck")),
+        when(start, scene("opening"), ghost("shoal", 1), screen("Star Deck", 2400, "Find both breakers"), speak("stardeck")),
         when(press("1"), prop("1", 1), sound("LOCKED"), mark("west")),
         when(press("2"), prop("2", 1), sound("LOCKED"), mark("east")),
         when(done("west"), speak("onemore"), unless=["east"]),
         when(done("east"), speak("onemore"), unless=["west"]),
         when(done("west"), scene("window"), mark("lit"), needs=["east"]),
         when(done("east"), scene("window"), mark("lit"), needs=["west"]),
-        when(killed("shoal"), open_((15, 6)), sound("DOOR"), screen("DOOR OPEN", 2400, "THE SUN GAVE IT POWER"), speak("sunlight")),
+        when(killed("shoal"), open_((15, 6)), sound("DOOR"), screen("Door open", 2400, "The sun gave it power"), speak("sunlight")),
     ],
 )

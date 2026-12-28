@@ -5,7 +5,7 @@ SHUT, TURNED = ["shut"], ["turned"]
 HALL = (5, 3, 12, 12)
 
 LEVEL = dict(
-    tag="Drain", name="3  THE DRAIN",
+    tag="Drain", name="3 The Drain",
     dim=(0.5, 0.5, 0.5), plates=(1, 1, 1), roof=1.5, lantern=(206, 220, 236), facing=117, pixels=30, ceiling=24,
     parts={"P": "drain", "B": "drainpipe", "G": "draingate", "Y": "drainway"}, coarse=("draingate",),
     # The hall has no roof. From west, south to east, north.
@@ -39,11 +39,11 @@ PPPPPPPPPPPPPPPPPP
         when(start, scene("opening"), listen(0), speak("drain")),
         when(enter(5, 3, 6, 6), scene("machine")),
         when(enter(13, 8, 14, 8), drum("flares"), thing("flares", 0)),
-        when(enter(15, 8, 16, 8), prop("2", 1), thing("warm", 1), sound("LOCKED"), screen("GATE SHUT", 3200, "WHEEL AT THE INLET"), speak("gate"), mark("shut")),
+        when(enter(15, 8, 16, 8), prop("2", 1), thing("warm", 1), sound("LOCKED"), screen("Gate shut", 3200, "Wheel at the inlet"), speak("gate"), mark("shut")),
         when(enter(11, 9, 12, 11), scene("stirs"), needs=SHUT, unless=TURNED),
-        when(press("1"), say("IT WON'T TURN YET"), sound("LOCKED"), unless=SHUT),
+        when(press("1"), say("It won't turn yet"), sound("LOCKED"), unless=SHUT),
         when(press("1"), prop("1", 1), open_((16, 7)), mark("turned"), scene("behind"), needs=SHUT),
-        when(enter(5, 3, 6, 5), say("SHOOT ITS LAMP"), needs=TURNED),
+        when(enter(5, 3, 6, 5), say("Shoot its lamp"), needs=TURNED),
         when(enter(13, 10, 14, 10), gaze("gazes"), scene("shutout"), needs=TURNED),
         when(enter(13, 5, 16, 6), sound("FALLS")),
     ],
@@ -53,10 +53,10 @@ PPPPPPPPPPPPPPPPPP
                      [(3500, gaze("gazes")), (3500, sound("POWER"))]),
         # It has heard them: a step or two their way, and it stops as they look.
         stirs=film(4300, [(0, HERE), (700, 11.4, 10.6, 223, -0.30), (3300, 11.4, 10.6, 223, -0.30), (4300, HERE)],
-                   [(1100, gaze("hunts")), (1100, sound("SERVO")), (2300, gaze("stalks")), (3400, say("DON'T LOOK AWAY")), (3400, speak("still"))]),
+                   [(1100, gaze("hunts")), (1100, sound("SERVO")), (2300, gaze("stalks")), (3400, say("Don't look away")), (3400, speak("still"))]),
         # Through the door, as it sets off.
         behind=film(4200, [(0, HERE), (1300, HERE), (1900, 3.2, 5.0, 108, 0), (3500, 3.2, 5.0, 108, 0), (4200, HERE)],
-                    [(100, sound("DOOR")), (1500, gaze("hunts", 8.6, 7.6)), (1900, sound("POWER")), (3600, say("RUN FOR THE GATE"))]),
+                    [(100, sound("DOOR")), (1500, gaze("hunts", 8.6, 7.6)), (1900, sound("POWER")), (3600, say("Run for the gate"))]),
         shutout=film(2600, [(0, HERE), (500, 14.6, 10.5, 270, 0), (2000, 14.9, 10.5, 270, 0), (2600, HERE)], [(1500, sound("STOMP")), (1500, shake())]),
     ),
 )
