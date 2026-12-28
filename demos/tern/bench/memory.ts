@@ -44,6 +44,7 @@ function check(prg: string, level: string, part: number) {
   step("to the title", () => session.run("call view.pause; wait 200ms; call view.leave; wait 1s"));
   if (!sim.crash && at("view.world") !== null) wrong.push("the title holds a level");
   step("back in", () => { session.run(`call view.start ${number}`); loaded(); });
+  step("left and back in", () => { session.run(`call view.pause; wait 200ms; call view.leave; wait 1s; call view.start ${number}`); loaded(); });
   step("to another", () => { session.run(`call view.start ${LEVELS.indexOf(level === "hullwalk" ? "garden" : "hullwalk")}`); loaded(); });
   if (sim.leakedHeap > MOST_KEPT) wrong.push(`${Math.round(sim.leakedHeap / 1024)} KB can't be freed`);
   console.log(`${level} at ${part}: KB at most: ${peaks.join(", ")}: ${wrong.length ? `WRONG\n  ${wrong.join("\n  ")}` : "right"}`);

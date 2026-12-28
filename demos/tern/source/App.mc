@@ -296,7 +296,8 @@ class TernView extends Stage {
         }
         // Also when no walls stand, as a level that was left leaves its kit behind, and a picture needs that room.
         pack();
-        mEarly = true;
+        // A paused level keeps large pictures of its own.
+        mEarly = world == null;
         mFailed = 0;
         menu.look(saves.size());
         listen();
@@ -590,6 +591,8 @@ class TernView extends Stage {
 
     protected function enter(n as Number) as Void {
         mViews = [] as Array<Graphics.BufferedBitmap>;
+        // The level that was left for the title keeps its kit, for when it is played again. A new level's own pictures need that room at once.
+        if (world == null && mKit != null && (mKit as Kit).wanted != n) { pack(); }
         if (world != null) {
             part();
             var story = (world as World).script as Story;
