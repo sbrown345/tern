@@ -25,7 +25,7 @@ class Rime {
     var ms as Number = 0;
     // Since it was clear enough, or -1.
     var clearMs as Number = -1;
-    private var mFace as WatchUi.BitmapResource;
+    private var mFace as WatchUi.BitmapResource?;
     private var mFrost as Graphics.BufferedBitmap;
     private var mOnto as Graphics.Dc;
     private var mSide as Number;
@@ -41,7 +41,6 @@ class Rime {
 
     function initialize(side as Number) {
         mSide = side;
-        mFace = WatchUi.loadResource(Rez.Drawables.Wren) as WatchUi.BitmapResource;
         var from = $.opened(Rez.Drawables.Frost);
         mFrost = $.buffer({:width => FROST_PIXELS, :height => FROST_PIXELS, :alphaBlending => Graphics.ALPHA_BLENDING_FULL});
         mOnto = mFrost.getDc();
@@ -140,10 +139,13 @@ class Rime {
 
     function draw(dc as Graphics.Dc) as Void {
         // It comes a little nearer all the time.
-        var grow = mSide * (1.0 + 0.05 * (1 - 1 / (1 + ms / 6000.0))) / mFace.getWidth();
-        var off = (mSide - grow * mFace.getWidth()) / 2;
+        // Not opened together with the frost's own picture, as a level leaves no room for both.
+        if (mFace == null) { mFace = $.opened(Rez.Drawables.Wren); }
+        var face = mFace as WatchUi.BitmapResource;
+        var grow = mSide * (1.0 + 0.05 * (1 - 1 / (1 + ms / 6000.0))) / face.getWidth();
+        var off = (mSide - grow * face.getWidth()) / 2;
         mTurn.setMatrix([grow, 0.0, off, 0.0, grow, off]);
-        dc.drawBitmap2(0, 0, mFace, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
+        dc.drawBitmap2(0, 0, face, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
         grow = mSide.toFloat() / FROST_PIXELS;
         mTurn.setMatrix([grow, 0.0, 0.0, 0.0, grow, 0.0]);
         dc.drawBitmap2(0, 0, mFrost, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});

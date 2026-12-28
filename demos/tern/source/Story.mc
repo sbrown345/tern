@@ -483,7 +483,7 @@ class Story extends Script {
     private function mesh(level as Level, which as Number) as Mesh {
         var made = level.meshes[which];
         if (made == null) {
-            made = new Mesh(WatchUi.loadResource(meshes()[2 * which]) as Array, WatchUi.loadResource(meshes()[2 * which + 1]) as WatchUi.BitmapResource);
+            made = new Mesh(WatchUi.loadResource(meshes()[2 * which]) as Array, meshes()[2 * which + 1]);
             level.meshes[which] = made;
         }
         return made;

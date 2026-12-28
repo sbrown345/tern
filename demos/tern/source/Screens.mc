@@ -478,9 +478,13 @@ class Screens extends Overlay {
         dc.fillRectangle(0, mHeight - tall, mWidth, tall + 1);
     }
 
+    function dropOutside() as Void {
+        mOutside = null;
+    }
+
     // Tern, turning before its planet.
     private function space(dc as Graphics.Dc, story as Story) as Void {
-        if (mOutside == null) { mOutside = WatchUi.loadResource(Rez.Drawables.Outside) as WatchUi.BitmapResource; }
+        if (mOutside == null) { mOutside = $.opened(Rez.Drawables.Outside); }
         var picture = mOutside as WatchUi.BitmapResource;
         var part = 1 - story.spaceFor.toFloat() / story.spaceMs;
         var grow = mWidth * (OUTSIDE_FROM + (OUTSIDE_TO - OUTSIDE_FROM) * part * part) / picture.getWidth();
@@ -848,6 +852,18 @@ class Screens extends Overlay {
     // The story's end, then how the player did.
     function finale(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
         it.draw(dc);
+        try {
+            told(dc, view, it);
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            // The film goes on without these words, which are tried again in the next frame.
+        }
+        var dark = it.over() ? 0 : it.dark();
+        if (dark <= 0) { return; }
+        dc.setFill((dark > 255 ? 255 : dark) << 24);
+        dc.fillRectangle(0, 0, mWidth, mHeight);
+    }
+
+    private function told(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
         if (it.over()) {
             scrim(dc, SCRIM);
             card(dc, "Good night.", clock(view.pastMs), hull(view.holes), "title.");
@@ -863,10 +879,6 @@ class Screens extends Overlay {
             text(dc, 0.42, mHead, "Good night,", WHITE);
             text(dc, 0.52, mHead, "mechanic", WHITE);
         }
-        var dark = it.dark();
-        if (dark <= 0) { return; }
-        dc.setFill((dark > 255 ? 255 : dark) << 24);
-        dc.fillRectangle(0, 0, mWidth, mHeight);
     }
 
     // The sleepers' lamps, amber until they are safe. Each hole that nobody needed leaves one so.

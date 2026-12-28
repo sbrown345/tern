@@ -251,7 +251,7 @@ class Worker {
                 mPictures = mPictures.slice(1, null);
                 mKeys = mKeys.slice(1, null);
             }
-            made = WatchUi.loadResource(manFrames(view)[at]) as WatchUi.BitmapResource;
+            made = $.opened(manFrames(view)[at]);
         }
         mPictures.add(made);
         mKeys.add(key);

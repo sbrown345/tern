@@ -77,6 +77,7 @@ class TernView extends Stage {
     private var mTitleSeenAt as Number?;
     private var mFingerEarly as Boolean = false;
     private var mFilmedAt as Number = 0;
+    private var mFilmLog as FilmLog?;
     // The story that was left, whose parts still know it.
     private var mLeft as Story?;
     // The last walls of the book in hand, and from which on, while an end of a link is on one of them.
@@ -498,6 +499,10 @@ class TernView extends Stage {
             w.rockets = FULL_ROCKETS;
             owned = EVERY_DRUM;
             w.carries = owned;
+        } else if (row == ROW_FILM) {
+            resume();
+            at = AT_WON;
+            ends();
         } else {
             start((number + 1) % listed());
         }
@@ -650,6 +655,7 @@ class TernView extends Stage {
         if (!it.over()) {
             it.advance(step > MAX_REAL_MS ? MAX_REAL_MS : step, sound);
             if (it.over()) { mEndedAt = now; }
+            if (DEBUGS) { (mFilmLog as FilmLog).add(it, step); }
         }
         (mOverlay as Screens).finale(dc, self, it);
         WatchUi.requestUpdate();
@@ -1126,6 +1132,8 @@ class TernView extends Stage {
             if (((it.script as Story).rime as Rime).stroke()) { it.sound(CUE_RUB); }
             return true;
         }
+        // What the scene leads to may open pictures of its own.
+        if (mOverlay != null) { (mOverlay as Screens).dropOutside(); }
         return w != null && walls != null && w.over == OVER_NOT && (w.script as Story).cut(w);
     }
 
@@ -1156,6 +1164,13 @@ class TernView extends Stage {
         enter(number);
     }
 
+    private function ends() as Void {
+        finale = new Finale(mWidth);
+        mFilmedAt = System.getTimer();
+        if (DEBUGS) { mFilmLog = new FilmLog(); }
+        if (sound != null) { (sound as Sound).quiet(Rez.Audios.Bedstardeck); }
+    }
+
     protected function end(w as World) as Void {
         if (safe && w.over == OVER_NOT) { w.health = FULL_HEALTH; }
         if (w.over == OVER_NOT || at != AT_TITLE && at != AT_PLAY) { return; }
@@ -1173,10 +1188,7 @@ class TernView extends Stage {
         if (!(w.script as Story).falls) { holes += (w.script as Story).made; }
         if (number + 1 >= listed() - OFF_STORY) {
             at = AT_WON;
-            if (number + 1 == listed() - OFF_STORY) {
-                finale = new Finale(mWidth);
-                if (sound != null) { (sound as Sound).quiet(Rez.Audios.Bedstardeck); }
-            }
+            if (number + 1 == listed() - OFF_STORY) { ends(); }
             return;
         }
         mCarryHealth = w.health < FULL_HEALTH / 2 ? FULL_HEALTH / 2 : w.health;
