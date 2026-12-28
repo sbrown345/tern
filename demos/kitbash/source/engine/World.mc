@@ -958,6 +958,16 @@ class World {
         return what != CELL_SOLID && what != CELL_CRATE && what != CELL_BARREL && what != CELL_PIT && (what < CELL_DOOR || doors[what - CELL_DOOR].open >= DOOR_OPEN_ENOUGH);
     }
 
+    // Whether there is floor under both of the player's sides, or an open end in a wall there.
+    function stands() as Boolean {
+        for (var i = 0; i < 4; i++) {
+            var cx = x + (i % 2 == 0 ? -RADIUS : RADIUS);
+            var cy = y + (i < 2 ? -RADIUS : RADIUS);
+            if (!floorAt(cx, cy) && (script == null || !(script as Script).opens(self, x, cy) && !(script as Script).opens(self, cx, y))) { return false; }
+        }
+        return true;
+    }
+
     // Whether the player's side can be at a place: not in a wall, nor over a floor too high to step on to, nor across a ramp's low wall.
     private function fits(cx as Float, cy as Float) as Boolean {
         if (level.tall) {
