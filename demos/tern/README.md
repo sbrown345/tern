@@ -193,6 +193,7 @@ bun demos/tern/bench/screens.ts out/new.prg out/screens  # a picture of every me
 bun demos/tern/bench/deaf.ts out/new.prg       # buttons and fingers do nothing until the title has shown for half a second
 bun demos/tern/bench/film.ts out/new.prg       # the film at the end: frame times, and that it plays on when the watch refuses it memory
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
+bun demos/tern/bench/turning.ts out/new.prg    # turning on the spot beside a wheel on a wall may not change its shape
 ```
 
 Kitbash's checks take Tern's builds too:
