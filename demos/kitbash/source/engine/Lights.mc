@@ -251,6 +251,11 @@ class Lights {
         return packed(red, green, blue);
     }
 
+    // Whether there is any but the player's own muzzle.
+    function lasts() as Boolean {
+        return many > 1 || many == 1 && mMuzzle < 0;
+    }
+
     // How far each light pushes a shadow east and north, by the square of how strong it is there, and the sum of those squares. The player's own muzzle is over too soon to turn one.
     function fall(x as Float, y as Float) as Array<Float> {
         var east = 0.0;
@@ -473,7 +478,8 @@ class Lights {
     // Pools of light on the raised floor or on the low one, before the walls are drawn. The muzzle's also falls on the ceiling.
     function pools(dc as Graphics.Dc, walls as Walls, from as Float, to as Float) as Void {
         if (many > 0) { spill(dc, walls, from, to); }
-        if (shadows != null && walls.past == null) { (shadows as Shadows).draw(dc, walls, from, to); }
+        var those = shadows;
+        if (those != null && those.any && walls.past == null) { those.draw(dc, from, to); }
     }
 
     private function spill(dc as Graphics.Dc, walls as Walls, from as Float, to as Float) as Void {

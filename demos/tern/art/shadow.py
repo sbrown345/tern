@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[1] / "resources" / "kit" / "shadow.png"
-SIZE, STRENGTHS, DARKEST = 32, 4, 0.86
+SIZE, STRENGTHS, DARKEST = 32, 4, 0.95
 
 across = np.abs((np.arange(SIZE) + 0.5) / SIZE * 2 - 1)
 far = np.hypot(across, across[:, None])

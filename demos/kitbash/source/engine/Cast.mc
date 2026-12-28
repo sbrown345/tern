@@ -161,6 +161,11 @@ class Cast {
     private var mItemModels as Array<Number> = ITEM_MODELS;
     private var mModelsOf as Array<Number> = MONSTER_MODELS;
     private var mBlades as Array<Float> = BLADES;
+    private var mHeights as Array<Float> = MONSTER_HEIGHT;
+    // The two machines in sight that are least far ahead, of those near enough for a shadow.
+    var closest as Monster?;
+    var nextClosest as Monster?;
+    private var mBladesAt as Number = -1;
     private var mBladesSin as Float = 0.0;
     private var mBladesCos as Float = 1.0;
     // Which of MODELS has blades, or -1.
@@ -198,15 +203,14 @@ class Cast {
         mDoorLight = bright < 1 ? dimmed(DOOR_LIGHT, bright) : DOOR_LIGHT;
         mWorld = world;
         mIsLit = mLights.many > 0;
-        if (mFlyer >= 0) {
-            var turned = world.ms % BLADES_TURN_MS * TURN / BLADES_TURN_MS;
-            mBladesSin = Math.sin(turned).toFloat();
-            mBladesCos = Math.cos(turned).toFloat();
-        }
         var order = [] as Array<Number>;
         mOrder = order;
         mAt = -1;
         next = -1;
+        closest = null;
+        nextClosest = null;
+        var least = SHADOW_GONE_AT;
+        var nextLeast = SHADOW_GONE_AT;
         var which = [] as Array<Number>;
         var aheads = [] as Array<Float>;
         var asides = [] as Array<Float>;
@@ -307,6 +311,17 @@ class Cast {
                 }
                 order.add((tall ? nearest(cell, x, y) : rank(cell)) << 20 | depth(cell, x, y, ahead) << 12 | kind << 8 | which.size());
                 which.add(n - stills);
+                if (ahead < nextLeast && m.dyingFor < 0) {
+                    if (ahead < least) {
+                        nextClosest = closest;
+                        nextLeast = least;
+                        closest = m;
+                        least = ahead;
+                    } else {
+                        nextClosest = m;
+                        nextLeast = ahead;
+                    }
+                }
             } else {
                 order.add((it & 0xFFF00F00) | ((ahead * 8).toNumber() & 255) << 12 | which.size());
                 which.add(it & 255);
@@ -392,12 +407,16 @@ class Cast {
     // Whether water lies where some of it would show: nearer by the more, the higher up that is.
     private function mirrored(m as Monster) as Boolean {
         var level = (mWorld as World).level;
-        var dx = m.x - mX;
-        var dy = m.y - mY;
+        var fromX = mX;
+        var fromY = mY;
+        var dx = m.x - fromX;
+        var dy = m.y - fromY;
+        var pool = level.polished ? level.pool : null;
+        var cells = mCells;
         for (var part = 0.4; part < 1; part += 0.18) {
-            var x = (mX + dx * part).toNumber();
-            var y = (mY + dy * part).toNumber();
-            if (level.polished ? x >= level.pool[0] && y >= level.pool[1] && x < level.pool[2] && y < level.pool[3] : mCells[y * LEVEL_WIDE + x] == CELL_CRATE) { return true; }
+            var x = (fromX + dx * part).toNumber();
+            var y = (fromY + dy * part).toNumber();
+            if (pool != null ? x >= pool[0] && y >= pool[1] && x < pool[2] && y < pool[3] : cells[y * LEVEL_WIDE + x] == CELL_CRATE) { return true; }
         }
         return false;
     }
@@ -756,16 +775,23 @@ class Cast {
         var ms = (mWorld as World).ms;
         var look = mLook;
         look[:tintColor] = lit(walls, i, it.x, it.y, 0xFFFFFF, 1.0);
+        var sprites = mSprites;
+        var matrix = mMatrix;
+        var size = scale * it.size;
+        var sway = STEAM_SWAYS * scale;
+        var up = STEAM_UP * scale;
+        var swayed = ms / 640.0;
+        var long = STEAM_MS.toFloat();
         for (var k = 0; k < STEAM_PUFFS; k++) {
-            var part = ((ms + STEAM_MS * k / STEAM_PUFFS) % STEAM_MS) / STEAM_MS.toFloat();
-            var sheet = mSprites[STEAM_SPRITE + (part * STEAM_THINS).toNumber()];
+            var part = ((ms + STEAM_MS * k / STEAM_PUFFS) % STEAM_MS) / long;
+            var sheet = sprites[STEAM_SPRITE + (part * STEAM_THINS).toNumber()];
             var half = (sheet[1] as Number) / 2;
-            var grow = scale * it.size * (0.3 + 0.7 * part) / (2 * half);
+            var grow = size * (0.3 + 0.7 * part) / (2 * half);
             var turned = k * 2.4 + part * 1.3;
             var s = Math.sin(turned).toFloat() * grow;
             var c = Math.cos(turned).toFloat() * grow;
-            var x = middle + Math.sin(ms / 640.0 + k * 1.9).toFloat() * STEAM_SWAYS * part * scale;
-            mMatrix.setMatrix([c, -s, x - (c - s) * half, s, c, foot - STEAM_UP * part * scale - (s + c) * half]);
+            var x = middle + Math.sin(swayed + k * 1.9).toFloat() * sway * part;
+            matrix.setMatrix([c, -s, x - (c - s) * half, s, c, foot - up * part - (s + c) * half]);
             dc.drawBitmap2(0, 0, sheet[0] as Graphics.BufferedBitmap, look);
         }
     }
@@ -804,8 +830,7 @@ class Cast {
 
     private function monster(dc as Graphics.Dc, walls as Walls, i as Number, m as Monster, flip as Float) as Void {
         if (m.show(dc, walls, mLights)) { return; }
-        var size = MONSTER_SIZE[m.kind];
-        var height = m.z + MONSTER_HEIGHT[m.kind];
+        var height = m.z + mHeights[m.kind];
         if (m.dyingFor >= 0) {
             dying(dc, walls, i, m);
             return;
@@ -833,7 +858,7 @@ class Cast {
             if (m.awake || (mWorld as World).watchful) { height += 0.05 * Math.sin(m.age / 330.0).toFloat(); }
             if (m.kind == WARDEN) { picture = m.poseFor > 0 ? SPRITE_WARDEN1 : SPRITE_WARDEN0; }
         }
-        sprite(dc, walls, i, m.x, m.y, height, picture, size, m.painFor > 0 ? PAIN_LIGHT : mUnlit, flip);
+        sprite(dc, walls, i, m.x, m.y, height, picture, MONSTER_SIZE[m.kind], m.painFor > 0 ? PAIN_LIGHT : mUnlit, flip);
     }
 
     private function lean(far as Float) as Void {
@@ -1049,6 +1074,13 @@ class Cast {
 
     // A flyer's blades, which are behind its ring. Its picture says how they are tilted.
     private function blades(dc as Graphics.Dc, at as Number, middle as Float, level as Float, scale as Float, mirror as Boolean, tint as Number) as Void {
+        var ms = (mWorld as World).ms;
+        if (ms != mBladesAt) {
+            mBladesAt = ms;
+            var turned = ms % BLADES_TURN_MS * TURN / BLADES_TURN_MS;
+            mBladesSin = Math.sin(turned).toFloat();
+            mBladesCos = Math.cos(turned).toFloat();
+        }
         var s = mBladesSin * scale;
         var c = mBladesCos * scale;
         var sheet = mSprites[BLADES_SPRITE];

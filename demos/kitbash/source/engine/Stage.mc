@@ -598,7 +598,7 @@ class Stage extends WatchUi.View {
         var book = w.level.book(square, made.sector) as Array<Number>;
         var flags = book[0];
         cast.gather(w, made, (flags & BOOK_UPPER) != 0);
-        if (lights.shadows != null) { (lights.shadows as Shadows).step(w, lights, made); }
+        if (lights.shadows != null) { (lights.shadows as Shadows).step(w, lights, made, cast); }
         // A hall's walls are drawn from `onUpdate`, as from here they would need more stack than there is.
         if (mHall != null) {
             (mHall as Hall).book = book;

@@ -3,28 +3,25 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
 
-const MOST_SHADOWS = 3;
 const SHADOWS_LATE_MS = 100;
-const SHADOWS_LATER_MS = 135;
-const SHADOWS_EARLY_MS = 85;
-const CHOOSES_EVERY_FRAMES = 3;
+const SHADOWS_EARLY_MS = 78;
 const SHADOW_FADES_MS = 240.0;
 const SHADOW_TURNS_MS = 90.0;
-const SHADOW_FADES_FROM = 6.0;
-const SHADOW_GONE_AT = 8.0;
-// By how much another machine has to be nearer to take a shadow over.
-const SHADOW_KEEPS = 0.5;
+const SHADOW_FADES_FROM = 4.0;
+const SHADOW_GONE_AT = 5.5;
 // The picture has one shadow in so many strengths, side by side.
 const SHADOW_STRENGTHS = 4;
-const SHADOW_WEAKEST = 0.75;
+const SHADOW_WEAKEST = 0.68;
 const SHADOW_FULL_LIGHT = 300.0;
-const SHADOW_LONGER_A_SQUARE = 0.4;
-const SHADOW_LONGEST = 0.8;
+const SHADOW_LONGER_A_SQUARE = 0.5;
+const SHADOW_LONGEST = 0.9;
 const LAMP_SHADOW_LONGEST = 0.5;
 const LANTERN_SHADOW = 0.7;
 const LANTERN_WEIGHT = 200.0;
 // Against the lamps, which have most of the room to themselves.
-const LIVE_COUNTS = 2.0;
+const LIVE_COUNTS = 3.0;
+// How much sooner a full live light brings one out.
+const LIVE_HURRIES = 3;
 const UNDER_WALL = 0.35;
 const SHADOW_NEAREST = 0.15;
 const LEAST_SHADOW = 0.04;
@@ -36,9 +33,8 @@ class Shadow {
     var who as Monster?;
     var x as Float = 0.0;
     var y as Float = 0.0;
-    var reach as Float;
-    var strong as Float;
-    var stays as Boolean = true;
+    var reach as Float = 0.0;
+    var strong as Float = 0.0;
     // How far it reaches from under its machine, and how much farther on one side, east and north. The lights would have it reach `turn`, which follows `to`.
     var half as Float = 0.0;
     var overX as Float = 0.0;
@@ -60,32 +56,37 @@ class Shadow {
     var lampX as Float = 0.0;
     var lampY as Float = 0.0;
     var lamps as Float = 0.0;
+    // The floor it is drawn on this frame, or below 0 for none.
+    var on as Float = -1.0;
+    var matrix as Graphics.AffineTransform = new Graphics.AffineTransform();
+    var look as { :transform as Graphics.AffineTransform, :bitmapX as Number, :bitmapY as Number, :bitmapWidth as Number, :bitmapHeight as Number };
 
-    function initialize(who_ as Monster?, reach_ as Float, strong_ as Float) {
-        who = who_;
-        reach = reach_;
-        strong = strong_;
+    function initialize(size as Number) {
+        look = {:transform => matrix, :bitmapX => 0, :bitmapY => 0, :bitmapWidth => size, :bitmapHeight => size};
     }
 }
 
 // What the nearest machines throw on the floor. `Lights.pools` draws them on each floor as soon as that is there, so all that stands on it hides them.
 class Shadows {
+    // Whether there is one to draw this frame.
+    var any as Boolean = false;
     private var mSheet as Graphics.BufferedBitmap;
-    private var mAll as Array<Shadow> = [] as Array<Shadow>;
+    private var mOne as Shadow;
+    private var mOther as Shadow;
     private var mLevel as Level?;
     private var mAlarmed as Boolean = false;
-    private var mMost as Number = MOST_SHADOWS;
+    private var mBoth as Boolean = true;
     private var mLast as Number = 0;
-    private var mTurn as Number = 0;
+    private var mOdd as Boolean = false;
+    private var mIdle as Boolean = false;
     private var mSize as Number;
-    private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
-    private var mLook as { :transform as Graphics.AffineTransform, :bitmapX as Number, :bitmapY as Number, :bitmapWidth as Number, :bitmapHeight as Number };
 
     function initialize(picture as Graphics.BitmapType) {
         mSize = picture.getHeight();
         mSheet = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => mSize, :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
         mSheet.getDc().drawBitmap(0, 0, picture);
-        mLook = {:transform => mMatrix, :bitmapX => 0, :bitmapY => 0, :bitmapWidth => mSize, :bitmapHeight => mSize};
+        mOne = new Shadow(mSize);
+        mOther = new Shadow(mSize);
     }
 
     function picture() as Graphics.BufferedBitmap {
@@ -93,122 +94,83 @@ class Shadows {
     }
 
     function drop() as Void {
-        mAll = [] as Array<Shadow>;
+        mOne = new Shadow(mSize);
+        mOther = new Shadow(mSize);
         mLevel = null;
     }
 
-    function step(world as World, lights as Lights, walls as Walls) as Void {
+    function step(world as World, lights as Lights, walls as Walls, cast as Cast) as Void {
+        any = false;
+        var first = cast.closest;
+        var script = world.monsters.size() == 0 ? world.script : null;
+        if (first == null && mIdle && script == null) { return; }
         var now = System.getTimer();
         var ms = now - mLast;
         mLast = now;
-        mMost = ms > SHADOWS_LATER_MS ? 1 : ms > SHADOWS_LATE_MS ? 2 : ms < SHADOWS_EARLY_MS ? MOST_SHADOWS : mMost;
         var level = world.level;
+        var one = mOne;
+        var other = mOther;
         if (level != mLevel || level.alarmed != mAlarmed) {
-            if (level != mLevel) { mAll = [] as Array<Shadow>; }
+            if (mLevel != null && level != mLevel) {
+                drop();
+                one = mOne;
+                other = mOther;
+            }
             mLevel = level;
             mAlarmed = level.alarmed;
-            for (var i = 0; i < mAll.size(); i++) { mAll[i].cell = -1; }
+            one.cell = -1;
+            other.cell = -1;
         }
-        mTurn++;
-        var all = mAll;
-        var own = world.script == null ? null : (world.script as Script).shadow();
-        if (own != null) {
-            if (all.size() == 0) { all.add(new Shadow(null, own[2], 1.0)); }
-            all[0].x = own[0];
-            all[0].y = own[1];
-        } else if (all.size() == 0 && world.monsters.size() == 0) {
+        if (script != null && script.casts(one)) {
+            one.strong = 1.0;
+            move(one, lights, walls, level, ms, true, true);
             return;
-        } else if (all.size() == 0 && mTurn % 2 == 0 || mTurn % CHOOSES_EVERY_FRAMES == 0) {
-            choose(world, walls);
-            all = mAll;
         }
-        var many = all.size();
-        if (many == 0) { return; }
-        var fades = ms / SHADOW_FADES_MS;
-        var turns = ms / (ms + SHADOW_TURNS_MS);
-        var due = mTurn % many;
-        for (var i = many - 1; i >= 0; i--) {
-            var it = all[i];
-            var m = it.who;
-            if (m != null) {
-                it.x = m.x;
-                it.y = m.y;
-                if (!it.stays || m.dyingFor >= 0) {
-                    it.strong -= fades;
-                    if (it.strong <= 0) {
-                        all.remove(it);
-                        continue;
-                    }
-                } else if (it.strong < 1) {
-                    it.strong = it.strong + fades > 1 ? 1.0 : it.strong + fades;
-                }
-            }
-            var cell = it.y.toNumber() * LEVEL_WIDE + it.x.toNumber();
-            if (cell != it.cell) {
-                var isNew = it.cell < 0;
-                stand(it, level, cell);
-                aim(it, lights, walls);
-                if (isNew) {
-                    it.turnX = it.toX;
-                    it.turnY = it.toY;
-                }
-            } else if (i == due) {
-                aim(it, lights, walls);
-            }
-            it.turnX += (it.toX - it.turnX) * turns;
-            it.turnY += (it.toY - it.turnY) * turns;
-            if (it.foot >= 0) { fit(it); }
+        if (ms < SHADOWS_EARLY_MS) {
+            mBoth = true;
+        } else if (ms > SHADOWS_LATE_MS && !mIdle) {
+            mBoth = false;
+        }
+        var second = mBoth ? cast.nextClosest : null;
+        // A polished floor shows the machine itself there.
+        if (level.polished && !lights.lasts()) {
+            first = null;
+            second = null;
+        }
+        var a = one.who;
+        var b = other.who;
+        if (a == null) {
+            one.on = -1.0;
+            a = first != b ? first : second;
+            if (a != null) { take(one, a); }
+        }
+        if (b == null) {
+            other.on = -1.0;
+            b = first != a ? first : second;
+            if (b != null && b != a) { take(other, b); }
+        }
+        mOdd = !mOdd;
+        a = one.who;
+        b = other.who;
+        mIdle = a == null && b == null;
+        if (a != null) {
+            one.x = a.x;
+            one.y = a.y;
+            move(one, lights, walls, level, ms, a == first || a == second, mOdd);
+        }
+        if (b != null) {
+            other.x = b.x;
+            other.y = b.y;
+            move(other, lights, walls, level, ms, b == first || b == second, !mOdd);
         }
     }
 
-    private function choose(world as World, walls as Walls) as Void {
-        var level = world.level;
-        var x = walls.x;
-        var y = walls.y;
-        var sees = level.sees[y.toNumber() * LEVEL_WIDE + x.toNumber()];
-        if (sees == null) { return; }
-        var sin = walls.sin;
-        var cos = walls.cos;
-        var all = mAll;
-        var monsters = world.monsters;
-        var held = [] as Array<Number>;
-        for (var k = 0; k < all.size(); k++) { held.add((monsters as Array).indexOf(all[k].who)); }
-        var inSight = [] as Array<Number>;
-        // How far ahead << 8 | which.
-        var near = [] as Array<Number>;
-        for (var i = 0, end = monsters.size(); i < end; i++) {
-            var m = monsters[i];
-            var toX = m.x;
-            var toY = m.y;
-            var cell = toY.toNumber() * LEVEL_WIDE + toX.toNumber();
-            if ((sees[cell / 32] >> (cell % 32) & 1) == 0 || m.dyingFor >= 0) { continue; }
-            toX -= x;
-            toY -= y;
-            var ahead = toX * sin + toY * cos;
-            if (ahead < 0 || ahead > SHADOW_GONE_AT || (toX * cos - toY * sin).abs() > ahead + 1) { continue; }
-            inSight.add(i);
-            var at = held.indexOf(i);
-            if (at >= 0 && all[at].stays) { ahead -= SHADOW_KEEPS; }
-            near.add((ahead * 64 + 64).toNumber() << 8 | i);
-        }
-        var crowded = near.size() > mMost;
-        if (crowded) {
-            near.sort(null);
-            near = near.slice(0, mMost);
-        }
-        for (var k = 0; k < near.size(); k++) { near[k] &= 255; }
-        for (var k = held.size() - 1; k >= 0; k--) {
-            var it = all[k];
-            it.stays = near.indexOf(held[k]) >= 0;
-            // One whose machine is out of sight makes room at once.
-            if (inSight.indexOf(held[k]) < 0 && (it.who == null || (it.who as Monster).dyingFor < 0)) { all.remove(it); }
-        }
-        for (var k = 0; k < near.size() && all.size() < MOST_SHADOWS; k++) {
-            if (held.indexOf(near[k]) < 0) {
-                var m = monsters[near[k]];
-                all.add(new Shadow(m, SHADOW_REACH[m.kind], crowded ? 0.0 : 1.0));
-            }
-        }
+    private function take(it as Shadow, m as Monster) as Void {
+        it.who = m;
+        it.reach = SHADOW_REACH[m.kind];
+        it.strong = 0.0;
+        it.live = 0.0;
+        it.cell = -1;
     }
 
     // Finds out how far the floor goes on round a square, and from which side its lamps shine.
@@ -234,6 +196,11 @@ class Shadows {
         it.west = column - run(it, level, -1);
         it.north = row + 1 + run(it, level, LEVEL_WIDE);
         it.south = row - run(it, level, -LEVEL_WIDE);
+        // One beside an edge is never reached past that.
+        if (it.west == column) { it.corners &= ~5; }
+        if (it.east == column + 1) { it.corners &= ~10; }
+        if (it.south == row) { it.corners &= ~3; }
+        if (it.north == row + 1) { it.corners &= ~12; }
         if (!level.glows) { return; }
         var x = column + 0.5;
         var y = row + 0.5;
@@ -255,7 +222,7 @@ class Shadows {
         for (var i = 1; i <= 2; i++) {
             var what = floor(level, it.cell + i * by, it.foot);
             if (what == SHADOW_FALLS) { it.onEdge = true; }
-            if (what != SHADOW_LIES) { return i - 1 + (what == SHADOW_BLOCKED ? UNDER_WALL : 0.0); }
+            if (what != SHADOW_LIES) { return i == 1 ? (what == SHADOW_BLOCKED ? UNDER_WALL : 0.0) : 1.0; }
         }
         return 2.0;
     }
@@ -306,25 +273,119 @@ class Shadows {
         it.toY = overY;
     }
 
+    // Brings it to where its machine is, as long as the floor lets it be, and works out how that looks.
+    private function move(it as Shadow, lights as Lights, walls as Walls, level as Level, ms as Number, stays as Boolean, aims as Boolean) as Void {
+        it.on = -1.0;
+        var x = it.x;
+        var y = it.y;
+        var sin = walls.sin;
+        var cos = walls.cos;
+        var toX = x - walls.x;
+        var toY = y - walls.y;
+        var ahead = toX * sin + toY * cos;
+        if (ahead > SHADOW_GONE_AT || ahead < -it.reach) {
+            it.strong = 0.0;
+            it.cell = -1;
+            if (!stays) { it.who = null; }
+            return;
+        }
+        var cell = y.toNumber() * LEVEL_WIDE + x.toNumber();
+        var isNew = it.cell < 0;
+        if (cell != it.cell) {
+            stand(it, level, cell);
+            aim(it, lights, walls);
+        } else if (aims && (lights.many > 0 || it.live > 0 || walls.lantern != null)) {
+            // The lamps alone shine from one side all over a square.
+            aim(it, lights, walls);
+        }
+        var strong = it.strong;
+        if (!stays) {
+            strong -= ms / SHADOW_FADES_MS;
+            if (strong <= 0) {
+                it.who = null;
+                return;
+            }
+            it.strong = strong;
+        } else if (strong < 1) {
+            strong += ms / SHADOW_FADES_MS * (1 + it.live * LIVE_HURRIES);
+            if (strong > 1) { strong = 1.0; }
+            it.strong = strong;
+        }
+        var overX = it.toX;
+        var overY = it.toY;
+        if (!isNew) {
+            var turns = ms / (ms + SHADOW_TURNS_MS);
+            overX = it.turnX + (overX - it.turnX) * turns;
+            overY = it.turnY + (overY - it.turnY) * turns;
+        }
+        it.turnX = overX;
+        it.turnY = overY;
+        if (it.foot < 0) { return; }
+        var up = walls.eye - it.foot;
+        if (up <= 0) { return; }
+        if (it.live < 1 - SHADOW_WEAKEST) { strong *= SHADOW_WEAKEST + it.live; }
+        if (ahead > SHADOW_FADES_FROM) { strong *= (SHADOW_GONE_AT - ahead) / (SHADOW_GONE_AT - SHADOW_FADES_FROM); }
+        var which = (strong * SHADOW_STRENGTHS + 0.5).toNumber() - 1;
+        if (which < 0) { return; }
+
+        var half = it.reach;
+        var over = Math.sqrt(overX * overX + overY * overY).toFloat() + 0.001;
+        var most = half + over;
+        if (it.corners != 0 || x + most > it.east || x - most < it.west || y + most > it.north || y - most < it.south) {
+            fit(it, over);
+            half = it.half;
+            overX = it.overX;
+            overY = it.overY;
+            over = Math.sqrt(overX * overX + overY * overY).toFloat();
+            if (half < LEAST_SHADOW) { return; }
+        }
+        toX += overX / 2;
+        toY += overY / 2;
+        ahead = toX * sin + toY * cos;
+        if (ahead < SHADOW_NEAREST) { return; }
+        var lean = (toX * cos - toY * sin) / ahead;
+        // Along it and across it, as the camera sees both.
+        x = 1.0;
+        y = 0.0;
+        if (over > 0.01) {
+            x = (overX * cos - overY * sin) / over;
+            y = (overX * sin + overY * cos) / over;
+        }
+        var long = half + over / 2;
+        var alongY = y * long;
+        var acrossY = x * half;
+        var square = ahead * ahead;
+        var deep = square - alongY * alongY - acrossY * acrossY;
+        if (deep < SHADOW_NEAREST) { return; }
+        var size = mSize;
+        var scale = walls.focal / ahead;
+        // Its near end is larger on the screen than its far one, which moves its middle down.
+        up *= scale * square / deep;
+        var down = up * 2 / (ahead * size);
+        scale *= 2.0 / size;
+        var a = (x * long - lean * alongY) * scale;
+        var b = (y * half + lean * acrossY) * scale;
+        var c = -alongY * down;
+        var d = acrossY * down;
+        var left = (which + 0.5) * size;
+        size /= 2;
+        it.matrix.setMatrix([a, b, walls.middle + lean * walls.focal - a * left - b * size, c, d, walls.horizon + up - c * left - d * size]);
+        it.look[:bitmapX] = which * mSize;
+        it.on = it.foot;
+        any = true;
+    }
+
     // Shortens it to the floor there is.
-    private function fit(it as Shadow) as Void {
+    private function fit(it as Shadow, over as Float) as Void {
         var overX = it.turnX;
         var overY = it.turnY;
         var half = it.reach;
-        var over = Math.sqrt(overX * overX + overY * overY).toFloat() + 0.001;
         var x = it.x;
         var y = it.y;
         var east = it.east - x;
         var west = x - it.west;
         var north = it.north - y;
         var south = y - it.south;
-        var most = half + over;
-        if (it.corners == 0 && most <= east && most <= west && most <= north && most <= south) {
-            it.half = half;
-            it.overX = overX;
-            it.overY = overY;
-            return;
-        }
         if (it.onEdge) {
             if (east < half) { half = east; }
             if (west < half) { half = west; }
@@ -343,7 +404,7 @@ class Shadows {
                 if (half > toX && half > toY) { half = toX > toY ? toX : toY; }
             }
         }
-        most = longest(over, half, overX > 0 ? east : west, wideX);
+        var most = longest(over, half, overX > 0 ? east : west, wideX);
         most = longest(most, half, overY > 0 ? north : south, wideY);
         if (it.corners != 0) {
             for (var i = 0; i < 4; i++) {
@@ -370,56 +431,12 @@ class Shadows {
     }
 
     // Those on the floors from one height to another.
-    function draw(dc as Graphics.Dc, walls as Walls, from as Float, to as Float) as Void {
-        var sin = walls.sin;
-        var cos = walls.cos;
-        var size = mSize;
-        for (var i = mAll.size() - 1; i >= 0; i--) {
-            var it = mAll[i];
-            var up = it.foot;
-            var half = it.half;
-            if (up < from || up >= to || half < LEAST_SHADOW) { continue; }
-            up = walls.eye - up;
-            var overX = it.overX;
-            var overY = it.overY;
-            var x = it.x + overX / 2 - walls.x;
-            var y = it.y + overY / 2 - walls.y;
-            var ahead = x * sin + y * cos;
-            if (ahead < SHADOW_NEAREST || ahead > SHADOW_GONE_AT || up <= 0) { continue; }
-            var strong = SHADOW_WEAKEST + it.live;
-            strong = strong > 1 ? it.strong : strong * it.strong;
-            if (ahead > SHADOW_FADES_FROM) { strong *= (SHADOW_GONE_AT - ahead) / (SHADOW_GONE_AT - SHADOW_FADES_FROM); }
-            var which = (strong * SHADOW_STRENGTHS + 0.5).toNumber() - 1;
-            if (which < 0) { continue; }
-            var lean = (x * cos - y * sin) / ahead;
-            // Along it and across it, as the camera sees both.
-            x = overX * cos - overY * sin;
-            y = overX * sin + overY * cos;
-            var over = Math.sqrt(x * x + y * y).toFloat();
-            if (over < 0.01) {
-                x = 1.0;
-                y = 0.0;
-            } else {
-                x /= over;
-                y /= over;
-            }
-            var long = half + over / 2;
-            var deep = y * y * long * long + x * x * half * half;
-            var square = ahead * ahead;
-            if (square - deep < SHADOW_NEAREST) { continue; }
-            var scale = walls.focal / ahead;
-            // Its near end is larger on the screen than its far one, which moves its middle down.
-            up *= scale * square / (square - deep);
-            var down = up * 2 / (ahead * size);
-            scale *= 2.0 / size;
-            var a = (x - lean * y) * long * scale;
-            var b = (y + lean * x) * half * scale;
-            var c = -y * long * down;
-            var d = x * half * down;
-            var left = (which + 0.5) * size;
-            mMatrix.setMatrix([a, b, walls.middle + lean * walls.focal - a * left - b * size / 2, c, d, walls.horizon + up - c * left - d * size / 2]);
-            mLook[:bitmapX] = which * size;
-            dc.drawBitmap2(0, 0, mSheet, mLook);
-        }
+    function draw(dc as Graphics.Dc, from as Float, to as Float) as Void {
+        var it = mOne;
+        var on = it.on;
+        if (on >= from && on < to) { dc.drawBitmap2(0, 0, mSheet, it.look); }
+        it = mOther;
+        on = it.on;
+        if (on >= from && on < to) { dc.drawBitmap2(0, 0, mSheet, it.look); }
     }
 }

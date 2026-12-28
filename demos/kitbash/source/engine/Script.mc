@@ -98,9 +98,9 @@ class Script {
 
     function shine(lights as Lights, world as World) as Void {}
 
-    // Where something that is none of the world's monsters throws the only shadow, and how far that reaches.
-    function shadow() as Array<Float>? {
-        return null;
+    // Brings the only shadow to something that is none of the world's monsters.
+    function casts(it as Shadow) as Boolean {
+        return false;
     }
 
     // Where whatever it draws by itself among the walls is, each its x, y and height.
