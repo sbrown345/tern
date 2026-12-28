@@ -49,7 +49,7 @@ PPPPPPPPPPPPPPPPPP
 """,
     alarm=RED,
     lamps=[(2, 10, "amber"), (7, 10, "amber"), (1, 6, "amber"), (8, 6, "amber"), (7, 3, "amber"), (12, 5, "amber"), (14, 7, "amber"), (13, 10, "green"), (2, 2, "amber")],
-    props={"1": ["fuse1", "fuse0"], "2": ["screen"], "3": ["air1", "air0"]},
+    props={"1": ["fuse1", "fuse0"], "2": ["screen"], "3": ["air1", "air1"]},
     hull={(16, 5): "3"},
     looks={(1, 7): 0, (9, 7): 200},
     groups={(14, 8): "first", (13, 7): "second"},
