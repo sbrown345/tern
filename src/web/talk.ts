@@ -82,7 +82,7 @@ export class TalkPanel {
       if (this.writing) sessionStorage.setItem(draftKey(), JSON.stringify({ text: this.words.value, follows: this.writing.follows }));
     });
     window.mjHoldBuild = (revision) => {
-      const held = !!this.writing || (this.talk.answeredWith <= revision && this.talk.notes.some((n) => n.state === "seen"));
+      const held = !!this.writing || (this.talk.answeredWith <= revision && this.talk.notes.some((n) => n.state !== "answered"));
       if (held !== this.heldBuild) { this.heldBuild = held; this.draw(); }
       return held;
     };
