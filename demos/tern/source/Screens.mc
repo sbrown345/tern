@@ -41,6 +41,7 @@ const ICON_WIDE = 24;
 const ICON_APART = 12;
 const DISC_ACROSS = 86;
 const DISC_ROUND = 17;
+const SHORT_AT = 422;
 const NAME_ACROSS = 115;
 const PLAYS_ACROSS = 385;
 const HERE_ACROSS = 357;
@@ -212,7 +213,7 @@ class Screens extends Overlay {
         var id = heldPictures()[which];
         if (id == null) { return null; }
         var from = $.opened(id);
-        made = Graphics.createBufferedBitmap({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        made = $.buffer({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         made.getDc().drawBitmap(0, 0, from);
         mHeld[which] = made;
         return made;
@@ -423,9 +424,9 @@ class Screens extends Overlay {
         if (story.spaceFor > 0) { space(dc, story); }
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }
-        if (story.wordsFor > 0) { sign(dc, story); }
+        if (story.wordsFor > 0 && !story.signWaits()) { sign(dc, story); }
         if (story.visor != null) { visor(dc, story.visor as Visor, story.lineFor <= 0 && w.saysFor <= 0); }
-        if (story.lineFor > 0) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 || story.hand ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
+        if (story.lineFor > 0 && !story.onSign) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 || story.hand ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
         if (story.captionFor > 0) { text(dc, 0.42, mHead, story.caption, WHITE); }
     }
 
@@ -458,7 +459,7 @@ class Screens extends Overlay {
     // Words on a dark strip, for bright rooms.
     private function backed(dc as Graphics.Dc, say as String, colour as Number) as Graphics.BufferedBitmap {
         var said = words(dc, mBody, say, colour);
-        var picture = Graphics.createBufferedBitmap({:width => said.getWidth() + 2 * STRIP_ASIDE, :height => (mHeight * SUBTITLE_APART).toNumber(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
+        var picture = $.buffer({:width => said.getWidth() + 2 * STRIP_ASIDE, :height => (mHeight * SUBTITLE_APART).toNumber(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL});
         var on = picture.getDc();
         on.setFill(PANEL_GROUND);
         on.fillRectangle(0, 0, picture.getWidth(), picture.getHeight());
@@ -477,9 +478,13 @@ class Screens extends Overlay {
         dc.fillRectangle(0, mHeight - tall, mWidth, tall + 1);
     }
 
+    function dropOutside() as Void {
+        mOutside = null;
+    }
+
     // Tern, turning before its planet.
     private function space(dc as Graphics.Dc, story as Story) as Void {
-        if (mOutside == null) { mOutside = WatchUi.loadResource(Rez.Drawables.Outside) as WatchUi.BitmapResource; }
+        if (mOutside == null) { mOutside = $.opened(Rez.Drawables.Outside); }
         var picture = mOutside as WatchUi.BitmapResource;
         var part = 1 - story.spaceFor.toFloat() / story.spaceMs;
         var grow = mWidth * (OUTSIDE_FROM + (OUTSIDE_TO - OUTSIDE_FROM) * part * part) / picture.getWidth();
@@ -705,6 +710,10 @@ class Screens extends Overlay {
         var logo = mLogo as WatchUi.BitmapResource;
         behind(dc, Rez.Drawables.Front);
         dc.drawBitmap((mWidth - logo.getWidth()) / 2, px(LOGO_AT), logo);
+        if (view.gaveUp) {
+            line(dc, SHORT_AT, mBody, "Out of memory", LIT);
+            return;
+        }
         speaker(dc, view.loud, mHeight * (SPEAKER_DOWN + SPEAKER_HIGH / 2));
     }
 
@@ -843,6 +852,18 @@ class Screens extends Overlay {
     // The story's end, then how the player did.
     function finale(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
         it.draw(dc);
+        try {
+            told(dc, view, it);
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            // The film goes on without these words, which are tried again in the next frame.
+        }
+        var dark = it.over() ? 0 : it.dark();
+        if (dark <= 0) { return; }
+        dc.setFill((dark > 255 ? 255 : dark) << 24);
+        dc.fillRectangle(0, 0, mWidth, mHeight);
+    }
+
+    private function told(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
         if (it.over()) {
             scrim(dc, SCRIM);
             card(dc, "Good night.", clock(view.pastMs), hull(view.holes), "title.");
@@ -858,10 +879,6 @@ class Screens extends Overlay {
             text(dc, 0.42, mHead, "Good night,", WHITE);
             text(dc, 0.52, mHead, "mechanic", WHITE);
         }
-        var dark = it.dark();
-        if (dark <= 0) { return; }
-        dc.setFill((dark > 255 ? 255 : dark) << 24);
-        dc.fillRectangle(0, 0, mWidth, mHeight);
     }
 
     // The sleepers' lamps, amber until they are safe. Each hole that nobody needed leaves one so.

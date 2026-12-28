@@ -51,7 +51,7 @@ BBSSSBBBBBBBBBBBBB
     scenes=dict(
         # The vines let go once both lamps are on them. Then the Keeper puts the lamps and the sky out, and something moves among the stars.
         gate=film(12600, [(0, 9.5, 9.4, 0, 0), (2400, 9.5, 9.7, 0, 0), (4600, 9.5, 11.0, 0, 0), (12600, 9.5, 11.05, 0, 0)],
-                  [(0, visor(0)), (1700, prop("9", 1)), (1700, sound("SERVO")), (4600, beam(-1)), (4600, lamps(30, 500)), (4600, sound("DEAD")), (5200, thing("ship", 1)), (5200, slide("ship", 0.4, 0.06, 5000)), (6000, speak("ship")), (9900, sound("LOCKED")), (9900, speak("donotopen")), (9900, screen("Do not\nopen", 2600, "The Drain leads on")), (10300, thing("ship", 0)), (12500, lamps(60, 900)), (12500, open_((11, 3)))]),
+                  [(0, visor(0)), (1700, prop("9", 1)), (1700, sound("SERVO")), (4600, beam(-1)), (4600, lamps(30, 500)), (4600, sound("DEAD")), (5200, thing("ship", 1)), (5200, slide("ship", 0.4, 0.06, 5000)), (6000, speak("ship")), (9900, sound("LOCKED")), (9900, speak("donotopen", ON_SIGN)), (9900, screen("Do not\nopen", 2600, "The Drain leads on")), (10300, thing("ship", 0)), (12500, lamps(60, 900)), (12500, open_((11, 3)))]),
         # The room turns into what it was, from its top down.
         visor=film(6400, [(0, HERE), (900, 7.9, 4.7, 312, -0.2), (1500, 7.9, 4.7, 312, -0.2), (2500, 8.6, 4.4, 5, 0), (6400, 9.6, 4.6, -8, 0)],
                    [(900, speak("visor")), (1300, thing("visor", 0)), (1300, sound("PICKUP")), (3300, visor(1)), (3300, sound("SERVO")), (4100, speak("summer")), (6400, say("Swipe up: visor off"))]),

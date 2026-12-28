@@ -81,7 +81,7 @@ class Sunside {
 
     private function copied(id as ResourceId, glass as Boolean) as Graphics.BufferedBitmap {
         var picture = $.opened(id);
-        var made = Graphics.createBufferedBitmap(glass ? {:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL} : {:width => picture.getWidth(), :height => picture.getHeight()}).get() as Graphics.BufferedBitmap;
+        var made = $.buffer(glass ? {:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL} : {:width => picture.getWidth(), :height => picture.getHeight()});
         made.getDc().drawBitmap(0, 0, picture);
         return made;
     }

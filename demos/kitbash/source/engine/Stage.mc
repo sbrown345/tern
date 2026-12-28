@@ -14,6 +14,8 @@ const LOW_PART = 0.78;
 // Long enough that a glance at a notification doesn't cost a reload.
 const COVERED_MS = 1500;
 const RETRY_MS = 700;
+const MOST_SHORTAGES = 3;
+const PLAYS_WELL_MS = 30000;
 // Even asking whether there is something to make ready would weigh on every frame.
 const ASK_AGAIN_MS = 300;
 const MOST_PASTS = 2 * SECTORS;
@@ -115,6 +117,10 @@ class Stage extends WatchUi.View {
     private var mCovered as Timer.Timer = new Timer.Timer();
     private var mLast as Number = 0;
     private var mRetryAt as Number = 0;
+    // How often the graphics memory ran out, and for how long there has been play since.
+    private var mShortages as Number = 0;
+    private var mPlayedMs as Number = 0;
+    var gaveUp as Boolean = false;
     private var mChosenAt as Number = 0;
     protected var mCarryHealth as Number = FULL_HEALTH;
     protected var mCarryAmmo as Number = FIRST_AMMO;
@@ -258,6 +264,7 @@ class Stage extends WatchUi.View {
     }
 
     protected function enter(n as Number) as Void {
+        gaveUp = false;
         forgetWords();
         if (world != null && number != n) {
             // The next update loads it. A caller may still hold the old one, and there's no room for two.
@@ -267,6 +274,8 @@ class Stage extends WatchUi.View {
         number = n;
         var old = world;
         var level = old == null ? new Level(n) : old.level;
+        // If the new one finds no room, the next update starts afresh.
+        world = null;
         var w = new World(level);
         w.health = mCarryHealth;
         w.ammo = mCarryAmmo;
@@ -386,10 +395,28 @@ class Stage extends WatchUi.View {
                 }
             }
         } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
-            pack();
-            mRetryAt = System.getTimer() + RETRY_MS;
+            shorten(e);
         }
         WatchUi.requestUpdate();
+    }
+
+    // Makes room and has the level load again, or gives it up once that hasn't helped.
+    protected function shorten(e as Lang.Exception) as Void {
+        var w = world;
+        if (mPlayedMs > PLAYS_WELL_MS) { mShortages = 0; }
+        mShortages++;
+        System.println("G level " + (number + 1) + " short " + mShortages + ", " + (walls == null ? "loading " + (mKit == null ? "" : (mKit as Kit).done + " of " + (mKit as Kit).many()) : "in play") + (w == null ? "" : " at " + w.x.format("%.1f") + "," + w.y.format("%.1f") + " " + w.ms + " ms") + ", played " + mPlayedMs + " ms, room " + $.roomInKb() + " KB, refused before " + refusals);
+        e.printStackTrace();
+        mPlayedMs = 0;
+        pack();
+        mRetryAt = System.getTimer() + RETRY_MS;
+        if (mShortages < MOST_SHORTAGES) { return; }
+        mShortages = 0;
+        mRetryAt = 0;
+        System.println("G gives up level " + (number + 1));
+        leave();
+        pack();
+        gaveUp = true;
     }
 
     // Behind the loading card, for one step of what an app gets ready with the level in place. Returns whether there is more to do.
@@ -428,23 +455,34 @@ class Stage extends WatchUi.View {
             screens.loading(dc, self, 0.0);
             return;
         }
+        if (mRetryAt > 0) {
+            mRetryAt = 0;
+            System.println("G tries again, room " + $.roomInKb() + " KB");
+        }
         var kit = mKit;
         if (kit == null) { kit = new Kit(); }
         if (kit.wanted != number) { kit.want(number, w.level); }
         mKit = kit;
         save();
-        kit.load();
+        // Each in a callback of its own, as all of them at once come near what the watch lets one do.
+        var steps = kit.done < kit.many();
+        if (steps) { kit.load(); }
         screens.loading(dc, self, kit.done.toFloat() / kit.many());
         if (sound == null) { sound = voice(); }
         (sound as Sound).step(CUE_NONE);
-        if (kit.done < kit.many()) { return; }
+        if (steps) { return; }
+        var lights = mLights;
+        if (lights == null) {
+            mLights = new Lights();
+            return;
+        }
         var width = dc.getWidth();
         var height = dc.getHeight();
-        lay(w.level, kit, width, height);
+        if (mFloors.size() == 0) {
+            lay(w.level, kit, width, height);
+            return;
+        }
         screens.light(null);
-        var lights = mLights;
-        if (lights == null) { lights = new Lights(); }
-        mLights = lights;
         mCast = new Cast(lights, mHall, kit);
         mThrough = null;
         var made = new Walls(kit, w.level, lights, width, height);
@@ -517,6 +555,7 @@ class Stage extends WatchUi.View {
             if (at == AT_PLAY) { touch.step(w, now); }
             if (at == AT_TITLE || botPlays) { (mBot as Bot).advance(w, ms); }
             if (real > 0) { w.advance(ms, real); }
+            mPlayedMs += real;
             var heard = sound;
             if (heard != null && at == AT_PLAY) { heard.step(w.cue); }
             w.busy = w.cue != CUE_NONE;
@@ -728,7 +767,7 @@ class Stage extends WatchUi.View {
 
     // What a camera sees of all that never moves: `at` is x, y, how much higher than the player's its eye is, its heading and its tip. For a level without a gallery.
     protected function still(w as World, at as Array<Float>, width as Number, height as Number) as Graphics.BufferedBitmap {
-        var seen = Graphics.createBufferedBitmap({:width => width, :height => height, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var seen = $.buffer({:width => width, :height => height, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         var script = w.script as Script;
         var was = [w.x, w.y, w.z, w.heading, script.tip] as Array<Float>;
         var those = [w.monsters, w.barrels, w.items, w.shots, w.flying, w.blasts, w.puffs] as Array;

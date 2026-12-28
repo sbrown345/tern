@@ -75,7 +75,7 @@ PPPPPPPPPPPPPPPPPP
         blackout=film(
             11400,
             eyes=[(0, HERE), (1500, HERE), (2400, 5.3, 10.2, 180, 0), (8600, 5.4, 9.9, 180, 0), (9200, 8.5, 10.7, 0, 0), (11400, 8.5, 10.7, 0, 0)],
-            cues=[(0, lamps(10, 60)), (0, sound("DEAD")), (100, shake()), (1000, stand("first", 5.6, 7.3, 0)), (1000, stand("second", 4.9, 5.4, 0)), *[(t, act) for n, t in enumerate((3300, 4300, 5300, 6300, 6300, 6300), 1) for act in (thing(f"red{n}", 1), sound("LOCKED"))], (6300, alarm(1)), (6300, lamps(20, 60)), (7300, sound("SERVO")), (7300, wake("second")), (8900, speak("stay")), (9100, screen("Stay where\nyou are", 2200, "You have air.")), (11400, listen(1))],
+            cues=[(0, lamps(10, 60)), (0, sound("DEAD")), (100, shake()), (1000, stand("first", 5.6, 7.3, 0)), (1000, stand("second", 4.9, 5.4, 0)), *[(t, act) for n, t in enumerate((3300, 4300, 5300, 6300, 6300, 6300), 1) for act in (thing(f"red{n}", 1), sound("LOCKED"))], (6300, alarm(1)), (6300, lamps(20, 60)), (7300, sound("SERVO")), (7300, wake("second")), (8900, speak("stay", ON_SIGN)), (9100, screen("Stay where\nyou are", 2200, "You have air.")), (11400, listen(1))],
         ),
     ),
     script=[

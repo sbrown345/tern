@@ -152,7 +152,7 @@ class Overlay {
         var picture = mWords[key];
         if (picture == null) {
             if (mWords.size() >= MOST_WORDS) { mWords = {} as Dictionary<String, Graphics.BufferedBitmap>; }
-            picture = Graphics.createBufferedBitmap({:width => dc.getTextWidthInPixels(say, font) + 2, :height => dc.getFontHeight(font) + 2, :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
+            picture = $.buffer({:width => dc.getTextWidthInPixels(say, font) + 2, :height => dc.getFontHeight(font) + 2, :alphaBlending => Graphics.ALPHA_BLENDING_FULL});
             var on = picture.getDc();
             on.setColor(0x000000, Graphics.COLOR_TRANSPARENT);
             on.drawText(2, 2, font, say, Graphics.TEXT_JUSTIFY_LEFT);

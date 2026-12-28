@@ -58,7 +58,7 @@ class Beams {
 
     // It comes twice side by side, so that any part of it as long as one can be drawn.
     private function paint() as Graphics.BufferedBitmap {
-        var made = Graphics.createBufferedBitmap({:width => 2 * RAY_LONG, :height => RAY_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var made = $.buffer({:width => 2 * RAY_LONG, :height => RAY_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         var dc = made.getDc();
         dc.setColor(0x000000, 0x000000);
         dc.clear();

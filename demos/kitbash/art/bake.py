@@ -1871,6 +1871,7 @@ const WAGON_BACK_PART = {number(K.WAGON[2])};
 // The parts that have a straight rail along the floor and the ceiling, and its colour.
 const RAILED = {json.dumps([NAMES.index(p) for p in K.RAILED])} as Array<Number>;
 const RAIL_COLOUR = {K.RAIL_COLOUR};
+const STICKS_OUT = {json.dumps([NAMES.index(p) for p in K.STICKS_OUT])} as Array<Number>;
 // The parts that can be seen through, for depth.ts.
 const OPEN_PARTS = {json.dumps(sorted(NAMES.index(p) for p in K.OPEN))} as Array<Number>;
 const CRACK_PART = {number("crack")};

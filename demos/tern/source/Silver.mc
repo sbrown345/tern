@@ -163,7 +163,7 @@ class Silver {
                 if ((mCells[6 * i + 2] as Number) > wide) { wide = mCells[6 * i + 2] as Number; }
                 if ((mCells[6 * i + 3] as Number) > tall) { tall = mCells[6 * i + 3] as Number; }
             }
-            mPlates.add(Graphics.createBufferedBitmap({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap);
+            mPlates.add($.buffer({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}));
         }
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
     }

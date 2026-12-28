@@ -16,7 +16,7 @@ if (only) {
   const { sim } = session;
   sim.vm.stackSlots = STACK_LEFT;
   const from = LEVELS.indexOf(only);
-  session.run("wait 1s");
+  session.run("wait 2s");
   if (from < 0) session.run("press up; wait 200ms; press start");
   else session.run(`call view.demo ${from}`);
   const said = () => sim.log.map((l) => (typeof l === "string" ? l : l.text)).filter((l) => l.startsWith("D "));
@@ -26,7 +26,7 @@ if (only) {
   const wrong: string[] = [];
   if (sim.crash) wrong.push(JSON.stringify(sim.crash).slice(0, 700));
   else if (!over()) wrong.push("never came to its end");
-  wrong.push(...lines.filter((l) => /died|stuck|no room|no picture|save: (?!Saved)/.test(l)));
+  wrong.push(...lines.filter((l) => /died|stuck|gave up|no room|no picture|save: (?!Saved)/.test(l)));
   const loads = lines.filter((l) => / loaded /.test(l)).length, wins = lines.filter((l) => / won /.test(l)).length;
   if (loads !== wins) wrong.push(`${loads} saves loaded in ${wins} levels`);
   if ((sim.storage.get("saves") as unknown[] | undefined)?.length) wrong.push("left a save behind");

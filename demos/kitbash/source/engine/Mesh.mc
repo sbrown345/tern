@@ -24,7 +24,9 @@ class Mesh {
     private var mGlows as Array<Number>;
     // Where in `sheet` the picture of a face is, or null for one of a plain colour.
     private var mPictures as Array<Array<Number>?>;
-    var sheet as WatchUi.BitmapResource;
+    // Opened when first drawn: a level holds the most while it loads.
+    var sheet as WatchUi.BitmapResource?;
+    private var mSheetId as ResourceId;
     // Of each half square: which of mBooks it has, and which for the stand-in.
     private var mWhere as Dictionary<Number, Array<Number> > = {} as Dictionary<Number, Array<Number> >;
     // The corners of the ground it stands on: x and y of each.
@@ -47,7 +49,7 @@ class Mesh {
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as Strip;
 
-    function initialize(from as Array, sheet_ as WatchUi.BitmapResource) {
+    function initialize(from as Array, sheetId as ResourceId) {
         var stacks = from[0] as Array<Array<Numeric> >;
         mFaces = from[1] as Array<Array<Number> >;
         mColours = from[2] as Array<Number>;
@@ -56,7 +58,7 @@ class Mesh {
         var where = from[5] as Array<Number>;
         for (var i = 0; i < where.size(); i += 3) { mWhere[where[i]] = [where[i + 1], where[i + 2]] as Array<Number>; }
         mBooks = from[6] as Array<Array<Array<Number> > >;
-        sheet = sheet_;
+        mSheetId = sheetId;
         mLook = {:bitmapX => 0, :bitmapY => 0, :bitmapWidth => 0, :bitmapHeight => 0, :transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         var west = stacks[0][0] as Float;
         var south = stacks[0][1] as Float;
@@ -221,7 +223,8 @@ class Mesh {
         leans /= from[2];
         high /= from[3];
         mMatrix.setMatrix([wide, 0.0, a[0] - from[0] * wide, leans, high, top - leans * (from[0] + from[2] / 2) - from[1] * high]);
-        dc.drawBitmap2(0, 0, sheet, look);
+        if (sheet == null) { sheet = $.opened(mSheetId); }
+        dc.drawBitmap2(0, 0, sheet as WatchUi.BitmapResource, look);
     }
 
     // A face that goes past the player, as far as MESH_NEAR.

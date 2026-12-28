@@ -226,7 +226,7 @@ class Shown {
 
     function initialize(id as Number, width as Number, height as Number) {
         mId = id;
-        picture = Graphics.createBufferedBitmap({:width => width, :height => height, :colorDepth => 16}).get() as Graphics.BufferedBitmap;
+        picture = $.buffer({:width => width, :height => height, :colorDepth => 16});
         var dc = picture.getDc();
         dc.setColor(0, 0);
         dc.clear();
@@ -237,7 +237,7 @@ class Shown {
         var sizes = head[2] as Array<Number>;
         mOnto.add(dc);
         for (var i = 0; i < sizes.size(); i += 2) {
-            mSurfaces.add(Graphics.createBufferedBitmap({:width => sizes[i], :height => sizes[i + 1], :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap);
+            mSurfaces.add($.buffer({:width => sizes[i], :height => sizes[i + 1], :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}));
             mOnto.add(mSurfaces[i / 2].getDc());
         }
         mPieces = head[3] as Number;
@@ -409,7 +409,7 @@ class Shown {
         if (from == FROM_AROUND) { return (new Impostor(WatchUi.loadResource(aroundData()[which >> 12]) as Array, aroundPictures(which >> 12), [0.0, 0.0, 0.0, 0.0] as Array<Float>)).show(which & 255, which >> 8 & 15); }
         var soft = from == FROM_SPRITE && SOFT_SPRITES.indexOf(which) >= 0 || from == FROM_FIXED && which == FIXED_GLARE;
         var it = $.opened(idOf(from, which));
-        var out = Graphics.createBufferedBitmap({:width => it.getWidth(), :height => it.getHeight(), :alphaBlending => soft ? Graphics.ALPHA_BLENDING_FULL : Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        var out = $.buffer({:width => it.getWidth(), :height => it.getHeight(), :alphaBlending => soft ? Graphics.ALPHA_BLENDING_FULL : Graphics.ALPHA_BLENDING_PARTIAL});
         out.getDc().drawBitmap(0, 0, it);
         return out;
     }
