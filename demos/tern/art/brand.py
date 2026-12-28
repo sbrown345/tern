@@ -13,7 +13,7 @@ OUT = HERE.parents[2] / "assets" / "tern"
 WHITE, LIT = (255, 255, 255), (238, 238, 238)
 # Each line under the name: what it says, how large it is and its colour.
 HEADER_SAYS = []
-SOCIAL_SAYS = [("A game for Garmin watches", 28, LIT)]
+SOCIAL_SAYS = [("Night shift. Just me, and twelve sleepers.", 40, LIT), ("A game for Garmin watches", 30, LIT)]
 PICTURE_DOWN = 0.46
 WASH_REACH = (0.68, 0.85)
 WASH = [(0, (16, 21, 23, 0.78)), (0.58, (16, 21, 23, 0.48)), (1, (10, 14, 16, 0.76))]
@@ -36,15 +36,15 @@ def coloured(mask, colour):
 
 
 def words(say, family, weight, size, apart, colour):
-    """A line of text, cut to the height of its capitals."""
+    """A line of text, how far down its capitals start and how high they are."""
     f = face(family, weight, size * FINE)
-    cap, foot = -f.getbbox("H", anchor="ls")[1], round(size * FINE * 0.3)
-    big = Image.new("L", (round(sum(f.getlength(c) + apart * size * FINE for c in say) - apart * size * FINE), cap + foot))
+    cap, over = -f.getbbox("H", anchor="ls")[1], round(size * 0.3) * FINE
+    big = Image.new("L", (round(sum(f.getlength(c) + apart * size * FINE for c in say) - apart * size * FINE), over + cap + over))
     draw, x = ImageDraw.Draw(big), 0
     for c in say:
-        draw.text((x, cap), c, font=f, fill=255, anchor="ls")
+        draw.text((x, over + cap), c, font=f, fill=255, anchor="ls")
         x += f.getlength(c) + apart * size * FINE
-    return coloured(big.resize((round(big.width / FINE), round(big.height / FINE)), Image.BOX), colour), round(cap / FINE)
+    return coloured(big.resize((round(big.width / FINE), round(big.height / FINE)), Image.BOX), colour), over // FINE, round(cap / FINE)
 
 
 def laid(on, it, x, y, blur=0, dark=0.0):
@@ -68,22 +68,22 @@ def station(wide, high):
 
 def banner(wide, high, bird_wide, name_size, gap, says):
     made = station(wide, high)
-    parts = [(bird(bird_wide), None, 12, 0.65), (*words("TERN", "Orbitron", 600, name_size, NAME_APART, LIT), 16, 0.75)]
+    mark = bird(bird_wide)
+    parts = [(mark, 0, mark.height, 12, 0.65), (*words("TERN", "Orbitron", 600, name_size, NAME_APART, LIT), 16, 0.75)]
     parts += [(*words(say, "RobotoMono", 400, size, -0.01, colour), 12, 0.85) for say, size, colour in says]
-    highs = [cap or it.height for it, cap, _, _ in parts]
-    y = (high - sum(highs) - gap * (len(parts) - 1)) // 2
-    for (it, _, blur, dark), tall in zip(parts, highs):
-        laid(made, it, (wide - it.width) // 2, y, blur, dark)
+    y = (high - sum(tall for _, _, tall, _, _ in parts) - gap * (len(parts) - 1)) // 2
+    for it, over, tall, blur, dark in parts:
+        laid(made, it, (wide - it.width) // 2, y - over, blur, dark)
         y += tall + gap
     return made.convert("RGB")
 
 
 def wordmark():
     mark = bird(300)
-    name, cap = words("TERN", "Orbitron", 600, 96, 0.2, LIT)
+    name, over, cap = words("TERN", "Orbitron", 600, 96, 0.2, LIT)
     made = Image.new("RGBA", (mark.width + 52 + name.width, mark.height))
     made.alpha_composite(mark, (0, 0))
-    made.alpha_composite(name, (mark.width + 52, (made.height - cap) // 2))
+    made.alpha_composite(name, (mark.width + 52, (made.height - cap) // 2 - over))
     return made
 
 
