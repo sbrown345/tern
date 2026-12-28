@@ -10,6 +10,7 @@ const SWIPE_UP_PIXELS = 45;
 const SWIPE_WITHIN_MS = 450;
 // The part of a full walk in a bend, which makes the curve tight enough for a passage one square wide.
 const BEND_WALK = 0.65;
+const BACK_AFTER_MS = 100;
 
 class Touch {
     private var mZone as String = "";
@@ -28,9 +29,15 @@ class Touch {
     var fell as Boolean = false;
     private var mLandedAt as Number = 0;
     private var mLetGoAt as Number = 0;
+    private var mLiftedAt as Number = -BACK_AFTER_MS;
     private var mSwipedAt as Number = 0;
     private var mFromX as Number = 0;
     private var mFromY as Number = 0;
+
+    // The watch says BACK for a finger that slides in from the left edge, before it lifts, and for a swipe right just after.
+    function swipesBack() as Boolean {
+        return mDown ? mZone.find("left") != null : System.getTimer() - mLiftedAt < BACK_AFTER_MS;
+    }
 
     function forget() as Void {
         mZone = "";
@@ -56,6 +63,7 @@ class Touch {
         mDown = false;
         mStops = true;
         var now = System.getTimer();
+        mLiftedAt = now;
         mLetGoAt = mHolds ? now : now + REST_MS;
     }
 

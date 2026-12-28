@@ -1266,7 +1266,7 @@ class Controls extends WatchUi.BehaviorDelegate {
 
     function onBack() as Boolean {
         if (mView.at == AT_TITLE) { return false; }
-        if (mView.at == AT_PLAY && mView.skip()) { return true; }
+        if (mView.at == AT_PLAY && (mView.skip() || mView.touch.swipesBack())) { return true; }
         if (mView.at == AT_PLAY) {
             mView.pause();
         } else {

@@ -49,7 +49,7 @@ PPPPPPPPPPPPPPPPPP
 """,
     alarm=RED,
     lamps=[(2, 10, "amber"), (7, 10, "amber"), (1, 6, "amber"), (8, 6, "amber"), (7, 3, "amber"), (12, 5, "amber"), (14, 7, "amber"), (13, 10, "green"), (2, 2, "amber")],
-    props={"1": ["fuse1", "fuse0"], "2": ["screen"], "3": ["air1", "panel"]},
+    props={"1": ["fuse1", "fuse0"], "2": ["screen"], "3": ["air1", "air0"]},
     hull={(16, 5): "3"},
     looks={(1, 7): 0, (9, 7): 200},
     groups={(14, 8): "first", (13, 7): "second"},
@@ -69,7 +69,7 @@ PPPPPPPPPPPPPPPPPP
             eyes=[(0, 3.36, 2.27, 285, 0), (4800, INTO), (17800, HERE)],
             # A first knock wakes them, and the second takes the power.
             cues=[(0, space(4800)), (5700, sound("STOMP")), (5700, shake()), (5750, lamps(60, 80)), (5950, lamps(100, 200)),
-                  (11800, shake()), (11800, sound("BOOM")), (11900, slide("yours", 0.2, 0.0, 800)), (12400, lamps(55, 60)), (12600, lamps(100, 60)), (12800, sound("POWER")), (12800, lamps(30, 500)), (13400, crew(4400)), (14600, speak("stores")), (15800, caption("Night 61", 2000))],
+                  (11800, shake()), (11800, sound("BOOM")), (11900, slide("yours", 0.2, 0.0, 800)), (12400, lamps(55, 60)), (12600, lamps(100, 60)), (12800, sound("POWER")), (12800, lamps(55, 500)), (13400, crew(4400)), (14600, speak("stores")), (15800, caption("Night 61", 2000))],
         ),
         # Black, then one red lamp after the other. The last ones show who came in meanwhile.
         blackout=film(

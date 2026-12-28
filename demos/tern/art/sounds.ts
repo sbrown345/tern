@@ -60,12 +60,12 @@ function effect(name: string, { loud, most_ms = Infinity, layers }: Take, take =
   return kept.map((x, i) => soft(x * gain) * Math.min(1, i / fadeIn, (kept.length - 1 - i) / fadeOut));
 }
 
-// Comes up slowly, as it starts anew after every other sound.
-const RISES_S = 0.7, BED_MOST = 0.3;
+// Comes up gently, as it starts anew after every other sound, and after itself. The two together are the hole in it that is heard each time.
+const RISES_S = 0.3, FALLS_S = 0.1, BED_MOST = 0.3;
 function bed(name: string, { loud }: Take) {
   const raw = decoded(name, BED_RATE, "highpass=f=70,acompressor=threshold=-35dB:ratio=3:attack=80:release=600");
-  const gain = loud / Math.sqrt(raw.reduce((s, x) => s + x * x, 0) / raw.length), rises = RISES_S * BED_RATE;
-  return raw.map((x, i) => Math.tanh((x * gain) / BED_MOST) * BED_MOST * Math.sin((Math.PI / 2) * Math.min(1, i / rises, (raw.length - 1 - i) / rises)));
+  const gain = loud / Math.sqrt(raw.reduce((s, x) => s + x * x, 0) / raw.length), rises = RISES_S * BED_RATE, falls = FALLS_S * BED_RATE;
+  return raw.map((x, i) => Math.tanh((x * gain) / BED_MOST) * BED_MOST * Math.sin((Math.PI / 2) * Math.min(1, i / rises, (raw.length - 1 - i) / falls)));
 }
 
 // A sound that is often heard has other takes: shot2 after shot.

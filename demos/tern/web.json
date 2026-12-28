@@ -7,9 +7,9 @@
     "start": "Fire, press what is in front of you, skip a scene, or pick from the menu",
     "back": "Skip a scene, or open and close the menu",
     "swipe up": "Change to charges and back",
-    "touch": "In the menu, tap a row, or use UP and DOWN. In play, hold a side to turn, the middle to walk, a bottom corner to strafe. W and S walk, and A and D strafe"
+    "touch": "In the menu, tap a row, or use UP and DOWN. In play, hold a side to turn, the middle to walk, a bottom corner to strafe. Hold W or S to walk or step back, and A or D to strafe. The up and down arrows keep walking until pressed again"
   },
-  "keys": { "e": "swipe up", "w": "up", "s": "down", "a": "18% 80%", "d": "82% 80%" },
+  "keys": { "e": "swipe up", "w": "top", "s": "50% 88%", "a": "18% 80%", "d": "82% 80%" },
   "background": "#0b0d12",
   "accent": "#f0a040",
   "devtools": "devtools.js"

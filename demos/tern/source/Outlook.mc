@@ -5,6 +5,8 @@ import Toybox.WatchUi;
 
 const OUTLOOK_STARS = 70;
 const WINDOW_NEAREST = 0.1;
+const STRIPS_FROM_SLANT = 0.15;
+const WINDOW_STRIPS = 6;
 // In degrees, from straight out of a window.
 const PANE_PLANET_ASIDE = 8;
 const STAR_COLOURS = [0xFFFFFF, 0xB8C8E8, 0x7888A8] as Array<Number>;
@@ -57,25 +59,36 @@ class Outlook {
         var outY = Math.cos(way).toFloat();
         var dx = pane[0] - walls.x;
         var dy = pane[1] - walls.y;
+        if (dx * outX + dy * outY <= 0) { return; }
         var ahead = dx * walls.sin + dy * walls.cos;
-        // How near its nearer side is.
-        var near = ahead - pane[4] * (outY * walls.sin - outX * walls.cos).abs();
-        if (dx * outX + dy * outY <= 0 || near < WINDOW_NEAREST) { return; }
-        var scale = walls.focal / near;
-        var half = pane[4] * scale;
-        var middle = walls.middle + (dx * walls.cos - dy * walls.sin) * walls.focal / ahead;
-        var left = middle - half;
-        var right = middle + half;
+        var aside = dx * walls.cos - dy * walls.sin;
+        var deeper = pane[4] * (outY * walls.sin - outX * walls.cos);
+        var across = pane[4] * (outY * walls.cos + outX * walls.sin);
+        // Seen from the side, one box round all of it would reach past the wall it is in.
+        var strips = deeper.abs() > STRIPS_FROM_SLANT * ahead ? WINDOW_STRIPS : 1;
         var width = dc.getWidth();
-        if (right <= 0 || left >= width) { return; }
-        var top = walls.horizon + (walls.eye - pane[3] - pane[4]) * scale;
-        var foot = walls.horizon + (walls.eye - pane[3] + pane[4]) * scale;
-        if (left < 0) { left = 0.0; }
-        if (right > width) { right = width.toFloat(); }
-        if (top < 0) { top = 0.0; }
-        dc.setClip(left, top, right - left + 1, foot - top + 1);
-        between(left, right, walls);
-        draw(dc, walls);
+        for (var i = 0; i < strips; i++) {
+            var from = 2.0 * i / strips - 1;
+            var to = 2.0 * (i + 1) / strips - 1;
+            var start = ahead + from * deeper;
+            var end = ahead + to * deeper;
+            var near = start < end ? start : end;
+            if (near < WINDOW_NEAREST) { continue; }
+            var left = walls.middle + (aside + from * across) * walls.focal / start;
+            var right = walls.middle + (aside + to * across) * walls.focal / end;
+            if (right <= 0 || left >= width) { continue; }
+            var inner = from > 0 ? from : to < 0 ? to : 0.0;
+            var tall = pane[4] * Math.sqrt(1 - inner * inner);
+            var scale = walls.focal / near;
+            var top = walls.horizon + (walls.eye - pane[3] - tall) * scale;
+            var foot = walls.horizon + (walls.eye - pane[3] + tall) * scale;
+            if (left < 0) { left = 0.0; }
+            if (right > width) { right = width.toFloat(); }
+            if (top < 0) { top = 0.0; }
+            dc.setClip(left, top, right - left + 1, foot - top + 1);
+            between(left, right, walls);
+            draw(dc, walls);
+        }
         dc.clearClip();
     }
 
