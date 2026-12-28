@@ -184,8 +184,11 @@ class Finale {
         if (mStillWindow != null) { dc.drawBitmap(0, 0, mStillWindow as Graphics.BufferedBitmap); } else { throughPort(dc, since); }
         var opens = part(FINALE_WINDOW_MS, LID_MS);
         if (opens < 1) { lids(dc, opens); }
+    }
+
+    function frostOverDimmed(dc as Graphics.Dc) as Void {
         var cold = part(FINALE_FROST_MS, FROST_MS);
-        if (cold > 0) { lay(dc, (mReel as Reel).picture(mShipAlongsideAt + 1), 2.1 - 1.1 * cold, 0.0, 0.0, 0xFFFFFF); }
+        if (cold > 0 && mReel != null) { lay(dc, (mReel as Reel).picture(mShipAlongsideAt + 1), 2.1 - 1.1 * cold, 0.0, 0.0, 0xFFFFFF); }
     }
 
     // Behind the shut lid, as it takes a few frames' time to draw. Without room for it, or for a part of what it shows, the window is drawn anew each frame.

@@ -855,6 +855,13 @@ class Screens extends Overlay {
     // The story's end, then how the player did.
     function finale(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
         it.draw(dc);
+        if (!it.over()) {
+            if (it.ms > FINALE_WORDS_MS) {
+                var dims = (it.ms - FINALE_WORDS_MS) / 6;
+                scrim(dc, (dims > WORDS_DIM ? WORDS_DIM : dims) << 24);
+            }
+            it.frostOverDimmed(dc);
+        }
         try {
             told(dc, view, it);
         } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
@@ -876,9 +883,6 @@ class Screens extends Overlay {
         if (turned >= 0) { woken(dc, turned, view.holes); }
         if (it.lineFor > 0 && it.ms < FINALE_WORDS_MS) { subtitle(dc, SPOKEN[it.line], KEEPER_SAYS[it.line], it.ms < FINALE_LID_MS ? SUBTITLE_AT_FOOT : turned < 0 ? SUBTITLE_DOWN : SUBTITLE_UNDER_HINT); }
         if (it.ms > FINALE_WORDS_MS) {
-            var dims = (it.ms - FINALE_WORDS_MS) / 6;
-            dc.setFill((dims > WORDS_DIM ? WORDS_DIM : dims) << 24);
-            dc.fillRectangle(0, 0, mWidth, mHeight);
             text(dc, 0.42, mHead, "Good night,", WHITE);
             text(dc, 0.52, mHead, "mechanic", WHITE);
         }

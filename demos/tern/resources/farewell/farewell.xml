@@ -241,11 +241,6 @@
     <bitmap id="Reel237" filename="reel/237.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel238" filename="reel/238.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel239" filename="reel/239.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel240" filename="reel/240.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel241" filename="reel/241.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel242" filename="reel/242.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel243" filename="reel/243.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel244" filename="reel/244.png" dithering="none" automaticPalette="false" packingFormat="png"/>
 </drawables>
 <jsonData id="FarPoses" filename="poses.json"/>
 <jsonData id="ReelSizes" filename="reel.json"/>

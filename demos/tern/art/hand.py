@@ -218,10 +218,7 @@ def farewell():
     own = Image.open(raw / "own13.png").convert("RGB").resize((lines.PIXELS, lines.PIXELS), Image.LANCZOS)
     save(np.asarray(own).astype(np.float32) / 255 * np.array([0.92, 0.94, 1.0]), kit / "own.png")
     save(port(), kit / "port.png")
-    frost = np.asarray(Image.open(K.APP / "resources" / "kit" / "frost.png").convert("RGBA")).astype(np.float32) / 255
-    c = np.linspace(-1, 1, frost.shape[0])
-    frost[..., 3] *= np.clip((np.hypot(*np.meshgrid(c, c)) - 0.42) / 0.45, 0, 1) ** 1.2
-    save(frost, kit / "rim.png")
+    save(rim(), kit / "rim.png")
     (K.APP / "source" / "Farewell.mc").write_text(f"""// Written by art/hand.py.
 import Toybox.Lang;
 
@@ -238,6 +235,41 @@ const SHIP_NEARS = {lines.SHIP_NEARS};
 const SHIP_DOWN = {lines.SHIP_DOWN};
 """)
     reel.main()
+
+
+def rim():
+    """The window's glass as it freezes over from its edge: long crystals with others at 60 degrees off them."""
+    side, fine, many = 233, 4, 26
+    chance = np.random.default_rng(9)
+    white = Image.new("L", (side * fine,) * 2, 0)
+    pen = ImageDraw.Draw(white)
+
+    def crystal(x, y, way, long, wide, depth):
+        step, gone, gap, turn = 0.012, 0.0, chance.uniform(0.03, 0.09), 1
+        bend = chance.uniform(-0.010, 0.010)
+        while gone < long:
+            left = 1 - gone / long
+            u, v = x + np.cos(way) * step, y + np.sin(way) * step
+            pen.line([(k + 1) / 2 * side * fine for k in (x, y, u, v)], int(120 + 135 * left), max(2, round(wide * (0.25 + 0.75 * left) * side * fine / 2)))
+            x, y, way, gone, gap = u, v, way + bend, gone + step, gap - step
+            if depth and gap <= 0:
+                gap, turn = chance.uniform(0.035, 0.10), -turn
+                crystal(x, y, way + turn * np.pi / 3, (long - gone) * chance.uniform(0.25, 0.6), wide * 0.62, depth - 1)
+
+    for i in range(many):
+        way = (i + chance.uniform(-0.4, 0.4)) / many * 2 * np.pi
+        crystal(1.05 * np.cos(way), 1.05 * np.sin(way), way + np.pi + chance.uniform(-0.55, 0.55), chance.uniform(0.28, 0.80), chance.uniform(0.014, 0.026), 2)
+    sharp = white.resize((side, side), Image.BOX)
+    ice = np.asarray(sharp).astype(np.float32) / 255
+    halo = np.asarray(sharp.filter(ImageFilter.GaussianBlur(4))).astype(np.float32) / 255
+    cloud = sum(much * np.asarray(Image.fromarray((chance.random((grain, grain)) * 255).astype(np.uint8)).resize((side, side), Image.BICUBIC)) / 255 for grain, much in ((7, 0.4), (19, 0.35), (60, 0.25)))
+    c = np.linspace(-1, 1, side)
+    far = np.hypot(*np.meshgrid(c, c)) + (cloud - 0.5) * 0.25
+    sheet = np.clip((far - 0.50) / 0.42, 0, 1) ** 1.2 * 0.80 + 0.55 * halo
+    # The middle stays clear for the words.
+    solid = (1 - (1 - np.clip(sheet, 0, 0.92)) * (1 - ice)) * np.clip((far - 0.27) / 0.16, 0, 1)
+    pale = np.clip(ice + 0.45 * np.clip((far - 0.75) / 0.25, 0, 1) + 0.35 * (cloud - 0.5), 0, 1)[..., None]
+    return np.dstack([np.array([0.46, 0.68, 0.90]) * (1 - pale) + np.array([0.96, 0.99, 1.0]) * pale, solid.clip(0, 0.985)])
 
 
 def port():
