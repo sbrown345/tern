@@ -205,6 +205,7 @@ class MenuControls extends Controls {
 
     function onDrag(event as WatchUi.DragEvent) as Boolean {
         if (mGame.pilot != null) { return true; }
+        if (event.getType() == WatchUi.DRAG_TYPE_START) { mGame.slides(); }
         if (mGame.wipes()) {
             mGame.rub(event.getType() == WatchUi.DRAG_TYPE_STOP ? null : event.getCoordinates());
             return true;
@@ -216,8 +217,9 @@ class MenuControls extends Controls {
         if (mGame.pilot != null) { return true; }
         if (!mGame.chooses()) { return Controls.onSelectable(event); }
         var zone = event.getInstance();
+        if (zone.getState() == :stateHighlighted) { mGame.lands(); }
         // It says so only of a finger that lifts where it landed.
-        if (zone.getState() == :stateSelected) { mGame.tap((zone.identifier as String).toNumber()); }
+        if (zone.getState() == :stateSelected && !mGame.misses()) { mGame.tap((zone.identifier as String).toNumber()); }
         return true;
     }
 
@@ -226,6 +228,7 @@ class MenuControls extends Controls {
         if (mGame.rushes() || mGame.wipes()) { return true; }
         if (!mGame.chooses()) { return Controls.onSwipe(event); }
         var way = event.getDirection();
+        if (mGame.misses() && way != WatchUi.SWIPE_RIGHT) { return true; }
         if (way == WatchUi.SWIPE_LEFT && mGame.menu.saves) {
             mGame.scrap();
             return true;

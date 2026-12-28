@@ -75,6 +75,7 @@ class TernView extends Stage {
     var finale as Finale?;
     private var mTitleDrawn as Boolean = false;
     private var mTitleSeenAt as Number?;
+    private var mFingerEarly as Boolean = false;
     private var mFilmedAt as Number = 0;
     // The story that was left, whose parts still know it.
     private var mLeft as Story?;
@@ -124,9 +125,25 @@ class TernView extends Stage {
         return at == AT_TITLE || at == AT_PAUSE;
     }
 
-    // Whether the title came up too lately for a button to be meant for it.
+    // Whether the title came up too lately for a button or a finger to be meant for it.
     function deaf() as Boolean {
         return at == AT_TITLE && (mTitleSeenAt == null || System.getTimer() - (mTitleSeenAt as Number) < TITLE_DEAF_MS);
+    }
+
+    function lands() as Void {
+        mFingerEarly = deaf();
+    }
+
+    // Comes when a finger first moves, which can be long after it landed.
+    function slides() as Void {
+        if (deaf()) { mFingerEarly = true; }
+    }
+
+    // Whether what a finger has just done isn't for the title, as it landed too early.
+    function misses() as Boolean {
+        var early = at == AT_TITLE && (mFingerEarly || deaf());
+        mFingerEarly = false;
+        return early;
     }
 
     // The title's first picture is on the screen only by its second frame.
@@ -195,7 +212,21 @@ class TernView extends Stage {
         var down = menu.down(at == AT_TITLE);
         var high = menu.high(at == AT_TITLE);
         for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + high * i)).toNumber(), mWidth, (mHeight * high).toNumber())); }
-        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.2).toNumber(), (mHeight * SPEAKER_DOWN).toNumber(), (mWidth * 0.6).toNumber(), (mHeight * SPEAKER_HIGH).toNumber())); }
+        if (at == AT_TITLE && !menu.lists) {
+            var left = (mWidth * 0.2).toNumber();
+            var wide = (mWidth * 0.6).toNumber();
+            var top = (mHeight * SPEAKER_DOWN).toNumber();
+            var tall = (mHeight * SPEAKER_HIGH).toNumber();
+            var first = (mHeight * down).toNumber();
+            var last = (mHeight * (down + high * menu.shown())).toNumber();
+            rows.add(zone(SPEAKER_ZONE.toString(), left, top, wide, tall));
+            // Only a zone tells when a finger lands, so the rest of the title has some that do nothing.
+            rows.add(zone("none", 0, 0, mWidth, first));
+            rows.add(zone("none", 0, last, mWidth, top - last));
+            rows.add(zone("none", 0, top, left, tall));
+            rows.add(zone("none", left + wide, top, mWidth - left - wide, tall));
+            rows.add(zone("none", 0, top + tall, mWidth, mHeight - top - tall));
+        }
         setLayout(rows);
     }
 
@@ -672,6 +703,7 @@ class TernView extends Stage {
         at = AT_TITLE;
         mTitleDrawn = false;
         mTitleSeenAt = null;
+        mFingerEarly = true;
         touch.forget();
         refill(chosen);
         mViews = [] as Array<Graphics.BufferedBitmap>;
