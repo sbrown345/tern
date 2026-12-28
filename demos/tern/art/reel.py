@@ -11,14 +11,18 @@ from PIL import Image
 APP = Path(__file__).resolve().parents[1]
 FROM = APP / "resources" / "farewell"
 TO = FROM / "reel"
-# In the order that the film needs them, as in Finale.mc.
-NAMES = ["port", "planet"] + [f"tern{i}" for i in range(30)] + [f"petrelcomes{i}" for i in range(24)] + ["rim"]
 # How long one strip may take to unpack: while the capsule shuts slowly, and while Tern flies away.
-EARLY_MS, LATE_MS, LATE_FROM = 28.0, 12.0, "tern7"
+EARLY_MS, LATE_MS, LATE_FROM = 28.0, 8.0, "ternfar1"
 ROWS = 4
 STRIPS_A_FUNCTION = 64
 # So that no edge of the window shows as it shakes.
 PORT_GROWS, PORT_SHAKES = 1.02, 4
+
+
+def names():
+    """In the order that the film needs them, as in Finale.mc."""
+    tern, tern_far, petrel, petrel_far, *_ = json.loads((FROM / "poses.json").read_text())
+    return ["port", "planet", *(f"tern{i}" for i in range(len(tern))), *(f"ternfar{i}" for i in range(len(tern_far))), *(f"petrelfar{i}" for i in reversed(range(len(petrel_far)))), *(f"petrel{i}" for i in range(len(petrel))), "petrelend", "rim"]
 
 
 def packed(picture):
@@ -47,7 +51,7 @@ def main():
     for old in TO.glob("*.png"):
         old.unlink()
     most, sizes, rows = EARLY_MS, [], []
-    for name in NAMES:
+    for name in names():
         if name == LATE_FROM:
             most = LATE_MS
         whole = Image.open((APP / "resources" / "kit" if name == "planet" else FROM) / f"{name}.png")

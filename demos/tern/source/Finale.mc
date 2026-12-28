@@ -19,14 +19,22 @@ const FADES_MS = 900;
 const LID_MS = 500.0;
 const SHAKES_MS = 2200.0;
 const SHAKES_BY = 11;
-const TERN_POSE_MS = 440.0;
-const SHIP_POSE_MS = 540.0;
+const TERN_STEP_MS = 440.0;
+const TERN_SLOWS = 25.0;
+const TERN_SLOWS_BY = 4.0;
+const SHIP_COMES_MS = 18630.0;
+const SHIP_FLOODS = 3;
+const NEAREST = 0.05;
+// What of the view the port leaves free, as it shakes.
+const PORT_LEFT = 0.077;
+const PORT_TOP = 0.054;
+const PORT_RIGHT = 0.925;
+const PORT_FOOT = 0.947;
 const SHIP_LIT_MS = 4500;
 const TURN_MS = 3200.0;
 // How far the view turns from Tern to the ship, across and up, of the view.
 const TURNS_ACROSS = 0.29;
 const TURNS_UP = 0.15;
-const SHIP_DOWN = 0.05;
 const GREEN_EACH_MS = 480;
 // How much later than the one before it the last sleeper's lamp turns.
 const LAST_WAITS_MS = 900;
@@ -54,9 +62,14 @@ class Finale {
     private var mCue as Number = 0;
     private var mSays as Number = 0;
     private var mReel as Reel?;
-    // Of each pose of Tern, then of the ship: its picture's left and top in the view that was filmed, how many of its pixels one of that view's gets, then where each lamp is. The ship's middle comes last.
-    private var mTern as Array<Array<Float> >;
-    private var mShip as Array<Array<Float> >;
+    private var mTern as Sliced;
+    private var mShip as Sliced;
+    private var mShipAlongside as Array<Array<Float> >;
+    private var mShipAlongsideAt as Number;
+    // Of each of the ship's lamps: how far across and down from the line it is at a distance of 1, and how far along the line.
+    private var mLamps as Array<Array<Float> >;
+    private var mStillWindow as Graphics.BufferedBitmap?;
+    private var mStillTried as Boolean = false;
     // Of each size: how far across and down each star is.
     private var mStars as Array<Array<Float> > = [[], [], []] as Array<Array<Float> >;
     private var mOwn as WatchUi.BitmapResource?;
@@ -67,11 +80,14 @@ class Finale {
 
     function initialize(side as Number) {
         mSide = side;
-        var poses = WatchUi.loadResource(Rez.JsonData.FarPoses) as Array<Array<Array<Float> > >;
-        mTern = poses[0];
-        mShip = poses[1];
+        var places = WatchUi.loadResource(Rez.JsonData.FarPoses) as Array<Array<Array<Float> > >;
+        mTern = new Sliced(places[0], places[1], REEL_TERN, true);
+        mShip = new Sliced(places[2], places[3], REEL_TERN + mTern.many(), false);
+        mLamps = places[4];
+        mShipAlongside = places[5];
+        mShipAlongsideAt = REEL_TERN + mTern.many() + mShip.many();
         mLook = {:transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
-        mReel = new Reel();
+        mReel = new Reel(REEL_TERN + places[0].size());
         var seed = 23;
         for (var i = 0; i < SKY_STARS; i++) {
             for (var way = 0; way < 2; way++) {
@@ -89,6 +105,7 @@ class Finale {
         ms = FINALE_ENDS_MS;
         lineFor = 0;
         shut();
+        mStillWindow = null;
         mReel = null;
     }
 
@@ -150,7 +167,7 @@ class Finale {
             // The words take long enough to draw for one frame.
             return;
         }
-        if (!mOpened) { open(); } else { (mReel as Reel).step(ms < FINALE_WINDOW_MS, mOwnBytes); }
+        if (!mOpened) { open(); } else { (mReel as Reel).step(ms < FINALE_WINDOW_MS, mOwnBytes + (mStillWindow == null ? 0 : 2 * mSide * mSide)); }
     }
 
     function draw(dc as Graphics.Dc) as Void {
@@ -162,29 +179,46 @@ class Finale {
         }
         shut();
         if (mReel == null) { return; }
-        var reel = mReel as Reel;
         var since = ms - FINALE_THROWN_MS;
-        var shake = since < 0 || since > SHAKES_MS ? 0.0 : (1 - since / SHAKES_MS) * SHAKES_BY;
-        var jolt = shake * Math.sin(since * 0.071).toFloat();
-        var turn = part(FINALE_TURNS_MS, TURN_MS);
-        turn = turn * turn * (3 - 2 * turn);
-        var x = jolt - turn * TURNS_ACROSS * mSide;
-        var y = shake * Math.sin(since * 0.053).toFloat() - turn * TURNS_UP * mSide;
-        sky(dc, x, y);
-        // It starts slowly, and then keeps on.
-        var at = since < 0 ? 0.0 : since / TERN_POSE_MS;
-        at = at * at / (at + 1.2);
-        var spot = pose(dc, mTern, REEL_TERN, at, 3, x, y, 255);
-        // The Keeper's lamp shrinks less than all else, and never goes out.
-        glow(dc, spot[0], spot[1], 5 + 26.0 / (1 + at * 0.28), TERN_LAMP);
-        if (ms > FINALE_SHIP_MS) { ship(dc, jolt + (1 - turn) * TURNS_ACROSS * mSide * 1.4, SHIP_DOWN * mSide + (1 - turn) * TURNS_UP * mSide); }
-        // The window shakes the other way.
-        var port = reel.picture(REEL_PORT);
-        if (port != null) { dc.drawBitmap((mSide - port.getWidth()) / 2 - jolt / 3, 0, port); }
+        if (since >= 0) { mStillWindow = null; }
+        if (mStillWindow != null) { dc.drawBitmap(0, 0, mStillWindow as Graphics.BufferedBitmap); } else { throughPort(dc, since); }
         var opens = part(FINALE_WINDOW_MS, LID_MS);
         if (opens < 1) { lids(dc, opens); }
         var cold = part(FINALE_FROST_MS, FROST_MS);
-        if (cold > 0) { lay(dc, reel.picture(REEL_TERN + mTern.size() + mShip.size()), 2.1 - 1.1 * cold, 0.0, 0.0, 0xFFFFFF); }
+        if (cold > 0) { lay(dc, (mReel as Reel).picture(mShipAlongsideAt + 1), 2.1 - 1.1 * cold, 0.0, 0.0, 0xFFFFFF); }
+    }
+
+    // Behind the shut lid, as it takes a few frames' time to draw. Without room for it, or for a part of what it shows, the window is drawn anew each frame.
+    private function still() as Void {
+        var reel = mReel;
+        if (mStillTried || reel == null || !mTern.hasEverySlice(reel) || reel.picture(REEL_PORT) == null) { return; }
+        mStillTried = true;
+        try {
+            var made = $.buffer({:width => mSide, :height => mSide, :colorDepth => 16});
+            var dc = made.getDc();
+            dc.setColor(0x000000, 0x000000);
+            dc.clear();
+            throughPort(dc, -1);
+            mStillWindow = made;
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {}
+    }
+
+    private function throughPort(dc as Graphics.Dc, sinceBlast as Number) as Void {
+        var shake = sinceBlast < 0 || sinceBlast > SHAKES_MS ? 0.0 : (1 - sinceBlast / SHAKES_MS) * SHAKES_BY;
+        var jolt = shake * Math.sin(sinceBlast * 0.071).toFloat();
+        var turn = part(FINALE_TURNS_MS, TURN_MS);
+        turn = turn * turn * (3 - 2 * turn);
+        var x = jolt - turn * TURNS_ACROSS * mSide;
+        var y = shake * Math.sin(sinceBlast * 0.053).toFloat() - turn * TURNS_UP * mSide;
+        sky(dc, x, y);
+        var at = gone();
+        shot(dc, mTern, (TERN_FIRST * Math.pow(TERN_GROWS, at) - TERN_LAMP_NEAR).toFloat(), x, y, 255);
+        // The Keeper's lamp shrinks less than all else, and never goes out.
+        glow(dc, mSide / 2 + x, mSide / 2 + y, 5 + 26.0 / (1 + at * 0.28), TERN_LAMP);
+        if (ms > FINALE_SHIP_MS) { ship(dc, jolt + (1 - turn) * TURNS_ACROSS * mSide * 1.4, SHIP_DOWN * mSide + (1 - turn) * TURNS_UP * mSide); }
+        // The window shakes the other way.
+        var port = (mReel as Reel).picture(REEL_PORT);
+        if (port != null) { dc.drawBitmap((mSide - port.getWidth()) / 2 - jolt / 3, 0, port); }
     }
 
     private function part(from as Number, lasts as Float) as Float {
@@ -198,7 +232,10 @@ class Finale {
         lay(dc, mOwn, 1.0 + PUSH_BY * near * near, 0.0, 0.0, 0xFFFFFF);
         var closed = part(FINALE_LID_MS, LID_MS);
         if (closed > 0) { lids(dc, 1 - closed); }
-        if (closed >= 1) { shut(); }
+        if (closed >= 1) {
+            shut();
+            still();
+        }
     }
 
     private function lids(dc as Graphics.Dc, open as Float) as Void {
@@ -234,63 +271,75 @@ class Finale {
         dc.drawBitmap((mSide - planet.getWidth()) / 2 + x, SKY_PLANET_DOWN * mSide + y, planet);
     }
 
-    // What lies between two poses is both of them, the later one fading in over the other, each as large as it would be by now. Returns where the lamp at `anchor` in their table is.
-    private function pose(dc as Graphics.Dc, table as Array<Array<Float> >, first as Number, at as Float, anchor as Number, x as Float, y as Float, bright as Number) as Array<Float> {
-        var most = table.size() - 1;
-        var i = at.toNumber();
-        if (i >= most) {
-            i = most;
-            at = most.toFloat();
-        }
-        var part = at - i;
-        var here = table[i];
-        var next = table[i < most ? i + 1 : i];
-        var by = mSide / FILMED;
-        var ax = (here[anchor] + (next[anchor] - here[anchor]) * part) * by + x;
-        var ay = (here[anchor + 1] + (next[anchor + 1] - here[anchor + 1]) * part) * by + y;
-        // Tern gets farther off, and the ship nearer.
-        var step = anchor == 3 ? 1 / TERN_GROWS : SHIP_NEARS;
-        var tint = bright << 16 | bright << 8 | bright;
-        var reel = mReel as Reel;
-        // One without its picture is the last that had one, or the next if that is ready.
-        var from = i;
-        while (from > 0 && reel.picture(first + from) == null) { from--; }
-        reel.pass(first, first + from);
-        var fades = from == i && reel.picture(first + i) != null;
-        var later = i < most && reel.picture(first + i + 1) != null;
-        if (fades || !later) { cut(dc, first + from, table[from], anchor, ax, ay, by * Math.pow(step, at - from).toFloat(), 0xFF000000 | tint); }
-        if (later && (part > 0.02 || !fades)) { cut(dc, first + i + 1, next, anchor, ax, ay, by * Math.pow(step, part - 1).toFloat(), (fades ? part * 255 : 255).toNumber() << 24 | tint); }
-        return [ax, ay] as Array<Float>;
+    // How far off Tern is by now, in steps: it starts slowly, keeps on, and is as good as still by the time the ship comes.
+    private function gone() as Float {
+        var at = ms < FINALE_THROWN_MS ? 0.0 : (ms - FINALE_THROWN_MS) / TERN_STEP_MS;
+        at = at * at / (at + 1.2);
+        return at > TERN_SLOWS ? TERN_SLOWS + TERN_SLOWS_BY * (1 - Math.pow(Math.E, (TERN_SLOWS - at) / TERN_SLOWS_BY)).toFloat() : at.toFloat();
     }
 
-    private function cut(dc as Graphics.Dc, which as Number, from as Array<Float>, anchor as Number, x as Float, y as Float, by as Float, tint as Number) as Void {
-        var picture = (mReel as Reel).picture(which);
-        if (picture == null) { return; }
-        var grain = by / from[2];
-        mMatrix.setMatrix([grain, 0.0, x + (from[0] - from[anchor]) * by, 0.0, grain, y + (from[1] - from[anchor + 1]) * by]);
-        mLook[:tintColor] = tint;
-        dc.drawBitmap2(0, 0, picture, mLook);
+    private function shot(dc as Graphics.Dc, it as Sliced, away as Float, x as Float, y as Float, bright as Number) as Void {
+        mLook[:tintColor] = 0xFF000000 | bright << 16 | bright << 8 | bright;
+        var reel = mReel as Reel;
+        if (away >= it.whole || !it.hasEverySlice(reel)) {
+            var copy = it.copy(reel, away);
+            if (copy >= 0) {
+                drawPlaced(dc, [reel.picture(it.copyAt(copy))] as Array<Graphics.BufferedBitmap?>, [it.copies[copy]] as Array<Array<Float> >, away, x, y);
+                return;
+            }
+        } else if (!it.leaves) {
+            reel.pass(it.firstPicture, it.slicesFrom);
+        }
+        drawPlaced(dc, it.picturesReady, it.slices, away, x, y);
+    }
+
+    private function drawPlaced(dc as Graphics.Dc, pictures as Array<Graphics.BufferedBitmap?>, places as Array<Array<Float> >, away as Float, x as Float, y as Float) as Void {
+        var side = mSide;
+        var scale = side / FILMED;
+        var across = side / 2.0 + x;
+        var down = side / 2.0 + y;
+        // The port hides the rest.
+        var portLeft = side * PORT_LEFT;
+        var portTop = side * PORT_TOP;
+        var portRight = side * PORT_RIGHT;
+        var portFoot = side * PORT_FOOT;
+        for (var i = 0; i < pictures.size(); i++) {
+            var picture = pictures[i];
+            var place = places[i];
+            var deep = away - place[3];
+            if (picture == null || deep < NEAREST) { continue; }
+            var by = scale * place[2] / deep;
+            var left = across + place[0] * by;
+            var top = down + place[1] * by;
+            if (left > portRight || top > portFoot || left + place[4] * by < portLeft || top + place[5] * by < portTop) { continue; }
+            mMatrix.setMatrix([by, 0.0, left, 0.0, by, top]);
+            dc.drawBitmap2(0, 0, picture, mLook);
+        }
     }
 
     // First there are only her lamps.
     private function ship(dc as Graphics.Dc, x as Float, y as Float) as Void {
-        var at = (ms - FINALE_SHIP_MS) / SHIP_POSE_MS;
-        var last = mShip.size() - 1;
+        var part = (ms - FINALE_SHIP_MS) / SHIP_COMES_MS;
         // She slows down as she comes alongside.
-        at = last * (1 - Math.pow(1 - (at > 1.5 * last ? 1.0 : at / (1.5 * last)), 1.5)).toFloat();
-        var middle = mShip[0].size() - 2;
+        var at = SHIP_STEPS * (1 - Math.pow(part > 1 ? 0.0 : 1 - part, 1.5)).toFloat();
+        var away = (SHIP_FIRST / Math.pow(SHIP_NEARS, at)).toFloat();
         var bright = (part(FINALE_LIT_MS, SHIP_LIT_MS.toFloat()) * 255).toNumber();
-        var spot = pose(dc, mShip, REEL_TERN + mTern.size(), at, middle, x, y, bright);
-        var i = at.toNumber();
-        var here = mShip[i];
-        var next = mShip[i < last ? i + 1 : i];
-        var by = mSide / FILMED;
-        for (var k = 3; k < middle; k += 2) {
-            var beacon = k >= 9;
-            if (beacon && ms / 700 % 2 == k / 2 % 2) { continue; }
-            var across = here[k] - here[middle] + (next[k] - next[middle] - here[k] + here[middle]) * (at - i);
-            var down = here[k + 1] - here[middle + 1] + (next[k + 1] - next[middle + 1] - here[k + 1] + here[middle + 1]) * (at - i);
-            glow(dc, spot[0] + across * by, spot[1] + down * by, beacon ? 2.0 + at * 0.25 : 4.0 + at * 0.7, beacon ? SHIP_BEACON : SHIP_LAMP);
+        var reel = mReel as Reel;
+        var ended = part > 1 ? reel.picture(mShipAlongsideAt) : null;
+        if (ended != null) {
+            mShip.drop();
+            reel.pass(mShip.firstPicture, mShipAlongsideAt);
+            mLook[:tintColor] = 0xFFFFFF;
+            drawPlaced(dc, [ended] as Array<Graphics.BufferedBitmap?>, mShipAlongside, away, x, y);
+        } else {
+            shot(dc, mShip, away, x, y, bright);
+        }
+        for (var k = 0; k < mLamps.size(); k++) {
+            var beacon = k >= SHIP_FLOODS;
+            if (beacon && ms / 700 % 2 == (k + 1) % 2) { continue; }
+            var lamp = mLamps[k];
+            var by = mSide / FILMED / (away - lamp[2]);
+            glow(dc, mSide / 2 + lamp[0] * by + x, mSide / 2 + lamp[1] * by + y, beacon ? 2.0 + at * 0.25 : 4.0 + at * 0.7, beacon ? SHIP_BEACON : SHIP_LAMP);
         }
     }
 
@@ -301,5 +350,73 @@ class Finale {
         dc.fillCircle(x, y, wide * 0.55);
         dc.setFill(0xFF000000 | colour);
         dc.fillCircle(x, y, wide * 0.22 + 1);
+    }
+}
+
+// A thing seen from a straight line: in slices while it is near, each as large as its own distance makes it, and farther off as one picture, in copies of several sizes.
+(:extendedCode)
+class Sliced {
+    // Of each: how many of its own pixels its left and top are from the line, how large one of them is at a distance of 1, how far along the line it stands, its width and its height. Then of a copy how far off the next smaller one takes over.
+    var slices as Array<Array<Float> >;
+    var copies as Array<Array<Float> >;
+    var firstPicture as Number;
+    var slicesFrom as Number;
+    var leaves as Boolean;
+    // How far off all the slices look as the largest copy does.
+    var whole as Float;
+    var picturesReady as Array<Graphics.BufferedBitmap?> = [] as Array<Graphics.BufferedBitmap?>;
+    // The copy that is right for how far off it is, and the one that shows.
+    private var mRight as Number;
+    private var mShows as Number = -1;
+
+    function initialize(cut as Array<Array<Float> >, made as Array<Array<Float> >, from as Number, goes as Boolean) {
+        slices = cut;
+        copies = made;
+        firstPicture = from;
+        leaves = goes;
+        slicesFrom = goes ? from : from + made.size();
+        whole = made[0][2];
+        mRight = goes ? 0 : made.size() - 1;
+    }
+
+    function many() as Number {
+        return slices.size() + copies.size();
+    }
+
+    function copyAt(copy as Number) as Number {
+        return leaves ? firstPicture + slices.size() + copy : firstPicture + copies.size() - 1 - copy;
+    }
+
+    function hasEverySlice(reel as Reel) as Boolean {
+        while (picturesReady.size() < slices.size()) {
+            var next = reel.picture(slicesFrom + picturesReady.size());
+            if (next == null) { return false; }
+            picturesReady.add(next);
+        }
+        return true;
+    }
+
+    // The copy for so far off, or the nearest in size that has its picture, or -1. Lets go of what came before it.
+    function copy(reel as Reel, away as Float) as Number {
+        if (leaves) {
+            while (mRight < copies.size() - 1 && away >= copies[mRight][6]) { mRight++; }
+        } else {
+            while (mRight > 0 && away < copies[mRight - 1][6]) { mRight--; }
+        }
+        if (mShows == mRight) { return mShows; }
+        var best = -1;
+        for (var i = 0; i < copies.size(); i++) {
+            if (reel.picture(copyAt(i)) != null && (best < 0 || (i - mRight).abs() < (best - mRight).abs())) { best = i; }
+        }
+        if (best >= 0 && best != mShows) {
+            if (leaves) { picturesReady = [] as Array<Graphics.BufferedBitmap?>; }
+            reel.pass(firstPicture, copyAt(best));
+        }
+        mShows = best;
+        return best;
+    }
+
+    function drop() as Void {
+        picturesReady = [] as Array<Graphics.BufferedBitmap?>;
     }
 }

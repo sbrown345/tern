@@ -246,20 +246,6 @@
     <bitmap id="Reel242" filename="reel/242.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel243" filename="reel/243.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel244" filename="reel/244.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel245" filename="reel/245.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel246" filename="reel/246.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel247" filename="reel/247.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel248" filename="reel/248.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel249" filename="reel/249.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel250" filename="reel/250.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel251" filename="reel/251.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel252" filename="reel/252.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel253" filename="reel/253.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel254" filename="reel/254.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel255" filename="reel/255.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel256" filename="reel/256.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel257" filename="reel/257.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel258" filename="reel/258.png" dithering="none" automaticPalette="false" packingFormat="png"/>
 </drawables>
 <jsonData id="FarPoses" filename="poses.json"/>
 <jsonData id="ReelSizes" filename="reel.json"/>

@@ -7,7 +7,6 @@ function reelStrips() as Array<ResourceId> {
     all.addAll(reelStrips1());
     all.addAll(reelStrips2());
     all.addAll(reelStrips3());
-    all.addAll(reelStrips4());
     return all;
 }
 
@@ -28,10 +27,5 @@ function reelStrips2() as Array<ResourceId> {
 
 (:extendedCode)
 function reelStrips3() as Array<ResourceId> {
-    return [Rez.Drawables.Reel192, Rez.Drawables.Reel193, Rez.Drawables.Reel194, Rez.Drawables.Reel195, Rez.Drawables.Reel196, Rez.Drawables.Reel197, Rez.Drawables.Reel198, Rez.Drawables.Reel199, Rez.Drawables.Reel200, Rez.Drawables.Reel201, Rez.Drawables.Reel202, Rez.Drawables.Reel203, Rez.Drawables.Reel204, Rez.Drawables.Reel205, Rez.Drawables.Reel206, Rez.Drawables.Reel207, Rez.Drawables.Reel208, Rez.Drawables.Reel209, Rez.Drawables.Reel210, Rez.Drawables.Reel211, Rez.Drawables.Reel212, Rez.Drawables.Reel213, Rez.Drawables.Reel214, Rez.Drawables.Reel215, Rez.Drawables.Reel216, Rez.Drawables.Reel217, Rez.Drawables.Reel218, Rez.Drawables.Reel219, Rez.Drawables.Reel220, Rez.Drawables.Reel221, Rez.Drawables.Reel222, Rez.Drawables.Reel223, Rez.Drawables.Reel224, Rez.Drawables.Reel225, Rez.Drawables.Reel226, Rez.Drawables.Reel227, Rez.Drawables.Reel228, Rez.Drawables.Reel229, Rez.Drawables.Reel230, Rez.Drawables.Reel231, Rez.Drawables.Reel232, Rez.Drawables.Reel233, Rez.Drawables.Reel234, Rez.Drawables.Reel235, Rez.Drawables.Reel236, Rez.Drawables.Reel237, Rez.Drawables.Reel238, Rez.Drawables.Reel239, Rez.Drawables.Reel240, Rez.Drawables.Reel241, Rez.Drawables.Reel242, Rez.Drawables.Reel243, Rez.Drawables.Reel244, Rez.Drawables.Reel245, Rez.Drawables.Reel246, Rez.Drawables.Reel247, Rez.Drawables.Reel248, Rez.Drawables.Reel249, Rez.Drawables.Reel250, Rez.Drawables.Reel251, Rez.Drawables.Reel252, Rez.Drawables.Reel253, Rez.Drawables.Reel254, Rez.Drawables.Reel255] as Array<ResourceId>;
-}
-
-(:extendedCode)
-function reelStrips4() as Array<ResourceId> {
-    return [Rez.Drawables.Reel256, Rez.Drawables.Reel257, Rez.Drawables.Reel258] as Array<ResourceId>;
+    return [Rez.Drawables.Reel192, Rez.Drawables.Reel193, Rez.Drawables.Reel194, Rez.Drawables.Reel195, Rez.Drawables.Reel196, Rez.Drawables.Reel197, Rez.Drawables.Reel198, Rez.Drawables.Reel199, Rez.Drawables.Reel200, Rez.Drawables.Reel201, Rez.Drawables.Reel202, Rez.Drawables.Reel203, Rez.Drawables.Reel204, Rez.Drawables.Reel205, Rez.Drawables.Reel206, Rez.Drawables.Reel207, Rez.Drawables.Reel208, Rez.Drawables.Reel209, Rez.Drawables.Reel210, Rez.Drawables.Reel211, Rez.Drawables.Reel212, Rez.Drawables.Reel213, Rez.Drawables.Reel214, Rez.Drawables.Reel215, Rez.Drawables.Reel216, Rez.Drawables.Reel217, Rez.Drawables.Reel218, Rez.Drawables.Reel219, Rez.Drawables.Reel220, Rez.Drawables.Reel221, Rez.Drawables.Reel222, Rez.Drawables.Reel223, Rez.Drawables.Reel224, Rez.Drawables.Reel225, Rez.Drawables.Reel226, Rez.Drawables.Reel227, Rez.Drawables.Reel228, Rez.Drawables.Reel229, Rez.Drawables.Reel230, Rez.Drawables.Reel231, Rez.Drawables.Reel232, Rez.Drawables.Reel233, Rez.Drawables.Reel234, Rez.Drawables.Reel235, Rez.Drawables.Reel236, Rez.Drawables.Reel237, Rez.Drawables.Reel238, Rez.Drawables.Reel239, Rez.Drawables.Reel240, Rez.Drawables.Reel241, Rez.Drawables.Reel242, Rez.Drawables.Reel243, Rez.Drawables.Reel244] as Array<ResourceId>;
 }

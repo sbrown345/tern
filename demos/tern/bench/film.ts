@@ -4,7 +4,7 @@ import { begin, play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/film.ts Tern.prg   the film at the end, started from a debug build's pause menu: how long its frames take, and that no picture is late, that it leaves room in the graphics pool, and that it plays to its end when the watch refuses it memory
 const ROW_FILM = 15, FINALE_ENDS_MS = 54600, MOST_LOCKED = 0.85, WORST_FLIGHT_MS = 60;
-const FIRST_TERN = 2, TERN_POSES = 30, THROWN_MS = 10600, POSE_MS = 440;
+const WINDOW_MS = 8800, SHIP_MS = 25000;
 const PARTS: [string, number][] = [["capsule", 0], ["window", 8800], ["away", 10600], ["turn", 24000], ["ship", 28500], ["lamps", 37500], ["frost", 44500], ["", FINALE_ENDS_MS]];
 // Of the times that the film asks for memory, which the watch refuses.
 const REFUSES: Record<string, (ask: number, ms: number) => boolean> = {
@@ -26,7 +26,7 @@ begin(session, 0);
 session.run("call view.pause; wait 200ms; call view.menu.debug; wait 100ms");
 session.run(`set view.menu.pick ${(at("view.menu.mRows") as number[]).indexOf(ROW_FILM)}; press start`);
 const ms = () => (at("view.finale") === null ? -1 : number("view.finale.ms"));
-let asks = 0, refused = 0, late = 0, unheld = 0, locked = 0, last = sim.clock;
+let asks = 0, refused = 0, late = 0, unheld = 0, gone = 0, locked = 0, last = sim.clock;
 const refuses = () => {
   const no = ms() >= 0 && REFUSES[how]!(++asks, ms());
   if (no) refused++;
@@ -40,20 +40,27 @@ sim.chargeImageDraw = (image, bytes, screen) => {
   if (screen && ms() >= 0 && !sim.decodedImages.has(image)) unheld++;
   drawn(image, bytes, screen);
 };
+// Of Tern and the ship: its slices, or the copy that is right for how far off it is.
+const saw = (what: string) => {
+  const it = `view.finale.${what}`, slices = (at(`${it}.picturesReady`) as unknown[]).length;
+  if (slices === (at(`${it}.slices`) as unknown[]).length || at(`view.finale.mReel.mHas[${number("view.finale.mShipAlongsideAt")}]`) !== null) return;
+  if (number(`${it}.mShows`) !== number(`${it}.mRight`)) late++;
+  if (number(`${it}.mShows`) < 0) gone++;
+};
 const frames: { ms: number; took: number }[] = [];
 sim.onFrame = () => {
   const now = ms();
   if (now >= 0 && now < FINALE_ENDS_MS) {
     frames.push({ ms: now, took: (sim.clock - last) / 1000 });
     locked = Math.max(locked, sim.lockedGraphics());
-    const since = (now - THROWN_MS) / POSE_MS, pose = since < 0 ? 0 : Math.floor((since * since) / (since + 1.2));
-    if (now > THROWN_MS && pose < TERN_POSES && at(`view.finale.mReel.mHas[${FIRST_TERN + pose}]`) === null) late++;
+    if (now > WINDOW_MS) saw("mTern");
+    if (now > SHIP_MS) saw("mShip");
   }
   last = sim.clock;
 };
 for (let i = 0; i < 90 && !sim.crash && !(ms() >= FINALE_ENDS_MS); i++) session.run("wait 1s");
 
-const said = [`${how}: ${refused} of ${asks} refused, ${late} frames without their picture, ${(locked / 2 ** 20).toFixed(2)} MB held`];
+const said = [`${how}: ${refused} of ${asks} refused, ${late} times without the right picture, ${gone} without any, ${(locked / 2 ** 20).toFixed(2)} MB held`];
 const wrong: string[] = [];
 if (sim.crash) wrong.push(`crash ${JSON.stringify(sim.crash).slice(0, 300)}`);
 else if (ms() < FINALE_ENDS_MS) wrong.push(`never ended, at ${ms()}`);
@@ -65,6 +72,7 @@ for (let i = 0; how === "gives all" && i + 1 < PARTS.length; i++) {
   said.push(`  ${name.padEnd(8)}${took.length} frames, mean ${(took.reduce((a, b) => a + b, 0) / took.length).toFixed(1)}, p95 ${took[Math.floor(took.length * 0.95)]!.toFixed(1)}, worst ${worst.toFixed(1)} ms`);
   if (name === "away" && worst > WORST_FLIGHT_MS) wrong.push("a frame of the flight takes too long");
 }
+if (how !== "refuses all" && how !== "refuses all in flight" && gone) wrong.push("Tern or the ship was missing");
 if (how === "gives all" && late) wrong.push("a picture came late");
 console.log([...said, ...wrong.map((w) => `  WRONG: ${w}`)].join("\n"));
 process.exit(wrong.length ? 1 : 0);

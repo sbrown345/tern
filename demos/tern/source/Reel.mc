@@ -3,11 +3,8 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// In bytes. With the 0.5 MB that the rest of the app holds it is 80% of the pool: the watch has up to 160 KB less than mj, and restarted once with 85% held.
-const REEL_MOST = 6100000;
-// In flight a strip is made ready every third frame, unless the picture is wanted within this many.
-const REEL_NEAR = 3;
-const REEL_EVERY = 2;
+// In bytes. With the 0.5 MB that the rest of the app holds it is 75% of the pool: the watch has up to 160 KB less than mj, and restarted once with 85% held.
+const REEL_MOST = 5780000;
 const REEL_TRIES = 5;
 const REEL_LEFTS = 3;
 // Of the film's pictures: where each kind starts.
@@ -28,7 +25,6 @@ class Reel {
     var bytesHeld as Number = 0;
     // The first picture that isn't past yet.
     private var mFront as Number = 0;
-    private var mFrame as Number = 0;
     // The picture that is being made: which, its next strip, how many are left, and how far down that goes.
     private var mAt as Number = 0;
     private var mMaking as Graphics.BufferedBitmap?;
@@ -37,7 +33,11 @@ class Reel {
     private var mDown as Number = 0;
     private var mTries as Number = 0;
 
-    function initialize() {
+    // Past the last slice of Tern.
+    private var mTernNears as Number;
+
+    function initialize(ternNears as Number) {
+        mTernNears = ternNears;
         mSizes = WatchUi.loadResource(Rez.JsonData.ReelSizes) as Array<Array<Number> >;
         mStrips = reelStrips();
         mHas = new Array<Graphics.BufferedBitmap?>[mSizes.size()];
@@ -63,8 +63,9 @@ class Reel {
 
     // Makes one strip ready, if there is any to do that fits with `others` bytes held elsewhere. A picture without room is left out.
     function step(hurries as Boolean, others as Number) as Void {
-        mFrame++;
-        if (mAt >= mSizes.size() || (!hurries && mAt - mFront > REEL_NEAR && mFrame % REEL_EVERY != 0)) { return; }
+        if (mAt >= mSizes.size()) { return; }
+        // While Tern is near, its slices take all the time there is, unless one is missing and a copy has to stand in.
+        if (!hurries && mFront == 0 && mAt >= mTernNears && lost == 0) { return; }
         if (mPast[mAt]) {
             next();
             return;

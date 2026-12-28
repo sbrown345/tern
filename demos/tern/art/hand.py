@@ -1,5 +1,4 @@
 """Makes the watch's pictures of the finished gun with each of its heads, of the opening, from its renders and Star Deck's, of the name and of steam, of its end, and its fonts. `bake.py` runs this first."""
-import json
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -7,8 +6,10 @@ from scipy.ndimage import gaussian_filter
 
 import letters
 import horizon
+import lines
 import plan as K
 import reel
+import slices
 
 # The planet from a window: how many pixels of it, and how many times as wide all of it would be.
 PLANET_WIDE, PLANET_TALL, PLANET_PART = 520, 300, 1.55
@@ -34,8 +35,6 @@ SPACE = np.array([4, 5, 10]) / 255
 # The opening's picture. Of its side: how wide the planet is, and where that starts.
 OUTSIDE, STARS = 466, 260
 PLANET_ACROSS, PLANET_LEFT, PLANET_DOWN = 2.1, -0.85, 0.42
-# How wide the end's film was shot, as in farewell.py, and how large a picture of it gets.
-FILMED, LARGEST = 466, 400
 STEAM_WIDE = 40
 # How solid the middle of a puff is, from a young one to one that is nearly gone.
 STEAM = (0.64, 0.50, 0.34, 0.16)
@@ -211,46 +210,39 @@ def steam():
 
 
 def farewell():
-    """What the end's film shows: each pose of Tern and the Petrel cut out, the window it is seen by, the player's own capsule and the frost that comes last."""
+    """What the end's film shows: Tern and the Petrel in slices, the window it is seen by, the player's own capsule and the frost that comes last."""
     kit = K.APP / "resources" / "farewell"
     kit.mkdir(exist_ok=True)
-    raw, tables = K.OUT / "raw", {}
-    for name in ("tern", "petrelcomes"):
-        lamps, table = json.loads((raw / f"{name}.json").read_text()), []
-        for i, at in enumerate(lamps):
-            a = np.asarray(Image.open(raw / f"{name}-{i:02d}.png").convert("RGBA")).astype(np.float32) / 255
-            left, top, right, foot = box(a[..., 3] > 0.02)
-            a = a[top:foot, left:right]
-            grain = min(1, LARGEST / max(a.shape[:2]))
-            if grain < 1:
-                a = np.asarray(Image.fromarray((np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]) * 255).astype(np.uint8)).resize((round(a.shape[1] * grain), round(a.shape[0] * grain)), Image.LANCZOS)).astype(np.float32) / 255
-                a[..., :3] /= np.maximum(a[..., 3:], 1e-3)
-            save(a, kit / f"{name}{i}.png")
-            table.append([float(left), float(top), round(float(grain), 4), *(round(k * FILMED, 1) for spot in at for k in spot)])
-        tables[name] = table
-    own = Image.open(raw / "own13.png").convert("RGB").resize((FILMED, FILMED), Image.LANCZOS)
+    raw = K.OUT / "raw"
+    slices.main(raw, kit)
+    own = Image.open(raw / "own13.png").convert("RGB").resize((lines.PIXELS, lines.PIXELS), Image.LANCZOS)
     save(np.asarray(own).astype(np.float32) / 255 * np.array([0.92, 0.94, 1.0]), kit / "own.png")
     save(port(), kit / "port.png")
     frost = np.asarray(Image.open(K.APP / "resources" / "kit" / "frost.png").convert("RGBA")).astype(np.float32) / 255
     c = np.linspace(-1, 1, frost.shape[0])
     frost[..., 3] *= np.clip((np.hypot(*np.meshgrid(c, c)) - 0.42) / 0.45, 0, 1) ** 1.2
     save(frost, kit / "rim.png")
-    (kit / "poses.json").write_text(json.dumps([tables["tern"], tables["petrelcomes"]], separators=(",", ":")))
     (K.APP / "source" / "Farewell.mc").write_text(f"""// Written by art/hand.py.
 import Toybox.Lang;
 
-// How wide the view was that the poses are measured in, in pixels.
-const FILMED = {FILMED}.0;
-// How much farther off, or nearer, each pose is than the one before.
-const TERN_GROWS = 1.085;
-const SHIP_NEARS = 1.098;
+// How wide the view was that the pictures' places are measured in, in pixels.
+const FILMED = {lines.PIXELS}.0;
+// How far from Tern's middle the film starts, how much farther each step takes it, and how much nearer than that the Keeper's lamp is.
+const TERN_FIRST = {lines.TERN_FIRST};
+const TERN_GROWS = {lines.TERN_GROWS};
+const TERN_LAMP_NEAR = {lines.TERN_LAMP};
+// How far off the ship is first, how many steps she comes, and how much nearer each of them takes her.
+const SHIP_FIRST = {lines.SHIP_FIRST:.3f};
+const SHIP_STEPS = {lines.SHIP_STEPS};
+const SHIP_NEARS = {lines.SHIP_NEARS};
+const SHIP_DOWN = {lines.SHIP_DOWN};
 """)
     reel.main()
 
 
 def port():
     """A capsule's window from inside: a padded rim round eight sides of glass."""
-    side = FILMED * 2
+    side = lines.PIXELS * 2
     x, y = np.meshgrid(*[(np.arange(side) + 0.5) / side * 2 - 1] * 2)
 
     def off(wide, tall, cut):
@@ -276,7 +268,7 @@ def port():
     a *= np.clip(1.25 - 0.9 * np.clip(glass, 0, 1), 0, 1)[..., None]
     a += np.random.default_rng(2).normal(0, 0.006, (side, side, 1))
     solid = np.clip(glass * side / 4 + 0.5, 0, 1)
-    whole = np.dstack([np.clip(a, 0, 1), solid]).reshape(FILMED, 2, FILMED, 2, 4).mean((1, 3))
+    whole = np.dstack([np.clip(a, 0, 1), solid]).reshape(lines.PIXELS, 2, lines.PIXELS, 2, 4).mean((1, 3))
     return whole
 
 
