@@ -1256,11 +1256,6 @@ class Story extends Script {
             return true;
         }
         if (scene == null) { return false; }
-        cue(world, true);
-        shut(world);
-        mDims = mDimTo;
-        world.lamps = mDims;
-        while (mSlides.size() > 0) { glide((mSlides[0] as Array)[3] as Number, world); }
         wordsFor = 0;
         captionFor = 0;
         lineFor = 0;
@@ -1268,6 +1263,11 @@ class Story extends Script {
         spaceFor = 0;
         crewFor = 0;
         blinkMs = -1;
+        cue(world, true);
+        shut(world);
+        mDims = mDimTo;
+        world.lamps = mDims;
+        while (mSlides.size() > 0) { glide((mSlides[0] as Array)[3] as Number, world); }
         return true;
     }
 
