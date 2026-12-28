@@ -165,9 +165,9 @@ check("BACK as the app opens", (g) => {
   g.session.run("press back; wait 100ms");
   return g.sim.exited ? [] : ["the app stays"];
 });
-check("UP then START for the demo", (g) => {
+check("UP twice then START for the demo", (g) => {
   g.waitTo(LATER_MS);
-  g.session.run("press up; press start; wait 100ms");
+  g.session.run("press up; press up; press start; wait 100ms");
   return g.at("view.pilot") !== null ? [] : [g.state()];
 });
 process.exit(wrong ? 1 : 0);
