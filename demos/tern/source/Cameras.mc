@@ -7,6 +7,8 @@ const FEED_WIDE = 160;
 const FEED_TALL = 120;
 // Of the pixels of the whole view.
 const FEED_SCALE = 0.5;
+// Of the whole view, all that a picture shows, and two more at each end for the filter.
+const FEED_ROWS = 244;
 // How long a camera's picture stays up, and how soon after a screen was in sight it is no longer kept up to date.
 const FEED_MS = 180;
 const FEED_KEPT_MS = 400;

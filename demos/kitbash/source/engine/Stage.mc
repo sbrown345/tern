@@ -765,7 +765,7 @@ class Stage extends WatchUi.View {
         return book;
     }
 
-    // What a camera sees of all that never moves: `at` is x, y, how much higher than the player's its eye is, its heading and its tip. For a level without a gallery.
+    // What a camera sees of all that never moves: `at` is x, y, how much higher than the player's its eye is, its heading and its tip. Only the `height` rows in the middle of the view are drawn. For a level without a gallery.
     protected function still(w as World, at as Array<Float>, width as Number, height as Number) as Graphics.BufferedBitmap {
         var seen = $.buffer({:width => width, :height => height, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         var script = w.script as Script;
@@ -779,6 +779,7 @@ class Stage extends WatchUi.View {
         w.blasts = [] as Array<Remains>;
         w.puffs = [] as Array<Remains>;
         put(w, script, at);
+        script.tip += ((walls as Walls).half - height / 2) / (walls as Walls).focal;
         (mCast as Cast).blends = false;
         picture(paper(seen), w);
         (mCast as Cast).blends = true;
