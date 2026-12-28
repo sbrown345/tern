@@ -23,7 +23,7 @@ There are six drums for the gun. One throws lightning that jumps between machine
   <img src="assets/tern/linker.png" width="32%" alt="A bare wall with an orange oval in it, and through the oval a different part of the workshop">
 </p>
 
-The story runs to twelve levels and has an ending. Some of the walls and props are still stand-ins.
+The story runs to twelve levels and has an ending.
 
 ## Playing it
 
