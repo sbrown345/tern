@@ -1,6 +1,10 @@
 <fonts>
     <font id="Body" filename="body.fnt" antialias="true"/>
+    <font id="Strong" filename="strong.fnt" antialias="true"/>
+    <font id="Row" filename="row.fnt" antialias="true"/>
     <font id="Plate" filename="plate.fnt" antialias="true"/>
     <font id="Head" filename="head.fnt" antialias="true"/>
     <font id="Big" filename="big.fnt" antialias="true"/>
+    <font id="Figures" filename="figures.fnt" antialias="true"/>
+    <font id="Icons" filename="icons.fnt" antialias="true"/>
 </fonts>

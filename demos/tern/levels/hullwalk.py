@@ -56,7 +56,7 @@ PPPPPPPPPPPPPPPPPP
         when(press("2"), prop("2", 1), sail(1, 1), shake()),
         # The two share a motor.
         when(press("3"), prop("3", 1), prop("2", 0), sail(2, 1), sail(1, 0), shake(), say("The other one shuts")),
-        when(enter(13, 8, 14, 9), say("That sail is loose. Wait for it")),
+        when(enter(13, 8, 14, 9), say("A loose sail. Wait for it")),
         when(enter(13, 4, 14, 4), scene("inside")),
     ],
 )

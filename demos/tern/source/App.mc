@@ -175,8 +175,9 @@ class TernView extends Stage {
         }
         var rows = [] as Array<WatchUi.Drawable>;
         var down = menu.down(at == AT_TITLE);
-        for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + ROW_HIGH * i)).toNumber(), mWidth, (mHeight * ROW_HIGH).toNumber())); }
-        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.2).toNumber(), (mHeight * menu.speakerDown()).toNumber(), (mWidth * 0.6).toNumber(), (mHeight * SPEAKER_HIGH).toNumber())); }
+        var high = menu.high(at == AT_TITLE);
+        for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + high * i)).toNumber(), mWidth, (mHeight * high).toNumber())); }
+        if (at == AT_TITLE && !menu.lists) { rows.add(zone(SPEAKER_ZONE.toString(), (mWidth * 0.2).toNumber(), (mHeight * SPEAKER_DOWN).toNumber(), (mWidth * 0.6).toNumber(), (mHeight * SPEAKER_HIGH).toNumber())); }
         setLayout(rows);
     }
 

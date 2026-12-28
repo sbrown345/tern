@@ -10,7 +10,7 @@ const SAVES_KEY = "saves";
 // Goes up when `Story.keep` or a tape changes, as an older save then no longer fits.
 const SAVE_VERSION = 1;
 const MOST_SAVES = 10;
-const SAVES_FULL = "Full: delete a save";
+const SAVES_FULL = "Saves full";
 enum { SAVE_ID, SAVE_LEVEL, SAVE_MS, SAVE_AT }
 // The watch stores no value of more than 32 KB, and a number takes 5 bytes.
 const PIECE_NUMBERS = 5000;

@@ -15,6 +15,9 @@
     <bitmap id="Wren" filename="kit/wren.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Frost" filename="kit/frost.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Logo" filename="kit/logo.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="Front" filename="kit/front.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="Levels" filename="kit/levels.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="Lost" filename="kit/lost.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="MeshBench" filename="kit/mesh-bench.png" dithering="none" automaticPalette="false"/>
 </drawables>
 <jsonData id="DawnShades0" filename="dawnShades0.json"/>

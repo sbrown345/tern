@@ -9,12 +9,14 @@ const DEBUGS = false;
 // So many levels show at once, and so many rows of any other menu. A longer list moves along.
 const LEVELS_SHOWN = 5;
 const ROWS_SHOWN = 7;
-// Of the screen, for each row.
-const ROW_HIGH = 48 / 466.0;
-const TITLE_ROWS_DOWN = 132 / 466.0;
-const LEVEL_ROWS_DOWN = 92 / 466.0;
-const PAUSE_ROWS_DOWN = 107 / 466.0;
-const SPEAKER_APART = 14 / 466.0;
+// Of the screen: from one row to the next, and the middle of all of them.
+const TITLE_ROW = 56 / 466.0;
+const LEVEL_ROW = 54 / 466.0;
+const PAUSE_ROW = 47 / 466.0;
+const TITLE_MIDDLE = 262 / 466.0;
+const LEVELS_MIDDLE = 235 / 466.0;
+const PAUSE_MIDDLE = 233 / 466.0;
+const SPEAKER_DOWN = 397 / 466.0;
 const SPEAKER_HIGH = 48 / 466.0;
 
 // What the title and the pause offer, or the list of levels over either.
@@ -102,12 +104,17 @@ class Menu {
         return mRows[pick];
     }
 
-    function down(onTitle as Boolean) as Float {
-        return lists ? LEVEL_ROWS_DOWN : onTitle ? TITLE_ROWS_DOWN : PAUSE_ROWS_DOWN;
+    function high(onTitle as Boolean) as Float {
+        return lists ? LEVEL_ROW : onTitle ? TITLE_ROW : PAUSE_ROW;
     }
 
-    function speakerDown() as Float {
-        return TITLE_ROWS_DOWN + ROW_HIGH * mRows.size() + SPEAKER_APART;
+    function down(onTitle as Boolean) as Float {
+        return (lists ? LEVELS_MIDDLE : onTitle ? TITLE_MIDDLE : PAUSE_MIDDLE) - high(onTitle) * shown() / 2;
+    }
+
+    function icon(row as Number) as String {
+        var what = mRows[row];
+        return what == ROW_PLAY ? "p" : what == ROW_LOAD ? "l" : what == ROW_LEVELS ? "v" : "o";
     }
 
     function label(row as Number, view as TernView) as String {

@@ -12,38 +12,45 @@ const BLACK = 0x08080C;
 const DESIGN_WIDE = 466.0;
 const WHITE = 0xFFFFFF;
 const INK = 0x000000;
-const DIM = 0x757575;
-const LIT = 0xDDDDDD;
-// Of the rows that aren't picked. The design has 757575, which is too dark over a lit room.
-const ROW_INK = 0x9A9A9A;
-const GROUND = 0x111111;
-const RULE = 0x222222;
-const PILL_SHADE = 0x333333;
-const PLATE = 0xCCCCCC;
-const PLATE_FRAME = 0x151515;
-const PLATE_SHADE = 0x444444;
-const SCRIM = 0xD0080808;
-const SAVED_SCRIM = 0xB8080808;
-const HEADING_AT = 56;
-const RULE_AT = 90;
-const PILL_ASIDE = 22;
-const PILL_RIGHT = 4;
-const PILL_DOWN = 5;
+const LIT = 0xEEEEEE;
+const QUIET = 0xAEB8BC;
+const SLATE = 0x7F8C8E;
+const DISC = 0x465054;
+const DISC_PICKED = 0x404B4D;
+const FADED = 0xA5B0B4;
+const PANEL = 0xA9BCC1;
+const PANEL_GROUND = 0xC7101517;
+const LIGHT = 0x294440;
+const LIGHT_EDGE = 0xA8F0C6;
+const LIGHT_OUT = 0x263333;
+const LIGHT_OUT_EDGE = 0x47625A;
+const GROUND = 0x151B1E;
+const SCRIM = 0xD6151B1E;
+const HEADING_AT = 45;
+const HEADING_ASIDE = 12;
+const COUNT_AT = 425;
+const LOGO_AT = 26;
 const PILL_SLIDES_MS = 140;
 const PILL_JUMPS_AFTER_MS = 400;
-const KEY_APART = 14;
-const BAR_WIDE = 200;
-const BAR_HIGH = 6;
-const PLATE_WIDE = 356;
-const PLATE_EDGE = 7;
-const PLATE_ROUND = 12;
-const PLATE_LIFTS = 10;
-const PLATE_ABOVE = 28;
-const PLATE_BELOW = 21;
-const PLATE_HEAD = 46;
-const PLATE_LINE = 30;
-const SPEAKER_ROUND = 23;
-const BIRD = [0, 95, 12, 62, 20, 36, 95, 74, 155, 60, 305, -30, 160, 16, 95, 14, 27, -12, 17, -50, 46, -145, 0, -72] as Array<Number>;
+const TITLE_PILL = 46;
+const TITLE_ASIDE = 26;
+const PAUSE_PILL = 41;
+const PAUSE_ASIDE = 24;
+const ICON_WIDE = 24;
+const ICON_APART = 12;
+const DISC_ACROSS = 86;
+const DISC_ROUND = 17;
+const NAME_ACROSS = 115;
+const PLAYS_ACROSS = 385;
+const LIGHTS = 12;
+const LIGHT_WIDE = 14;
+const LIGHT_HIGH = 12;
+const LIGHT_APART = 5;
+const PLATE_WIDE = 320;
+const PLATE_ASIDE = 18;
+const PLATE_ABOVE = 10;
+const PLATE_ROUND = 14;
+const PLATE_LINE = 29;
 // The sleepers' lamps along the top of the round screen.
 const LAMPS_FROM = -52;
 const LAMPS_APART = 104.0 / (HULL_LAMPS - 1);
@@ -60,12 +67,11 @@ const LETTER_MS = 28;
 const SIGN_MIDDLE = 0.45;
 const SUBTITLE_DOWN = 0.195;
 const SUBTITLE_UNDER_HINT = 0.3;
-const SUBTITLE_AT_FOOT = 0.84;
+const SUBTITLE_AT_FOOT = 0.68;
 // How dark the film gets behind its last words, of 255.
 const WORDS_DIM = 150;
 const SUBTITLE_APART = 0.062;
 const STRIP_ASIDE = 7;
-const STRIP_COLOUR = 0x90000000;
 // Two faint arrows show where a finger strafes, until it has done so for a while.
 const ARROWS = 0x757575;
 const ARROWS_FOR_MS = 45000;
@@ -75,8 +81,6 @@ const OUTSIDE_FROM = 1.0;
 const OUTSIDE_TO = 1.35;
 const NEARS_ACROSS = 0.3;
 const NEARS_DOWN = 0.75;
-const SPACE = 0x04050A;
-const STATION_TOP_IN_PICTURE = 0.275;
 const SPACE_FADES_MS = 500;
 // Where the gun's head is, of the screen, so that the gun leaves by the lower right.
 const DRUM_ACROSS = 0.53;
@@ -115,7 +119,12 @@ class Screens extends Overlay {
     private var mTimeWords as String = "";
     private var mOutside as WatchUi.BitmapResource?;
     private var mLogo as WatchUi.BitmapResource?;
+    private var mBehind as WatchUi.BitmapResource?;
+    private var mBehindIs as ResourceId?;
     private var mBody as Graphics.FontType;
+    private var mStrong as Graphics.FontType;
+    private var mRow as Graphics.FontType;
+    private var mIcons as Graphics.FontType;
     private var mPlate as Graphics.FontType;
     private var mHead as Graphics.FontType;
     private var mBig as Graphics.FontType;
@@ -140,10 +149,13 @@ class Screens extends Overlay {
         mLoadsAcross = NUMBERS_ACROSS;
         mLoadsDown = LOADS_DOWN;
         mBody = WatchUi.loadResource(Rez.Fonts.Body) as WatchUi.FontResource;
+        mStrong = WatchUi.loadResource(Rez.Fonts.Strong) as WatchUi.FontResource;
+        mRow = WatchUi.loadResource(Rez.Fonts.Row) as WatchUi.FontResource;
+        mIcons = WatchUi.loadResource(Rez.Fonts.Icons) as WatchUi.FontResource;
         mPlate = WatchUi.loadResource(Rez.Fonts.Plate) as WatchUi.FontResource;
         mHead = WatchUi.loadResource(Rez.Fonts.Head) as WatchUi.FontResource;
         mBig = WatchUi.loadResource(Rez.Fonts.Big) as WatchUi.FontResource;
-        mFigures = mPlate;
+        mFigures = WatchUi.loadResource(Rez.Fonts.Figures) as WatchUi.FontResource;
         mBanners = mBody;
     }
 
@@ -153,8 +165,10 @@ class Screens extends Overlay {
         // The whole of it is there once the first frame is drawn, which may have needed the picture.
         if (part < 1) { mOutside = null; }
         mLogo = null;
+        mBehind = null;
+        mBehindIs = null;
         fetched([HEAD_BOLTS] as Array<Number>);
-        line(dc, 211, mHead, levelNames()[view.number], WHITE);
+        line(dc, 205, mHead, levelNames()[view.number], LIT);
         bar(dc, part);
     }
 
@@ -281,9 +295,11 @@ class Screens extends Overlay {
         } else if (at == AT_PAUSE) {
             menu(dc, view as TernView);
         } else if (at == AT_DEAD) {
-            card(dc, w.level.name, "No pulse", "", "try again");
+            behind(dc, Rez.Drawables.Lost);
+            card(dc, "No pulse.", w.level.name, "", "try again.");
         } else {
-            card(dc, clock(view.pastMs), "End of the line", hull((view as TernView).holes), "title");
+            scrim(dc, SCRIM);
+            card(dc, "End of the line.", clock(view.pastMs), hull((view as TernView).holes), "title.");
         }
     }
 
@@ -428,7 +444,7 @@ class Screens extends Overlay {
             if (cut != null) { mSubtitle.add(backed(dc, words.substring(0, cut) as String, colour)); }
             mSubtitle.add(backed(dc, (cut == null ? words : words.substring(cut + 1, words.length())) as String, colour));
         }
-        for (var i = 0; i < mSubtitle.size(); i++) { show(dc, 0.5, down + (i - mSubtitle.size() + 1) * SUBTITLE_APART, mSubtitle[i]); }
+        for (var i = 0; i < mSubtitle.size(); i++) { show(dc, 0.5, down + i * SUBTITLE_APART, mSubtitle[i]); }
     }
 
     // Words on a dark strip, for bright rooms.
@@ -436,7 +452,7 @@ class Screens extends Overlay {
         var said = words(dc, mBody, say, colour);
         var picture = Graphics.createBufferedBitmap({:width => said.getWidth() + 2 * STRIP_ASIDE, :height => (mHeight * SUBTITLE_APART).toNumber(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
         var on = picture.getDc();
-        on.setFill(STRIP_COLOUR);
+        on.setFill(PANEL_GROUND);
         on.fillRectangle(0, 0, picture.getWidth(), picture.getHeight());
         on.drawBitmap(STRIP_ASIDE, (picture.getHeight() - said.getHeight()) / 2, said);
         return picture;
@@ -491,33 +507,32 @@ class Screens extends Overlay {
         }
     }
 
-    // One of the station's enamel plates: what it says, and below that where to go, which it types. It casts its shadow once it is open.
+    // One of the station's screens: what it says, and below that where to go, which it types.
     private function sign(dc as Graphics.Dc, story as Story) as Void {
         var opened = story.wordsMs < SIGN_OPENS_MS ? story.wordsMs.toFloat() / SIGN_OPENS_MS : 1.0;
         var hint = story.hint;
-        var cutAt = breaksAt(dc, hint);
-        var wide = px(PLATE_WIDE);
-        var high = px(PLATE_ABOVE + PLATE_HEAD + (hint.length() == 0 ? 0 : cutAt < 0 ? PLATE_LINE : 2 * PLATE_LINE) + PLATE_BELOW + PLATE_EDGE) * opened;
-        var left = (mWidth - wide) / 2;
-        var top = mHeight * SIGN_MIDDLE - high / 2;
-        var edge = px(PLATE_EDGE);
-        if (opened >= 1) {
-            dc.setColor(PLATE_SHADE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(left + px(PLATE_LIFTS), top + px(PLATE_LIFTS), wide, high, px(PLATE_ROUND));
-        }
-        dc.setColor(PLATE_FRAME, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(left, top, wide, high, px(PLATE_ROUND));
-        if (high <= 2 * edge) { return; }
-        dc.setColor(PLATE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(left + edge, top + edge, wide - 2 * edge, high - 2 * edge, px(PLATE_ROUND - PLATE_EDGE));
-        if (opened < 1) { return; }
         var say = story.words;
         var cut = say.find("\n");
-        if (cut != null) { say = say.substring(0, cut) + " " + say.substring(cut + 1, null); }
-        dc.setColor(INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(mWidth / 2, top + px(PLATE_ABOVE + PLATE_EDGE + PLATE_HEAD / 2 - 5), mPlate, say, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var cutAt = breaksAt(dc, hint);
+        var lines = (cut == null ? 1 : 2) + (hint.length() == 0 ? 0 : cutAt < 0 ? 1 : 2);
+        var wide = px(PLATE_WIDE);
+        var high = px(2 * PLATE_ABOVE + lines * PLATE_LINE) * opened;
+        var left = (mWidth - wide) / 2;
+        var top = mHeight * SIGN_MIDDLE - high / 2;
+        var round = high < 2 * px(PLATE_ROUND) ? high / 2 : px(PLATE_ROUND);
+        dc.setFill(PANEL_GROUND);
+        dc.fillRoundedRectangle(left, top, wide, high, round);
+        dc.setColor(PANEL, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawRoundedRectangle(left, top, wide, high, round);
+        dc.setPenWidth(1);
+        if (opened < 1) { return; }
+        var down = top + px(PLATE_ABOVE);
+        for (var from = 0 as Number?; from != null; from = from == 0 && cut != null ? cut + 1 : null) {
+            dc.drawText(mWidth / 2, down, mStrong, say.substring(from, from == 0 ? cut : null) as String, Graphics.TEXT_JUSTIFY_CENTER);
+            down += px(PLATE_LINE);
+        }
         var typed = (story.wordsMs - SIGN_OPENS_MS) / LETTER_MS;
-        var down = top + px(PLATE_ABOVE + PLATE_EDGE + PLATE_HEAD);
         if (cutAt < 0) {
             type(dc, down, hint, typed);
         } else {
@@ -527,7 +542,7 @@ class Screens extends Overlay {
     }
 
     private function breaksAt(dc as Graphics.Dc, say as String) as Number {
-        if (dc.getTextWidthInPixels(say, mBody) <= px(PLATE_WIDE - 2 * (PLATE_EDGE + PLATE_ROUND))) { return -1; }
+        if (dc.getTextWidthInPixels(say, mBody) <= px(PLATE_WIDE - 2 * PLATE_ASIDE)) { return -1; }
         var middle = say.length() / 2;
         for (var i = 0; i < middle; i++) {
             if (" ".equals(say.substring(middle - i, middle - i + 1))) { return middle - i; }
@@ -551,69 +566,78 @@ class Screens extends Overlay {
         dc.drawText(mWidth / 2, px(down), font, say, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
+    // In small letters where the round screen has no room for capitals.
+    private function heading(dc as Graphics.Dc, say as String) as Void {
+        var off = mHeight / 2 - px(HEADING_AT) + dc.getFontHeight(mPlate) / 2;
+        var room = 2 * Math.sqrt(mHeight * mHeight / 4 - off * off) - 2 * px(HEADING_ASIDE);
+        var large = say.toUpper();
+        var fits = dc.getTextWidthInPixels(large, mPlate) <= room;
+        line(dc, HEADING_AT, fits ? mPlate : mBody, fits ? large : say, LIT);
+    }
+
     private function bar(dc as Graphics.Dc, part as Float) as Void {
-        var left = (mWidth - px(BAR_WIDE)) / 2;
-        dc.setColor(PILL_SHADE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(left, px(256), px(BAR_WIDE), px(BAR_HIGH));
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(left, px(256), px(BAR_WIDE) * part, px(BAR_HIGH));
+        var apart = LIGHT_WIDE + LIGHT_APART;
+        var left = (DESIGN_WIDE.toNumber() - LIGHTS * apart + LIGHT_APART) / 2;
+        dc.setPenWidth(2);
+        for (var i = 0; i < LIGHTS; i++) {
+            var lit = i < part * LIGHTS;
+            dc.setColor(lit ? LIGHT : LIGHT_OUT, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(px(left + i * apart), px(250), px(LIGHT_WIDE), px(LIGHT_HIGH), 2);
+            dc.setColor(lit ? LIGHT_EDGE : LIGHT_OUT_EDGE, Graphics.COLOR_TRANSPARENT);
+            dc.drawRoundedRectangle(px(left + i * apart), px(250), px(LIGHT_WIDE), px(LIGHT_HIGH), 2);
+        }
+        dc.setPenWidth(1);
     }
 
-    private function rule(dc as Graphics.Dc, down as Number) as Void {
-        dc.setColor(RULE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(0, px(down), mWidth, 1);
+    private function behind(dc as Graphics.Dc, which as ResourceId) as Void {
+        if (mBehind == null || mBehindIs != which) {
+            mBehind = null;
+            mBehind = WatchUi.loadResource(which) as WatchUi.BitmapResource;
+            mBehindIs = which;
+        }
+        var picture = mBehind as WatchUi.BitmapResource;
+        if (picture.getWidth() == mWidth) {
+            dc.drawBitmap(0, 0, picture);
+            return;
+        }
+        var grow = mWidth.toFloat() / picture.getWidth();
+        mTurn.setMatrix([grow, 0.0, 0.0, 0.0, grow, 0.0]);
+        dc.drawBitmap2(0, 0, picture, {:transform => mTurn});
     }
 
-    private function pill(dc as Graphics.Dc, middle as Numeric, top as Float, wide as Float) as Void {
-        var high = mHeight * ROW_HIGH;
-        dc.setColor(PILL_SHADE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(middle - wide / 2 + px(PILL_RIGHT), top + px(PILL_DOWN), wide, high, high / 2);
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(middle - wide / 2, top, wide, high, high / 2);
-    }
-
-    private function slide(dc as Graphics.Dc, top as Float, wide as Float) as Boolean {
+    private function slide(dc as Graphics.Dc, middle as Float, wide as Float, high as Float) as Void {
         var now = System.getTimer();
         var p = mPillFromTo;
-        if (now - mPillDrawnAt > PILL_JUMPS_AFTER_MS) { mPillFromTo = [top, wide, top, wide] as Array<Float>; }
+        if (now - mPillDrawnAt > PILL_JUMPS_AFTER_MS) { mPillFromTo = [middle, wide, middle, wide] as Array<Float>; }
         var part = now - mSlidesAt >= PILL_SLIDES_MS ? 1.0 : (now - mSlidesAt).toFloat() / PILL_SLIDES_MS;
-        if (mPillFromTo[2] != top || mPillFromTo[3] != wide) {
-            mPillFromTo = [p[0] + (p[2] - p[0]) * part, p[1] + (p[3] - p[1]) * part, top, wide] as Array<Float>;
+        if (mPillFromTo[2] != middle || mPillFromTo[3] != wide) {
+            mPillFromTo = [p[0] + (p[2] - p[0]) * part, p[1] + (p[3] - p[1]) * part, middle, wide] as Array<Float>;
             mSlidesAt = now;
             part = 0.0;
         }
         mPillDrawnAt = now;
         p = mPillFromTo;
-        pill(dc, mWidth / 2, p[0] + (p[2] - p[0]) * part, p[1] + (p[3] - p[1]) * part);
-        return part > 0.5 || p[0] == p[2];
+        wide = p[1] + (p[3] - p[1]) * part;
+        dc.setAntiAlias(true);
+        dc.setColor(SLATE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle((mWidth - wide) / 2, p[0] + (p[2] - p[0]) * part - high / 2, wide, high, high / 2);
+        dc.setAntiAlias(false);
     }
 
-    private function action(dc as Graphics.Dc, down as Number, key as String, does as String, first as Boolean) as Void {
-        var keyWide = dc.getTextWidthInPixels(key, mBody) + 2 * px(PILL_ASIDE);
-        var left = (mWidth - keyWide - px(KEY_APART) - dc.getTextWidthInPixels(does, mBody)) / 2;
-        var top = px(down);
-        var middle = top + mHeight * ROW_HIGH / 2;
-        if (first) { pill(dc, left + keyWide / 2, top, keyWide); }
-        dc.setColor(first ? INK : DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + keyWide / 2, middle, mBody, key, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(first ? WHITE : DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + keyWide + px(KEY_APART), middle, mBody, does, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    private function marked(dc as Graphics.Dc, middle as Float, icon as String, font as Graphics.FontType, say as String, colour as Number) as Void {
+        var left = (mWidth - ICON_WIDE - px(ICON_APART) - dc.getTextWidthInPixels(say, font)) / 2;
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left, middle - ICON_WIDE / 2, mIcons, icon, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(left + ICON_WIDE + px(ICON_APART), middle, font, say, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    private function badge(dc as Graphics.Dc, down as Number) as Void {
-        var x = mWidth / 2;
-        var y = px(down);
-        dc.setColor(0x292929, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x + 4, y + 4, px(24));
+    private function action(dc as Graphics.Dc, down as Number, key as String, does as String) as Void {
+        var keyWide = dc.getTextWidthInPixels(key + " ", mStrong);
+        var left = (mWidth - keyWide - dc.getTextWidthInPixels(does, mBody)) / 2;
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, px(24));
-        dc.setColor(INK, Graphics.COLOR_TRANSPARENT);
-        var grow = px(24) * 0.0024;
-        for (var way = -1; way < 2; way += 2) {
-            var points = [] as Array<Graphics.Point2D>;
-            for (var i = 0; i < BIRD.size(); i += 2) { points.add([x + way * BIRD[i] * grow, y - BIRD[i + 1] * grow] as Graphics.Point2D); }
-            dc.fillPolygon(points);
-        }
+        dc.drawText(left, px(down), mStrong, key, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left + keyWide, px(down), mBody, does, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // The zip line's handle, which the player holds on to.
@@ -661,54 +685,28 @@ class Screens extends Overlay {
 
     private function front(dc as Graphics.Dc, view as TernView) as Void {
         if (mLogo == null) { mLogo = WatchUi.loadResource(Rez.Drawables.Logo) as WatchUi.BitmapResource; }
-        if (mOutside == null) { mOutside = WatchUi.loadResource(Rez.Drawables.Outside) as WatchUi.BitmapResource; }
         var logo = mLogo as WatchUi.BitmapResource;
-        dc.setColor(SPACE, SPACE);
-        dc.clear();
-        mTurn.setMatrix([mWidth / (mOutside as WatchUi.BitmapResource).getWidth().toFloat(), 0.0, 0.0, 0.0, mWidth / (mOutside as WatchUi.BitmapResource).getWidth().toFloat(), mHeight * (view.menu.speakerDown() + SPEAKER_HIGH - STATION_TOP_IN_PICTURE)]);
-        dc.drawBitmap2(0, 0, mOutside as WatchUi.BitmapResource, {:transform => mTurn});
-        dc.drawBitmap((mWidth - logo.getWidth()) / 2, px(30), logo);
-        speaker(dc, view.loud, mHeight * (view.menu.speakerDown() + SPEAKER_HIGH / 2));
+        behind(dc, Rez.Drawables.Front);
+        dc.drawBitmap((mWidth - logo.getWidth()) / 2, px(LOGO_AT), logo);
+        speaker(dc, view.loud, mHeight * (SPEAKER_DOWN + SPEAKER_HIGH / 2));
     }
 
-    // Until the sound is on it swells twice in each CALL_MS, sends out rings and says what a tap does.
+    // Until the sound is on it sends out two rings in each CALL_MS and says what a tap does.
     private function speaker(dc as Graphics.Dc, loud as Boolean, y as Float) as Void {
-        var says = "Tap for sound";
-        var round = px(SPEAKER_ROUND);
-        var x = mWidth / 2.0;
+        var says = loud ? "Sound on" : "Tap for sound";
         if (!loud) {
-            x -= (px(KEY_APART) + dc.getTextWidthInPixels(says, mBody)) / 2;
+            var x = (mWidth - px(ICON_APART) - dc.getTextWidthInPixels(says, mBody)) / 2;
             var since = System.getTimer() % CALL_MS;
             dc.setPenWidth(2);
             for (var i = 0; i < 2; i++) {
                 var out = (since - i * BEAT_MS) / RIPPLE_MS.toFloat();
                 if (out < 0 || out >= 1) { continue; }
-                dc.setColor(out < 0.4 ? DIM : out < 0.7 ? PLATE_SHADE : RULE, Graphics.COLOR_TRANSPARENT);
-                dc.drawCircle(x, y, round + 20 * out);
+                dc.setColor(out < 0.5 ? SLATE : DISC, Graphics.COLOR_TRANSPARENT);
+                dc.drawCircle(x, y, ICON_WIDE / 2 + 8 * out);
             }
-            if (since < 2 * BEAT_MS) { round += (3 * Math.sin(Math.PI * (since % BEAT_MS) / BEAT_MS)).toNumber(); }
-            dc.setColor(LIT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x + px(SPEAKER_ROUND + KEY_APART), y, mBody, says, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.setPenWidth(1);
         }
-        dc.setColor(GROUND, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, round + 1);
-        dc.setPenWidth(2);
-        dc.setColor(loud ? WHITE : LIT, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(x, y, round);
-        dc.drawLine(x - 11, y - 4, x - 6, y - 4);
-        dc.drawLine(x - 11, y + 4, x - 6, y + 4);
-        dc.drawLine(x - 11, y - 4, x - 11, y + 4);
-        dc.drawLine(x - 6, y - 4, x, y - 9);
-        dc.drawLine(x - 6, y + 4, x, y + 9);
-        dc.drawLine(x, y - 9, x, y + 9);
-        if (loud) {
-            dc.drawArc(x, y, 6, Graphics.ARC_COUNTER_CLOCKWISE, 310, 50);
-            dc.drawArc(x, y, 12, Graphics.ARC_COUNTER_CLOCKWISE, 310, 50);
-        } else {
-            dc.drawLine(x + 5, y - 4, x + 13, y + 4);
-            dc.drawLine(x + 5, y + 4, x + 13, y - 4);
-        }
-        dc.setPenWidth(1);
+        marked(dc, y, loud ? "s" : "m", mBody, says, loud ? WHITE : QUIET);
     }
 
     private function scrim(dc as Graphics.Dc, colour as Number) as Void {
@@ -716,43 +714,65 @@ class Screens extends Overlay {
         dc.fillRectangle(0, 0, mWidth, mHeight);
     }
 
-    // The rows of a menu, over the station or the level.
     private function menu(dc as Graphics.Dc, view as TernView) as Void {
         var menu = view.menu;
-        if (menu.lists) {
-            dc.setColor(GROUND, GROUND);
-            dc.clear();
-        } else if (view.at != AT_TITLE) {
+        var onTitle = view.at == AT_TITLE;
+        if (!onTitle) {
             scrim(dc, SCRIM);
-            rule(dc, RULE_AT);
+        } else if (menu.lists) {
+            behind(dc, Rez.Drawables.Levels);
         }
-        if (menu.lists || view.at != AT_TITLE) {
-            line(dc, HEADING_AT, mHead, view.note.length() > 0 ? view.note : menu.lists ? "Levels" : menu.debugs ? "Debug" : "Paused", WHITE);
-        }
-        rows(dc, view, menu.down(view.at == AT_TITLE));
-    }
-
-    private function rows(dc as Graphics.Dc, view as TernView, down as Float) as Void {
-        var menu = view.menu;
+        var says = view.note.length() > 0 ? view.note : menu.lists ? "Levels" : menu.debugs ? "Debug" : "";
+        if (says.length() > 0 && (menu.lists || !onTitle)) { heading(dc, says); }
         var first = menu.top();
         var shown = menu.shown();
-        var under = slide(dc, mHeight * (down + ROW_HIGH * (menu.pick - first)), dc.getTextWidthInPixels(menu.label(menu.pick, view), mBody) + 2 * px(PILL_ASIDE));
-        for (var i = 0; i < shown; i++) {
-            dc.setColor(first + i == menu.pick && under ? INK : view.at == AT_TITLE && !menu.lists ? LIT : ROW_INK, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(mWidth / 2, mHeight * (down + ROW_HIGH * (i + 0.5)), mBody, menu.label(first + i, view), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var high = mHeight * menu.high(onTitle);
+        var down = mHeight * menu.down(onTitle);
+        if (!menu.lists) {
+            var wide = dc.getTextWidthInPixels(menu.label(menu.pick, view), onTitle ? mRow : mStrong) + (onTitle ? ICON_WIDE + px(ICON_APART + 2 * TITLE_ASIDE) : px(2 * PAUSE_ASIDE));
+            slide(dc, down + high * (menu.pick - first + 0.5), wide, px(onTitle ? TITLE_PILL : PAUSE_PILL));
         }
-        if (menu.lists) { line(dc, 360, mBody, (listed() - OFF_STORY) + " levels", ROW_INK); }
+        for (var i = 0; i < shown; i++) {
+            var row = first + i;
+            var middle = down + high * (i + 0.5);
+            var colour = row == menu.pick ? WHITE : LIT;
+            if (menu.lists) {
+                level(dc, middle, menu.label(row, view), row == menu.pick);
+            } else if (onTitle) {
+                marked(dc, middle, menu.icon(row), mRow, menu.label(row, view), colour);
+            } else {
+                dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(mWidth / 2, middle, mStrong, menu.label(row, view), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+        }
+        if (menu.lists) { line(dc, COUNT_AT, mBody, (listed() - OFF_STORY) + " levels", QUIET); }
         // More of the list is above or below.
-        dc.setColor(ROW_INK, Graphics.COLOR_TRANSPARENT);
-        if (first > 0) { arrow(dc, down - 0.012, -1); }
-        if (first + shown < menu.size()) { arrow(dc, menu.lists ? 0.82 : down + ROW_HIGH * shown + 0.012, 1); }
+        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
+        if (first > 0) { arrow(dc, down / mHeight - 0.012, -1); }
+        if (first + shown < menu.size()) { arrow(dc, (down + high * shown) / mHeight + 0.012, 1); }
+    }
+
+    // Its number in a disc, or its first letter if it has none, and its name.
+    private function level(dc as Graphics.Dc, middle as Float, name as String, picked as Boolean) as Void {
+        var gap = name.find(" ") as Number;
+        var numbered = name.toNumber() != null;
+        var x = px(DISC_ACROSS);
+        dc.setAntiAlias(true);
+        if (picked) {
+            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, middle, px(DISC_ROUND + 2));
+        }
+        dc.setColor(picked ? DISC_PICKED : DISC, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x, middle, px(DISC_ROUND));
+        dc.setAntiAlias(false);
+        dc.setColor(picked ? WHITE : LIT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, middle, mStrong, name.substring(0, numbered ? gap : 1) as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (picked) { dc.drawText(px(PLAYS_ACROSS), middle - ICON_WIDE / 2, mIcons, "t", Graphics.TEXT_JUSTIFY_CENTER); }
+        dc.setColor(picked ? WHITE : FADED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(px(NAME_ACROSS), middle, picked ? mStrong : mBody, numbered ? name.substring(gap + 1, null) as String : name, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     function saved(dc as Graphics.Dc, view as TernView) as Void {
-        if (view.menu.asks) {
-            asks(dc);
-            return;
-        }
         var menu = view.menu;
         var it = view.saves[menu.pick];
         dc.setColor(INK, INK);
@@ -764,26 +784,24 @@ class Screens extends Overlay {
         } else {
             bar(dc, seen == null ? 0.0 : seen.part());
         }
-        dc.setFill(SAVED_SCRIM);
+        if (menu.asks) {
+            scrim(dc, SCRIM);
+            line(dc, 181, mHead, "Delete this save?", LIT);
+            action(dc, 245, "Start:", "delete.");
+            action(dc, 288, "Back:", "keep.");
+            return;
+        }
+        dc.setFill(PANEL_GROUND);
         dc.fillRectangle(0, 0, mWidth, px(80));
         dc.fillRectangle(0, px(346), mWidth, px(120));
         var when = Time.Gregorian.info(new Time.Moment(it[SAVE_AT]), Time.FORMAT_SHORT);
-        line(dc, 54, mBody, when.day.format("%02d") + "." + (when.month as Number).format("%02d") + "  " + when.hour.format("%02d") + ":" + when.min.format("%02d"), LIT);
-        line(dc, 372, mPlate, levelNames()[it[SAVE_LEVEL]], WHITE);
-        line(dc, 408, mBody, clock(it[SAVE_MS]) + "   " + (menu.pick + 1) + " of " + view.saves.size(), LIT);
+        line(dc, 54, mBody, when.day.format("%02d") + "." + (when.month as Number).format("%02d") + " " + when.hour.format("%02d") + ":" + when.min.format("%02d"), QUIET);
+        marked(dc, px(372), "o", mStrong, levelNames()[it[SAVE_LEVEL]], WHITE);
+        line(dc, 408, mBody, clock(it[SAVE_MS]) + "  " + (menu.pick + 1) + " of " + view.saves.size(), QUIET);
         if (menu.size() < 2) { return; }
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
         arrow(dc, 0.05, -1);
         arrow(dc, 0.95, 1);
-    }
-
-    private function asks(dc as Graphics.Dc) as Void {
-        dc.setColor(GROUND, GROUND);
-        dc.clear();
-        line(dc, 78, mHead, "Delete this save?", WHITE);
-        badge(dc, 148);
-        action(dc, 202, "Start:", "delete", true);
-        action(dc, 264, "Back:", "keep", false);
     }
 
     private function arrow(dc as Graphics.Dc, down as Float, way as Number) as Void {
@@ -796,7 +814,8 @@ class Screens extends Overlay {
     function finale(dc as Graphics.Dc, view as TernView, it as Finale) as Void {
         it.draw(dc);
         if (it.over()) {
-            card(dc, clock(view.pastMs), "Good night", hull(view.holes), "title");
+            scrim(dc, SCRIM);
+            card(dc, "Good night.", clock(view.pastMs), hull(view.holes), "title.");
             return;
         }
         var turned = it.turned();
@@ -833,13 +852,12 @@ class Screens extends Overlay {
         return holes == 0 ? "No holes in the hull" : holes + (holes == 1 ? " hole" : " holes") + " in the hull";
     }
 
-    private function card(dc as Graphics.Dc, over as String, title as String, under as String, does as String) as Void {
-        scrim(dc, SCRIM);
-        line(dc, 69, mPlate, over, 0x888888);
-        rule(dc, 98);
-        line(dc, 183, mBig, title, WHITE);
-        if (under.length() > 0) { line(dc, 228, mBody, under, LIT); }
-        action(dc, 259, "Start:", does, true);
+    private function card(dc as Graphics.Dc, title as String, strong as String, under as String, does as String) as Void {
+        var up = under.length() > 0 ? 27 : 0;
+        line(dc, 179 - up, mBig, title, under.length() > 0 ? LIT : FADED);
+        marked(dc, px(238 - up), "o", mStrong, strong, WHITE);
+        if (under.length() > 0) { line(dc, 266, mBody, under, QUIET); }
+        action(dc, 293 + up, "Start:", does);
     }
 
     private function clock(ms as Number) as String {

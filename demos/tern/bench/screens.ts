@@ -24,7 +24,7 @@ const SCREENS: Record<string, string> = {
   pause: PAUSED,
   "pause-last": `${PAUSED}; press up; wait 300ms`,
   saving: `${PAUSED}; press down; press start; wait 150ms`,
-  "saved-note": SAVED,
+  "saved-note": `${SAVED}; wait 200ms`,
   debug: `${PAUSED}; press up; press start; wait 300ms`,
   saves: `${SAVED}; relaunch; wait 1s; press down; press start; wait 6s`,
   "saves-delete": `${SAVED}; relaunch; wait 1s; press down; press start; wait 6s; swipe left; wait 300ms`,

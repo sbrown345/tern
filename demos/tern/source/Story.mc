@@ -357,7 +357,7 @@ class Story extends Script {
     }
 
     function unsaved(world as World) as String {
-        if (scene != null || rime != null || rides || !mStarted) { return "Not during a scene"; }
+        if (scene != null || rime != null || rides || !mStarted) { return "Not in a scene"; }
         var it = rush as Adrenaline;
         if (it.busy() || it.charge != null) { return "Not in a rush"; }
         return visor != null && !(visor as Visor).rests() ? "Not while it moves" : "";
