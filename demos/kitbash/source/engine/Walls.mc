@@ -479,7 +479,8 @@ class Walls {
         }
         var rows = lit ? 8 * WRONG_ROWS : 4 * WRONG_ROWS;
         if (mSticksOut[part]) {
-            k = seen(x0, z0, ax, az);
+            // The slant whose picture was taken from where the player stands. By how the wall lies on the screen, a thing that sticks out would change its shape as they turn beside it. Without locals or a call, as this is as deep as the stack goes.
+            k = Math.round(((x0 + ax / 2) * ax + (z0 + az / 2) * az) / Math.sqrt(((x0 + ax / 2) * (x0 + ax / 2) + (z0 + az / 2) * (z0 + az / 2)) * (ax * ax + az * az)) / (2 * STEP)).toNumber();
             rows = 8 * WRONG_ROWS;
         }
         // The light pictures have only every other slant.
@@ -641,13 +642,6 @@ class Walls {
         }
         if (nearest < EDGES_TO && flip > 0 && mRails[part] != 0) { rails(dc, part, scale + scale * (x0 + ax * from) / za, sx, za, zb, lift, tint); }
         return many;
-    }
-
-    // The slant whose picture was taken from where the player stands. By how the wall lies on the screen, a thing that sticks out would change its shape as they turn beside it.
-    private function seen(x0 as Float, z0 as Float, ax as Float, az as Float) as Number {
-        var along = x0 * ax + z0 * az + (ax * ax + az * az) / 2;
-        var off = x0 * az - z0 * ax;
-        return Math.round(along / Math.sqrt(along * along + off * off) / (2 * STEP)).toNumber();
     }
 
     // Straight edges over the coarse pixels of a wall that is right beside the player.

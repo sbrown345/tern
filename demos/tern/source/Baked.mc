@@ -21,7 +21,7 @@ const WAGON_BACK_PART = 31;
 // The parts that have a straight rail along the floor and the ceiling, and its colour.
 const RAILED = [0, 1, 2, 4, 5, 7, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 28] as Array<Number>;
 const RAIL_COLOUR = 4211788;
-const STICKS_OUT = [18, 19, 38, 39, 99, 100] as Array<Number>;
+const STICKS_OUT = [13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 38, 39, 83, 84, 93, 94, 99, 100] as Array<Number>;
 // The parts that can be seen through, for depth.ts.
 const OPEN_PARTS = [26, 27, 79, 80, 81, 82] as Array<Number>;
 const CRACK_PART = 10;

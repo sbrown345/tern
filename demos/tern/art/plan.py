@@ -137,7 +137,7 @@ UNLIT = 0xE0D2BE
 LAMP = {"dusk": ([0.30, 0.52, 0.50], [0.45, 0.72, 0.62]), "sun": ([0.60, 0.55, 0.42], [1.0, 0.97, 0.82]), "amber": ([0.95, 0.66, 0.34], [1.0, 0.80, 0.42]), "green": ([0.30, 0.85, 0.42], [0.45, 1.0, 0.55]), "red": ([1.0, 0.30, 0.16], [1.0, 0.42, 0.28]), "alarm": ([1.05, 0.19, 0.07], [1.0, 0.42, 0.28]), "blue": ([0.30, 0.45, 0.75], [0.6, 0.8, 1.0]), "white": ([0.92, 0.98, 1.05], [0.92, 0.97, 1.0]), "planet": ([0.62, 0.80, 1.04], [0.7, 0.85, 1.0])}
 ROUND_LAMPS = True
 RAILED = [p for p in NAMES if p not in ("shelves", "space", "crate", "door", "crack", "flight", "rail", "footing", "chasm", "upper", *TRAIN, *CELLAR, *LOFTS, *GARDEN, *WATCH, *STARDECK, *COOLANT, *HEART, *SKIN, *WHITE, *TWOS)]
-STICKS_OUT = ("valve1", "valve0", "wheel1", "wheel0", "crank1", "crank0")
+STICKS_OUT = [*(p for p in PROPS if p != "screen"), "wheel1", "wheel0", "deckswitch1", "deckswitch0", "corelever0", "corelever1", "crank1", "crank0"]
 RAIL_COLOUR = 0x40444C
 SELF_LIT = {**{p: (1.0, 0.98, 0.94) for p in ("own", "ownup", "told0", "told0up")}, "told1": (0.8, 0.86, 0.92), "told1up": (0.8, 0.86, 0.92), "watcha": (0.86, 0.90, 0.92), "watchb": (0.86, 0.90, 0.92), "watchup": (0.80, 0.84, 0.88), "watchclue": (0.95, 0.90, 0.85), "live1": (0.80, 0.80, 0.80), "live0": (0.62, 0.62, 0.62), **{p: (0.70, 0.62, 0.52) for p in ("core0", "core0up", "corelever0")}}
 STRIPES, RIM_STRIPE = ([0.55, 0.32, 0.18], [0.8, 0.08, 0.06]), [0.85, 0.48, 0.24]

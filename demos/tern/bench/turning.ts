@@ -5,13 +5,13 @@ import { valueToJson } from "../../../src/sim/sim.ts";
 import { begin, play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 
-// bun demos/tern/bench/turning.ts Tern.prg [level]   turns on the spot beside every wheel on a wall, and fails if one changes its shape
-const DISTANCES = [0.3, 0.5, 0.9], TURNS = [-45, -30, -15, 15, 30, 45], ALONG = 24, UP = 24, LOWEST = 0.35, HIGHEST = 0.9, DARK = 12, LEAST_SEEN = 40, MOST_OFF = 0.09, AT_ONCE = 6, RAISED = 1 << 24;
+// bun demos/tern/bench/turning.ts Tern.prg [level]   turns on the spot beside every thing that sticks out of a wall, and fails if one changes its shape
+const DISTANCES = [0.3, 0.5, 0.9], TURNS = [-45, -30, -15, 15, 30, 45], ALONG = 24, UP = 24, LOWEST = 0.35, HIGHEST = 0.9, DARK = 12, LEAST_SEEN = 40, MOST_OFF = 0.75, AT_ONCE = 6, RAISED = 1 << 24;
 
 const [prg, only] = process.argv.slice(2);
 if (!prg) throw new Error("bun demos/tern/bench/turning.ts Tern.prg [level]");
 const baked = readFileSync(join(import.meta.dir, "../source/Baked.mc"), "utf8");
-const wheels: number[] = JSON.parse(/STICKS_OUT = (\[[^\]]*\])/.exec(baked)![1]!);
+const sticksOut: number[] = JSON.parse(/STICKS_OUT = (\[[^\]]*\])/.exec(baked)![1]!);
 
 if (only) process.exit(check(only) ? 0 : 1);
 const waiting = LEVELS.filter((l) => l !== "workshop" && l !== "trial");
@@ -26,7 +26,7 @@ function check(level: string): boolean {
   begin(session, LEVELS.indexOf(level));
   const numbers = (path: string) => valueToJson(resolvePath(sim, path)) as number[];
   const parts = numbers("view.walls.level.parts");
-  const beside = numbers("view.walls.level.walls").filter((f) => wheels.includes(parts[f >> 14 & 31]!) && (f >> 12 & 3) === 1);
+  const beside = numbers("view.walls.level.walls").filter((f) => sticksOut.includes(parts[f >> 14 & 31]!) && (f >> 12 & 3) === 1);
   if (!beside.length) return true;
   session.run("wait 8s; call view.skip; wait 1s");
   setPath(sim, "view.safe", "true");
@@ -53,21 +53,25 @@ function check(level: string): boolean {
     };
     for (const away of DISTANCES) {
       const ahead = look(away, 0), offs: string[] = [], took = [ahead.ms];
-      if (ahead.colours.every((c) => !c || Math.max(...c) < DARK)) { console.log(`${level} ${middle} at ${away}: not in view`); continue; }
+      if (ahead.colours.filter((c) => c && Math.max(...c) >= DARK).length < LEAST_SEEN) { console.log(`${level} ${middle} at ${away}: not in view`); continue; }
       for (const turn of TURNS) {
         const turned = look(away, turn);
         took.push(turned.ms);
-        const pairs = turned.colours.flatMap((c, i) => { const a = ahead.colours[i]; return c && a ? c.map((v, n) => [v, a[n]!] as const) : []; });
-        if (pairs.length < LEAST_SEEN * 3) { offs.push("-"); continue; }
-        // The lantern lights a wall by its nearer end, so a turn changes how bright it is.
-        const gain = pairs.reduce((sum, [v, a]) => sum + v * a, 0) / pairs.reduce((sum, [v]) => sum + v * v, 1);
-        const mean = pairs.reduce((sum, [v, a]) => sum + Math.abs(v * gain - a), 0) / pairs.length / 255;
-        if (mean > MOST_OFF) right = false;
-        offs.push(mean.toFixed(3) + (mean > MOST_OFF ? "!" : ""));
+        const both = turned.colours.flatMap((c, i) => { const a = ahead.colours[i]; return c && a ? [[c, a] as const] : []; });
+        if (both.length < LEAST_SEEN) { offs.push("-"); continue; }
+        // One less how well the two agree, as a turn changes how bright the lamps and the lantern make a wall, and in what colour.
+        let shared = 0, now = 0, then = 0;
+        for (const n of [0, 1, 2]) {
+          const [c, a] = [0, 1].map((w) => both.reduce((sum, b) => sum + b[w]![n]!, 0) / both.length) as [number, number];
+          for (const b of both) { shared += (b[0][n]! - c) * (b[1][n]! - a); now += (b[0][n]! - c) ** 2; then += (b[1][n]! - a) ** 2; }
+        }
+        const off = 1 - shared / Math.sqrt(now * then || 1);
+        if (off > MOST_OFF) right = false;
+        offs.push(off.toFixed(3) + (off > MOST_OFF ? "!" : ""));
       }
       console.log(`${level} ${middle} at ${away}: off by ${offs.join(" ")}, ${(took.reduce((a, b) => a + b, 0) / took.length).toFixed(1)} ms a frame, at most ${Math.max(...took).toFixed(1)}`);
     }
   }
-  console.log(`${level}: ${right ? "right" : "WRONG: a wheel changes its shape as the player turns"}`);
+  console.log(`${level}: ${right ? "right" : "WRONG: something changes its shape as the player turns"}`);
   return right;
 }
