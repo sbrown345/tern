@@ -26,7 +26,7 @@ if (only) {
   const wrong: string[] = [];
   if (sim.crash) wrong.push(JSON.stringify(sim.crash).slice(0, 700));
   else if (!over()) wrong.push("never came to its end");
-  wrong.push(...lines.filter((l) => /died|stuck|no room|save: (?!SAVED)/.test(l)));
+  wrong.push(...lines.filter((l) => /died|stuck|no room|no picture|save: (?!SAVED)/.test(l)));
   const loads = lines.filter((l) => / loaded /.test(l)).length, wins = lines.filter((l) => / won /.test(l)).length;
   if (loads !== wins) wrong.push(`${loads} saves loaded in ${wins} levels`);
   if ((sim.storage.get("saves") as unknown[] | undefined)?.length) wrong.push("left a save behind");

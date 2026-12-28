@@ -21,6 +21,9 @@ const FOUND_AT_ONCE = 4;
 const DRAWS_FOR_MS = 160;
 const EARLY_FOR_MS = 30;
 const APPEARS_MS = 220;
+// How many finished pictures stay on either side of the chosen one, at 0.4 MB each.
+const KEEPS_ASIDE = 1;
+const PICTURE_TRIES = 2;
 // What an entry of a picture has, in the bits over its surface.
 const HAS_PLACE = 1 << 16;
 const HAS_BOX = 1 << 17;
@@ -405,7 +408,7 @@ class Shown {
         if (from == FROM_BEAM) { return (new Beams([] as Array<Array<Float> >)).picture; }
         if (from == FROM_AROUND) { return (new Impostor(WatchUi.loadResource(aroundData()[which >> 12]) as Array, aroundPictures(which >> 12), [0.0, 0.0, 0.0, 0.0] as Array<Float>)).show(which & 255, which >> 8 & 15); }
         var soft = from == FROM_SPRITE && SOFT_SPRITES.indexOf(which) >= 0 || from == FROM_FIXED && which == FIXED_GLARE;
-        var it = WatchUi.loadResource(idOf(from, which)) as WatchUi.BitmapResource;
+        var it = $.opened(idOf(from, which));
         var out = Graphics.createBufferedBitmap({:width => it.getWidth(), :height => it.getHeight(), :alphaBlending => soft ? Graphics.ALPHA_BLENDING_FULL : Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         out.getDc().drawBitmap(0, 0, it);
         return out;

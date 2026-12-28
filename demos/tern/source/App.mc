@@ -91,6 +91,8 @@ class TernView extends Stage {
     // Those of the saves looked at so far, by their number, and whether there is room to draw the next ones early.
     private var mShown as Dictionary<Number, Shown> = {} as Dictionary<Number, Shown>;
     private var mEarly as Boolean = true;
+    // How often drawing the picture that is waited for has failed.
+    private var mFailed as Number = 0;
     private var mKept as Array?;
 
     function initialize() {
@@ -292,8 +294,10 @@ class TernView extends Stage {
             listen();
             return;
         }
-        if (walls != null) { pack(); }
+        // Also when no walls stand, as a level that was left leaves its kit behind, and a picture needs that room.
+        pack();
         mEarly = true;
+        mFailed = 0;
         menu.look(saves.size());
         listen();
     }
@@ -302,7 +306,8 @@ class TernView extends Stage {
         menu.move(by);
         if (!menu.saves) { return; }
         seen = null;
-        dropHalves(saves[menu.pick][SAVE_ID]);
+        mFailed = 0;
+        dropFar();
     }
 
     function scrap() as Void {
@@ -505,12 +510,15 @@ class TernView extends Stage {
         }
     }
 
-    // One that is only half drawn holds many pictures.
-    private function dropHalves(but as Number) as Void {
-        var ids = mShown.keys() as Array<Number>;
-        for (var i = 0; i < ids.size(); i++) {
-            if (ids[i] != but && !(mShown[ids[i]] as Shown).done()) { mShown.remove(ids[i]); }
+    // Keeps the pictures of the saves next to this one, but none that is only half drawn, as that holds many others.
+    private function dropFar() as Void {
+        var kept = {} as Dictionary<Number, Shown>;
+        for (var way = -KEEPS_ASIDE; way <= KEEPS_ASIDE; way++) {
+            var id = saves[(menu.pick + way + KEEPS_ASIDE * saves.size()) % saves.size()][SAVE_ID];
+            var it = mShown[id];
+            if (it != null && (way == 0 || it.done())) { kept.put(id, it); }
         }
+        mShown = kept;
     }
 
     private function forgetShown() as Void {
@@ -519,22 +527,38 @@ class TernView extends Stage {
     }
 
     private function look(dc as Graphics.Dc) as Void {
-        try {
-            if (seen == null) { seen = shownAt(menu.pick); }
-            var it = seen as Shown;
-            if (!it.done()) { it.advance(DRAWS_FOR_MS); } else if (mEarly && it.settled()) { early(); }
-        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
-            pack();
-            var it = seen;
-            forgetShown();
-            if (it != null && it.done()) {
-                mEarly = false;
-                seen = it;
-                mShown.put(saves[menu.pick][SAVE_ID], it);
+        if (!blind()) {
+            try {
+                if (seen == null) { seen = shownAt(menu.pick); }
+                var it = seen as Shown;
+                if (!it.done()) { it.advance(DRAWS_FOR_MS); } else if (mEarly && it.settled()) { early(); }
+            } catch (e) {
+                // Whatever it is, the save can still be loaded without its picture.
+                System.println("picture of save " + saves[menu.pick][SAVE_ID] + " failed: " + e.getErrorMessage());
+                without();
             }
         }
         (mOverlay as Screens).saved(dc, self);
         WatchUi.requestUpdate();
+    }
+
+    // Whether there is no picture of the chosen save, and won't be.
+    function blind() as Boolean {
+        return seen == null && mFailed >= PICTURE_TRIES;
+    }
+
+    // After a picture failed: makes room and leaves out those that nobody asked for yet, then gives up on this one too.
+    private function without() as Void {
+        var it = seen;
+        pack();
+        forgetShown();
+        mEarly = false;
+        if (it != null && it.done()) {
+            seen = it;
+            mShown.put(saves[menu.pick][SAVE_ID], it);
+        } else {
+            mFailed++;
+        }
     }
 
     // Only once the frame that left it is over, as that may still use them.

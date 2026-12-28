@@ -42,7 +42,7 @@ class Rime {
     function initialize(side as Number) {
         mSide = side;
         mFace = WatchUi.loadResource(Rez.Drawables.Wren) as WatchUi.BitmapResource;
-        var from = WatchUi.loadResource(Rez.Drawables.Frost) as WatchUi.BitmapResource;
+        var from = $.opened(Rez.Drawables.Frost);
         mFrost = Graphics.createBufferedBitmap({:width => FROST_PIXELS, :height => FROST_PIXELS, :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
         mOnto = mFrost.getDc();
         mOnto.drawBitmap(0, 0, from);

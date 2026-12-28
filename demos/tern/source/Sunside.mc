@@ -80,7 +80,7 @@ class Sunside {
     }
 
     private function copied(id as ResourceId, glass as Boolean) as Graphics.BufferedBitmap {
-        var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+        var picture = $.opened(id);
         var made = Graphics.createBufferedBitmap(glass ? {:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL} : {:width => picture.getWidth(), :height => picture.getHeight()}).get() as Graphics.BufferedBitmap;
         made.getDc().drawBitmap(0, 0, picture);
         return made;

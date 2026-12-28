@@ -168,7 +168,7 @@ class Screens extends Overlay {
         if (made != null) { return made; }
         var id = heldPictures()[which];
         if (id == null) { return null; }
-        var from = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+        var from = $.opened(id);
         made = Graphics.createBufferedBitmap({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         made.getDc().drawBitmap(0, 0, from);
         mHeld[which] = made;
@@ -631,6 +631,8 @@ class Screens extends Overlay {
                 dc.setFill(seen.dark() << 24);
                 dc.fillRectangle(0, 0, mWidth, mHeight);
             }
+        } else if (view.blind()) {
+            text(dc, 0.46, mSmall, "NO PICTURE", PALE);
         } else {
             var wide = mWidth * SAVED_BAR;
             dc.setFill(SAVED_BAR_BACK);

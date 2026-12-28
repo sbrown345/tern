@@ -235,8 +235,8 @@ class Pilot {
             to(PILOT_LEAVES);
             return true;
         }
-        if (mStage == PILOT_LOOKS && view.seen != null && (view.seen as Shown).done()) {
-            log("picture " + (now - mBegan) + " ms");
+        if (mStage == PILOT_LOOKS && (view.blind() || view.seen != null && (view.seen as Shown).done())) {
+            log(view.blind() ? "no picture" : "picture " + (now - mBegan) + " ms");
             to(PILOT_LOADS);
         }
         if (mFor < PILOT_LOOKS_MS || mStage == PILOT_SAVES || mStage == PILOT_LOOKS) { return false; }

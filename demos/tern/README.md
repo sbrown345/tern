@@ -185,6 +185,7 @@ bun demos/tern/bench/touch.ts out/new.prg      # no control may stay on when one
 bun demos/tern/bench/saves.ts out/new.prg out/saves  # every level saved part of the way, loaded and played to its end
 bun demos/tern/bench/memory.ts out/new.prg  # every level left and started again, looking for memory never given back
 bun demos/tern/bench/demo.ts out/new.prg  # the DEMO of a debug build, which plays the whole story on the watch by itself
+bun demos/tern/bench/pictures.ts out/new.prg  # ten saves, and the pictures of all of them after leaving each level
 bun demos/tern/bench/routes.ts  # after changing a route: writes the routes for that DEMO
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 ```

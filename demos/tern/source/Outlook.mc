@@ -30,7 +30,7 @@ class Outlook {
     // `far` is for one that only shows through a small hole, whose picture is half as large.
     function initialize(faces as Number, up as Float, far as Boolean) {
         // Copied, as it would take the first frame that shows it a while to unpack it.
-        var picture = WatchUi.loadResource(far ? Rez.Drawables.PlanetFar : Rez.Drawables.Planet) as WatchUi.BitmapResource;
+        var picture = $.opened(far ? Rez.Drawables.PlanetFar : Rez.Drawables.Planet);
         mPlanet = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :colorDepth => 16}).get() as Graphics.BufferedBitmap;
         mPlanet.getDc().drawBitmap(0, 0, picture);
         if (far) { mGrows = new Graphics.AffineTransform(); }

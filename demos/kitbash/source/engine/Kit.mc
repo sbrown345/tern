@@ -12,12 +12,17 @@ const SMALL = 2;
 const SMALL_MOST = 4;
 const MIDDLE = 1;
 
+// A file's picture, decoded for as long as it is held. Without `get`, a draw that finds no room to decode it ends the app past any `catch`, and a buffer made for its copy can push it out again.
+function opened(id as ResourceId) as WatchUi.BitmapResource {
+    return (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
+}
+
 // A picture of numbers under `many`, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
 // A watch draws it in here only if it is stored with a palette no longer than `many`, and `setPalette` takes only lists as long as that.
 function numbered(id as ResourceId, many as Number) as Graphics.BufferedBitmap {
     var numbers = [] as Array<Number>;
     for (var i = 0; i < many; i++) { numbers.add((i >> 5) << 21 | (i >> 2 & 7) << 13 | (i & 3) << 6); }
-    var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+    var picture = $.opened(id);
     var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :palette => numbers}).get() as Graphics.BufferedBitmap;
     out.getDc().drawBitmap(0, 0, picture);
     return out;
@@ -152,7 +157,7 @@ class Kit {
                 var from = i % SHEETS * SHEET_SLANTS - MOST;
                 if (from < -most) { first = -most - from; }
                 if (from + last > most) { last = most - from; }
-                var made = cut(WatchUi.loadResource(mSheets[i] as ResourceId) as WatchUi.BitmapResource, first, last, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
+                var made = cut($.opened(mSheets[i] as ResourceId), first, last, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
                 for (var k = 0; k < SHEET_SLANTS; k++) { pictures[size][part].add(made[k < first ? 0 : k > last ? last - first : k - first]); }
             }
         } else {
@@ -187,7 +192,7 @@ class Kit {
     }
 
     private function shine(part as Number) as Void {
-        var sheet = WatchUi.loadResource(mLitSheets[part] as ResourceId) as WatchUi.BitmapResource;
+        var sheet = $.opened(mLitSheets[part] as ResourceId);
         var tall = LIT_TALL[part];
         var left = cut(sheet, 0, LIT_SLANTS - 1, LIT_WIDE, tall, 0);
         lit[part] = left.addAll(cut(sheet, 0, LIT_SLANTS - 1, LIT_WIDE, tall, tall));
@@ -209,7 +214,7 @@ class Kit {
     }
 
     private function copied(id as ResourceId, edges as Graphics.AlphaBlending) as Graphics.BufferedBitmap {
-        var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+        var picture = $.opened(id);
         var out = Graphics.createBufferedBitmap({:width => picture.getWidth(), :height => picture.getHeight(), :alphaBlending => edges}).get() as Graphics.BufferedBitmap;
         out.getDc().drawBitmap(0, 0, picture);
         return out;

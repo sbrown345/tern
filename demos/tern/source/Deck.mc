@@ -74,7 +74,7 @@ class Deck {
     }
 
     private function pieces(id as ResourceId, many as Number) as Array<Graphics.BufferedBitmap> {
-        var picture = WatchUi.loadResource(id) as WatchUi.BitmapResource;
+        var picture = $.opened(id);
         var wide = picture.getWidth() / many;
         var out = [] as Array<Graphics.BufferedBitmap>;
         for (var i = 0; i < many; i++) {

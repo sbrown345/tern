@@ -186,7 +186,7 @@ class Motes {
 // The specks as art/motes.py draws them, from the nearest to the farthest.
 function cloud(which as Number) as Graphics.BufferedBitmap {
     var ids = [Rez.Drawables.Motes0, Rez.Drawables.Motes1, Rez.Drawables.Motes2] as Array<ResourceId>;
-    var from = WatchUi.loadResource(ids[which]) as WatchUi.BitmapResource;
+    var from = $.opened(ids[which]);
     var picture = Graphics.createBufferedBitmap({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
     picture.getDc().drawBitmap(0, 0, from);
     return picture;
