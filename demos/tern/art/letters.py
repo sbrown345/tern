@@ -40,6 +40,8 @@ ICONS = {
     "t": [("fill", 8, 5, 19, 12, 8, 19)],
 }
 WIDE = 466
+# Half as wide, as it is shown while the graphics pool also holds a level. The watch smooths it.
+HALVES = ("lost",)
 # Each picture's wash: how far down its middle is, then how far out each colour is and how much of it there.
 WASHES = {
     "front": (0.52, [(0, (16, 21, 23, 0.72)), (0.55, (16, 21, 23, 0.45)), (1, (10, 14, 16, 0.75))]),
@@ -156,7 +158,10 @@ def washed(name, path):
     at = [s for s, _ in stops]
     r, g, b, much = (np.interp(out, at, [c[i] for _, c in stops])[..., None] for i in range(4))
     a = a * (1 - much) + np.concatenate([r, g, b], 2) * much
-    Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8)).save(path, optimize=True)
+    made = Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8))
+    if name in HALVES:
+        made = made.resize((WIDE // 2, WIDE // 2), Image.LANCZOS)
+    made.save(path, optimize=True)
 
 
 def main(resources):

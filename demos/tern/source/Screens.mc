@@ -297,6 +297,8 @@ class Screens extends Overlay {
         } else if (at == AT_PAUSE) {
             menu(dc, view as TernView);
         } else if (at == AT_DEAD) {
+            // The gun gives its room to the picture, as the graphics pool is nearly full.
+            mHeld = {} as Dictionary<Number, Graphics.BufferedBitmap>;
             behind(dc, Rez.Drawables.Lost);
             card(dc, "No pulse.", w.level.name, "", "try again.");
         } else {
@@ -604,7 +606,7 @@ class Screens extends Overlay {
         }
         var grow = mWidth.toFloat() / picture.getWidth();
         mTurn.setMatrix([grow, 0.0, 0.0, 0.0, grow, 0.0]);
-        dc.drawBitmap2(0, 0, picture, {:transform => mTurn});
+        dc.drawBitmap2(0, 0, picture, {:transform => mTurn, :filterMode => Graphics.FILTER_MODE_BILINEAR});
     }
 
     private function slide(dc as Graphics.Dc, middle as Float, wide as Float, high as Float) as Void {
