@@ -41,6 +41,7 @@ const ICON_WIDE = 24;
 const ICON_APART = 12;
 const DISC_ACROSS = 86;
 const DISC_ROUND = 17;
+const SHORT_AT = 422;
 const NAME_ACROSS = 115;
 const PLAYS_ACROSS = 385;
 const HERE_ACROSS = 357;
@@ -212,7 +213,7 @@ class Screens extends Overlay {
         var id = heldPictures()[which];
         if (id == null) { return null; }
         var from = $.opened(id);
-        made = Graphics.createBufferedBitmap({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        made = $.buffer({:width => from.getWidth(), :height => from.getHeight(), :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         made.getDc().drawBitmap(0, 0, from);
         mHeld[which] = made;
         return made;
@@ -458,7 +459,7 @@ class Screens extends Overlay {
     // Words on a dark strip, for bright rooms.
     private function backed(dc as Graphics.Dc, say as String, colour as Number) as Graphics.BufferedBitmap {
         var said = words(dc, mBody, say, colour);
-        var picture = Graphics.createBufferedBitmap({:width => said.getWidth() + 2 * STRIP_ASIDE, :height => (mHeight * SUBTITLE_APART).toNumber(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
+        var picture = $.buffer({:width => said.getWidth() + 2 * STRIP_ASIDE, :height => (mHeight * SUBTITLE_APART).toNumber(), :alphaBlending => Graphics.ALPHA_BLENDING_FULL});
         var on = picture.getDc();
         on.setFill(PANEL_GROUND);
         on.fillRectangle(0, 0, picture.getWidth(), picture.getHeight());
@@ -705,6 +706,10 @@ class Screens extends Overlay {
         var logo = mLogo as WatchUi.BitmapResource;
         behind(dc, Rez.Drawables.Front);
         dc.drawBitmap((mWidth - logo.getWidth()) / 2, px(LOGO_AT), logo);
+        if (view.gaveUp) {
+            line(dc, SHORT_AT, mBody, "Out of memory", LIT);
+            return;
+        }
         speaker(dc, view.loud, mHeight * (SPEAKER_DOWN + SPEAKER_HIGH / 2));
     }
 

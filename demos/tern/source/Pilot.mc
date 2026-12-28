@@ -46,10 +46,24 @@ class Pilot {
 
     function initialize(view as TernView) {
         mView = view;
+        weigh();
+    }
+
+    // Whether sounds take graphics memory, which Garmin's simulator says they don't.
+    private function weigh() as Void {
+        var said = "D 0 room " + $.roomInKb();
+        var held = [] as Array;
+        var ids = beds();
+        for (var i = 1; i < 5; i++) {
+            held.add(WatchUi.loadResource(ids[i]));
+            said += ", with " + i + " sounds " + $.roomInKb();
+        }
+        held = [];
+        System.println(said + ", without " + $.roomInKb() + " KB");
     }
 
     private function log(what as String) as Void {
-        System.println("D " + (mLevel + 1) + " " + what + " " + System.getSystemStats().usedMemory / 1024 + " KB");
+        System.println("D " + (mLevel + 1) + " " + what + " " + System.getSystemStats().usedMemory / 1024 + " KB, room " + $.roomInKb() + " KB, refused " + refusals);
     }
 
     // Called before each frame. Returns whether it has chosen something that begins or leaves a level, which takes a callback of its own, as a press does.
@@ -75,6 +89,12 @@ class Pilot {
         }
         if (mStage != PILOT_PLAYS) {
             return visit(now);
+        }
+        if (view.at == AT_TITLE) {
+            log("gave up in move " + mMoves);
+            forget();
+            onward();
+            return true;
         }
         if (view.at == AT_DEAD) {
             fail("died");
@@ -155,11 +175,16 @@ class Pilot {
             mView.begin(mLevel, false);
             return;
         }
+        onward();
+    }
+
+    private function onward() as Void {
         mAgain = false;
         mView.safe = false;
         if (mLevel + 1 < listed() - OFF_STORY) {
+            var n = mLevel + 1;
             mLevel = -1;
-            mView.begin(mView.number + 1, false);
+            mView.begin(n, false);
         } else {
             finish();
         }

@@ -43,7 +43,7 @@ class Rime {
         mSide = side;
         mFace = WatchUi.loadResource(Rez.Drawables.Wren) as WatchUi.BitmapResource;
         var from = $.opened(Rez.Drawables.Frost);
-        mFrost = Graphics.createBufferedBitmap({:width => FROST_PIXELS, :height => FROST_PIXELS, :alphaBlending => Graphics.ALPHA_BLENDING_FULL}).get() as Graphics.BufferedBitmap;
+        mFrost = $.buffer({:width => FROST_PIXELS, :height => FROST_PIXELS, :alphaBlending => Graphics.ALPHA_BLENDING_FULL});
         mOnto = mFrost.getDc();
         mOnto.drawBitmap(0, 0, from);
         for (var i = 0; i < FROST_CELLS * FROST_CELLS; i++) { mCells.add(false); }

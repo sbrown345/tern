@@ -55,7 +55,7 @@ class Plan {
         var farthest = edges[0];
         holds = holders;
         mWhich = which;
-        picture = shared != null ? shared : Graphics.createBufferedBitmap({:width => PLAN_WIDE, :height => PLAN_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        picture = shared != null ? shared : $.buffer({:width => PLAN_WIDE, :height => PLAN_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
         mDc = picture.getDc();
         mLook = {:transform => mMatrix};
         middle = farthest;

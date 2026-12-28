@@ -68,7 +68,7 @@ class Finale {
         mTern = poses[0];
         mShip = poses[1];
         mLook = {:transform => mMatrix, :tintColor => 0xFFFFFF, :filterMode => Graphics.FILTER_MODE_BILINEAR};
-        mTouch = (Graphics.createBufferedBitmap({:width => 8, :height => 8}).get() as Graphics.BufferedBitmap).getDc();
+        mTouch = ($.buffer({:width => 8, :height => 8})).getDc();
         mOwn = WatchUi.loadResource(Rez.Drawables.FarOwn) as WatchUi.BitmapResource;
         mWants = [Rez.Drawables.FarPort, Rez.Drawables.FarRim, Rez.Drawables.Planet] as Array<ResourceId>;
         mWants.addAll(ternPoses());

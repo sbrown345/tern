@@ -117,7 +117,7 @@ class Camera {
     }
 
     private function fresh() as Graphics.BufferedBitmap {
-        return Graphics.createBufferedBitmap({:width => FEED_WIDE, :height => FEED_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
+        return $.buffer({:width => FEED_WIDE, :height => FEED_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
     }
 
     // Without anyone in it yet.

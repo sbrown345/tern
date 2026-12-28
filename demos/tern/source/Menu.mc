@@ -169,6 +169,7 @@ class MenuControls extends Controls {
     function onBack() as Boolean {
         if (mGame.pilot != null) {
             (mGame.pilot as Pilot).stop();
+            mGame.quits();
             return true;
         }
         if (mGame.quits()) { return true; }

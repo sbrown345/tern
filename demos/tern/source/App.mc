@@ -365,6 +365,14 @@ class TernView extends Stage {
     }
 
     function tap(row as Number?) as Void {
+        try {
+            taps(row);
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+        }
+    }
+
+    private function taps(row as Number?) as Void {
         if (row == null || mSaving != null) { return; }
         if (row == SPEAKER_ZONE) {
             turnSound();
@@ -457,10 +465,19 @@ class TernView extends Stage {
         enter(n);
     }
 
+    private function flies(by as Pilot) as Boolean {
+        try {
+            return by.fly();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+            return true;
+        }
+    }
+
     // Only the station is behind the title, and no level is held.
     function onUpdate(dc as Graphics.Dc) as Void {
         part();
-        if (pilot != null && (pilot as Pilot).fly()) {
+        if (pilot != null && flies(pilot as Pilot)) {
             WatchUi.requestUpdate();
             return;
         }
@@ -631,6 +648,7 @@ class TernView extends Stage {
 
     function leave() as Void {
         mKept = null;
+        mSaving = null;
         chosen = at == AT_WON ? first : number;
         finale = null;
         choose(0);
@@ -649,9 +667,9 @@ class TernView extends Stage {
         listen();
     }
 
-    // While a level loads that nobody has played yet, goes back to the title. One that comes back after a notification stays.
+    // From a level's loading card, which hides the pause menu too, goes back to the title.
     function quits() as Boolean {
-        if (at != AT_PLAY || finale != null || !loads() || world != null && (world as World).ms > 0) { return false; }
+        if (at == AT_TITLE || finale != null || !loads() || chooses() && menu.saves || saving()) { return false; }
         leave();
         pack();
         return true;
@@ -762,7 +780,7 @@ class TernView extends Stage {
         } else {
             turnTo(w, visor);
         }
-        mViews.add(Graphics.createBufferedBitmap({:width => mWidth, :height => mHeight, :colorDepth => 16}).get() as Graphics.BufferedBitmap);
+        mViews.add($.buffer({:width => mWidth, :height => mHeight, :colorDepth => 16}));
         visor.ready = mViews.size() == 2;
         mOnto = mViews[mViews.size() - 1].getDc();
         return mOnto;
@@ -1034,7 +1052,17 @@ class TernView extends Stage {
         if (((it.script as Story).rime as Rime).touch(to)) { it.sound(CUE_RUB); }
     }
 
+    // What a button starts can want graphics memory too.
     function skip() as Boolean {
+        try {
+            return skips();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+            return true;
+        }
+    }
+
+    private function skips() as Boolean {
         var w = world;
         if (finale != null) {
             if ((finale as Finale).over()) { return false; }
@@ -1051,6 +1079,14 @@ class TernView extends Stage {
     }
 
     function go() as Void {
+        try {
+            goes();
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            shorten(e);
+        }
+    }
+
+    private function goes() as Void {
         if (at == AT_PLAY) {
             var w = world;
             if (w != null && walls != null) { w.fire(); }
