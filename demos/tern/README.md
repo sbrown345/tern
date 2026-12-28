@@ -185,7 +185,7 @@ bun demos/tern/bench/whole.ts out/new.prg out/steps.txt   # the whole story from
 bun demos/tern/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
 bun demos/tern/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands
 bun demos/tern/bench/saves.ts out/new.prg out/saves  # every level saved part of the way, loaded and played to its end
-bun demos/tern/bench/memory.ts out/new.prg  # every level left and started again, looking for memory never given back
+bun demos/tern/bench/memory.ts out/new.prg  # every level left and started again, and saved, loaded and played on, looking for memory never given back or too little left
 bun demos/tern/bench/demo.ts out/new.prg  # the DEMO of a debug build, which plays the whole story on the watch by itself
 bun demos/tern/bench/pictures.ts out/new.prg out/pictures  # ten saves at once: the pictures of all of them, after the app opens and after each level
 bun demos/tern/bench/routes.ts  # after changing a route: writes the routes for that DEMO
@@ -194,6 +194,7 @@ bun demos/tern/bench/deaf.ts out/new.prg       # buttons and fingers do nothing 
 bun demos/tern/bench/film.ts out/new.prg       # the film at the end: frame times, and that it plays on when the watch refuses it memory
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 bun demos/tern/bench/turning.ts out/new.prg    # turning on the spot beside a wheel, switch or lever on a wall may not change its shape
+bun demos/tern/bench/wrecks.ts out/new.prg     # a wreck's pieces above, at and below the eye may not end the app
 ```
 
 Kitbash's checks take Tern's builds too:
