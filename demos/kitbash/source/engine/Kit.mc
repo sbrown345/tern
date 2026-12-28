@@ -36,6 +36,8 @@ function buffer(options as { :width as Number, :height as Number, :palette as Ar
 
 // Large buffers first, as each takes about as long to make as a small one.
 const ROOM_SIDES = [[512, 256], [128, 128]] as Array<Array<Number> >;
+// More than a pool of 8 MB holds, even of the small ones alone.
+const ROOM_BUFFERS = 300;
 
 function roomInKb() as Number {
     var all = [] as Array<Graphics.BufferedBitmap>;
@@ -44,7 +46,8 @@ function roomInKb() as Number {
         var wide = ROOM_SIDES[i][0];
         var tall = ROOM_SIDES[i][1];
         try {
-            while (true) {
+            // A release build refuses a loop without an end.
+            while (all.size() < ROOM_BUFFERS) {
                 all.add($.buffer({:width => wide, :height => tall, :colorDepth => 16}));
                 bytes += 2 * wide * tall;
             }
