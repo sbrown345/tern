@@ -471,7 +471,8 @@ class Stage extends WatchUi.View {
             if (up && !snug && level.cellar && level.lantern == 0) { edges = HIGH_EDGES; }
             if (level.tall) { edges = i == 0 ? HALL_EDGES : up ? UNDER_EDGES : GALLERY_EDGES; }
             // Nobody sees both the gallery's floor and its underside, and under one roof each is on the screen before the next is turned, unless water mirrors the ceiling later.
-            var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar && !snug, (snug ? !mHasWater : i == 3) || !up && i == 2 && (level.tall || level.cellar && !mHasWater) ? mPlans[1].picture : null);
+            var shares = (snug ? !mHasWater : i == 3) || !up && i == 2 && (level.tall || level.cellar && !mHasWater);
+            var plan = new Plan(kit.planes[i], level.boxes[i], edges, up && level.cellar && !snug, shares ? mPlans[1].picture : null, shares ? mPlans[1].holds : [-1] as Array<Number>, i);
             mPlans.add(plan);
             mFloors.add(new Strips(plan, edges, drop, up, i == 0 || i == 1 && !level.tall, level.tall ? HALL_HAZE : up && !snug || level.roofless ? level.haze : HAZE_A_SQUARE, level.tall || level.tipped, width, height));
         }
@@ -682,6 +683,7 @@ class Stage extends WatchUi.View {
         if (w.level.books[square] == null) { return null; }
         var cast = through();
         mWas = [made.x, made.y, made.sin, made.cos, lights.reachesAhead] as Array<Float>;
+        made.moves++;
         made.x = x;
         made.y = y;
         made.sin = Math.sin(heading).toFloat();
@@ -827,6 +829,7 @@ class Stage extends WatchUi.View {
         var made = walls as Walls;
         var was = mWas;
         made.past = null;
+        made.moves++;
         made.x = was[0];
         made.y = was[1];
         made.sin = was[2];
@@ -868,6 +871,7 @@ class Stage extends WatchUi.View {
     }
 
     private function stand(made as Walls, w as World) as Void {
+        if (made.x != w.x || made.y != w.y || made.heading != w.heading) { made.moves++; }
         made.x = w.x;
         made.y = w.y;
         made.eye = w.z + EYE;

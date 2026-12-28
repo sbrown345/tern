@@ -38,9 +38,14 @@ class Plan {
     private var mDc as Graphics.Dc;
     private var mMatrix as Graphics.AffineTransform = new Graphics.AffineTransform();
     private var mLook as { :transform as Graphics.AffineTransform, :bitmapX as Number, :bitmapY as Number, :bitmapWidth as Number, :bitmapHeight as Number };
+    // The turn that the picture holds, for all who share it: `Walls.moves` << 2 | which plan. Not the plan itself, as a ring of references is never freed.
+    var holds as Array<Number>;
+    private var mWhich as Number;
+    // The first strip of its last turn | end << 6.
+    private var mStrips as Number = 0;
 
     // Two that never show at once can share the picture they're turned into.
-    function initialize(map as Graphics.BufferedBitmap, box as Array<Number>, edges_ as Array<Float>, high as Boolean, shared as Graphics.BufferedBitmap?) {
+    function initialize(map as Graphics.BufferedBitmap, box as Array<Number>, edges_ as Array<Float>, high as Boolean, shared as Graphics.BufferedBitmap?, holders as Array<Number>, which as Number) {
         mMap = map;
         mPixels = box[2];
         mLeft = box[0].toFloat() / mPixels;
@@ -48,6 +53,8 @@ class Plan {
         edges = edges_;
         var strips = edges.size() - 1;
         var farthest = edges[0];
+        holds = holders;
+        mWhich = which;
         picture = shared != null ? shared : Graphics.createBufferedBitmap({:width => PLAN_WIDE, :height => PLAN_TALL, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         mDc = picture.getDc();
         mLook = {:transform => mMatrix};
@@ -68,21 +75,33 @@ class Plan {
     // Takes another picture of the same squares.
     function show(map as Graphics.BufferedBitmap) as Void {
         mMap = map;
+        holds[0] = -1;
     }
 
     // Keeps only what lies on the viewer's side of a shaft, as its walls are drawn before a ceiling, or all of it from inside.
     function beside(shaft as Array<Number>, x as Float) as Void {
         var from = x < shaft[2] ? 0 : ((shaft[2] - mLeft) * mPixels).toNumber();
         var to = x >= shaft[0] ? mMap.getWidth() : ((shaft[0] - mLeft) * mPixels).toNumber();
+        if (mLook[:bitmapX] == from && mLook[:bitmapWidth] == to - from) { return; }
+        holds[0] = -1;
         mLook[:bitmapX] = from;
         mLook[:bitmapY] = 0;
         mLook[:bitmapHeight] = mMap.getHeight();
         mLook[:bitmapWidth] = to - from;
     }
 
-    // Turns the halves that the strips from `first` to `end` take from. A picture with see-through squares needs last frame's wiped off.
+    // Turns the halves that the strips from `first` to `end` take from. A picture with see-through squares needs last frame's wiped off. While the camera stays where it is, the last turn still does.
     function turn(walls as Walls, first as Number, end as Number, wipe as Boolean) as Void {
-        var plan = tape == null ? mDc : (tape as Tape).surface(picture);
+        var turned = walls.moves << 2 | mWhich;
+        var plan = mDc;
+        if (tape != null) {
+            plan = (tape as Tape).surface(picture);
+            turned = -1;
+        } else if (holds[0] == turned && first >= (mStrips & 63) && end <= mStrips >> 6) {
+            return;
+        }
+        holds[0] = turned;
+        mStrips = first | end << 6;
         var rows = mRows;
         var top = rows[first];
         var foot = rows[end] + 2;
