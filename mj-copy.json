@@ -1,7 +1,10 @@
 {
   "commit": "c1ac7f3d5ce06a55a9a165ad6d508326e2d81b40",
   "own": [
+    "AGENTS.md",
+    "CONTRIBUTING.md",
     "demos/kitbash",
-    "demos/tern"
+    "demos/tern",
+    "README.md"
   ]
 }

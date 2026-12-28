@@ -11,7 +11,7 @@ Four demos, each built around one trick. Every moving picture below was recorded
 </tr>
 </table>
 
-All four use the same bargain. **A computer does the slow work once, and the watch does a little work every frame.** [How can a watch do this?](#how-can-a-watch-do-this) opens up the tricks underneath. To try one, follow the [setup instructions](../README.md#quick-start), then open the demo's own page for its controls and build command.
+All four use the same bargain. **A computer does the slow work once, and the watch does a little work every frame.** [How can a watch do this?](#how-can-a-watch-do-this) opens up the tricks underneath. To try one, follow the [setup instructions](https://github.com/sbrown345/monkeyjump#quick-start), then open the demo's own page for its controls and build command.
 
 ## Move a light
 
