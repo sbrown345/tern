@@ -149,7 +149,7 @@ class Wreck {
         var atX = walls.middle + (dx * walls.cos - dy * walls.sin) * scale;
         var atY = walls.horizon + (walls.eye - z) * scale;
         var size = WRECK_SIZES[mKind];
-        if (mKind == WRECK_CANISTER && age > WRECK_MARK_FROM) { mark(dc, walls, scale, atX, ahead); }
+        if (mKind == WRECK_CANISTER && age > WRECK_MARK_FROM) { mark(dc, walls, lights, scale, atX, ahead); }
         if (age < WRECK_GLOWS_MS) {
             lights.gleam(dc, atX, atY, scale * size * 3.0, dimmed(0xC04C10, 1 - age / WRECK_GLOWS_MS));
             if (age < WRECK_FLASH_MS) { lights.gleam(dc, atX, atY, scale * size * 1.7, dimmed(0xFFE8B0, 1 - age / WRECK_FLASH_MS)); }
@@ -159,15 +159,11 @@ class Wreck {
         if (age > WRECK_SMOKE_FROM && age < WRECK_SMOKE_FROM + WRECK_SMOKE_MS) { smoke(dc, walls, scale, atX, atY, size, multiplied(WRECK_SMOKE, tint)); }
     }
 
-    private function mark(dc as Graphics.Dc, walls as Walls, scale as Float, atX as Float, ahead as Float) as Void {
-        var sheet = walls.kit.sprites[SHADE_SPRITE];
-        var wide = sheet.getWidth();
-        var across = 1.5 * scale / wide;
+    private function mark(dc as Graphics.Dc, walls as Walls, lights as Lights, scale as Float, atX as Float, ahead as Float) as Void {
+        var across = 1.5 * scale;
         var down = across * (walls.eye - mFoot) / ahead;
         if (down <= 0) { return; }
-        var matrix = new Graphics.AffineTransform();
-        matrix.setMatrix([across, 0.0, atX - across * wide / 2, 0.0, down, walls.horizon + (walls.eye - mFoot) * scale - down * wide / 2]);
-        dc.drawBitmap2(0, 0, sheet, {:transform => matrix});
+        (lights.shadows as Shadows).spot(dc, atX, walls.horizon + (walls.eye - mFoot) * scale, across, down);
     }
 
     // Each a plate that tumbles, so that it is seen now broad and now thin, and catches more light when it is broad. A thick line is the cheapest there is.

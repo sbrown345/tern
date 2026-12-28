@@ -222,6 +222,7 @@ class Stage extends WatchUi.View {
     }
 
     protected function strike() as Void {
+        if (mLights != null && (mLights as Lights).shadows != null) { ((mLights as Lights).shadows as Shadows).drop(); }
         mPlans = [] as Array<Plan>;
         mFloors = [] as Array<Strips>;
         mRamp = null;
@@ -473,7 +474,9 @@ class Stage extends WatchUi.View {
         if (steps) { return; }
         var lights = mLights;
         if (lights == null) {
-            mLights = new Lights();
+            lights = new Lights();
+            if (SHADE_SPRITE >= 0) { lights.shadows = new Shadows(kit.sprites[SHADE_SPRITE]); }
+            mLights = lights;
             return;
         }
         var width = dc.getWidth();
@@ -631,6 +634,7 @@ class Stage extends WatchUi.View {
         var book = w.level.book(square, made.sector) as Array<Number>;
         var flags = book[0];
         cast.gather(w, made, (flags & BOOK_UPPER) != 0);
+        if (lights.shadows != null) { (lights.shadows as Shadows).step(w, lights, made, cast); }
         // A hall's walls are drawn from `onUpdate`, as from here they would need more stack than there is.
         if (mHall != null) {
             (mHall as Hall).book = book;

@@ -62,6 +62,7 @@ const OUT_Y = [-1, 1, -1, 1] as Array<Number>;
 
 class Lights {
     var many as Number = 0;
+    var shadows as Shadows?;
     var reachesAhead as Float = 0.0;
     // The squares that any of them reaches: from west, south to east, north.
     var west as Float = 0.0;
@@ -248,6 +249,35 @@ class Lights {
             blue += light[L_BLUE] * much;
         }
         return packed(red, green, blue);
+    }
+
+    // Whether there is any but the player's own muzzle.
+    function lasts() as Boolean {
+        return many > 1 || many == 1 && mMuzzle < 0;
+    }
+
+    // How far each light pushes a shadow east and north, by the square of how strong it is there, and the sum of those squares. The player's own muzzle is over too soon to turn one.
+    function fall(x as Float, y as Float) as Array<Float> {
+        var east = 0.0;
+        var north = 0.0;
+        var sum = 0.0;
+        for (var i = 0; i < many; i++) {
+            if (i == mMuzzle) { continue; }
+            var light = mAll[i];
+            var dx = x - light[L_X];
+            var dy = y - light[L_Y];
+            var gap = dx * dx + dy * dy;
+            var much = 1 / ((i < mBigs ? BIG_SOFT : SOFT) + gap) - light[L_LAST];
+            if (much <= 0) { continue; }
+            much *= (light[L_RED] + light[L_GREEN] + light[L_BLUE]) * LIVE_COUNTS / 3;
+            much *= much;
+            var far = Math.sqrt(gap).toFloat();
+            var over = far * SHADOW_LONGER_A_SQUARE > SHADOW_LONGEST ? SHADOW_LONGEST / far : SHADOW_LONGER_A_SQUARE;
+            east += dx * over * much;
+            north += dy * over * much;
+            sum += much;
+        }
+        return [east, north, sum] as Array<Float>;
     }
 
     // Too bright is made dimmer as a whole, so that the light keeps its colour.
@@ -447,7 +477,12 @@ class Lights {
 
     // Pools of light on the raised floor or on the low one, before the walls are drawn. The muzzle's also falls on the ceiling.
     function pools(dc as Graphics.Dc, walls as Walls, from as Float, to as Float) as Void {
-        if (many == 0) { return; }
+        if (many > 0) { spill(dc, walls, from, to); }
+        var those = shadows;
+        if (those != null && those.any && walls.past == null) { those.draw(dc, from, to); }
+    }
+
+    private function spill(dc as Graphics.Dc, walls as Walls, from as Float, to as Float) as Void {
         dc.setBlendMode(Graphics.BLEND_MODE_ADDITIVE);
         var eye = walls.eye;
         var middle = walls.middle;

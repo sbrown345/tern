@@ -791,6 +791,15 @@ class Story extends Script {
         }
     }
 
+    function casts(it as Shadow) as Boolean {
+        var from = giant;
+        if (from == null || from.state == GIANT_GONE) { return false; }
+        it.x = from.x;
+        it.y = from.y;
+        it.reach = GIANT_SHADOW_REACH;
+        return true;
+    }
+
     function extras() as Array<Array<Float> > {
         var at = (arms as Arms).extras();
         var charge = (rush as Adrenaline).charge;
