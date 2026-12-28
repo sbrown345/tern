@@ -60,6 +60,8 @@ class Walls {
     var y as Float = 0.0;
     var sin as Float = 0.0;
     var cos as Float = 1.0;
+    // Goes up whenever those four change.
+    var moves as Number = 0;
     var heading as Float = 0.0;
     // How much of the lamps' light there is.
     var bright as Float = 1.0;

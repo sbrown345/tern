@@ -1,6 +1,6 @@
 import { setPath, resolvePath } from "../../../src/sim/debug.ts";
 import { MFloat } from "../../../src/vm/values.ts";
-import { begin, play } from "../../kitbash/state.ts";
+import { play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/walk.ts OLD.prg NEW.prg [levels, such as 0,1,2] [frames]
 // Walks through both builds with the same time step for every frame, so that they go the same way: ahead with a slow turn, and another way once something is in front. Compares frame times and pixels.
@@ -19,8 +19,10 @@ if (job) {
   let shown = 0;
   sim.nowMs = () => 5000 + 50 * shown;
   sim.onFrame = () => { shown++; };
-  begin(session, levels);
-  session.run("frames 40; call view.skip; frames 2");
+  session.run(`call view.begin ${levels} false`);
+  while (resolvePath(sim, "view.walls") === null && !sim.crash) session.run("frames 1");
+  shown = 100;
+  session.run("frames 8; call view.skip; frames 40; call view.skip; frames 2");
   let x = 0, y = 0, heading = number("view.world.heading"), moves = 0;
   for (let i = 0; i < Number(frames) && !sim.crash; i++) {
     setPath(sim, "view.mLast", "-1000");
