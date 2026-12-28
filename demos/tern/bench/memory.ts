@@ -3,8 +3,8 @@ import { play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 import { Player, routeOf } from "./route.ts";
 
-// bun demos/tern/bench/memory.ts Tern.prg [level [part]]   fails if a level that is left stays in memory, or if the watch has little room to spare as one comes and goes
-const PARTS = [0.05, 0.17, 0.3, 0.5, 0.7, 0.85], AT_ONCE = 10, MOST_KEPT = 1024, SPARE = 32 * 1024;
+// bun demos/tern/bench/memory.ts Tern.prg [level [part]]   fails if a level that is left stays in memory, or if the watch has little room to spare, for the app or for its pictures, as one comes and goes
+const PARTS = [0.05, 0.17, 0.3, 0.5, 0.7, 0.85], AT_ONCE = 10, MOST_KEPT = 1024, SPARE = 32 * 1024, MOST_OF_POOL = 0.85, AT_DEAD = 3;
 
 const [prg, only, part] = process.argv.slice(2);
 if (!prg) throw new Error("bun demos/tern/bench/memory.ts Tern.prg [level [part]]");
@@ -31,14 +31,30 @@ function check(prg: string, level: string, part: number) {
   player.begin();
   player.play(lines.slice(0, Math.round(lines.length * part)).join("\n"));
   const peaks: string[] = [], wrong: string[] = [];
+  let locked = 0;
+  const charge = sim.chargeGraphicsPool.bind(sim);
+  sim.chargeGraphicsPool = (bitmap, bytes) => {
+    locked = Math.max(locked, sim.lockedGraphics() + bytes);
+    return charge(bitmap, bytes);
+  };
   const step = (what: string, how: () => void) => {
     if (sim.crash) return;
     sim.peakHeap = 0;
+    locked = sim.lockedGraphics();
     how();
-    peaks.push(`${what} ${Math.round(sim.peakHeap / 1024)}`);
+    peaks.push(`${what} ${Math.round(sim.peakHeap / 1024)} and ${(locked / 2 ** 20).toFixed(2)} MB`);
     if (sim.crash) wrong.push(`${what}: ${JSON.stringify(sim.crash).slice(0, 400)}`);
     else if (sim.peakHeap > sim.memoryLimit() - SPARE) wrong.push(`${what} leaves less than ${SPARE / 1024} KB`);
+    if (locked > sim.profile.graphicsPool * MOST_OF_POOL) wrong.push(`${what} locks ${Math.round((locked / sim.profile.graphicsPool) * 100)}% of the graphics memory`);
   };
+  step("after dying", () => {
+    session.run("set view.world.over 1");
+    for (let i = 0; i < 40 && !sim.crash && Number(at("view.at")) !== AT_DEAD; i++) session.run("wait 100ms");
+    const died = at("view.world");
+    session.run("wait 1500ms; press start; wait 100ms");
+    if (at("view.world") === died) wrong.push("START doesn't start the level again after dying");
+    loaded();
+  });
   step("again", () => { session.run("call view.resume; call view.enter " + at("view.number")); loaded(); });
   step("to the last level", () => { session.run("call view.start 11"); loaded(); });
   step("to the title", () => session.run("call view.pause; wait 200ms; call view.leave; wait 1s"));
@@ -47,6 +63,6 @@ function check(prg: string, level: string, part: number) {
   step("left and back in", () => { session.run(`call view.pause; wait 200ms; call view.leave; wait 1s; call view.start ${number}`); loaded(); });
   step("to another", () => { session.run(`call view.start ${LEVELS.indexOf(level === "hullwalk" ? "garden" : "hullwalk")}`); loaded(); });
   if (sim.leakedHeap > MOST_KEPT) wrong.push(`${Math.round(sim.leakedHeap / 1024)} KB can't be freed`);
-  console.log(`${level} at ${part}: KB at most: ${peaks.join(", ")}: ${wrong.length ? `WRONG\n  ${wrong.join("\n  ")}` : "right"}`);
+  console.log(`${level} at ${part}: app memory in KB and pictures in MB at most: ${peaks.join(", ")}: ${wrong.length ? `WRONG\n  ${wrong.join("\n  ")}` : "right"}`);
   if (wrong.length) process.exit(1);
 }

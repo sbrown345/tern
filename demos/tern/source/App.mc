@@ -603,10 +603,12 @@ class TernView extends Stage {
         if (world == null && mKit != null && (mKit as Kit).wanted != n) { pack(); }
         if (world != null) {
             part();
-            var story = (world as World).script as Story;
-            mLeft = story;
-            // Its lists are the largest, and a level that starts again is there twice for a moment.
-            story.heart = null;
+            mLeft = (world as World).script as Story;
+            if (number == n) {
+                // The new one makes the same pictures, and there's no room for them twice.
+                (world as World).script = null;
+                part();
+            }
         }
         if (mThen) {
             mThen = false;
