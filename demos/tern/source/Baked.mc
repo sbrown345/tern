@@ -527,7 +527,7 @@ function grounds() as Array<Array<ResourceId> > {
 
 (:extendedCode)
 function levelNames() as Array<String> {
-    return ["1  BLACKOUT STORES", "2  GARDEN", "3  THE DRAIN", "4  WATERWORKS", "5  THE TRAM", "6  THE LOOP", "7  STAR DECK", "8  THE BREACH", "9  OUTSIDE", "10  COLD STORE", "11  COOLANT", "12  REACTOR", "WREN'S WORKSHOP", "TRIAL ROOM"] as Array<String>;
+    return ["1 Blackout Stores", "2 Garden", "3 The Drain", "4 Waterworks", "5 The Tram", "6 The Loop", "7 Star Deck", "8 The Breach", "9 Outside", "10 Cold Store", "11 Coolant", "12 Reactor", "Wren's Workshop", "Trial Room"] as Array<String>;
 }
 
 (:extendedCode)

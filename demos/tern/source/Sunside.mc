@@ -139,7 +139,7 @@ class Sunside {
         if (mHurts < HEAT_HURTS_MS) { return; }
         mHurts = 0;
         world.hurt(HEAT_HURTS, world.x, world.y);
-        if (world.saysFor <= 0) { world.say("GET INTO THE SHADE"); }
+        if (world.saysFor <= 0) { world.say("Get into the shade"); }
     }
 
     // Whether a sail that never rests is near enough for its shadow to matter.

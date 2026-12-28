@@ -404,7 +404,7 @@ class Adrenaline {
         var middle = walls.middle;
         if (phase == RUSH_THINK) {
             bezel(dc, middle);
-            if (!lived && marks.size() == 0 && since > HINT_FROM_MS) { screens.prompt(dc, "TAP WHAT TO SHOOT"); }
+            if (!lived && marks.size() == 0 && since > HINT_FROM_MS) { screens.prompt(dc, "Tap what to shoot"); }
         }
         for (var i = 0; i < marks.size(); i++) {
             var m = marks[i];

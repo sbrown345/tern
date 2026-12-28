@@ -5,7 +5,7 @@ from story import *
 CAUGHT = (4.2, 3.6)
 
 LEVEL = dict(
-    tag="Loop", name="6  THE LOOP",
+    tag="Loop", name="6 The Loop",
     dim=(0.30, 0.30, 0.34), plates=(1, 1, 1), facing=0, pixels=28, ceiling=20, coarse=("ribs", "door", "locker", "bunk", "table", "shelves", "crack"),
     small=("heavy",),
     # The beds and the way in are as low as a room, and so are the two ends of the hall. The rest goes up to the roof.
@@ -56,20 +56,20 @@ PPPJJJJJPJJJJJPPPP
     light=90,
     scenes=dict(
         # Up the wall to the clue, then to the screens that are live.
-        screens=film(5600, [(0, HERE), (1100, 2.6, 7.6, 62, -0.22), (2900, 2.6, 7.6, 66, -0.22), (4300, 4.6, 7.5, 88, 0), (5600, 4.6, 7.5, 90, 0)], [(400, sound("POWER")), (1300, speak("twelve")), (3300, screen("WATCH ROOM", 2300, "RED BUTTONS SET OFF TRAPS"))]),
+        screens=film(5600, [(0, HERE), (1100, 2.6, 7.6, 62, -0.22), (2900, 2.6, 7.6, 66, -0.22), (4300, 4.6, 7.5, 88, 0), (5600, 4.6, 7.5, 90, 0)], [(400, sound("POWER")), (1300, speak("twelve")), (3300, screen("Watch room", 2300, "Red buttons set off traps"))]),
         # Round the table's west end: the camera has no picture from inside it.
         helmet=film(5200, [(0, HERE), (900, 3.5, 7.9, 20, 0.12), (2000, 3.4, 7.9, 10, 0.05), (2700, 2.4, 8.4, 0, 0), (3300, 2.4, 9.8, 5, 0), (4000, 3.5, 10.9, 0, 0), (5200, 3.5, 11.0, 0, 0)],
-                    [(1500, thing("helmet", 0)), (1500, sound("PICKUP")), (1700, speak("helmet")), (3000, screen("OUT ACROSS\nTHE STAR DECK", 2200, "THROUGH THE HALL")), (5000, open_((7, 9)))]),
+                    [(1500, thing("helmet", 0)), (1500, sound("PICKUP")), (1700, speak("helmet")), (3000, screen("Out across\nthe Star Deck", 2200, "Through the hall")), (5000, open_((7, 9)))]),
     ),
     script=[
         when(start, scene("opening"), ghost("behind", 1), speak("loop")),
-        when(enter(1, 4), screen("WATCH ROOM\nSHUT", 2200, "TRY THE CREW ROOMS"), unless=["free"]),
+        when(enter(1, 4), screen("Watch room\nshut", 2200, "Try the crew rooms"), unless=["free"]),
         # What is in the second room has to be what is in the first once it has come round.
         when(round_(1), thing("chair1", 0), thing("down1", 1), thing("down2", 0), thing("odd2", 1), flicker(700), shake(), sound("SERVO"), speak("sameroom")),
         when(round_(2), thing("down1", 0), thing("odd1", 1), thing("odd2", 0), stand("behind", *CAUGHT, 90), mark("caught"), flicker(1100), shake(), sound("SERVO")),
-        when(round_(3), thing("odd1", 0), flicker(700), shake(), sound("SERVO"), screen("GO BACK", 2600, "IT TURNS THE ROOMS"), speak("goback")),
+        when(round_(3), thing("odd1", 0), flicker(700), shake(), sound("SERVO"), screen("Go back", 2600, "It turns the rooms"), speak("goback")),
         when(faces(270), ghost("behind", 0), wake("behind"), flicker(900), sound("HURT"), mark("seen"), needs=["caught"]),
-        when(killed("behind"), mark("free"), open_((1, 5)), screen("WATCH ROOM\nOPEN", 2600, "WEST, THEN NORTH")),
+        when(killed("behind"), mark("free"), open_((1, 5)), screen("Watch room\nopen", 2600, "West, then north")),
         when(enter(1, 6, 6, 7), scene("screens")),
         when(press("1"), prop("1", 1), blast(11, 11), sound("POWER")),
         when(press("2"), prop("2", 1), blast(11, 7), sound("POWER")),

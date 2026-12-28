@@ -33,7 +33,6 @@ SPACE = np.array([4, 5, 10]) / 255
 # The opening's picture. Of its side: how wide the planet is, and where that starts.
 OUTSIDE, STARS = 466, 260
 PLANET_ACROSS, PLANET_LEFT, PLANET_DOWN = 2.1, -0.85, 0.42
-LOGO_WIDE = 236
 # How wide the end's film was shot, as in farewell.py, and how large a picture of it gets.
 FILMED, LARGEST = 466, 400
 STEAM_WIDE = 40
@@ -197,16 +196,6 @@ def petrel():
         save(a * a[..., 3:], K.APP / "resources" / "kit" / f"{name}.png")
 
 
-def logo():
-    a = Image.open(K.OUT / "raw" / "logo.png").convert("RGBA")
-    a = a.crop(a.getbbox())
-    a = a.resize((LOGO_WIDE, round(a.height * LOGO_WIDE / a.width)), Image.LANCZOS)
-    # The top of each letter catches more of the sun than its foot.
-    b = np.asarray(a).astype(np.float32) / 255
-    b[..., :3] *= np.linspace(1.12, 0.74, b.shape[0])[:, None, None]
-    save(b, K.APP / "resources" / "kit" / "logo.png")
-
-
 def steam():
     """A ragged puff, its edge soft, as it thins out."""
     chance = np.random.default_rng(7)
@@ -307,7 +296,6 @@ def main():
     planet()
     horizon.main()
     wren()
-    logo()
     farewell()
-    letters.main(K.APP / "resources" / "fonts")
+    letters.main(K.APP / "resources")
     steam()

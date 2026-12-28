@@ -44,11 +44,11 @@ function make(l: string) {
   for (;;) {
     session.run("call view.pause; call view.save");
     until(session, "the end of saving", () => at("view.mSaving") === null);
-    if (String(at("view.note")) === "SAVED" || !rest.length) break;
+    if (String(at("view.note")) === "Saved" || !rest.length) break;
     session.run("call view.resume");
     player.play(rest.shift()!);
   }
-  if (String(at("view.note")) !== "SAVED") throw new Error(`${l} can't be saved: ${at("view.note")}`);
+  if (String(at("view.note")) !== "Saved") throw new Error(`${l} can't be saved: ${at("view.note")}`);
   writeFileSync(fileOf(l), JSON.stringify(Object.fromEntries([...session.sim.storage].map(([k, v]) => [k, valueToJson(v)]))));
 }
 

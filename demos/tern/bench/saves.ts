@@ -106,19 +106,19 @@ function check(prg: string, out: string, level: string, part: number) {
   // A machine on its way down isn't kept.
   const dying = () => (at("view.world.monsters") as Value[]).some((_, i) => (at(`view.world.monsters[${i}].dyingFor`) as number) >= 0);
   let note = "";
-  for (let i = 0; i < TRIES && note !== "SAVED"; i++) {
+  for (let i = 0; i < TRIES && note !== "Saved"; i++) {
     if (dying()) {
       session.run("wait 200ms");
       continue;
     }
-    session.run("call view.pause; press down; press start");
+    session.run("call view.pause; press down; press down; press start");
     until(session, "the end of saving", () => !session.sim.crash && at("view.mSaving") === null);
     note = text("view.note");
-    if (note === "SAVED") break;
+    if (note === "Saved") break;
     session.run("call view.resume; wait 500ms");
     if (player.over) throw new Error(`${level}: over before it could be saved (${note})`);
   }
-  if (note !== "SAVED") throw new Error(`${level}: ${note}`);
+  if (note !== "Saved") throw new Error(`${level}: ${note}`);
   const before = things(session, at("view.world"));
   const saved = [...session.sim.storage].filter(([k]) => /^[sp]\d/.test(k)).map(([, v]) => JSON.stringify(v).length);
   const from = (session.sim.storage.get("p0.0") as Value[])[1] as number[];

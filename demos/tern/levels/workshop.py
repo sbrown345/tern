@@ -2,7 +2,7 @@
 from story import *
 
 LEVEL = dict(
-    tag="Workshop", name="WREN'S WORKSHOP",
+    tag="Workshop", name="Wren's Workshop",
     dim=(0.30, 0.31, 0.35), plates=(1, 1, 1), facing=0, pixels=30, ceiling=24, coarse=("hull", "crate", "door", "crack"), apart="rah",
     map="""
 PPPPPPPPPPPPPPPPPP
@@ -25,5 +25,5 @@ PPPPPPPPPPPPPPPPPP
     # Across the room before whoever comes in, to the canister that leaks, and back.
     worker=dict(at=(4.5, 5.6, 170), does=[("wait", 1), ("walk", 6.6, 5.6), ("walk", 7.97, 6.5), ("turn", 90), ("fix", 4000), ("turn", 210), ("ready", 1200), ("walk", 6.4, 5.1), ("walk", 4.5, 5.2), ("walk", 4.5, 5.6), ("turn", 170)]),
     gives=dict(cells=60, charges=9, drums=["bolts", "charges", "arc", "rivets", "flares", "linker"]),
-    script=[when(start, say("SWIPE UP: NEXT DRUM"))],
+    script=[when(start, say("Swipe up: next drum"))],
 )

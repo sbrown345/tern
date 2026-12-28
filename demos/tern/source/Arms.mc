@@ -9,7 +9,7 @@ const FLARE = 4;
 const LINKER = 5;
 const EVERY_DRUM = [GUN, LAUNCHER, ARC, RIVETS, FLARE, LINKER] as Array<Number>;
 const TAKES = [1, 0, 2, 2, 3, 0] as Array<Number>;
-const DRUM_NAMES = ["BOLTS", "CHARGES", "ARC", "RIVETS", "FLARES", "LINKER"] as Array<String>;
+const DRUM_NAMES = ["Bolts", "Charges", "Arc", "Rivets", "Flares", "Linker"] as Array<String>;
 const DRUM_COLOURS = [AMMO_COLOUR, ROCKET_COLOUR, 0x70D8FF, 0xFFE0A0, 0x60FF98, 0x90B8FF] as Array<Number>;
 const RAY_MOST = 12.0;
 const EMPTY_WAIT_MS = 350;
@@ -354,7 +354,7 @@ class Arms {
             if (world.floorAt(ray[2] + 0.5 + FACES_X[side], ray[3] + 0.5 + FACES_Y[side])) { made = gate(level, ray[2].toNumber(), ray[3].toNumber(), side); }
         }
         if (made == null) {
-            world.say(level.flat && level.train == null ? "IT WON'T HOLD THERE" : "TOO UNEVEN FOR A LINK");
+            world.say(level.flat && level.train == null ? "It won't hold there" : "Too uneven for a link");
             world.sound(CUE_LOCKED);
             return;
         }

@@ -1,18 +1,24 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP }
 (:debug)
 const DEBUGS = true;
 (:release)
 const DEBUGS = false;
-// So many rows show at once. A longer list moves along.
-const ROWS_SHOWN = 5;
-// Of the screen, for each row.
-const ROW_HIGH = 0.105;
-const ROWS_DOWN = 0.29;
-const TITLE_ROWS_DOWN = 0.72;
-const TITLE_ROW_UP = 0.08;
+// So many levels show at once, and so many rows of any other menu. A longer list moves along.
+const LEVELS_SHOWN = 5;
+const ROWS_SHOWN = 8;
+// Of the screen: from one row to the next, and the middle of all of them.
+const TITLE_ROW = 56 / 466.0;
+const LEVEL_ROW = 54 / 466.0;
+const PAUSE_ROW = 47 / 466.0;
+const FULL_PAUSE_ROW = 43 / 466.0;
+const TITLE_MIDDLE = 262 / 466.0;
+const LEVELS_MIDDLE = 235 / 466.0;
+const PAUSE_MIDDLE = 233 / 466.0;
+const SPEAKER_DOWN = 397 / 466.0;
+const SPEAKER_HIGH = 48 / 466.0;
 
 // What the title and the pause offer, or the list of levels over either.
 (:extendedCode)
@@ -25,15 +31,17 @@ class Menu {
     // Whether it goes through the saved games, how many there are, and whether it asks if the one in view may go.
     var saves as Boolean = false;
     var asks as Boolean = false;
+    var chart as Chart?;
     private var mSaved as Number = 0;
     private var mRows as Array<Number> = [ROW_PLAY, ROW_LEVELS] as Array<Number>;
 
     function open(paused as Boolean, saved as Boolean) as Void {
-        mRows = (paused ? [ROW_GO_ON, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
+        mRows = (paused ? [ROW_GO_ON, ROW_MAP, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS]) as Array<Number>;
         if (saved) { offerLoad(); }
         if (DEBUGS) { mRows.add(paused ? ROW_DEBUG : ROW_DEMO); }
         lists = false;
         debugs = false;
+        chart = null;
         saves = false;
         asks = false;
         pick = 0;
@@ -52,6 +60,10 @@ class Menu {
         pick = 0;
     }
 
+    function map(made as Chart) as Void {
+        chart = made;
+    }
+
     function offerLoad() as Void {
         if (mRows.indexOf(ROW_LOAD) >= 0) { return; }
         var at = mRows.indexOf(ROW_LEVELS);
@@ -64,7 +76,8 @@ class Menu {
     }
 
     function close() as Void {
-        pick = mRows.indexOf(saves ? ROW_LOAD : ROW_LEVELS);
+        pick = mRows.indexOf(chart != null ? ROW_MAP : saves ? ROW_LOAD : ROW_LEVELS);
+        chart = null;
         lists = false;
         saves = false;
         asks = false;
@@ -75,17 +88,19 @@ class Menu {
     }
 
     function shown() as Number {
-        return size() < ROWS_SHOWN ? size() : ROWS_SHOWN;
+        var most = lists ? LEVELS_SHOWN : ROWS_SHOWN;
+        return size() < most ? size() : most;
     }
 
     // The row that is the highest on the screen.
     function top() as Number {
         var most = size() - shown();
-        var from = pick - ROWS_SHOWN / 2;
+        var from = pick - shown() / 2;
         return from < 0 ? 0 : from > most ? most : from;
     }
 
     function move(by as Number) as Void {
+        if (chart != null) { return; }
         asks = false;
         pick = (pick + by + size()) % size();
     }
@@ -98,20 +113,30 @@ class Menu {
         return mRows[pick];
     }
 
+    function high(onTitle as Boolean) as Float {
+        return lists ? LEVEL_ROW : onTitle ? TITLE_ROW : shown() < ROWS_SHOWN ? PAUSE_ROW : FULL_PAUSE_ROW;
+    }
+
     function down(onTitle as Boolean) as Float {
-        return onTitle && !lists ? TITLE_ROWS_DOWN - TITLE_ROW_UP * (mRows.size() - 2) : ROWS_DOWN;
+        return (lists ? LEVELS_MIDDLE : onTitle ? TITLE_MIDDLE : PAUSE_MIDDLE) - high(onTitle) * shown() / 2;
+    }
+
+    function icon(row as Number) as String {
+        var what = mRows[row];
+        return what == ROW_PLAY ? "p" : what == ROW_LOAD ? "l" : what == ROW_LEVELS ? "v" : "o";
     }
 
     function label(row as Number, view as TernView) as String {
         if (lists) { return levelNames()[row]; }
         var what = mRows[row];
-        if (what == ROW_SOUND) { return view.loud ? "SOUND ON" : "SOUND OFF"; }
-        if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "SAVE" : "LOAD"; }
-        if (what == ROW_TIMES) { return view.times ? "FRAME TIMES ON" : "FRAME TIMES OFF"; }
-        if (what == ROW_SAFE) { return view.safe ? "NO HARM ON" : "NO HARM OFF"; }
-        if (what == ROW_DEMO) { return view.flown ? "DEMO DONE" : "DEMO"; }
-        if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "DEBUG" : what == ROW_FILL ? "FILL UP" : "NEXT LEVEL"; }
-        return what == ROW_PLAY ? "PLAY" : what == ROW_GO_ON ? "GO ON" : what == ROW_LEVELS ? "LEVELS" : what == ROW_AGAIN ? "START AGAIN" : "EXIT TO TITLE";
+        if (what == ROW_SOUND) { return view.loud ? "Sound on" : "Sound off"; }
+        if (what == ROW_SAVE || what == ROW_LOAD) { return what == ROW_SAVE ? "Save" : "Load"; }
+        if (what == ROW_TIMES) { return view.times ? "Frame times on" : "Frame times off"; }
+        if (what == ROW_SAFE) { return view.safe ? "No harm on" : "No harm off"; }
+        if (what == ROW_MAP) { return "Map"; }
+        if (what == ROW_DEMO) { return view.flown ? "Demo done" : "Demo"; }
+        if (what >= ROW_DEBUG) { return what == ROW_DEBUG ? "Debug" : what == ROW_FILL ? "Fill up" : "Next level"; }
+        return what == ROW_PLAY ? "Play" : what == ROW_GO_ON ? "Go on" : what == ROW_LEVELS ? "Levels" : what == ROW_AGAIN ? "Start again" : "Exit to title";
     }
 }
 
@@ -159,7 +184,7 @@ class MenuControls extends Controls {
             mGame.menu.asks = false;
             return true;
         }
-        if (mGame.menu.lists || mGame.menu.saves) {
+        if (mGame.menu.lists || mGame.menu.saves || mGame.menu.chart != null) {
             mGame.unlist();
             return true;
         }

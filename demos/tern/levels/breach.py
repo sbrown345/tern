@@ -2,7 +2,7 @@
 from story import *
 
 LEVEL = dict(
-    tag="Breach", name="8  THE BREACH",
+    tag="Breach", name="8 The Breach",
     dim=(0.27, 0.28, 0.34), plates=(1, 1, 1), facing=0, pixels=28, ceiling=20, coarse=("ribs", "crack", "hull", "mended", "shelves"),
     small=("heavy",),
     # The hall goes up to the roof. The rooms beside it, and what is torn out of the hull, are as low as a room.
@@ -43,11 +43,11 @@ PPPPPPPPWPWPPPPPPP
         ),
     ),
     script=[
-        when(start, scene("opening"), ghost("late", 1), speak("breach"), screen("NO WAY\nTHROUGH", 2600, "CUT THE CRACKED WALLS")),
+        when(start, scene("opening"), ghost("late", 1), speak("breach"), screen("No way\nthrough", 2600, "Cut the cracked walls")),
         when(enter(5, 1, 12, 6), wake("scout")),
         when(enter(5, 8, 12, 10), rush("guards", 5), wake("wings"), wake("guards")),
         *[when(broke(x, 11), mark("torn")) for x in range(7, 12)],
         when(done("torn"), scene("torn")),
-        when(killed("guards"), mark("clear"), screen("LAST WALL", 2600, "THE SLEEPERS ARE BEHIND IT"), speak("lastwall")),
+        when(killed("guards"), mark("clear"), screen("Last wall", 2600, "The sleepers are behind it"), speak("lastwall")),
     ],
 )

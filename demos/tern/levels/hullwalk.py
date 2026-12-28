@@ -4,7 +4,7 @@ from story import *
 LIT, DARK = (1.0, 0.97, 0.90), (0.44, 0.52, 0.68)
 
 LEVEL = dict(
-    tag="Outside", name="9  OUTSIDE",
+    tag="Outside", name="9 Outside",
     dim=(0.5, 0.5, 0.5), plates=(1, 1, 1), facing=0, pixels=30, ceiling=4, coarse=("torn",), haze=0.02, roofhaze=0.03,
     # Nothing is overhead, and what stands here is all as high.
     roof=3.5, shaft=(0, 0, 18, 14), loft="skinup", lofts={"torn": "tornup", "crank1": "mastup"},
@@ -49,14 +49,14 @@ PPPPPPPPPPPPPPPPPP
         ),
     ),
     script=[
-        when(start, screen("STAY IN\nTHE SHADE", 3200, "THE SUN BURNS OUT HERE"), speak("outside")),
+        when(start, screen("Stay in\nthe shade", 3200, "The sun burns out here"), speak("outside")),
         when(press("1"), prop("1", 1), sail(0, 1), shake(), mark("first")),
         when(enter(3, 5, 4, 5), scene("jump"), needs=["first"]),
-        when(enter(3, 5, 4, 5), say("NO SHADE OVER THERE"), unless=["first"]),
+        when(enter(3, 5, 4, 5), say("No shade over there"), unless=["first"]),
         when(press("2"), prop("2", 1), sail(1, 1), shake()),
         # The two share a motor.
-        when(press("3"), prop("3", 1), prop("2", 0), sail(2, 1), sail(1, 0), shake(), say("THE OTHER ONE SHUTS")),
-        when(enter(13, 8, 14, 9), say("THAT SAIL IS LOOSE. WAIT FOR IT")),
+        when(press("3"), prop("3", 1), prop("2", 0), sail(2, 1), sail(1, 0), shake(), say("The other one shuts")),
+        when(enter(13, 8, 14, 9), say("A loose sail. Wait for it")),
         when(enter(13, 4, 14, 4), scene("inside")),
     ],
 )

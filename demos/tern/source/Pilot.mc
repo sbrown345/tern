@@ -218,7 +218,7 @@ class Pilot {
         var view = mView;
         if (mStage == PILOT_SAVES && !view.saving()) {
             log("save: " + view.note + " " + (now - mBegan) + " ms");
-            if (view.note.equals("SAVED")) {
+            if (view.note.equals("Saved")) {
                 var all = savedGames();
                 mOwn = all[all.size() - 1];
             }

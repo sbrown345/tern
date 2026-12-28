@@ -357,10 +357,10 @@ class Story extends Script {
     }
 
     function unsaved(world as World) as String {
-        if (scene != null || rime != null || rides || !mStarted) { return "NOT DURING A SCENE"; }
+        if (scene != null || rime != null || rides || !mStarted) { return "Not in a scene"; }
         var it = rush as Adrenaline;
-        if (it.busy() || it.charge != null) { return "NOT IN A RUSH"; }
-        return visor != null && !(visor as Visor).rests() ? "NOT WHILE IT MOVES" : "";
+        if (it.busy() || it.charge != null) { return "Not in a rush"; }
+        return visor != null && !(visor as Visor).rests() ? "Not while it moves" : "";
     }
 
     private function parts() as Array<Kept?> {
@@ -602,7 +602,7 @@ class Story extends Script {
         var fills = it.state == SILVER_PLUGS;
         turn(mLeak, fills ? 1 : 0);
         put(mSpray, !fills, world);
-        world.say(fills ? "HIT THE COLD SWITCH" : "IT IS OUT AGAIN");
+        world.say(fills ? "Hit the cold switch" : "It is out again");
         if (fills) { happen(ON_PLUGGED, 0, world); }
     }
 
@@ -615,13 +615,13 @@ class Story extends Script {
             if (m.aims) {
                 mSwings = m;
                 mHealth = world.health;
-                if (world.saysFor <= 0 || !world.says.equals("STEP BACK")) { world.say("STEP BACK"); }
+                if (world.saysFor <= 0 || !world.says.equals("Step back")) { world.say("Step back"); }
             } else if (m == mSwings) {
                 mSwings = null;
                 if (m.poseFor <= 0 || world.health < mHealth) { continue; }
                 dodged = true;
                 world.warns = WARNS_MS;
-                world.say("NOW SHOOT");
+                world.say("Now shoot");
             }
         }
     }
@@ -677,7 +677,7 @@ class Story extends Script {
         }
         if (mOptions[HAS_LOCK] as Boolean && world.armed) {
             world.sound(CUE_EMPTY);
-            world.say("THE GUN WON'T FIRE");
+            world.say("The gun won't fire");
             happen(ON_CLICKED, 0, world);
             return true;
         }
@@ -702,7 +702,7 @@ class Story extends Script {
                 if (hull[i][0] != which) { continue; }
                 turn(hull[i][1], 1);
                 lose();
-                if (outlook == null) { world.say("HOLE IN THE HULL"); }
+                if (outlook == null) { world.say("Hole in the hull"); }
             }
             if (mends != null) { (mends as Mends).tear(which, world); }
             happen(ON_BROKE, which, world);
@@ -841,7 +841,7 @@ class Story extends Script {
     // A shot of any kind has gone past every machine but the great ones. Returns where it hit one of those.
     function struck(world as World) as Array<Float>? {
         if (giant != null && (giant as Giant).blinded(world)) {
-            world.say("IT CAN'T SEE");
+            world.say("It can't see");
             var head = (giant as Giant).head;
             return [head.x, head.y, head.z] as Array<Float>;
         }
@@ -1027,7 +1027,7 @@ class Story extends Script {
                 turn(mLeak, 2);
                 happen(ON_FROZEN, 0, world);
             } else {
-                world.say("NOTHING IN THE BREAK");
+                world.say("Nothing in the break");
                 world.sound(CUE_EMPTY);
                 mAgain = mRunning;
             }
@@ -1035,7 +1035,7 @@ class Story extends Script {
             (keeper as Keeper).turnTo(one as Number);
         } else if (what == DO_BLINDED) {
             if (!(keeper as Keeper).blind()) {
-                world.say("NOT WHILE IT WATCHES");
+                world.say("Not while it watches");
                 world.sound(CUE_LOCKED);
                 mAgain = mRunning;
             }

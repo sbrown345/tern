@@ -2,7 +2,7 @@
 from story import *
 
 LEVEL = dict(
-    tag="Tram", name="5  THE TRAM",
+    tag="Tram", name="5 The Tram",
     dim=(0.26, 0.28, 0.34), plates=(1, 1, 1), facing=90, pixels=32, ceiling=24, coarse=("ribs", "door", "cabnose", "cabback", "shelves", "crack"),
     small=("heavy",),
     map="""
@@ -41,7 +41,7 @@ PPPPPPPPPPPPPPPPPP
             10200,
             eyes=[(0, HERE), (700, 7.4, 6.45, 262, 0), (1500, 7.4, 6.45, 262, 0), (2900, 7.4, 6.45, 110, 0), (5399, 7.4, 6.45, 95, 0), (5400, 14.3, 7.5, 204, 0), (7999, 14.3, 7.5, 204, 0), (8000, 7.5, 7.7, 0, 0), (10200, 7.5, 7.7, 0, 0)],
             # What the train broke, a machine beyond starts to mend.
-            cues=[(300, train(5.0)), (6000, rush("mender", 0, 11.0, 5.05)), (6800, thing("weld", 1)), (7900, speak("nohull")), (8100, screen("LINE\nCLOSED", 2200, "HULL GONE AHEAD."))],
+            cues=[(300, train(5.0)), (6000, rush("mender", 0, 11.0, 5.05)), (6800, thing("weld", 1)), (7900, speak("nohull")), (8100, screen("Line\nclosed", 2200, "Hull gone ahead."))],
         ),
     ),
     script=[

@@ -8,7 +8,7 @@ INTO = flight([(0, 3.36, 2.27, 285, 0), (2500, 3.34, 2.42, 275, 0), (3900, 2.95,
 RED = [(5.5, 4.1), (4.1, 6.4), (6.9, 8.4), (1.12, 7.4), (9.88, 7.5), (11.5, 4.1)]
 
 LEVEL = dict(
-    tag="Stores", name="1  BLACKOUT STORES",
+    tag="Stores", name="1 Blackout Stores",
     dim=(0.30, 0.31, 0.35), plates=(1, 1, 1), facing=180, pixels=28, ceiling=16, ashlar="panel", coarse=("ribs", "hull", "crate", "door", "crack", "footing", "flight"),
     # A hall and a loading bay with racks up to the roof. The workshop, the way between them and the lock are as low as a room.
     roof=3.5, low=[(1, 1, 10, 4), (10, 4, 12, 7), (12, 9, 17, 12), (16, 5, 17, 6)],
@@ -69,13 +69,13 @@ PPPPPPPPPPPPPPPPPP
             eyes=[(0, 3.36, 2.27, 285, 0), (4800, INTO), (17800, HERE)],
             # A first knock wakes them, and the second takes the power.
             cues=[(0, space(4800)), (5700, sound("STOMP")), (5700, shake()), (5750, lamps(60, 80)), (5950, lamps(100, 200)),
-                  (11800, shake()), (11800, sound("BOOM")), (11900, slide("yours", 0.2, 0.0, 800)), (12400, lamps(55, 60)), (12600, lamps(100, 60)), (12800, sound("POWER")), (12800, lamps(30, 500)), (13400, crew(4400)), (14600, speak("stores")), (15800, caption("NIGHT 61", 2000))],
+                  (11800, shake()), (11800, sound("BOOM")), (11900, slide("yours", 0.2, 0.0, 800)), (12400, lamps(55, 60)), (12600, lamps(100, 60)), (12800, sound("POWER")), (12800, lamps(30, 500)), (13400, crew(4400)), (14600, speak("stores")), (15800, caption("Night 61", 2000))],
         ),
         # Black, then one red lamp after the other. The last ones show who came in meanwhile.
         blackout=film(
             11400,
             eyes=[(0, HERE), (1500, HERE), (2400, 5.3, 10.2, 180, 0), (8600, 5.4, 9.9, 180, 0), (9200, 8.5, 10.7, 0, 0), (11400, 8.5, 10.7, 0, 0)],
-            cues=[(0, lamps(10, 60)), (0, sound("DEAD")), (100, shake()), (1000, stand("first", 5.6, 7.3, 0)), (1000, stand("second", 4.9, 5.4, 0)), *[(t, act) for n, t in enumerate((3300, 4300, 5300, 6300, 6300, 6300), 1) for act in (thing(f"red{n}", 1), sound("LOCKED"))], (6300, alarm(1)), (6300, lamps(20, 60)), (7300, sound("SERVO")), (7300, wake("second")), (8900, speak("stay")), (9100, screen("STAY WHERE\nYOU ARE", 2200, "YOU HAVE AIR.")), (11400, listen(1))],
+            cues=[(0, lamps(10, 60)), (0, sound("DEAD")), (100, shake()), (1000, stand("first", 5.6, 7.3, 0)), (1000, stand("second", 4.9, 5.4, 0)), *[(t, act) for n, t in enumerate((3300, 4300, 5300, 6300, 6300, 6300), 1) for act in (thing(f"red{n}", 1), sound("LOCKED"))], (6300, alarm(1)), (6300, lamps(20, 60)), (7300, sound("SERVO")), (7300, wake("second")), (8900, speak("stay")), (9100, screen("Stay where\nyou are", 2200, "You have air.")), (11400, listen(1))],
         ),
     ),
     script=[
@@ -86,6 +86,6 @@ PPPPPPPPPPPPPPPPPP
         when(enter(1, 4, 9, 8), wake("first"), needs=["power"]),
         # Somebody has put the power back.
         when(enter(12, 4, 15, 8), sound("POWER"), alarm(0), lamps(100, 900), *[thing(f"red{n}", 0) for n in range(1, 7)], needs=["power"]),
-        when(enter(13, 10, 14, 11), screen("NO POWER", 2600, "FUSE BY THE SHELVES"), sound("LOCKED"), speak("fuse"), unless=["power"]),
+        when(enter(13, 10, 14, 11), screen("No power", 2600, "Fuse by the shelves"), sound("LOCKED"), speak("fuse"), unless=["power"]),
     ],
 )

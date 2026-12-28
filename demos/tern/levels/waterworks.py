@@ -2,7 +2,7 @@
 from story import *
 
 LEVEL = dict(
-    tag="Waterworks", name="4  WATERWORKS",
+    tag="Waterworks", name="4 Waterworks",
     dim=(0.27, 0.30, 0.36), plates=(1, 1, 1), facing=45, pixels=30, ceiling=20, ashlar="panel",
     # In from a low pump room to a hall with the water at its feet, and out by ways as low as a room.
     roof=3.5, low=[(1, 2, 5, 5), (11, 2, 17, 5)],

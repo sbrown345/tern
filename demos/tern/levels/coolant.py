@@ -2,7 +2,7 @@
 from story import *
 
 LEVEL = dict(
-    tag="Coolant", name="11  COOLANT",
+    tag="Coolant", name="11 Coolant",
     dim=(0.27, 0.31, 0.38), plates=(1, 1, 1), facing=90, pixels=28, ceiling=20, coarse=("deckrib", "door", "leakfull", "leakcold"),
     # In by a low room to a hall up to the roof, with a store on its one side and the way down on the other.
     roof=3.5, low=[(1, 1, 5, 5), (1, 7, 5, 11), (14, 3, 17, 11)],
@@ -41,22 +41,22 @@ PPPPPPPPPPPPPPPPPP
         ride=film(
             5200,
             eyes=[(0, HERE), (700, 16.0, 4.5, 90, 0), (5200, 16.0, 4.5, 90, 0)],
-            cues=[(700, sound("SERVO")), (900, descend()), (900, shake()), (1500, caption("TO THE REACTOR", 3000)), (4800, sound("LOCKED")), (5050, leave())],
+            cues=[(700, sound("SERVO")), (900, descend()), (900, shake()), (1500, caption("To the reactor", 3000)), (4800, sound("LOCKED")), (5050, leave())],
         ),
         # The pool gets up.
         rises=film(
             5200,
             eyes=[(0, HERE), (900, 7.6, 5.6, 45, 0), (1700, 7.6, 5.6, 45, 0), (4300, 7.9, 5.9, 45, 0), (5200, HERE)],
-            cues=[(0, screen("", 0)), (1500, metal(1)), (1500, sound("SERVO")), (2700, speak("myshape")), (5000, screen("NO SHOT KILLS IT", 3600, "BURST IT CLOSE TO THE LEAK"))],
+            cues=[(0, screen("", 0)), (1500, metal(1)), (1500, sound("SERVO")), (2700, speak("myshape")), (5000, screen("No shot kills it", 3600, "Burst it close to the leak"))],
         ),
         held=film(
             6800,
             eyes=[(0, HERE), (700, 9.5, 8.3, 0, 0), (4600, 9.5, 8.7, 0, 0), (6800, HERE)],
-            cues=[(0, sound("DOOR")), (0, thing("chill1", 1)), (0, thing("chill2", 1)), (1500, sound("LOCKED")), (2100, lamps(100, 1400)), (2100, sound("POWER")), (2600, speak("itheld")), (4700, thing("chill1", 0)), (4700, thing("chill2", 0)), (5000, open_((14, 6))), (5600, screen("COOLANT ON", 2600, "THE WAY DOWN IS OPEN"))],
+            cues=[(0, sound("DOOR")), (0, thing("chill1", 1)), (0, thing("chill2", 1)), (1500, sound("LOCKED")), (2100, lamps(100, 1400)), (2100, sound("POWER")), (2600, speak("itheld")), (4700, thing("chill1", 0)), (4700, thing("chill2", 0)), (5000, open_((14, 6))), (5600, screen("Coolant on", 2600, "The way down is open"))],
         ),
     ),
     script=[
-        when(start, scene("opening"), screen("NO COOLANT", 2600, "THE MAIN HAS BURST"), speak("coolant")),
+        when(start, scene("opening"), screen("No coolant", 2600, "The main has burst"), speak("coolant")),
         # A link can lead to the store without the hall.
         when(enter(5, 3, 7, 6), mark("near")),
         when(enter(1, 3, 3, 6), mark("near")),

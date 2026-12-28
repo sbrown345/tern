@@ -71,7 +71,7 @@ function spokenLines() as Array<ResourceId> {
     return [${names.map((n) => `Rez.Audios.${id(n)}`).join(", ")}] as Array<ResourceId>;
 }
 enum { ${names.map((n) => `SAY_${n.toUpperCase()}`).join(", ")} }
-const SPOKEN = [${names.map((n) => JSON.stringify(rows(lines[n]![1].toUpperCase())).replaceAll("\\\\n", "\\n")).join(", ")}] as Array<String>;
+const SPOKEN = [${names.map((n) => JSON.stringify(rows(lines[n]![1])).replaceAll("\\\\n", "\\n")).join(", ")}] as Array<String>;
 const KEEPER_SAYS = [${names.map((n) => lines[n]![0] === "keeper").join(", ")}] as Array<Boolean>;
 const SPOKEN_MS = [${lasts.join(", ")}] as Array<Number>;
 `);

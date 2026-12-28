@@ -246,7 +246,7 @@ class Mends {
         }
         if (best < 0) { return; }
         world.items.add(new Item([ITEM_ROCKETS, best % LEVEL_WIDE, best / LEVEL_WIDE] as Array<Number>, world.level));
-        world.say("CHARGES BEHIND YOU");
+        world.say("Charges behind you");
         mStuckFor = 0;
     }
 
