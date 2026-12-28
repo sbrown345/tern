@@ -439,17 +439,22 @@ class Keeper {
 
     // Something that is alike all round its axis, by the picture for the angle at which that is seen, turned as it lies on the screen. Returns the cosine of the angle.
     private function piece(dc as Graphics.Dc, walls as Walls, model as Number, from as Number, turns as Array<Float>, atX as Float, atY as Float, atZ as Float, wayX as Float, wayY as Float, wayZ as Float, thick as Float, long as Float) as Float {
+        var sin = walls.sin;
+        var cos = walls.cos;
         atX -= walls.x;
         atY -= walls.y;
         atZ -= walls.eye;
-        var ahead = atX * walls.sin + atY * walls.cos;
+        var ahead = atX * sin + atY * cos;
         if (ahead < PART_NEAREST) { return 0.0; }
         var scale = walls.focal / ahead;
-        var aside = atX * walls.cos - atY * walls.sin;
+        var aside = atX * cos - atY * sin;
         var toX = walls.middle + aside * scale;
         var toY = walls.horizon - atZ * scale;
         if (toY < -scale || toX < -scale || toX > 2 * walls.middle + scale) { return 0.0; }
-        if (model == mNeck && ahead > mDisc[3] && mDisc[2] > 0 && (toX - mDisc[0]) * (toX - mDisc[0]) + (toY - mDisc[1]) * (toY - mDisc[1]) < mDisc[2] * mDisc[2]) { return 0.0; }
+        if (model == mNeck) {
+            var disc = mDisc;
+            if (ahead > disc[3] && disc[2] > 0 && (toX - disc[0]) * (toX - disc[0]) + (toY - disc[1]) * (toY - disc[1]) < disc[2] * disc[2]) { return 0.0; }
+        }
         var far = Math.sqrt(atX * atX + atY * atY + atZ * atZ).toFloat();
         var faces = -(atX * wayX + atY * wayY + atZ * wayZ) / far;
         // A piece of the neck is the same from both ends.
@@ -464,8 +469,8 @@ class Keeper {
         wayX += atX * by;
         wayY += atY * by;
         wayZ += atZ * by;
-        var deeper = wayX * walls.sin + wayY * walls.cos;
-        var downX = wayX * walls.cos - wayY * walls.sin - deeper * aside / ahead;
+        var deeper = wayX * sin + wayY * cos;
+        var downX = wayX * cos - wayY * sin - deeper * aside / ahead;
         var downY = -wayZ + deeper * atZ / ahead;
         var size = Math.sqrt(downX * downX + downY * downY).toFloat();
         if (size < 0.02) {

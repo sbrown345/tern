@@ -53,7 +53,7 @@ const FACES = 3.1;
 // In the order of EVENTS, ACTS and the options in art/story.py.
 enum { ON_START, ON_ENTER, ON_PRESS, ON_SHOT, ON_BROKE, ON_KILLED, ON_TOOK, ON_LANDED, ON_ARRIVED, ON_DONE, ON_ROUND, ON_FACES, ON_MENDED, ON_PLUGGED, ON_FROZEN, ON_WIPED, ON_CLICKED, ON_PARTED }
 enum { DO_DONE, DO_PROP, DO_THING, DO_LAMPS, DO_SCENE, DO_SCREEN, DO_WAKE, DO_OPEN, DO_ARM, DO_SOUND, DO_SAY, DO_TRAIN, DO_PACE, DO_CREW, DO_LISTEN, DO_SLIDE, DO_SPACE, DO_CAPTION, DO_SHAKE, DO_LEAVE, DO_LOSE, DO_BLINK, DO_DRAW, DO_DRUM, DO_STAND, DO_RUSH, DO_GAZE, DO_ALARM, DO_BEAM, DO_GHOST, DO_BLAST, DO_FLICKER, DO_GALE, DO_FALL, DO_BURST, DO_SHUTTERS, DO_PETREL, DO_ADRIFT, DO_STAY, DO_SPEAK, DO_VISOR, DO_METAL, DO_FREEZE, DO_KEEPER, DO_BLINDED, DO_SAIL, DO_WIPE, DO_DAWN, DO_HEART, DO_DESCEND }
-enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK, HAS_PANE, HAS_WORKER, HAS_DESCENT }
+enum { HAS_LIGHT, HAS_ARMS, HAS_CELLS, HAS_CHARGES, HAS_HULL, HAS_RIDE, HAS_WIRE, HAS_DEAF, HAS_DRUMS, HAS_GIANT, HAS_MOTES, HAS_CAMERAS, HAS_ROUNDS, HAS_PATROLS, HAS_MENDERS, HAS_OUTLOOK, HAS_OUTLOOK_UP, HAS_DECK, HAS_VISOR, HAS_SILVER, HAS_KEEPER, HAS_SUNSIDE, HAS_COURT, HAS_LOCK, HAS_PANE, HAS_WORKER, HAS_DESCENT, HAS_ICE }
 
 // Whether the player has got out of the way of a heavy's claw, so that the next ones are quicker.
 var dodged as Boolean = false;
@@ -137,6 +137,7 @@ class Story extends Script {
     var sunside as Sunside?;
     var worker as Worker?;
     var descent as Descent?;
+    var ice as Ice?;
     // The thing in whose place a worker is, or -1.
     private var mBody as Number = -1;
     var court as Court?;
@@ -244,6 +245,8 @@ class Story extends Script {
         }
         from = mOptions[HAS_DESCENT] as Array;
         if (from.size() > 0) { descent = new Descent(from as Array<Number>, level); }
+        from = mOptions[HAS_ICE] as Array;
+        if (from.size() > 0) { ice = new Ice(from as Array<Float>); }
         from = mOptions[HAS_COURT] as Array;
         if (from.size() > 0) { court = new Court(from); }
         if (mOptions[HAS_MENDERS] as Number >= 0) { mends = new Mends(mOptions[HAS_MENDERS] as Number); }
@@ -330,7 +333,7 @@ class Story extends Script {
             var at = ((sunside as Sunside).pictures() as Array).indexOf(picture);
             if (at >= 0) { return [FROM_FIXED << 16 | FIXED_ROUND + at, 0, 0] as Array<Number>; }
         }
-        if (silver != null && (silver as Silver).ice() == picture) { return [FROM_FIXED << 16 | FIXED_ICE, 0, 0] as Array<Number>; }
+        if (silver != null && (silver as Silver).ice() == picture || ice != null && (ice as Ice).picture() == picture) { return [FROM_FIXED << 16 | FIXED_ICE, 0, 0] as Array<Number>; }
         if (deck != null) {
             var ship = (deck as Deck).pictures();
             for (var i = 0; i < ship.size(); i++) {
@@ -361,7 +364,7 @@ class Story extends Script {
     }
 
     private function parts() as Array<Kept?> {
-        return [arms, beams, court, rounds, visor, deck, giant, keeper, silver, sunside, worker, mWrecks, heart, descent] as Array<Kept?>;
+        return [arms, beams, court, rounds, visor, deck, giant, keeper, silver, sunside, worker, mWrecks, heart, descent, ice] as Array<Kept?>;
     }
 
     // All that a saved game needs of the level but its number.
@@ -425,7 +428,8 @@ class Story extends Script {
             if (world.monsters[i].kind == WARDEN) { world.warden = world.monsters[i]; }
         }
         var of = parts();
-        for (var i = 0; i < of.size(); i++) {
+        // A game saved by an older build has fewer parts.
+        for (var i = 0; i < of.size() && i < (a[6] as Array).size(); i++) {
             if (of[i] != null) { (of[i] as Kept).take((a[6] as Array<Array>)[i], world); }
         }
         for (var i = 0; i < mPatrols.size(); i++) { mPatrols[i].take((a[7] as Array<Array>)[i], world); }
@@ -548,6 +552,7 @@ class Story extends Script {
         if (sunside != null) { (sunside as Sunside).advance(step, world); }
         if (worker != null) { (worker as Worker).advance(step, world); }
         if (descent != null) { (descent as Descent).advance(step); }
+        if (ice != null) { (ice as Ice).advance(step, world); }
         if (court != null && (court as Court).advance(step, world)) { happen(ON_PARTED, 0, world); }
         if (rime != null) {
             thaw(step, world);
@@ -746,20 +751,23 @@ class Story extends Script {
         var sin = Math.sin(world.heading).toFloat();
         var cos = Math.cos(world.heading).toFloat();
         var past = -1.0;
+        var burns = mBurns;
+        var x = world.x;
+        var y = world.y;
         for (var n = 0; n < MOST_BURNS; n++) {
             var best = null as Array?;
             var least = 99.0;
-            for (var i = 0; i < mBurns.size(); i++) {
-                var it = mBurns[i][0] as Prop;
-                var dx = it.x - world.x;
-                var dy = it.y - world.y;
+            for (var i = 0; i < burns.size(); i++) {
+                var it = burns[i][0] as Prop;
+                var dx = it.x - x;
+                var dy = it.y - y;
                 var ahead = dx * sin + dy * cos;
                 // Whether its light can fall between the sides of the view, 45 degrees out.
                 if (!it.shown || ahead < -LIGHT_REACH || (dx * cos - dy * sin).abs() - ahead > BURNS_ASIDE) { continue; }
                 var off = dx.abs() + dy.abs();
                 if (off > past && off < least) {
                     least = off;
-                    best = mBurns[i];
+                    best = burns[i];
                 }
             }
             if (best == null) { return; }
@@ -787,11 +795,14 @@ class Story extends Script {
         if (sunside != null) { at.addAll((sunside as Sunside).places()); }
         mWall = at.size();
         if (descent != null) { at.addAll((descent as Descent).places()); }
+        if (ice != null) { at.addAll((ice as Ice).places()); }
         return at;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {
-        if (i >= mWall) {
+        if (i >= mWall && ice != null) {
+            (ice as Ice).show(dc, walls, i - mWall);
+        } else if (i >= mWall) {
             slab = (descent as Descent).show(dc, walls, i - mWall);
         } else if (i >= mOwn) {
             if (giant != null) {

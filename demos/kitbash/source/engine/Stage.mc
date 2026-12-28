@@ -980,11 +980,15 @@ class Stage extends WatchUi.View {
         var most = -9.0;
         var x0 = 0.0;
         var z0 = 0.0;
+        var x = made.x;
+        var y = made.y;
+        var sin = made.sin;
+        var cos = made.cos;
         for (var i = 0; i < 5; i++) {
-            var dx = box[i % 4 == 1 || i % 4 == 2 ? 2 : 0] - made.x;
-            var dy = box[i % 4 < 2 ? 1 : 3] - made.y;
-            var z1 = dx * made.sin + dy * made.cos;
-            var x1 = dx * made.cos - dy * made.sin;
+            var dx = box[i % 4 == 1 || i % 4 == 2 ? 2 : 0] - x;
+            var dy = box[i % 4 < 2 ? 1 : 3] - y;
+            var z1 = dx * sin + dy * cos;
+            var x1 = dx * cos - dy * sin;
             // Where the edge from the last corner comes into view, or goes out of it.
             if (i > 0 && (z0 < BOX_NEAREST) != (z1 < BOX_NEAREST)) {
                 var side = (x0 + (x1 - x0) * (BOX_NEAREST - z0) / (z1 - z0)) / BOX_NEAREST;

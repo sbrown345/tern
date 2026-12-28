@@ -2,10 +2,14 @@
 
 The big changes to `mj`, newest first. There are no version numbers: `git pull && bun install` in your clone gets the latest. The [commit history](https://github.com/sbrown345/monkeyjump/commits/main) has everything else. An entry that starts with **Update:** needs you to change something.
 
+## 2026-12-28
+
+- **Update:** drawing one buffer into another now costs what the fenix 9 Pro takes, by its size: about 10 ms full-screen, or 31 ms between two 256-colour palettes, where mj said 1. Clearing a big 16-bit buffer costs less than before. So apps that build pictures at run time time differently: run `mj perf` again and rewrite its baselines. [Drawing into buffers](WATCH-PERF.md#drawing-into-buffers)
+
 ## 2026-12-27
 
 - **Know when mj is old.** Every command prints `OLD MJ` while your clone is behind `main`, and `mj update` brings it up to date. It also updates a copy of mj inside another repository. mj now runs `git fetch` once an hour for this. [Keep mj up to date](docs/using-mj.md#keep-mj-up-to-date)
-- **Update:** a picture drawn into a buffer with a palette now has to bring a palette of its own whose colours the buffer has, as on the fenix 9 Pro. mj used to draw it, and the app then crashed on the watch. The warning says how to change the resource. `setPalette` also costs what the watch takes, up to about 0.45 ms for 256 colours. [What mj matches](docs/accuracy.md)
+- **Update:** a picture drawn into a buffer with a palette now has to bring a palette of its own whose colours the buffer has, as on the fenix 9 Pro. mj used to draw it, and the app then crashed on the watch. The warning says how to change the resource. `setPalette` also costs what the watch takes, up to about 0.45 ms for 256 colours, and so do `slice`, `reverse` and `addAll` on long lists. [What mj matches](docs/accuracy.md)
 - **See why an app crashed on the watch.** `mj device logs <APP>` lists its crashes with file and line, also the older ones the watch moved to a backup file. [The real watch](skills/monkeyjump/watch.md)
 - **See stutters where they happen.** The DevTools timeline fits its scale to the frames in view, and compares each frame with those around it. An app's own tab can have buttons, and the screenshot button copies the picture. [DevTools](docs/web.md#give-devtools-a-tab-of-your-own)
 - **Store loaded images.** `Application.Storage` now takes a loaded bitmap, a complication or watch face config id, and a Bluetooth scan result, and keeps them through a relaunch. mj used to refuse them all. A `BufferedBitmap` the app drew is still refused, as in Garmin's simulator. [What mj matches](docs/accuracy.md)

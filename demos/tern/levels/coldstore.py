@@ -32,6 +32,8 @@ JJJJJJJJJJJJJJJJJJ
     # They bar the way, and each has a place by a wall to go to.
     groups={q: "guard" for q in ((9, 6), (8, 7), (10, 7), (7, 8))}, looks={q: 270 for q in ((9, 6), (8, 7), (10, 7), (7, 8))},
     court=("guard", [(10.8, 9.8), (6.6, 4.8), (9.0, 4.8), (6.2, 9.8)]),
+    # On the wall that the way in runs up to.
+    ice=(1.5, 8),
     gives=dict(cells=0, charges=0),
     light=100,
     scenes=dict(

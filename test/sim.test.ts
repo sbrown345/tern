@@ -1615,8 +1615,20 @@ describe("textures, palettes and the Dc's settings", () => {
     const recolour = (side: number, n: number) => { const bitmap = buffer(side, side, list(n)); return took(() => sim.invoke(bitmap, "setPalette", [list(n).reverse()])); };
     expect(recolour(64, 256) - recolour(64, 16)).toBeCloseTo(240 * sim.profile.costs["BufferedBitmap.setPalette"]!.perItem!, 0);
     expect(recolour(200, 256)).toBeCloseTo(recolour(64, 256), 0);
+    const joined = (held: number, added: number) => took(() => sim.invoke(list(held), "addAll", [list(added)]));
+    expect(joined(0, 256) - joined(0, 0)).toBeCloseTo(256 * sim.profile.costs["Array.addAll"]!.perItem!, 0);
+    expect(joined(256, 8)).toBeGreaterThan(joined(0, 8));
     const sliced = (n: number) => took(() => sim.invoke(list(256), "slice", [0, n]));
     expect(sliced(256) - sliced(16)).toBeCloseTo(240 * sim.profile.costs["Array.slice"]!.perItem!, 0);
+  });
+
+  test("copying a picture into a buffer costs by its size, and most into a palette", () => {
+    const spent = sim as unknown as { cbNative: number };
+    const took = (run: () => void) => { const before = spent.cbNative; run(); return spent.cbNative - before; };
+    const colours = Array.from({ length: 256 }, (_, i) => i * 0x010101);
+    const copy = (side: number, palette: number[] | null) => { const from = buffer(side, side, palette), into = dcOf(buffer(side, side, palette)); return took(() => sim.invoke(into, "drawBitmap", [0, 0, from])) / 1000; };
+    const watchMs = [[64, null, 0.73], [233, null, 2.95], [466, null, 9.75], [233, colours, 9.15], [466, colours, 30.75]] as const;
+    for (const [side, palette, ms] of watchMs) expect(Math.abs(copy(side, palette && [...palette]) / ms - 1)).toBeLessThan(0.12);
   });
 
   test("a paletted buffer keeps the picture under a palette of one colour, except where it is drawn on", () => {
