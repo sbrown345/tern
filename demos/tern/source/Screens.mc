@@ -424,9 +424,9 @@ class Screens extends Overlay {
         if (story.spaceFor > 0) { space(dc, story); }
         if (story.blinkMs >= 0) { blink(dc, story); }
         if (story.crewFor > 0) { crew(dc, story, holes); }
-        if (story.wordsFor > 0) { sign(dc, story); }
+        if (story.wordsFor > 0 && !story.signWaits()) { sign(dc, story); }
         if (story.visor != null) { visor(dc, story.visor as Visor, story.lineFor <= 0 && w.saysFor <= 0); }
-        if (story.lineFor > 0) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 || story.hand ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
+        if (story.lineFor > 0 && !story.onSign) { subtitle(dc, SPOKEN[story.line], KEEPER_SAYS[story.line], w.saysFor > 0 || story.crewFor > 0 || story.hand ? SUBTITLE_UNDER_HINT : SUBTITLE_DOWN); }
         if (story.captionFor > 0) { text(dc, 0.42, mHead, story.caption, WHITE); }
     }
 
