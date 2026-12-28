@@ -1,6 +1,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.System;
 import Toybox.WatchUi;
 
 const SLANTS = 2 * MOST + 1;
@@ -18,11 +19,21 @@ function opened(id as ResourceId) as WatchUi.BitmapResource {
         return (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
     } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
         refusals++;
-        return (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
+        var picture = (WatchUi.loadResource(id) as Graphics.BitmapReference).get() as WatchUi.BitmapResource;
+        noteRefusal("picture", picture.getWidth(), picture.getHeight());
+        return picture;
     }
 }
 
 var refusals as Number = 0;
+
+(:debug)
+function noteRefusal(what as String, wide as Number, tall as Number) as Void {
+    System.println("R " + what + " " + wide + "x" + tall);
+}
+
+(:release)
+function noteRefusal(what as String, wide as Number, tall as Number) as Void {}
 
 // Asks twice, as Garmin's simulator now and then refuses a buffer that fits, and gives it at once when asked again.
 function buffer(options as { :width as Number, :height as Number, :palette as Array<Graphics.ColorType>, :colorDepth as Number, :alphaBlending as Graphics.AlphaBlending }) as Graphics.BufferedBitmap {
@@ -30,15 +41,20 @@ function buffer(options as { :width as Number, :height as Number, :palette as Ar
         return Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
     } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
         refusals++;
+        noteRefusal("buffer", options[:width] as Number, options[:height] as Number);
         return Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap;
     }
 }
 
 // Large buffers first, as each takes about as long to make as a small one.
+(:debug)
 const ROOM_SIDES = [[512, 256], [128, 128]] as Array<Array<Number> >;
 // More than a pool of 8 MB holds, even of the small ones alone.
+(:debug)
 const ROOM_BUFFERS = 300;
 
+// Fills the whole pool, so never while a level or a film is loaded, except in the window test.
+(:debug)
 function roomInKb() as Number {
     var all = [] as Array<Graphics.BufferedBitmap>;
     var bytes = 0;

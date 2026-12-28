@@ -472,6 +472,8 @@ class TernView extends Stage {
             listen();
         } else if (row == ROW_DEMO) {
             demo(0);
+        } else if (row == ROW_WINDOW) {
+            lookOut();
         } else if (row >= ROW_TIMES) {
             test(row, world as World);
         } else if (row == ROW_TITLE) {
@@ -486,6 +488,11 @@ class TernView extends Stage {
         flown = false;
         pilot = new Pilot(self);
         begin(n, false);
+    }
+
+    function lookOut() as Void {
+        demo(DECK_LEVEL);
+        (pilot as Pilot).round = 1;
     }
 
     private function test(row as Number, w as World) as Void {

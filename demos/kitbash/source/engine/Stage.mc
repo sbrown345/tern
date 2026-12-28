@@ -405,7 +405,7 @@ class Stage extends WatchUi.View {
         var w = world;
         if (mPlayedMs > PLAYS_WELL_MS) { mShortages = 0; }
         mShortages++;
-        System.println("G level " + (number + 1) + " short " + mShortages + ", " + (walls == null ? "loading " + (mKit == null ? "" : (mKit as Kit).done + " of " + (mKit as Kit).many()) : "in play") + (w == null ? "" : " at " + w.x.format("%.1f") + "," + w.y.format("%.1f") + " " + w.ms + " ms") + ", played " + mPlayedMs + " ms, room " + $.roomInKb() + " KB, refused before " + refusals);
+        System.println("G level " + (number + 1) + " short " + mShortages + ", " + (walls == null ? "loading " + (mKit == null ? "" : (mKit as Kit).done + " of " + (mKit as Kit).many()) : "in play") + (w == null ? "" : " at " + w.x.format("%.1f") + "," + w.y.format("%.1f") + " " + w.ms + " ms") + ", played " + mPlayedMs + " ms, refused before " + refusals);
         e.printStackTrace();
         mPlayedMs = 0;
         pack();
@@ -457,7 +457,7 @@ class Stage extends WatchUi.View {
         }
         if (mRetryAt > 0) {
             mRetryAt = 0;
-            System.println("G tries again, room " + $.roomInKb() + " KB");
+            System.println("G tries again");
         }
         var kit = mKit;
         if (kit == null) { kit = new Kit(); }

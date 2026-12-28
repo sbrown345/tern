@@ -122,17 +122,10 @@ class FilmLog {
     private var mSum as Number = 0;
     private var mWorst as Number = 0;
     private var mWorstAtMs as Number = 0;
-    private var mSearched as Boolean = false;
     // The frame that writes a line isn't one of the film's.
     private var mWrote as Boolean = true;
 
     function add(it as Finale, tookMs as Number, loud as Boolean) as Void {
-        // The search for what room is left takes long enough to see, so it waits for the lid: that is when the film holds the most.
-        if (!mSearched && it.ms > FINALE_LID_MS + LID_MS) {
-            mSearched = true;
-            mWrote = true;
-            System.println("F shut, room " + $.roomInKb() + " KB");
-        }
         if (!mWrote) {
             mFrames++;
             mSum += tookMs;
