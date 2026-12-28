@@ -20,15 +20,15 @@ For watch app work, use [the app skill](skills/monkeyjump/SKILL.md). Use Bun, no
 Build Tern once at a time on the whole computer. Builds that overlap have run it out of memory. On Linux:
 
 ```sh
-flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=12G bun src/cli.ts build demos/tern --release
+flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=18G env JAVA_TOOL_OPTIONS=-Xmx16g bun src/cli.ts build demos/tern --release
 ```
 
-Leave out `--release` for the debug build, which has the DEMO.
+Leave out `--release` for the debug build, which has the DEMO. That build needs the most memory: with a 10 GB Java heap under a 12 GB cap it ran out.
 
 ## Rules
 
 - **mj is ours to fix.** When the watch does something mj doesn't, that is a bug in mj. Fix it in the same turn, before you work round it in Tern: [When the watch and mj differ](skills/monkeyjump/watch.md#when-the-watch-and-mj-differ). Make the fix in the monkeyjump repo, by that repo's AGENTS.md. Once it is on monkeyjump's `main`, run `bun src/cli.ts update` here. Don't edit the copy.
-- **Graphics memory stays under 6.8 MB.** A real watch restarted with that much of its 8 MB held. `bun demos/tern/bench/whole.ts Tern.prg` plays the whole story and fails from there on.
+- **Graphics memory stays under 6.8 MB.** A real watch restarted with that much of its 8 MB held. Two scripts fail from there on. `bun demos/tern/bench/whole.ts Tern.prg` plays the story straight through. `bun demos/tern/bench/memory.ts Tern.prg` dies, restarts, leaves and changes level all through it. Run `memory.ts` after any change to what a level loads or frees.
 - **Clean room.** Never decompile, disassemble or inspect Garmin's JARs or binaries. Work only from public docs, compiled test output and black-box runs in Garmin's simulator or on a watch.
 - **Keep it public-safe.** No local paths, usernames, credentials, Garmin files or other games' data in Git.
 - **No skills.sh.** Never use skills.sh, `npx skills`, `bunx skills` or `convex ai-files`: skills.sh has listed malicious skills.
