@@ -53,9 +53,8 @@ const ROOM_SIDES = [[512, 256], [128, 128]] as Array<Array<Number> >;
 (:debug)
 const ROOM_BUFFERS = 300;
 
-// Fills the whole pool, so never while a level or a film is loaded, except in the window test.
 (:debug)
-function roomInKb() as Number {
+function roomInKbByFillingPool() as Number {
     var all = [] as Array<Graphics.BufferedBitmap>;
     var bytes = 0;
     for (var i = 0; i < ROOM_SIDES.size(); i++) {

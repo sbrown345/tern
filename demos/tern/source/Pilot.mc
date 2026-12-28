@@ -14,8 +14,9 @@ const PILOT_TAPS_AFTER_MS = 500;
 const PILOT_TAPS_APART_MS = 300;
 const PILOT_DRUM_MIDDLE = 0.35;
 const DECK_LEVEL = 6;
-// By then the route turns away from the ship.
-const PILOT_SHIP_MS = 9000;
+const FIRST_PANE_ROUND = 1;
+const PANE_ROUND_THAT_FILLS_POOL = 2;
+const PILOT_SHIP_SEEN_MS = 9000;
 const PILOT_LOOKS_MS = 1000;
 const PILOT_LIGHTS_EVERY_MS = 5000;
 
@@ -36,10 +37,8 @@ class Pilot {
     private var mLast as Number = System.getTimer();
     private var mBegan as Number = System.getTimer();
     private var mLevelAt as Number = 0;
-    // For the window test, which loads one save of the Star Deck twice and watches the ship pass each time. Only the second time does it fill the graphics pool to see what room there is. 0 for a demo.
-    var round as Number = 0;
-    // The rest of the route from the save on, and the save.
-    private var mAfter as Array?;
+    var paneRound as Number = 0;
+    private var mRouteAfterSave as Array?;
     private var mLitAt as Number = 0;
     private var mSaved as Boolean = false;
     // Whether this is the level's second go, in which nothing harms the player.
@@ -56,7 +55,7 @@ class Pilot {
     }
 
     private function log(what as String) as Void {
-        System.println("D " + (mLevel + 1) + (round > 0 ? " round " + round + " " : " ") + what + " " + System.getSystemStats().usedMemory / 1024 + " KB, " + (round == 2 ? "room " + $.roomInKb() + " KB, " : "") + "refused " + refusals);
+        System.println("D " + (mLevel + 1) + (paneRound > 0 ? " round " + paneRound + " " : " ") + what + " " + System.getSystemStats().usedMemory / 1024 + " KB, " + (paneRound == PANE_ROUND_THAT_FILLS_POOL ? "room " + $.roomInKbByFillingPool() + " KB, " : "") + "refused " + refusals);
     }
 
     // Called before each frame. Returns whether it has chosen something that begins or leaves a level, which takes a callback of its own, as a press does.
@@ -104,9 +103,9 @@ class Pilot {
         if (w.over != OVER_NOT) { return false; }
         if (mOwn != null) {
             log("loaded " + (now - mBegan) + " ms");
-            if (round == 1) { mOwn = null; } else { forget(); }
+            if (paneRound == FIRST_PANE_ROUND) { mOwn = null; } else { forget(); }
         }
-        if (round > 0 && mAfter != null && passed(w)) {
+        if (paneRound > 0 && mRouteAfterSave != null && passed(w)) {
             again();
             return true;
         }
@@ -123,17 +122,17 @@ class Pilot {
     }
 
     private function passed(w as World) as Boolean {
-        return ((w.script as Story).deck as Deck).keep()[2] as Number > PILOT_SHIP_MS;
+        return ((w.script as Story).deck as Deck).keep()[2] as Number > PILOT_SHIP_SEEN_MS;
     }
 
     private function again() as Void {
         log("ship has passed");
-        if (round == 2) {
+        if (paneRound == PANE_ROUND_THAT_FILLS_POOL) {
             finish();
             return;
         }
-        round = 2;
-        var after = mAfter as Array;
+        paneRound = PANE_ROUND_THAT_FILLS_POOL;
+        var after = mRouteAfterSave as Array;
         mRoute = after[0] as String;
         mWords = after[1] as Array<String>;
         mMoves = after[2] as Number;
@@ -145,7 +144,7 @@ class Pilot {
 
     private function take(now as Number) as Void {
         if (mLevel >= 0) { log("won " + (now - mLevelAt) + " ms" + (mAgain ? " unharmed" : "")); }
-        mView.safe = round > 0;
+        mView.safe = paneRound > 0;
         mAgain = false;
         mSaved = false;
         mLevel = mView.number;
@@ -210,7 +209,7 @@ class Pilot {
 
     private function finish() as Void {
         log("done");
-        mView.flown = round == 0;
+        mView.flown = paneRound == 0;
         mView.pilot = null;
         mView.safe = false;
         mView.leave();
@@ -228,7 +227,7 @@ class Pilot {
             return;
         }
         log("stopped");
-        if (round > 0 && mAfter != null) { mOwn = (mAfter as Array)[3] as Array<Number>; }
+        if (paneRound > 0 && mRouteAfterSave != null) { mOwn = (mRouteAfterSave as Array)[3] as Array<Number>; }
         forget();
         mView.pilot = null;
         mView.safe = false;
@@ -240,7 +239,7 @@ class Pilot {
         mSaved = true;
         if (savedGames().size() >= MOST_SAVES) {
             log("no room for a save");
-            if (round > 0) { finish(); }
+            if (paneRound > 0) { finish(); }
             return;
         }
         mView.pause();
@@ -266,7 +265,7 @@ class Pilot {
             if (view.note.equals("Saved")) {
                 var all = savedGames();
                 mOwn = all[all.size() - 1];
-                mAfter = [mRoute, mWords, mMoves, mOwn];
+                mRouteAfterSave = [mRoute, mWords, mMoves, mOwn];
             }
             if (mStops) {
                 stop();
@@ -449,7 +448,7 @@ class Pilot {
 
 (:release)
 class Pilot {
-    var round as Number = 0;
+    var paneRound as Number = 0;
 
     function initialize(view as TernView) {}
 

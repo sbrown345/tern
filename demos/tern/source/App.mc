@@ -492,7 +492,7 @@ class TernView extends Stage {
 
     function lookOut() as Void {
         demo(DECK_LEVEL);
-        (pilot as Pilot).round = 1;
+        (pilot as Pilot).paneRound = FIRST_PANE_ROUND;
     }
 
     private function test(row as Number, w as World) as Void {
