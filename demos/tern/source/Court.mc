@@ -34,8 +34,9 @@ class Court {
         var before = moved;
         var by = COURT_SPEED * step / 1000;
         var which = 0;
-        for (var i = 0; i < world.monsters.size(); i++) {
-            var m = world.monsters[i];
+        var monsters = world.monsters;
+        for (var i = 0, last = monsters.size(); i < last; i++) {
+            var m = monsters[i];
             if (m.group != mGroup) { continue; }
             var n = which;
             which++;

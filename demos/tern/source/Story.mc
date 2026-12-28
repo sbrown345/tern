@@ -746,20 +746,23 @@ class Story extends Script {
         var sin = Math.sin(world.heading).toFloat();
         var cos = Math.cos(world.heading).toFloat();
         var past = -1.0;
+        var burns = mBurns;
+        var x = world.x;
+        var y = world.y;
         for (var n = 0; n < MOST_BURNS; n++) {
             var best = null as Array?;
             var least = 99.0;
-            for (var i = 0; i < mBurns.size(); i++) {
-                var it = mBurns[i][0] as Prop;
-                var dx = it.x - world.x;
-                var dy = it.y - world.y;
+            for (var i = 0; i < burns.size(); i++) {
+                var it = burns[i][0] as Prop;
+                var dx = it.x - x;
+                var dy = it.y - y;
                 var ahead = dx * sin + dy * cos;
                 // Whether its light can fall between the sides of the view, 45 degrees out.
                 if (!it.shown || ahead < -LIGHT_REACH || (dx * cos - dy * sin).abs() - ahead > BURNS_ASIDE) { continue; }
                 var off = dx.abs() + dy.abs();
                 if (off > past && off < least) {
                     least = off;
-                    best = mBurns[i];
+                    best = burns[i];
                 }
             }
             if (best == null) { return; }

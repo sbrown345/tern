@@ -223,6 +223,7 @@ class Cast {
         var items = world.items;
         var monsters = world.monsters;
         var barrels = world.barrels;
+        var props = world.props;
         if (here != mHere || upper != mUpper || items.size() != mItems || barrels.size() != mBarrels || world.propsVersion != mVersion || movers != mOnlyMovers) { findStill(world, here, upper); }
         var sees = level.sees[here];
         if (sees == null) { return; }
@@ -263,7 +264,7 @@ class Cast {
                     order.add(it);
                     continue;
                 }
-                if (what == A_PROP && world.props[i].mesh != null) {
+                if (what == A_PROP && props[i].mesh != null) {
                     // Before whatever stands on it.
                     order.add((it & 0xFFF00F00) | BEHIND_ALL << 12 | which.size());
                     which.add(i);
@@ -271,7 +272,7 @@ class Cast {
                     asides.add(0.0);
                     continue;
                 }
-                var thing = what == AN_ITEM ? items[i] : what == A_BARREL ? barrels[i] : what == A_PROP ? world.props[i] : world.flames[i];
+                var thing = what == AN_ITEM ? items[i] : what == A_BARREL ? barrels[i] : what == A_PROP ? props[i] : world.flames[i];
                 x = thing.x;
                 y = thing.y;
             } else {

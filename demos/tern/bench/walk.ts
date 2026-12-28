@@ -15,8 +15,12 @@ if (job) {
     if (Number.isNaN(n)) throw new Error(`${path} is no number`);
     return n;
   };
+  // The game's clock goes by frames, so that a faster build shows lamps and dust at the same moment.
+  let shown = 0;
+  sim.nowMs = () => 5000 + 50 * shown;
+  sim.onFrame = () => { shown++; };
   begin(session, levels);
-  session.run("wait 3s; call view.skip; frames 2");
+  session.run("frames 40; call view.skip; frames 2");
   let x = 0, y = 0, heading = number("view.world.heading"), moves = 0;
   for (let i = 0; i < Number(frames) && !sim.crash; i++) {
     setPath(sim, "view.mLast", "-1000");

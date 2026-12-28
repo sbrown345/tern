@@ -97,8 +97,9 @@ class Motes {
         var t = step / 1000.0;
         for (var i = 0; i < w.flying.size(); i++) { push(w.flying[i].x, w.flying[i].y, w.flying[i].z, STIRRED_FROM, STIRRED * t * 10); }
         for (var i = 0; i < w.shots.size(); i++) { push(w.shots[i].x, w.shots[i].y, w.shots[i].z, STIRRED_FROM, STIRRED * t * 5); }
-        for (var i = 0; i < mClouds.size(); i++) {
-            var c = mClouds[i];
+        var clouds = mClouds;
+        for (var i = 0, last = clouds.size(); i < last; i++) {
+            var c = clouds[i];
             if (c[C_STIRRED] == 0) { continue; }
             var most = 0.0;
             for (var k = 0; k < 3; k++) {
