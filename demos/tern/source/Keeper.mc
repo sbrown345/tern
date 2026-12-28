@@ -18,6 +18,7 @@ const NECK_PIECES = 9;
 const PIECE_LONG = 0.44;
 const NECK_THICK = 1.25;
 // The rail that it hangs from goes round the core, this far from its middle and this high.
+const CORE_HALF = 1.0;
 const RAIL_OUT = 1.62;
 const RAIL_UP = 3.40;
 const HEAD_BACK = 0.74;
@@ -351,9 +352,13 @@ class Keeper {
     function places() as Array<Array<Float> > {
         mUnlit = true;
         var out = [] as Array<Array<Float> >;
-        out.addAll(mPieces);
-        out.add([x, y, z] as Array<Float>);
+        for (var i = 0; i < NECK_PIECES; i++) { out.add(round(mPieces[i][0], mPieces[i][1], mPieces[i][2])); }
+        out.add(round(x, y, z));
         return out;
+    }
+
+    private function round(atX as Float, atY as Float, atZ as Float) as Array<Float> {
+        return [atX, atY, atZ, mMiddleX - CORE_HALF, mMiddleY - CORE_HALF, mMiddleX + CORE_HALF, mMiddleY + CORE_HALF] as Array<Float>;
     }
 
     function show(dc as Graphics.Dc, walls as Walls, lights as Lights, i as Number) as Void {

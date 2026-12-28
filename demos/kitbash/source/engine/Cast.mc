@@ -79,6 +79,8 @@ const BODY = 0.36;
 const LAMP_SIZE = 0.8;
 const SPIN = 7.0;
 const BEHIND_ALL = 255;
+// In one of a script's extras, after its place: the sides of the block that it hangs round.
+enum { ROUND_WEST = 3, ROUND_SOUTH, ROUND_EAST, ROUND_NORTH }
 const THROWN_UP = 0.35;
 const THROWN_PART = 0.5;
 // Among the pieces of a train, after the two sides of the closed wagon that can show.
@@ -349,6 +351,10 @@ class Cast {
         var open = level.shaft.size() > 0 && !mShaft;
         for (var i = 0; i < extras.size(); i++) {
             var extra = extras[i];
+            if (extra.size() > ROUND_NORTH) {
+                hang(EXTRAS_FROM + i, extra);
+                continue;
+            }
             leave(A_SHOT, EXTRAS_FROM + i, extra[0], extra[1], extra[2], open && level.inShaft(extra[1].toNumber() * LEVEL_WIDE + extra[0].toNumber()) ? null : sees);
         }
         falling = script == null ? null : script.lamp(world);
@@ -566,6 +572,28 @@ class Cast {
         if (z >= mStorey) { cell += CELLS; }
         if (sees != null && (sees[cell / 32] >> (cell % 32) & 1) == 0 || beyond >= 0 && behind(x, y)) { return; }
         mOrder.add((cell < CELLS ? rank(cell) : aloft(cell)) << 20 | depth(cell, x, y, (x - mX) * mSin + (y - mY) * mCos) << 12 | what << 8 | i);
+    }
+
+    // Something larger than a square that hangs round a block of solid ones. By its own square's rank the block's nearer walls would cut through it.
+    private function hang(i as Number, at as Array<Float>) as Void {
+        var x = at[0];
+        var y = at[1];
+        var west = at[ROUND_WEST];
+        var south = at[ROUND_SOUTH];
+        var east = at[ROUND_EAST];
+        var north = at[ROUND_NORTH];
+        var own = rank(y.toNumber() * LEVEL_WIDE + x.toNumber());
+        if (x < west && mX < west || x > east && mX > east || y < south && mY < south || y > north && mY > north) {
+            var column = mX < west ? west : mX > east ? east - 1 : mX;
+            var row = mY < south ? south : mY > north ? north - 1 : mY;
+            var nearest = rank(row.toNumber() * LEVEL_WIDE + column.toNumber()) - 2;
+            if (own > nearest) { own = nearest; }
+        } else {
+            var farthest = rank((2 * mY > south + north ? south - 1 : north).toNumber() * LEVEL_WIDE + (2 * mX > west + east ? west - 1 : east).toNumber());
+            if (own < farthest) { own = farthest; }
+        }
+        var ahead = (8 * ((x - mX) * mSin + (y - mY) * mCos)).toNumber();
+        mOrder.add(own << 20 | (ahead < 0 ? 0 : ahead > 255 ? 255 : ahead) << 12 | A_SHOT << 8 | i);
     }
 
     function highestRampRank(ramp as Array<Number>) as Number {
