@@ -46,20 +46,6 @@ class Pilot {
 
     function initialize(view as TernView) {
         mView = view;
-        weigh();
-    }
-
-    // Whether sounds take graphics memory, which Garmin's simulator says they don't.
-    private function weigh() as Void {
-        var said = "D 0 room " + $.roomInKb();
-        var held = [] as Array;
-        var ids = beds();
-        for (var i = 1; i < 5; i++) {
-            held.add(WatchUi.loadResource(ids[i]));
-            said += ", with " + i + " sounds " + $.roomInKb();
-        }
-        held = [];
-        System.println(said + ", without " + $.roomInKb() + " KB");
     }
 
     private function log(what as String) as Void {

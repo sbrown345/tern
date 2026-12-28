@@ -464,18 +464,25 @@ class Stage extends WatchUi.View {
         if (kit.wanted != number) { kit.want(number, w.level); }
         mKit = kit;
         save();
-        kit.load();
+        // Each in a callback of its own, as all of them at once come near what the watch lets one do.
+        var steps = kit.done < kit.many();
+        if (steps) { kit.load(); }
         screens.loading(dc, self, kit.done.toFloat() / kit.many());
         if (sound == null) { sound = voice(); }
         (sound as Sound).step(CUE_NONE);
-        if (kit.done < kit.many()) { return; }
+        if (steps) { return; }
+        var lights = mLights;
+        if (lights == null) {
+            mLights = new Lights();
+            return;
+        }
         var width = dc.getWidth();
         var height = dc.getHeight();
-        lay(w.level, kit, width, height);
+        if (mFloors.size() == 0) {
+            lay(w.level, kit, width, height);
+            return;
+        }
         screens.light(null);
-        var lights = mLights;
-        if (lights == null) { lights = new Lights(); }
-        mLights = lights;
         mCast = new Cast(lights, mHall, kit);
         mThrough = null;
         var made = new Walls(kit, w.level, lights, width, height);

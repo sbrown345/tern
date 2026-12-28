@@ -105,9 +105,11 @@ function check(prg: string, out: string, level: string, part: number) {
 
   // A machine on its way down isn't kept.
   const dying = () => (at("view.world.monsters") as Value[]).some((_, i) => (at(`view.world.monsters[${i}].dyingFor`) as number) >= 0);
+  // The Silver in drops is kept as run together again: SILVER_TEARS and SILVER_BURSTS.
+  const scattered = () => level === "coolant" && [4, 5].includes(at("view.world.script.silver.state") as number);
   let note = "";
   for (let i = 0; i < TRIES && note !== "Saved"; i++) {
-    if (dying()) {
+    if (dying() || scattered()) {
       session.run("wait 200ms");
       continue;
     }

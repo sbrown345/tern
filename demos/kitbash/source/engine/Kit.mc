@@ -34,16 +34,25 @@ function buffer(options as { :width as Number, :height as Number, :palette as Ar
     }
 }
 
-const ROOM_SIDE = 128;
+// Large buffers first, as each takes about as long to make as a small one.
+const ROOM_SIDES = [[512, 256], [128, 128]] as Array<Array<Number> >;
 
 function roomInKb() as Number {
     var all = [] as Array<Graphics.BufferedBitmap>;
-    try {
-        while (true) { all.add($.buffer({:width => ROOM_SIDE, :height => ROOM_SIDE, :colorDepth => 16})); }
-    } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
-        refusals--;
+    var bytes = 0;
+    for (var i = 0; i < ROOM_SIDES.size(); i++) {
+        var wide = ROOM_SIDES[i][0];
+        var tall = ROOM_SIDES[i][1];
+        try {
+            while (true) {
+                all.add($.buffer({:width => wide, :height => tall, :colorDepth => 16}));
+                bytes += 2 * wide * tall;
+            }
+        } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
+            refusals--;
+        }
     }
-    return all.size() * ROOM_SIDE * ROOM_SIDE * 2 / 1024;
+    return bytes / 1024;
 }
 
 // A picture of numbers under `many`, for `setPalette` to give their colours. Each number is stored as a colour that 16 bits keep apart.
