@@ -195,6 +195,7 @@ bun demos/tern/bench/film.ts out/new.prg       # the film at the end: frame time
 bun demos/tern/bench/leave.ts out/new.prg      # BACK on the loading card goes to the title
 bun demos/tern/bench/turning.ts out/new.prg    # turning on the spot beside a wheel, switch or lever on a wall may not change its shape
 bun demos/tern/bench/wrecks.ts out/new.prg     # a wreck's pieces above, at and below the eye may not end the app
+bun demos/tern/bench/train.ts out/new.prg      # the train of The Tram breaking through beside the player may not leave them in a wall or over the gap, saved and loaded or not
 ```
 
 Kitbash's checks take Tern's builds too:

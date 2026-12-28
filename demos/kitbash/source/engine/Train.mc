@@ -18,6 +18,8 @@ const TRAIN_HIT_MS = 900;
 const TRAIN_KILLS = 99;
 const TRAIN_REACH = 0.25;
 const PUSHED_ASIDE = 4.0;
+// A shoulder right on the edge of a square counts as past it.
+const SHOULDER = RADIUS + 0.01;
 // How far from the middle line a rider keeps in a tunnel, and how many seconds ahead of it that starts.
 const TUNNEL_HALF = 0.19;
 const TUNNEL_AHEAD = 0.35;
@@ -188,7 +190,12 @@ class Train {
         var dx = world.x - nearX;
         var dy = side - nearY;
         var gap = Math.sqrt(dx * dx + dy * dy).toFloat();
-        if (gap >= RADIUS) { return; }
+        if (gap < RADIUS) { push(t, world, side, dx, dy, gap); } else if (mWay == 0 || side.abs() >= 1) { return; }
+        // The walk goes on wherever a shoulder already is, so one in a wall would let the rest in.
+        if (!world.stands()) { free(world); }
+    }
+
+    private function push(t as Float, world as World, side as Float, dx as Float, dy as Float, gap as Float) as Void {
         if (gap < 0.001) {
             // Too fast to be met at its edge.
             dx = 1.0;
@@ -204,6 +211,26 @@ class Train {
         }
         world.x += dx / gap * RADIUS - dx;
         world.y += dy / gap * RADIUS - dy;
+    }
+
+    // Puts the player on the nearest floor beside the track.
+    private function free(world as World) as Void {
+        var fromX = world.x;
+        var fromY = world.y;
+        var least = LEVEL_WIDE * LEVEL_WIDE.toFloat();
+        for (var column = 0; column < LEVEL_WIDE; column++) {
+            var west = column + SHOULDER;
+            var east = column + 1 - SHOULDER;
+            var x = fromX < west ? west : fromX > east ? east : fromX;
+            for (var way = -1; way <= 1; way += 2) {
+                var y = mMiddle + way * (TRAIN_HALF + RADIUS);
+                var far = (x - fromX) * (x - fromX) + (y - fromY) * (y - fromY);
+                if (far >= least || !world.floorAt(x, y)) { continue; }
+                least = far;
+                world.x = x;
+                world.y = y;
+            }
+        }
     }
 
     private function hit(world as World) as Void {
