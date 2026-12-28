@@ -121,11 +121,12 @@ class FilmLog {
     private var mFrames as Number = 0;
     private var mSum as Number = 0;
     private var mWorst as Number = 0;
+    private var mWorstAtMs as Number = 0;
     private var mSearched as Boolean = false;
     // The frame that writes a line isn't one of the film's.
     private var mWrote as Boolean = true;
 
-    function add(it as Finale, tookMs as Number) as Void {
+    function add(it as Finale, tookMs as Number, loud as Boolean) as Void {
         // The search for what room is left takes long enough to see, so it waits for the lid: that is when the film holds the most.
         if (!mSearched && it.ms > FINALE_LID_MS + LID_MS) {
             mSearched = true;
@@ -135,11 +136,14 @@ class FilmLog {
         if (!mWrote) {
             mFrames++;
             mSum += tookMs;
-            if (tookMs > mWorst) { mWorst = tookMs; }
+            if (tookMs > mWorst) {
+                mWorst = tookMs;
+                mWorstAtMs = it.ms;
+            }
         }
         mWrote = false;
         if (it.ms < (mPart + 1 < FINALE_PARTS.size() ? FINALE_PARTS[mPart + 1][0] : FINALE_ENDS_MS) || mFrames == 0) { return; }
-        System.println("F " + FINALE_PARTS[mPart][1] + " " + mFrames + " frames, mean " + mSum / mFrames + " worst " + mWorst + " ms, lost " + it.lost() + ", held " + it.held() / 1024 + " KB, refused " + refusals);
+        System.println("F " + FINALE_PARTS[mPart][1] + " " + mFrames + " frames, mean " + mSum / mFrames + " worst " + mWorst + " ms at " + mWorstAtMs + ", sound " + (loud ? "on" : "off") + ", lost " + it.lost() + ", held " + it.held() / 1024 + " KB, refused " + refusals);
         mPart++;
         mFrames = 0;
         mSum = 0;

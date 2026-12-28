@@ -655,7 +655,7 @@ class TernView extends Stage {
         if (!it.over()) {
             it.advance(step > MAX_REAL_MS ? MAX_REAL_MS : step, sound);
             if (it.over()) { mEndedAt = now; }
-            if (DEBUGS) { (mFilmLog as FilmLog).add(it, step); }
+            if (DEBUGS) { (mFilmLog as FilmLog).add(it, step, sound != null && (sound as Sound).on); }
         }
         (mOverlay as Screens).finale(dc, self, it);
         WatchUi.requestUpdate();
