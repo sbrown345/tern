@@ -78,8 +78,10 @@ A demo copy gets a new name, class, app IDs and PRG. It keeps the demo’s type 
   },
   "build": {
     group: "Start", summary: "Compile a project with monkeyc",
-    usage: "mj build [dir] [--release] [--device ID] [--try] [--cold] [--typecheck 0-3] [--jungle F.jungle] [--out F.prg] [--json]",
+    usage: "mj build [dir] [--release] [--profile] [--device ID] [--try] [--cold] [--typecheck 0-3] [--jungle F.jungle] [--out F.prg] [--json]",
     details: `--cold starts a fresh compiler. Otherwise mj reuses a warm JVM.
+--profile has the watch itself time every function while the app runs.
+mj device logs then copies what it wrote, <APP>.PRF.
 --try builds for an installed device missing from manifest.xml.
 --typecheck 0 accepts older projects that fail strict checks.`,
     examples: ["mj build Trail"],
@@ -334,7 +336,12 @@ See mj help run for --trace-frames, --trace-from, --json and other run options.`
     group: "Measure", summary: "Break down bytecode and native watch time per frame",
     usage: "mj prof <app.prg|dir> [script] [--by fn|line|op] [--top N] [--frames N | --measure STEPS] [--json]",
     details: `  [--compare FILE] [--ratchet FILE [--write-ratchet]]
-  [--tolerance-pct N] [--tolerance-ms N] [--new-threshold-ms N] [--assume Fn=1ms]`,
+  [--tolerance-pct N] [--tolerance-ms N] [--new-threshold-ms N] [--assume Fn=1ms]
+  [--watch FILE.PRF]
+
+--watch compares with the function times a watch recorded. Make the .prg with
+the --profile flag of mj build, run it on the watch, then copy the file with
+the device logs command. Profile the same .prg here, drawing the same screens.`,
     examples: ["mj prof Trail \"wait 2s\" --by line --top 10"],
     related: ["perf", "disasm"],
   },

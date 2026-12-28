@@ -45,9 +45,11 @@ See also: mj help build, mj help shot
 ```text
 mj build - Compile a project with monkeyc
 
-Usage: mj build [dir] [--release] [--device ID] [--try] [--cold] [--typecheck 0-3] [--jungle F.jungle] [--out F.prg] [--json]
+Usage: mj build [dir] [--release] [--profile] [--device ID] [--try] [--cold] [--typecheck 0-3] [--jungle F.jungle] [--out F.prg] [--json]
 
 --cold starts a fresh compiler. Otherwise mj reuses a warm JVM.
+--profile has the watch itself time every function while the app runs.
+mj device logs then copies what it wrote, <APP>.PRF.
 --try builds for an installed device missing from manifest.xml.
 --typecheck 0 accepts older projects that fail strict checks.
 
@@ -535,6 +537,11 @@ Usage: mj prof <app.prg|dir> [script] [--by fn|line|op] [--top N] [--frames N | 
 
   [--compare FILE] [--ratchet FILE [--write-ratchet]]
   [--tolerance-pct N] [--tolerance-ms N] [--new-threshold-ms N] [--assume Fn=1ms]
+  [--watch FILE.PRF]
+
+--watch compares with the function times a watch recorded. Make the .prg with
+the --profile flag of mj build, run it on the watch, then copy the file with
+the device logs command. Profile the same .prg here, drawing the same screens.
 
 Examples
   mj prof Trail "wait 2s" --by line --top 10
