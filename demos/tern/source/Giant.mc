@@ -57,6 +57,7 @@ const FELT_FROM = 2.6;
 const LEG_KEEPS = 0.46;
 const TREADS_WITHIN = 0.45;
 const TREAD_HURTS = 12;
+const GIANT_SHADOW_REACH = 1.0;
 
 // The claw: it rises over the player and follows them, stops, falls, lies there and goes back.
 const CLAW_FROM = 1.7;

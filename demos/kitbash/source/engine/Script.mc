@@ -98,6 +98,11 @@ class Script {
 
     function shine(lights as Lights, world as World) as Void {}
 
+    // Where something that is none of the world's monsters throws the only shadow, and how far that reaches.
+    function shadow() as Array<Float>? {
+        return null;
+    }
+
     // Where whatever it draws by itself among the walls is, each its x, y and height.
     // Draws a rocket the app's own way, or returns false for the engine's picture of one.
     function rocket(dc as Graphics.Dc, walls as Walls, lights as Lights, r as Rocket) as Boolean {

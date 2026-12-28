@@ -33,10 +33,10 @@ const IS_SMOOTH = 1 << 20;
 
 // Where a picture is from, over the number of which one.
 enum { FROM_NOWHERE, FROM_SURFACE, FROM_SHEET, FROM_LIT, FROM_PLANE, FROM_SPRITE, FROM_MODEL, FROM_MESH, FROM_MAN, FROM_FIXED, FROM_LIGHT, FROM_MOTE, FROM_BEAM, FROM_AROUND }
-enum { FIXED_SKY, FIXED_TREAD, FIXED_RISER, FIXED_RISERS, FIXED_PLANET, FIXED_PLANET_FAR, FIXED_PETREL_FAR, FIXED_PETREL_NEAR, FIXED_ROUND, FIXED_GLARE, FIXED_ICE }
+enum { FIXED_SKY, FIXED_TREAD, FIXED_RISER, FIXED_RISERS, FIXED_PLANET, FIXED_PLANET_FAR, FIXED_PETREL_FAR, FIXED_PETREL_NEAR, FIXED_ROUND, FIXED_GLARE, FIXED_ICE, FIXED_SHADOW }
 
 function fixedPictures() as Array<ResourceId> {
-    return [Rez.Drawables.sky, Rez.Drawables.tread, Rez.Drawables.riser, Rez.Drawables.risers, Rez.Drawables.Planet, Rez.Drawables.PlanetFar, Rez.Drawables.PetrelFar, Rez.Drawables.PetrelNear, Rez.Drawables.Round, Rez.Drawables.Glare, Rez.Drawables.LeakIce] as Array<ResourceId>;
+    return [Rez.Drawables.sky, Rez.Drawables.tread, Rez.Drawables.riser, Rez.Drawables.risers, Rez.Drawables.Planet, Rez.Drawables.PlanetFar, Rez.Drawables.PetrelFar, Rez.Drawables.PetrelNear, Rez.Drawables.Round, Rez.Drawables.Glare, Rez.Drawables.LeakIce, Rez.Drawables.Shadow] as Array<ResourceId>;
 }
 
 function savedGames() as Array<Array<Number> > {
@@ -407,7 +407,7 @@ class Shown {
         if (from == FROM_MOTE) { return cloud(which); }
         if (from == FROM_BEAM) { return (new Beams([] as Array<Array<Float> >)).picture; }
         if (from == FROM_AROUND) { return (new Impostor(WatchUi.loadResource(aroundData()[which >> 12]) as Array, aroundPictures(which >> 12), [0.0, 0.0, 0.0, 0.0] as Array<Float>)).show(which & 255, which >> 8 & 15); }
-        var soft = from == FROM_SPRITE && SOFT_SPRITES.indexOf(which) >= 0 || from == FROM_FIXED && which == FIXED_GLARE;
+        var soft = from == FROM_SPRITE && SOFT_SPRITES.indexOf(which) >= 0 || from == FROM_FIXED && (which == FIXED_GLARE || which == FIXED_SHADOW);
         var it = $.opened(idOf(from, which));
         var out = Graphics.createBufferedBitmap({:width => it.getWidth(), :height => it.getHeight(), :alphaBlending => soft ? Graphics.ALPHA_BLENDING_FULL : Graphics.ALPHA_BLENDING_PARTIAL}).get() as Graphics.BufferedBitmap;
         out.getDc().drawBitmap(0, 0, it);

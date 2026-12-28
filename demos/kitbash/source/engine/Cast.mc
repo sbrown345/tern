@@ -160,6 +160,9 @@ class Cast {
     private var mSprites as Array<Array> = [] as Array<Array>;
     private var mItemModels as Array<Number> = ITEM_MODELS;
     private var mModelsOf as Array<Number> = MONSTER_MODELS;
+    private var mBlades as Array<Float> = BLADES;
+    private var mBladesSin as Float = 0.0;
+    private var mBladesCos as Float = 1.0;
     // Which of MODELS has blades, or -1.
     private var mFlyer as Number = BLADES_SPRITE < 0 ? -1 : MONSTER_MODELS[DRONE];
     private var mKnown as Array<Array> = [] as Array<Array>;
@@ -195,6 +198,11 @@ class Cast {
         mDoorLight = bright < 1 ? dimmed(DOOR_LIGHT, bright) : DOOR_LIGHT;
         mWorld = world;
         mIsLit = mLights.many > 0;
+        if (mFlyer >= 0) {
+            var turned = world.ms % BLADES_TURN_MS * TURN / BLADES_TURN_MS;
+            mBladesSin = Math.sin(turned).toFloat();
+            mBladesCos = Math.cos(turned).toFloat();
+        }
         var order = [] as Array<Number>;
         mOrder = order;
         mAt = -1;
@@ -806,7 +814,7 @@ class Cast {
         if (which >= 0) {
             var pose = m.poseFor > 0 ? 1 : 0;
             if (m.kind == DRONE) {
-                if (flip > 0 && SHADE_SPRITE >= 0) { shade(dc, walls, i, m.z); }
+                if (flip > 0 && beyond >= 0 && SHADE_SPRITE >= 0) { shade(dc, walls, i, m.z); }
                 pose = m.risen <= 0 ? ASLEEP : m.poseFor > LOWERS_MS ? 2 : m.poseFor > 0 || m.aims ? 1 : 0;
                 lean((m.driftX * mCos - m.driftY * mSin) * LEANS + m.risen * SWAYS * Math.sin(m.age / 470.0).toFloat() + (m.painFor > 0 ? REELS * Math.sin(m.painFor / 30.0).toFloat() : 0));
                 height += 0.05 * m.risen * Math.sin(m.age / 330.0).toFloat() - SLEEPS_LOWER * (1 - m.risen);
@@ -993,7 +1001,7 @@ class Cast {
         var up = walls.flip > 0;
         if (up) {
             tint = mIsLit || tint == BY_LANTERN || walls.level.glows ? lit(walls, i, x, y, tint, 1.0) : tint;
-            if (which == mFlyer && at < BLADES.size()) { blades(dc, at, middle, level, scale, mirror, tint); }
+            if (which == mFlyer && at < mBlades.size()) { blades(dc, at, middle, level, scale, mirror, tint); }
         } else {
             // Without the level's lamps, as this is as deep as the watch's stack goes.
             tint = tint == BY_LANTERN ? (walls.lantern as Lantern).inWater(ahead * THING_AWAY) : dimmed(tint, MURK);
@@ -1041,26 +1049,31 @@ class Cast {
 
     // A flyer's blades, which are behind its ring. Its picture says how they are tilted.
     private function blades(dc as Graphics.Dc, at as Number, middle as Float, level as Float, scale as Float, mirror as Boolean, tint as Number) as Void {
-        var turned = (mWorld as World).ms % BLADES_TURN_MS * TURN / BLADES_TURN_MS;
-        var s = Math.sin(turned).toFloat() * scale;
-        var c = Math.cos(turned).toFloat() * scale;
-        var half = (mSprites[BLADES_SPRITE][1] as Number) / 2;
+        var s = mBladesSin * scale;
+        var c = mBladesCos * scale;
+        var sheet = mSprites[BLADES_SPRITE];
+        var half = (sheet[1] as Number) / 2;
         var side = mirror ? -1 : 1;
-        var rightX = (BLADES[at + 2] * c + BLADES[at + 4] * s) * side / half;
-        var rightY = -(BLADES[at + 3] * c + BLADES[at + 5] * s) / half;
-        var frontX = (BLADES[at + 2] * s - BLADES[at + 4] * c) * side / half;
-        var frontY = -(BLADES[at + 3] * s - BLADES[at + 5] * c) / half;
+        var all = mBlades;
+        var acrossX = all[at + 2];
+        var acrossY = all[at + 3];
+        var alongX = all[at + 4];
+        var alongY = all[at + 5];
+        var rightX = (acrossX * c + alongX * s) * side / half;
+        var rightY = -(acrossY * c + alongY * s) / half;
+        var frontX = (acrossX * s - alongX * c) * side / half;
+        var frontY = -(acrossY * s - alongY * c) / half;
         // From its middle to a corner of their picture.
-        var x = BLADES[at] * side * scale - (rightX + frontX) * half;
-        var y = -BLADES[at + 1] * scale - (rightY + frontY) * half;
+        var x = all[at] * side * scale - (rightX + frontX) * half;
+        var y = -all[at + 1] * scale - (rightY + frontY) * half;
         c = mLeanCos;
         s = mLeanSin;
         mMatrix.setMatrix([c * rightX - s * rightY, c * frontX - s * frontY, middle + c * x - s * y, s * rightX + c * rightY, s * frontX + c * frontY, level + s * x + c * y]);
         mLook[:tintColor] = tint;
-        dc.drawBitmap2(0, 0, mSprites[BLADES_SPRITE][0] as Graphics.BufferedBitmap, mLook);
+        dc.drawBitmap2(0, 0, sheet[0] as Graphics.BufferedBitmap, mLook);
     }
 
-    // What a flyer throws on the floor under it.
+    // What a flyer throws on the floor under it, seen through a link.
     private function shade(dc as Graphics.Dc, walls as Walls, i as Number, foot as Float) as Void {
         var scale = walls.focal / mAheads[i];
         var wide = mSprites[SHADE_SPRITE][1] as Number;

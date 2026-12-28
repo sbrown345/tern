@@ -271,6 +271,7 @@ class TernView extends Stage {
         if (cut != null) {
             return [cut[0] < many ? FROM_SHEET << 16 | cut[0] : FROM_LIT << 16 | cut[0] - many, cut[1], cut[2]] as Array<Number>;
         }
+        if (((mLights as Lights).shadows as Shadows).picture() == picture) { return [FROM_FIXED << 16 | FIXED_SHADOW, 0, 0] as Array<Number>; }
         var those = [kit.planes, kit.sprites, kit.models, kit.steps, (mLights as Lights).pictures(), [kit.sky]] as Array<Array>;
         var from = [FROM_PLANE << 16 | number << 8, FROM_SPRITE << 16, FROM_MODEL << 16, FROM_FIXED << 16 | FIXED_TREAD, FROM_LIGHT << 16, FROM_FIXED << 16 | FIXED_SKY] as Array<Number>;
         for (var i = 0; i < those.size(); i++) {
@@ -697,6 +698,10 @@ class TernView extends Stage {
         }
         if (gates[0] != null && gates[1] == null && through().lookFrom(w, (gates[0] as Gate).cell)) { return true; }
         return spentMs < QUIET_MS && w.calm() && (mOverlay as Screens).ready(dc, w);
+    }
+
+    protected function shadows() as Shadows? {
+        return new Shadows($.opened(Rez.Drawables.Shadow));
     }
 
     protected function outside(dc as Graphics.Dc, made as Walls) as Boolean {

@@ -777,6 +777,11 @@ class Story extends Script {
         }
     }
 
+    function shadow() as Array<Float>? {
+        if (giant == null || (giant as Giant).state == GIANT_GONE) { return null; }
+        return [(giant as Giant).x, (giant as Giant).y, GIANT_SHADOW_REACH] as Array<Float>;
+    }
+
     function extras() as Array<Array<Float> > {
         var at = (arms as Arms).extras();
         var charge = (rush as Adrenaline).charge;

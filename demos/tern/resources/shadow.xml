@@ -1,0 +1,3 @@
+<resources>
+    <bitmap id="Shadow" filename="kit/shadow.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+</resources>
