@@ -296,7 +296,7 @@ class TernView extends Stage {
             on.all = [] as Array<Array>;
             tape = on;
             try {
-                cameras[i].develop(still(w, cameras[i].at, mWidth, mHeight));
+                cameras[i].develop(still(w, cameras[i].at, mWidth, FEED_ROWS));
                 people(w, cameras[i], it.since);
             } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
                 // That screen is blank then.
@@ -908,7 +908,7 @@ class TernView extends Stage {
         var cameras = (w.script as Story).cameras;
         for (var i = 0; i < cameras.size(); i++) {
             if (cameras[i].empty != null) { continue; }
-            cameras[i].develop(still(w, cameras[i].at, mWidth, mHeight));
+            cameras[i].develop(still(w, cameras[i].at, mWidth, FEED_ROWS));
             cameras[i].survey(w.level.cells, (walls as Walls).focal * FEED_SCALE);
             return true;
         }

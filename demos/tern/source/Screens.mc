@@ -167,6 +167,9 @@ class Screens extends Overlay {
         mLogo = null;
         mBehind = null;
         mBehindIs = null;
+        mSaid = "";
+        mSubtitle = [] as Array<Graphics.BufferedBitmap>;
+        mHeld = {} as Dictionary<Number, Graphics.BufferedBitmap>;
     }
 
     function loading(dc as Graphics.Dc, view as Stage, part as Float) as Void {

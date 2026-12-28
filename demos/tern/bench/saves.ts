@@ -66,7 +66,7 @@ function differ(a: Things, b: Things): string[] {
   return [...new Set([...a.keys(), ...b.keys()])].filter((k) => !PAST.test(k) && !same(a.get(k), b.get(k))).map((k) => `${k}: ${a.get(k)} became ${b.get(k)}`);
 }
 
-function until(session: Session, what: string, done: () => boolean) {
+export function until(session: Session, what: string, done: () => boolean) {
   for (let i = 0; i < 400; i++) {
     if (session.sim.crash) {
       throw new Error(`${what}: ${JSON.stringify(session.sim.crash).slice(0, 700)}`);
@@ -92,35 +92,50 @@ if (import.meta.main) {
   }
 }
 
-function check(prg: string, out: string, level: string, part: number) {
-  const player = new Player(play(prg, 7).session, LEVELS.indexOf(level));
+// Saves through the menu, once the level is as a save can keep it.
+export function save(player: Player, level: string) {
   const { session } = player;
   const at = (path: string) => resolvePath(session.sim, path);
-  const text = (path: string) => String(at(path));
-  const lines = routeOf(level).split("\n").map((l) => l.trim()).filter(Boolean);
-  const cut = Math.round(lines.length * part);
-  player.begin();
-  player.play(lines.slice(0, cut).join("\n"));
-  const wrong: string[] = [];
-
   // A machine on its way down isn't kept.
   const dying = () => (at("view.world.monsters") as Value[]).some((_, i) => (at(`view.world.monsters[${i}].dyingFor`) as number) >= 0);
   // The Silver in drops is kept as run together again: SILVER_TEARS and SILVER_BURSTS.
   const scattered = () => level === "coolant" && [4, 5].includes(at("view.world.script.silver.state") as number);
   let note = "";
-  for (let i = 0; i < TRIES && note !== "Saved"; i++) {
+  for (let i = 0; i < TRIES; i++) {
     if (dying() || scattered()) {
       session.run("wait 200ms");
       continue;
     }
     session.run("call view.pause; press down; press down; press start");
     until(session, "the end of saving", () => !session.sim.crash && at("view.mSaving") === null);
-    note = text("view.note");
-    if (note === "Saved") break;
+    note = String(at("view.note"));
+    if (note === "Saved") return;
     session.run("call view.resume; wait 500ms");
     if (player.over) throw new Error(`${level}: over before it could be saved (${note})`);
   }
-  if (note !== "Saved") throw new Error(`${level}: ${note}`);
+  throw new Error(`${level}: ${note}`);
+}
+
+// From the title to the picture of the game that was saved last. Returns how many ms that took to draw.
+export function look(session: Session) {
+  const at = (path: string) => resolvePath(session.sim, path);
+  session.run("wait 2s; press down; press start");
+  const since = session.sim.clock;
+  until(session, "the picture", () => at("view.seen") !== null && at("view.seen.mNext") === at("view.seen.mPieces") && (at("view.seen.mPiece") as Value[]).length === 0);
+  return (session.sim.clock - since) / 1000;
+}
+
+function check(prg: string, out: string, level: string, part: number) {
+  const player = new Player(play(prg, 7).session, LEVELS.indexOf(level));
+  const { session } = player;
+  const at = (path: string) => resolvePath(session.sim, path);
+  const lines = routeOf(level).split("\n").map((l) => l.trim()).filter(Boolean);
+  const cut = Math.round(lines.length * part);
+  player.begin();
+  player.play(lines.slice(0, cut).join("\n"));
+  const wrong: string[] = [];
+
+  save(player, level);
   const before = things(session, at("view.world"));
   const saved = [...session.sim.storage].filter(([k]) => /^[sp]\d/.test(k)).map(([, v]) => JSON.stringify(v).length);
   const from = (session.sim.storage.get("p0.0") as Value[])[1] as number[];
@@ -133,10 +148,8 @@ function check(prg: string, out: string, level: string, part: number) {
   const was = session.sim.screenshot();
   session.shot(`${name}-was.png`);
 
-  session.run("relaunch; wait 2s; press down; press start");
-  const since = session.sim.clock;
-  until(session, "the picture", () => at("view.seen") !== null && at("view.seen.mNext") === at("view.seen.mPieces") && (at("view.seen.mPiece") as Value[]).length === 0);
-  const drawnMs = (session.sim.clock - since) / 1000;
+  session.run("relaunch");
+  const drawnMs = look(session);
   session.run("wait 400ms");
   const now = session.sim.screenshot();
   session.shot(`${name}-saved.png`);
