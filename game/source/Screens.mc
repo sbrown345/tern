@@ -46,15 +46,29 @@ const NAME_ACROSS = 115;
 const PLAYS_ACROSS = 385;
 const HERE_ACROSS = 357;
 // The buttons on the edge of the screen that shows the controls.
-const BUTTON_OUT = 226;
-const BUTTON_WORDS_OUT = 206;
-const BUTTON_THICK = 8;
+const BUTTON_OUT = 225;
+const BUTTON_WORDS_OUT = 204;
+const BUTTON_THICK = 12;
 const BUTTON_HALF = 7;
 const BUTTON_LEANS = 0.12;
 const BUTTON_LINE = 30;
-const TOUCHES_FROM = 133;
-const TOUCHES_APART = 50;
-const TOUCHES = [["Hold a side:", "turn"], ["Hold the middle:", "walk"], ["Hold a low corner:", "sidestep"], ["Hold a top corner:", "walk + turn"], ["Swipe up:", "next drum"]] as Array<Array<String> >;
+const CODES_ASIDE = 97;
+const CODES_FROM = 118;
+const CODES_NAMED = 326;
+// What each control does has one colour, on both pages.
+const WALKS = 0x23704A;
+const TURNS = 0x285F9C;
+const WALKS_AND_TURNS = 0x1F7480;
+const SIDESTEPS = 0x8C5A14;
+const STEPS_BACK = 0x7A438F;
+const FIRES = 0xC2452E;
+const PAUSES = 0x7F8C8E;
+const AREA_SOLID = 0xE0000000;
+const AREA_GAP = 2;
+const AREA_BEND_OUT = 126;
+const AREA_TURN_OUT = 154;
+const AREA_SIDE_OUT = 118;
+const AREA_STEP_OUT = 108;
 const LIGHTS = 12;
 const LIGHT_WIDE = 14;
 const LIGHT_HIGH = 12;
@@ -132,6 +146,7 @@ class Screens extends Overlay {
     private var mTimeWords as String = "";
     private var mOutside as WatchUi.BitmapResource?;
     private var mLogo as WatchUi.BitmapResource?;
+    private var mCodes as Array<WatchUi.BitmapResource>?;
     private var mBehind as WatchUi.BitmapResource?;
     private var mBehindIs as ResourceId?;
     private var mBody as Graphics.FontType;
@@ -175,6 +190,7 @@ class Screens extends Overlay {
     function forget() as Void {
         Overlay.forget();
         mLogo = null;
+        mCodes = null;
         mBehind = null;
         mBehindIs = null;
         mSaid = "";
@@ -714,7 +730,7 @@ class Screens extends Overlay {
     }
 
     function title(dc as Graphics.Dc, view as Stage) as Void {
-        if (!(view as TernView).menu.lists && (view as TernView).menu.page == 0) { front(dc, view as TernView); }
+        if (!(view as TernView).menu.lists && !(view as TernView).menu.covers()) { front(dc, view as TernView); }
         menu(dc, view as TernView);
     }
 
@@ -758,7 +774,7 @@ class Screens extends Overlay {
         var onTitle = view.at == AT_TITLE;
         if (!onTitle) {
             scrim(dc, SCRIM);
-        } else if (menu.lists || menu.page > 0) {
+        } else if (menu.lists || menu.covers()) {
             behind(dc, Rez.Drawables.Levels);
         }
         var chart = menu.chart;
@@ -768,6 +784,11 @@ class Screens extends Overlay {
             if (chart.exits) { line(dc, COUNT_AT, mStrong, "Exit", LIGHT_EDGE); }
             return;
         }
+        if (menu.about) {
+            about(dc);
+            return;
+        }
+        mCodes = null;
         if (menu.page > 0) {
             if (menu.page == 1) { buttons(dc); } else { touches(dc); }
             line(dc, COUNT_AT, mBody, menu.page + " of " + CONTROL_PAGES, QUIET);
@@ -803,16 +824,32 @@ class Screens extends Overlay {
         if (first + shown < menu.size()) { arrow(dc, (down + high * shown) / mHeight + 0.012, 1); }
     }
 
+    // A watch opens no links, so a phone reads them off it.
+    private function about(dc as Graphics.Dc) as Void {
+        if (mCodes == null) { mCodes = [$.opened(Rez.Drawables.CodeTern), $.opened(Rez.Drawables.CodeMonkeyjump)] as Array<WatchUi.BitmapResource>; }
+        heading(dc, HEADING_AT, "About");
+        line(dc, 88, mBody, "Made with monkeyjump", LIT);
+        for (var i = 0; i < 2; i++) {
+            var code = (mCodes as Array<WatchUi.BitmapResource>)[i];
+            var x = mWidth / 2 + (i * 2 - 1) * px(CODES_ASIDE);
+            dc.drawBitmap(x - code.getWidth() / 2, px(CODES_FROM), code);
+            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x, px(CODES_NAMED), mStrong, i == 0 ? "tern" : "monkeyjump", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        line(dc, 372, mBody, "github.com/sbrown345", QUIET);
+        line(dc, 408, mBody, "Scan to open", QUIET);
+    }
+
     private function buttons(dc as Graphics.Dc) as Void {
         heading(dc, HEADING_AT, "Buttons");
-        button(dc, 180, "Up", "Walk, stop");
-        button(dc, 210, "Down", "Step back");
-        button(dc, 30, "Start", "Fire, use");
-        button(dc, 330, "Back", "Pause");
+        button(dc, 180, "Up", "Walk, stop", WALKS);
+        button(dc, 210, "Down", "Step back", STEPS_BACK);
+        button(dc, 30, "Start", "Fire, use", FIRES);
+        button(dc, 330, "Back", "Pause", PAUSES);
     }
 
     // Beside where it is on the watch, in degrees anticlockwise from three o'clock.
-    private function button(dc as Graphics.Dc, at as Number, name as String, does as String) as Void {
+    private function button(dc as Graphics.Dc, at as Number, name as String, does as String, colour as Number) as Void {
         var left = at > 90 && at < 270;
         var way = Math.toRadians(at);
         // The mark leans in towards one of its ends.
@@ -820,7 +857,7 @@ class Screens extends Overlay {
         var y = mHeight / 2 - px(BUTTON_WORDS_OUT) * Math.sin(way);
         dc.setAntiAlias(true);
         dc.setPenWidth(px(BUTTON_THICK).toNumber());
-        dc.setColor(LIGHT_EDGE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(mWidth / 2, mHeight / 2, px(BUTTON_OUT), Graphics.ARC_COUNTER_CLOCKWISE, at - BUTTON_HALF, at + BUTTON_HALF);
         dc.setPenWidth(1);
         dc.setAntiAlias(false);
@@ -831,9 +868,41 @@ class Screens extends Overlay {
         dc.drawText(x, y + px(BUTTON_LINE) / 2, mBody, does, side);
     }
 
+    // The zones of TernView.hold, so what a finger does is written where it does it.
     private function touches(dc as Graphics.Dc) as Void {
+        var side = mWidth * SIDE_PART;
+        var bend = mHeight * BEND_PART;
+        var low = mHeight * LOW_PART;
+        for (var i = 0; i < 2; i++) {
+            var x = i * (mWidth - side);
+            area(dc, x, 0.0, side, bend, WALKS_AND_TURNS);
+            area(dc, x, bend, side, low - bend, TURNS);
+            area(dc, x, low, side, mHeight - low, SIDESTEPS);
+            var way = i * 2 - 1;
+            zoned(dc, way * AREA_BEND_OUT, 95, "Walk +");
+            zoned(dc, way * AREA_BEND_OUT, 124, "turn");
+            zoned(dc, way * AREA_TURN_OUT, 258, "Turn");
+            zoned(dc, way * AREA_SIDE_OUT, 383, "Side");
+            zoned(dc, way * AREA_STEP_OUT, 409, "step");
+        }
+        area(dc, side, 0.0, mWidth - 2 * side, low, WALKS);
+        area(dc, side, low, mWidth - 2 * side, mHeight - low, STEPS_BACK);
         heading(dc, HEADING_AT, "Touch");
-        for (var i = 0; i < TOUCHES.size(); i++) { action(dc, TOUCHES_FROM + TOUCHES_APART * i, TOUCHES[i][0], TOUCHES[i][1]); }
+        line(dc, 78, mBody, "and hold", LIT);
+        zoned(dc, 0, 185, "Walk");
+        line(dc, 285, mStrong, "Swipe up:", WHITE);
+        line(dc, 314, mBody, "next drum", LIT);
+        zoned(dc, 0, 387, "Back");
+    }
+
+    private function area(dc as Graphics.Dc, x as Numeric, y as Numeric, wide as Numeric, high as Numeric, colour as Number) as Void {
+        dc.setFill(AREA_SOLID | colour);
+        dc.fillRectangle(x + AREA_GAP, y + AREA_GAP, wide - 2 * AREA_GAP, high - 2 * AREA_GAP);
+    }
+
+    private function zoned(dc as Graphics.Dc, aside as Number, down as Number, say as String) as Void {
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(mWidth / 2 + px(aside), px(down), mStrong, say, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Its number in a disc, or its first letter if it has none, and its name.

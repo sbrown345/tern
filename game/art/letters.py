@@ -1,6 +1,6 @@
 """Tern's letters, icons and name, and the pictures behind its menus. All of it is as the Juice design has it. The type is Orbitron for headings and figures and Roboto Mono for all else, both under the SIL Open Font License in `fonts`.
 
-uv run --with pillow --with numpy game/art/letters.py
+uv run --with pillow --with numpy --with segno game/art/letters.py
 """
 import math
 import string
@@ -15,7 +15,7 @@ TEXT = string.ascii_letters + string.digits + ".,:!?'-+/%()"
 FONTS = {
     "Body": ("RobotoMono", 400, 24, 29, -0.5, TEXT),
     "Strong": ("RobotoMono", 700, 24, 29, 0, TEXT),
-    "Row": ("RobotoMono", 700, 26, 30, 0, "".join(sorted(set("PlayLoadLevelsControlsDemodone")))),
+    "Row": ("RobotoMono", 700, 26, 30, 0, "".join(sorted(set("PlayLoadLevelsControlsAboutDemodone")))),
     "Plate": ("Orbitron", 400, 24, 26, 3, string.ascii_uppercase + string.digits + "'"),
     "Head": ("Orbitron", 400, 28, 35, 0, TEXT),
     "Big": ("Orbitron", 400, 34, 39, 1.5, "".join(sorted(set("No pulse.Good night.End of the line.") - {" "}))),
@@ -37,9 +37,13 @@ ICONS = {
     "m": [("line", 11, 5, 6, 9, 3, 9, 3, 15, 6, 15, 11, 19, 11, 5), ("line", 16, 9, 22, 15), ("line", 22, 9, 16, 15)],
     "o": [("ring", 12, 12, 9), ("fill", 10, 8, 16, 12, 10, 16)],
     "q": [("ring", 12, 12, 9), ("arc", 12, 9.5, 2.8, 180, 450), ("line", 12, 12.3, 12, 13.8), ("dot", 12, 16.8, 1.1)],
+    "i": [("ring", 12, 12, 9), ("dot", 12, 8, 1.2), ("line", 12, 11.5, 12, 16.5)],
     "h": [("ring", 12, 12, 7), ("dot", 12, 12, 2.5)],
     "t": [("fill", 8, 5, 19, 12, 8, 19)],
 }
+# The repositories that About links to, each as a code for a phone, with so many pixels to a square.
+CODES = {"tern": "https://github.com/sbrown345/tern", "monkeyjump": "https://github.com/sbrown345/monkeyjump"}
+CODE_SQUARE = 5
 WIDE = 466
 # Half as wide, as it is shown while the graphics pool also holds a level. The watch smooths it.
 HALVES = ("lost",)
@@ -166,6 +170,9 @@ def washed(name, path):
 
 
 def main(resources):
+    # Only here, as other scripts take their letters from this one.
+    import segno
+
     folder = resources / "fonts"
     folder.mkdir(parents=True, exist_ok=True)
     for name in FONTS:
@@ -173,6 +180,8 @@ def main(resources):
     icons(folder)
     (folder / "fonts.xml").write_text("<fonts>\n" + "".join(f'    <font id="{name}" filename="{name.lower()}.fnt" antialias="true"/>\n' for name in [*FONTS, "Icons"]) + "</fonts>\n")
     logo(resources / "kit" / "logo.png")
+    for name, link in CODES.items():
+        segno.make(link, version=3, error="m", micro=False).save(str(resources / "kit" / f"code-{name}.png"), scale=CODE_SQUARE, border=4)
     for name in WASHES:
         washed(name, resources / "kit" / f"{name}.png")
 

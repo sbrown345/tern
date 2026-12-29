@@ -18,6 +18,7 @@ const SCREENS: Record<string, string> = {
   "title-saves": `${SAVED}; relaunch; wait 1500ms`,
   buttons: "wait 2s; press down; press down; press start; wait 400ms",
   touches: "wait 2s; press down; press down; press start; press down; wait 400ms",
+  about: "wait 2s; press down; press down; press down; press down; press start; wait 400ms",
   "pause-buttons": `${PAUSED}; press up; press up; press up; press up; press start; wait 400ms`,
   levels: "wait 2s; press down; press start; wait 400ms",
   "levels-middle": "wait 2s; press down; press start; wait 200ms; press down; press down; press down; press down; press down; press down; wait 400ms",

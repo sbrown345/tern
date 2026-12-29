@@ -20,7 +20,8 @@ COLOURS = {
     "Text": {"WHITE": "What is picked, and the bird", "LIT": "Headings and rows", "QUIET": "Second lines, counts and arrows", "FADED": "Levels that are not picked"},
     "Ground": {"GROUND": "Loading, and behind a picture", "SCRIM": "Over the game while a menu is open", "PANEL_GROUND": "Inside a sign", "PANEL": "A sign's edge and words"},
     "Pill and discs": {"SLATE": "The pill behind the picked row", "DISC": "A level's number", "DISC_PICKED": "The picked level's number"},
-    "Green, for where you are and the way out": {"LIGHT_EDGE": "The current level, you and the exit on the map, a lit loading light, the watch's buttons in Controls", "LIGHT": "Fill under that green", "LIGHT_OUT": "A loading light that is off", "LIGHT_OUT_EDGE": "Its edge"},
+    "Green, for where you are and the way out": {"LIGHT_EDGE": "The current level, you and the exit on the map, a lit loading light", "LIGHT": "Fill under that green", "LIGHT_OUT": "A loading light that is off", "LIGHT_OUT_EDGE": "Its edge"},
+    "In Controls, one for each thing a button or a finger does": {"WALKS": "Walk", "TURNS": "Turn", "WALKS_AND_TURNS": "Both at once", "SIDESTEPS": "Sidestep", "STEPS_BACK": "Step back", "FIRES": "Fire or use", "PAUSES": "Pause"},
     "In play only": {"GREEN": "A sleeper who is safe", "AMBER": "A sleeper who is not safe yet, and the Keeper's words"},
 }
 MAP = {"CHART_FLOOR": "Floor", "CHART_DOOR": "Door", "CHART_CRATE": "Crate", "CHART_WATER": "Water", "CHART_PIT": "Pit", "CHART_EXIT": "Exit"}
@@ -35,7 +36,7 @@ TYPE = {
     "Big": ("End screens", "End of the line."),
     "Figures": ("Health and loads", "100 24"),
 }
-ICON_NAMES = {"p": "Play", "l": "Load", "v": "Levels", "q": "Controls", "s": "Sound on", "m": "Sound off", "o": "Demo, and a level's name", "h": "You are here", "t": "Picked level"}
+ICON_NAMES = {"p": "Play", "l": "Load", "v": "Levels", "q": "Controls", "i": "About", "s": "Sound on", "m": "Sound off", "o": "Demo, and a level's name", "h": "You are here", "t": "Picked level"}
 SCREENS = {"title": "Pill", "levels-other": "Levels", "map": "Map", "sign": "Sign", "saves-delete": "Card", "loading": "Loading lights"}
 
 
@@ -59,7 +60,7 @@ def page():
     for group, names in COLOURS.items():
         lines.append(f"| **{group}** | | |")
         lines += [f"| `{name}` | `{''.join(colour(name)[:1])}`{colour(name)[1]} | {use} |" for name, use in names.items()]
-    lines += ["", "In menus, use green only to say where you are or where to go. The pill is never green.", "", "On the map:", "", "| | Fill | Edge |", "| --- | --- | --- |"]
+    lines += ["", "In menus, use green only to say where you are or where to go. In Controls it is walking. The pill is never green.", "", "On the map:", "", "| | Fill | Edge |", "| --- | --- | --- |"]
     lines += [f"| {use} | `{pair(name)[0]}` | `{pair(name)[1]}` |" for name, use in MAP.items()]
     lines += ["", "## Type", "", "| | Face | Weight | Size | Used for |", "| --- | --- | --- | --- | --- |"]
     lines += [f"| {name} | {FACES[family]} | {weight} | {size} | {TYPE[name][0]} |" for name, (family, weight, size, *_) in FONTS.items()]
@@ -97,7 +98,7 @@ body{{margin:0;padding:34px 40px;width:1520px;background:#101517;color:#aeb8bc;f
 .g{{display:grid;grid-template-columns:900px 560px;gap:60px}}.s,.i{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-size:12px}}.s i{{display:block;height:40px;border-radius:8px;border:2px solid;margin-bottom:6px}}.s b{{display:block;color:#eee;font-size:14px}}
 .t{{margin-bottom:12px;font-size:12px}}.t p{{margin:0 0 3px;color:#eee}}.i img{{display:block;margin-bottom:5px}}.v{{display:flex;gap:16px;margin-top:30px}}figure{{margin:0;text-align:center}}figure img{{display:block;width:238px;border-radius:50%;margin-bottom:8px}}</style>
 <div class=g><div><h2>Colours</h2>{colours}</div><div><h2>Type</h2>{type_}<h2 style="margin-top:26px">Icons</h2><div class=i>{icons}</div></div></div><div class=v>{shown}</div>""")
-    subprocess.run(["chromium", "--headless=new", "--mute-audio", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={folder}/browser", "--window-size=1600,1400",
+    subprocess.run(["chromium", "--headless=new", "--mute-audio", "--hide-scrollbars", "--allow-file-access-from-files", f"--user-data-dir={folder}/browser", "--window-size=1600,1590",
                     f"--screenshot={folder}/page.png", f"file://{folder}/page.html"], check=True, capture_output=True)
     Image.open(folder / "page.png").convert("RGB").quantize(256).save(DOCS / "tern-design.png", optimize=True)
 

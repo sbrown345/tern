@@ -14,6 +14,8 @@
     <bitmap id="Glare" filename="kit/glare.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Wren" filename="kit/wren.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Frost" filename="kit/frost.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="CodeTern" filename="kit/code-tern.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="CodeMonkeyjump" filename="kit/code-monkeyjump.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Logo" filename="kit/logo.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Front" filename="kit/front.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Levels" filename="kit/levels.png" dithering="none" automaticPalette="false" packingFormat="png"/>

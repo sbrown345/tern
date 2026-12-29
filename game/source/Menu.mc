@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP, ROW_FILM, ROW_WINDOW, ROW_SHIP, ROW_CONTROLS }
+enum { ROW_PLAY, ROW_GO_ON, ROW_LEVELS, ROW_AGAIN, ROW_SOUND, ROW_TITLE, ROW_SAVE, ROW_LOAD, ROW_DEBUG, ROW_TIMES, ROW_SAFE, ROW_FILL, ROW_NEXT, ROW_DEMO, ROW_MAP, ROW_FILM, ROW_WINDOW, ROW_SHIP, ROW_CONTROLS, ROW_ABOUT }
 (:debug)
 const DEBUGS = true;
 (:release)
@@ -14,6 +14,7 @@ const TITLE_ROWS_FULL = 5;
 // Of the screen: from one row to the next, and the middle of all of them.
 const TITLE_ROW = 56 / 466.0;
 const FULL_TITLE_ROW = 48 / 466.0;
+const CROWDED_TITLE_ROW = 43 / 466.0;
 const LEVEL_ROW = 54 / 466.0;
 const PAUSE_ROW = 47 / 466.0;
 const FULL_PAUSE_ROW = 43 / 466.0;
@@ -37,16 +38,18 @@ class Menu {
     var chart as Chart?;
     // Which page of the controls it shows, from 1, or 0.
     var page as Number = 0;
+    var about as Boolean = false;
     private var mSaved as Number = 0;
     private var mRows as Array<Number> = [ROW_PLAY, ROW_LEVELS] as Array<Number>;
 
     function open(paused as Boolean, saved as Boolean) as Void {
-        mRows = (paused ? [ROW_GO_ON, ROW_MAP, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_CONTROLS, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS, ROW_CONTROLS, ROW_DEMO]) as Array<Number>;
+        mRows = (paused ? [ROW_GO_ON, ROW_MAP, ROW_SAVE, ROW_LEVELS, ROW_AGAIN, ROW_CONTROLS, ROW_SOUND, ROW_TITLE] : [ROW_PLAY, ROW_LEVELS, ROW_CONTROLS, ROW_DEMO, ROW_ABOUT]) as Array<Number>;
         if (saved) { offerLoad(); }
         if (DEBUGS) { mRows.addAll([paused ? ROW_DEBUG : ROW_SHIP] as Array<Number>); }
         lists = false;
         debugs = false;
         page = 0;
+        about = false;
         chart = null;
         saves = false;
         asks = false;
@@ -76,7 +79,7 @@ class Menu {
 
     // Whether something other than rows fills the screen.
     function covers() as Boolean {
-        return saves || chart != null || page > 0;
+        return saves || chart != null || page > 0 || about;
     }
 
     function offerLoad() as Void {
@@ -91,9 +94,10 @@ class Menu {
     }
 
     function close() as Void {
-        pick = mRows.indexOf(chart != null ? ROW_MAP : page > 0 ? ROW_CONTROLS : saves ? ROW_LOAD : ROW_LEVELS);
+        pick = mRows.indexOf(chart != null ? ROW_MAP : page > 0 ? ROW_CONTROLS : about ? ROW_ABOUT : saves ? ROW_LOAD : ROW_LEVELS);
         chart = null;
         page = 0;
+        about = false;
         lists = false;
         saves = false;
         asks = false;
@@ -116,7 +120,7 @@ class Menu {
     }
 
     function move(by as Number) as Void {
-        if (chart != null) { return; }
+        if (chart != null || about) { return; }
         if (page > 0) {
             page = (page - 1 + by + CONTROL_PAGES) % CONTROL_PAGES + 1;
             return;
@@ -134,7 +138,7 @@ class Menu {
     }
 
     function high(onTitle as Boolean) as Float {
-        return lists ? LEVEL_ROW : onTitle ? (shown() < TITLE_ROWS_FULL ? TITLE_ROW : FULL_TITLE_ROW) : shown() < ROWS_SHOWN ? PAUSE_ROW : FULL_PAUSE_ROW;
+        return lists ? LEVEL_ROW : onTitle ? (shown() < TITLE_ROWS_FULL ? TITLE_ROW : shown() == TITLE_ROWS_FULL ? FULL_TITLE_ROW : CROWDED_TITLE_ROW) : shown() < ROWS_SHOWN ? PAUSE_ROW : FULL_PAUSE_ROW;
     }
 
     function down(onTitle as Boolean) as Float {
@@ -143,7 +147,7 @@ class Menu {
 
     function icon(row as Number) as String {
         var what = mRows[row];
-        return what == ROW_PLAY ? "p" : what == ROW_LOAD ? "l" : what == ROW_LEVELS ? "v" : what == ROW_CONTROLS ? "q" : "o";
+        return what == ROW_PLAY ? "p" : what == ROW_LOAD ? "l" : what == ROW_LEVELS ? "v" : what == ROW_CONTROLS ? "q" : what == ROW_ABOUT ? "i" : "o";
     }
 
     function label(row as Number, view as TernView) as String {
@@ -156,6 +160,7 @@ class Menu {
         if (what == ROW_MAP) { return "Map"; }
         if (what == ROW_FILM) { return "Ending"; }
         if (what == ROW_CONTROLS) { return "Controls"; }
+        if (what == ROW_ABOUT) { return "About"; }
         if (what == ROW_WINDOW) { return "Pane demo"; }
         if (what == ROW_SHIP) { return "Pane modes"; }
         if (what == ROW_DEMO) { return DEBUGS && view.flown ? "Demo done" : "Demo"; }

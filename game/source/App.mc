@@ -440,7 +440,7 @@ class TernView extends Stage {
             browse();
             return;
         }
-        if (menu.chart != null) {
+        if (menu.chart != null || menu.about) {
             unlist();
             return;
         }
@@ -469,6 +469,9 @@ class TernView extends Stage {
             listen();
         } else if (row == ROW_CONTROLS) {
             menu.explain();
+            listen();
+        } else if (row == ROW_ABOUT) {
+            menu.about = true;
             listen();
         } else if (row == ROW_DEBUG) {
             menu.debug();
