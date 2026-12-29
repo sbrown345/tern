@@ -1,9 +1,0 @@
-{
-  "title": "Tinker",
-  "about": "Tech demo: a hundred little apps written in JavaScript. Press **Code** to try them, change one or write your own, and run it on the watch.",
-  "accent": "#4d9fff",
-  "companion": "companion/index.ts",
-  "webmcp": true,
-  "tilt": true,
-  "controls": { "up": "Previous", "down": "Next", "start": "Open", "hold up": "Menu", "back": "Back", "touch": "Tap an app to open it" }
-}

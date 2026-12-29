@@ -1,4 +1,0 @@
-<drawables>
-    <bitmap id="Sprites" filename="sprites.png" dithering="none"/>
-    <bitmap id="LauncherIcon" filename="icon.png"/>
-</drawables>

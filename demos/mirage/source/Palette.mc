@@ -1,2 +1,0 @@
-const CW_SEA_COLOR = 0x1F689A;
-const ASTRO_SEA_COLOR = 0x607992;
