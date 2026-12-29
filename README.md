@@ -104,6 +104,8 @@ bun install --frozen-lockfile
 mj build demos/tern --release
 ```
 
+The build needs a lot of memory. If Java runs out, put `JAVA_TOOL_OPTIONS=-Xmx16g` in front of the last command.
+
 Plug the watch in and copy the game over. The watch installs it when you unplug it.
 
 ```sh
@@ -121,5 +123,7 @@ The app is 83 MB, mostly pictures and sound. Playing each level through in the s
 ## What else is in here
 
 Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it is built and tested with. monkeyjump runs Garmin watch apps on a computer without a watch, draws what they would show, and predicts how long each frame would take. This repository uses the installed `monkeyjump` package and no longer carries a copy of monkeyjump or its other demos. The game is in [`demos/tern`](demos/tern) and its 3D engine is in [`demos/kitbash`](demos/kitbash).
+
+The code is under the [MIT licence](LICENSE). The voices, sounds, fonts and some of the pictures have terms of their own, which [CREDITS.md](CREDITS.md) lists.
 
 Tern is not affiliated with Garmin.

@@ -1,8 +1,6 @@
-# MJ Tern
+# Tern
 
-> **Playable demo, mostly in plain grey.** **Purpose:** Find out whether [MJ Kitbash](../kitbash)'s engine can tell a story. **Goal:** 10 fps or more in play, and a new player who always knows where to go without being told.
-
-You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. Twelve levels are here so far, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram, The Loop, the Star Deck, The Breach, Outside, the Cold Store, the Coolant Hall and the Reactor, and a workshop to try the gun in. The title, the gun, the flyers, the heavy, The Drain, the Star Deck and the station from outside are finished. The mechanic is finished too. The other walls and things are simple stand-ins.
+You are the mechanic of Tern, a small space station. The lights go out, the crew sleep on, and the machines that look after the place no longer listen. [PLAN.md](PLAN.md) has the whole story and every level, with spoilers. There are twelve levels, for the fēnix 9 Pro 51 mm: Blackout Stores, the Garden, The Drain, Waterworks, The Tram, The Loop, the Star Deck, The Breach, Outside, the Cold Store, the Coolant Hall and the Reactor, and a workshop to try the gun in.
 
 | Control | What it does |
 | --- | --- |

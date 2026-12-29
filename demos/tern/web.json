@@ -1,12 +1,12 @@
 {
-  "title": "MJ Tern",
-  "about": "Playable demo: a first-person game on a space station that has gone dark, told in short scenes. Sound starts off: tap the crossed-out speaker on the title to turn it on.",
+  "title": "Tern",
+  "about": "A first-person game on a space station that has gone dark, told in short scenes. Sound starts off: tap the crossed-out speaker on the title to turn it on.",
   "controls": {
     "up": "Walk, or stop",
     "down": "Step back, or stop",
     "start": "Fire, press what is in front of you, skip a scene, or pick from the menu",
     "back": "Skip a scene, or open and close the menu",
-    "swipe up": "Change to charges and back",
+    "swipe up": "Turn the gun to its next drum, or take the visor off",
     "touch": "In the menu, tap a row, or use UP and DOWN. In play, hold a side to turn, the middle to walk, a bottom corner to strafe. Hold W or S to walk or step back, and A or D to strafe. The up and down arrows keep walking until pressed again"
   },
   "keys": { "e": "swipe up", "w": "top", "s": "50% 88%", "a": "18% 80%", "d": "82% 80%" },
