@@ -25,7 +25,7 @@ P@..P......b.P.hrP
 PPPPPPPPWPWPPPPPPP
 """,
     lamps=[(2, 1, "amber"), (2, 9, "blue"), (6, 2, "amber"), (11, 5, "amber"), (15, 2, "amber"), (15, 8, "blue"), (9, 9, "green"), (6, 9, "amber"), (12, 9, "amber")],
-    props={"3": ["air1", "panel"]},
+    props={"3": ["air1", "air0"]},
     hull={(9, 11): "3"},
     looks={(7, 9): 180, (10, 9): 180, (6, 7): 180, (12, 7): 180, (8, 2): 270, (11, 1): 270},
     groups={(7, 9): "guards", (10, 9): "guards", (6, 7): "wings", (12, 7): "wings", (7, 7): "late", (9, 7): "late", (10, 7): "late", (2, 7): "menders", (8, 2): "menders", (11, 1): "scout"},
