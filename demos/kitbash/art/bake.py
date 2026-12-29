@@ -1350,7 +1350,7 @@ def check(name, spots):
     early, late = reached(start, True), reached(start, False)
     assert all(q in early for c, q in spots if c == "k"), f"{name}: the key is behind its own door"
     assert all(q in late for c, q in spots), f"{name}: something can't be reached: {[(c, q) for c, q in spots if q not in late]}"
-    assert LEVEL.get("scripted_end") or all("X" in [at(*q) for q in reached(spot, False)] for spot in late), f"{name}: there is no way out of somewhere"
+    assert LEVEL.get("scripted_end") or "X" in LEVEL.get("apart", "") or all("X" in [at(*q) for q in reached(spot, False)] for spot in late), f"{name}: there is no way out of somewhere"
     assert not any(c == "X" and q in early for c, q in spots) or not any(c == "R" for c, _ in spots), f"{name}: the way out needs no key"
 
 

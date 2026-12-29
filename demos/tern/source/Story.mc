@@ -945,6 +945,7 @@ class Story extends Script {
             hint = mScreens[one as Number][1];
             wordsFor = a[at + 2] as Number;
             wordsMs = 0;
+            if (words.equals(world.says)) { world.saysFor = 0; }
         } else if (what == DO_WAKE) {
             for (var i = 0; i < world.monsters.size(); i++) {
                 if (world.monsters[i].group == one) { world.monsters[i].awake = true; }

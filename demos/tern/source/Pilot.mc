@@ -8,6 +8,7 @@ const PILOT_PATIENCE_MS = 45000;
 const PILOT_NEAR = 0.18;
 const PILOT_FACED = 0.03;
 const PILOT_STEERS = 3;
+const PILOT_LEAP_SQUARES = 1;
 const PILOT_WALKS_WITHIN = 0.5;
 const PILOT_AIMED = 0.12;
 const PILOT_TAPS_AFTER_MS = 500;
@@ -49,6 +50,7 @@ class Pilot {
     private var mStops as Boolean = false;
     private var mDrum as Number = -1;
     private var mTaps as Number = 0;
+    private var mStoodAt as Array<Float>?;
 
     function initialize(view as TernView) {
         mView = view;
@@ -168,6 +170,7 @@ class Pilot {
         mFor = 0;
         mTaps = 0;
         mDrum = -1;
+        mStoodAt = null;
         mMoves++;
         mWords = [] as Array<String>;
         var end = mRoute.find(";");
@@ -340,6 +343,7 @@ class Pilot {
         }
         if (what.equals("wait")) { return mFor >= number(1); }
         if (what.equals("face")) { return toward(w, Math.toRadians(number(1)).toFloat(), 0.0) < PILOT_FACED; }
+        if (what.equals("through")) { return walksThroughLink(w); }
         if (what.equals("fight")) {
             if (mWords.size() == 1) { return !fights(w, thinks); }
             if (holds(w)) { return true; }
@@ -369,6 +373,14 @@ class Pilot {
         if (what.equals("down")) { mView.swipeDown(); }
         if (what.equals("skip")) { mView.skip(); }
         return true;
+    }
+
+    private function walksThroughLink(w as World) as Boolean {
+        var was = mStoodAt;
+        mStoodAt = [w.x, w.y] as Array<Float>;
+        if (was != null && (w.x - was[0]).abs() + (w.y - was[1]).abs() > PILOT_LEAP_SQUARES) { return true; }
+        toward(w, Math.toRadians(number(1)).toFloat(), 1.0);
+        return false;
     }
 
     private function holds(w as World) as Boolean {

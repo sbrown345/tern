@@ -771,7 +771,8 @@ class Stage extends WatchUi.View {
 
     // What a camera sees of all that never moves: `at` is x, y, how much higher than the player's its eye is, its heading and its tip. Only the `height` rows in the middle of the view are drawn. For a level without a gallery.
     protected function still(w as World, at as Array<Float>, width as Number, height as Number) as Graphics.BufferedBitmap {
-        var seen = $.buffer({:width => width, :height => height, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
+        // A tape only asks how large it is, and a save has one for each screen in sight at once.
+        var seen = tape == null ? $.buffer({:width => width, :height => height, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL}) : $.buffer({:width => width, :height => height, :palette => [Graphics.COLOR_BLACK, Graphics.COLOR_WHITE] as Array<Graphics.ColorType>});
         var script = w.script as Script;
         var was = [w.x, w.y, w.z, w.heading, script.tip] as Array<Float>;
         var those = [w.monsters, w.barrels, w.items, w.shots, w.flying, w.blasts, w.puffs] as Array;

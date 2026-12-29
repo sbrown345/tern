@@ -132,6 +132,7 @@ Tension is out of 10. It goes up and down on purpose: a quiet place makes the ne
 - **Why it's there:** crew rooms on turning rings, so that the station can move them. The Keeper turns them to send you back.
 - **How it goes:** lamps flicker, consoles blink. You walk straight on and arrive where you began. Each time round, one thing is different: a chair, a screen, a lamp. The only way out is to turn back on purpose.
 - **Moment:** you step out into the **watch room**, eight walls of screens. They show every hole you made, and a machine at each, mending it. One screen shows you from behind, now.
+- **The way across:** a row of tables cuts the watch room in two. You see and shoot over it, but can't climb it. The linker lies where you come in, and a sign says what it does: link a wall on the far side to one on yours, and walk through.
 - **Clue:** TWELVE LEFT. You think it means victims. It means who it is still looking after.
 - **Sends you on:** you take the helmet. One screen shows the way to the sleepers: across the Star Deck.
 
@@ -238,7 +239,7 @@ A trick for speed goes in where a place needs it.
 4. **Garden. Playable,** with the visor and the ship far off.
 5. **Star Deck. Playable,** with the ship close.
 6. **Test rooms** for the mirror floor and the changing rooms.
-7. **The Loop. Playable,** with its cameras. The linker drum lies in the watch room.
+7. **The Loop. Playable,** with its cameras. The linker drum lies where you come into the watch room, and is the only way across it.
 8. **The Breach. Playable,** with its holes and the hull's end.
 9. **Coolant Hall. Playable.**
 10. **Reactor. Playable.**

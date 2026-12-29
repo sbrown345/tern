@@ -14,24 +14,33 @@ face 270
 fight
 wait 1500
 to 1.5 3.5
-to 1.5 6.6
+to 1.5 6.2
 wait 500
+to 2.5 7.1
+wait 4500
 to 6.3 7.5
 face 90
-wait 1500
+wait 1200
 press
 wait 1500
-to 5.4 9
+to 4.4 6.5
+face 0
+wait 500
+press
+wait 900
+face 90
 wait 300
+press
+wait 1500
+through 90
+to 4.5 11.5
+wait 8000
 swipe
-to 5.6 11.5
 to 6.3 11.5
 face 90
 wait 1200
 press
 wait 1500
-to 3.5 11.2
-wait 6000
 to 5.8 9.5
 to 8.5 9.5
 fight
