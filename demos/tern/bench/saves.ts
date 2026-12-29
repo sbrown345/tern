@@ -1,8 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { render, resolvePath } from "../../../src/sim/debug.ts";
-import type { Session } from "../../../src/session.ts";
-import { MDict, MDouble, MFloat, MObj, type Value } from "../../../src/vm/values.ts";
+import { MDict, MDouble, MFloat, MObj, render, resolvePath, type Session, type Value } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 import { Player, routeOf } from "./route.ts";

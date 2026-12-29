@@ -1,5 +1,4 @@
-import { setPath, resolvePath } from "../../../src/sim/debug.ts";
-import { MFloat } from "../../../src/vm/values.ts";
+import { MFloat, resolvePath, setPath } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/walk.ts OLD.prg NEW.prg [levels, such as 0,1,2] [frames]

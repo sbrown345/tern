@@ -1,6 +1,6 @@
 // Frame times with the camera held in the middle of every square at 12 headings, doors open: unlit, then lit by a shot, a fireball, both and a Warden's, a rocket in flight, or its explosion.
 // bun demos/kitbash/held.ts <prg> [levels, such as 0,1] [lights, such as none,rocket]
-import { resolvePath } from "../../src/sim/debug.ts";
+import { resolvePath } from "monkeyjump";
 import { begin, play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", lights, job] = process.argv.slice(2);

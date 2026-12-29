@@ -118,7 +118,7 @@ After the hall a debug build lists plain rooms that each try one new thing. They
 The **Kitbash** tab in DevTools has a live map of the level: the walls drawn in this frame in their order, their slices, the lights and what they reach, where a rocket will burst and how far that hurts, and the way each monster means to go. Beside it, the wall in the middle of the view is taken apart into its 21 slants and its light pictures, with those in use marked.
 
 ```sh
-bun src/cli.ts web demos/kitbash out/kitbash.html --build --debug
+mj web demos/kitbash out/kitbash.html --build --debug
 ```
 
 ## Speed
@@ -160,7 +160,7 @@ In a room of Intake, the floor and ceiling take about 17 ms of each frame. In th
 ## Build
 
 ```sh
-bun src/cli.ts build demos/kitbash --release
+mj build demos/kitbash --release
 ```
 
 To check it, have the bot play each level, then the whole game:
@@ -177,7 +177,7 @@ bun demos/kitbash/through.ts demos/kitbash/bin/release/Kitbash.prg
 `depth.ts` takes the debug build and compares what each pixel shows with what is really nearest there, from every square at 16 headings, with things placed about and doors half open. It fails if more than 0.05% of the pixels it samples are wrong, and saves the worst views. The five levels take two to six minutes:
 
 ```sh
-bun src/cli.ts build demos/kitbash
+mj build demos/kitbash
 bun demos/kitbash/depth.ts demos/kitbash/bin/Kitbash.prg 0,1,2,3,4 out/depth
 ```
 

@@ -1,4 +1,4 @@
-import { resolvePath } from "../../../src/sim/debug.ts";
+import { resolvePath } from "monkeyjump";
 import { begin, play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/deaf.ts Tern.prg   fails if START, UP, DOWN, a tap or a swipe does anything before the title has shown for half a second, however it came up, or if one does nothing later, or if BACK, play or the pause menu waits too

@@ -1,5 +1,4 @@
-import { resolvePath } from "../../../src/sim/debug.ts";
-import type { Canvas } from "../../../src/sim/raster.ts";
+import { resolvePath, type Canvas } from "monkeyjump";
 import { begin, play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/film.ts Tern.prg   the film at the end, started from a debug build's pause menu: how long its frames take, and that no picture is late, that it leaves room in the graphics pool, and that it plays to its end when the watch refuses it memory

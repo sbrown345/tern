@@ -1,6 +1,4 @@
-import { codeRows } from "../../../src/sim/prof.ts";
-import { resolvePath } from "../../../src/sim/debug.ts";
-import type { Simulator } from "../../../src/sim/sim.ts";
+import { codeRows, resolvePath, type Simulator } from "monkeyjump";
 
 const ONCE_AND_KEPT: Record<string, string[]> = {
   "hole cut": ["Hole.cut", "Hole.place"],

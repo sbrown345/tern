@@ -1,6 +1,6 @@
 // The bot plays every level four times, each with chance and the start's heading its own. Prints how each ended and the frame times, and fails if a level can't be finished.
 // bun demos/kitbash/play.ts <prg>
-import { resolvePath, setPath } from "../../src/sim/debug.ts";
+import { resolvePath, setPath } from "monkeyjump";
 import { play } from "./state.ts";
 
 const [prg, only] = process.argv.slice(2);

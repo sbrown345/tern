@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { resolvePath, setPath } from "../../../src/sim/debug.ts";
+import { resolvePath, setPath } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 import { LEVELS, WORKSHOP } from "./levels.ts";
 import { Player, routeOf } from "./route.ts";

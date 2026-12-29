@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { encodeWav } from "../../../src/sim/sound.ts";
+import { encodeWav } from "monkeyjump";
 
 // bun demos/tern/art/sounds.ts
 // Gets Tern's sounds ready for the watch: ../audio/takes, which ../audio/sounds.json and ../audio/layers.json say how to ask for again, into ../resources/audio and ../source/Heard.mc.

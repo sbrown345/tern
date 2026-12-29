@@ -14,5 +14,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "test", "tools", ".claude/skills", "demos/vitrine/*.ts", "demos/tinker"]
+  "include": ["demos/tern", "demos/kitbash"],
+  "exclude": ["demos/tern/voice"]
 }

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { resolvePath, setPath } from "../../../src/sim/debug.ts";
-import { valueToJson } from "../../../src/sim/sim.ts";
+import { resolvePath, setPath, valueToJson } from "monkeyjump";
 import { begin, play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 

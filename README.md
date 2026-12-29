@@ -35,31 +35,42 @@ The [notes on the game](demos/tern/README.md) have the rest of the controls and 
 
 ## Getting it running
 
-Tern isn't in Garmin's store, so you have to build it. It only runs on the fēnix 9 Pro 51 mm. You need [Bun](https://bun.sh/), Java 21 and Garmin's [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/), with the files for that watch downloaded in the SDK Manager.
+Tern isn't in Garmin's store, so you have to build it. It only runs on the fēnix 9 Pro 51 mm. You need [Bun](https://bun.sh/), Java 21, Garmin's [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with the files for that watch downloaded in the SDK Manager, and [monkeyjump](https://github.com/sbrown345/monkeyjump) (`mj`) installed and linked.
+
+Install and link `mj` first so Tern's `bun install` resolves the `monkeyjump` package:
+
+```sh
+git clone https://github.com/sbrown345/monkeyjump.git ~/.monkeyjump/repo
+cd ~/.monkeyjump/repo
+bun install --frozen-lockfile
+bun link
+```
+
+Then clone Tern, install its dependencies, and build:
 
 ```sh
 git clone https://github.com/sbrown345/tern.git
 cd tern
 bun install --frozen-lockfile
-bun src/cli.ts build demos/tern --release
+mj build demos/tern --release
 ```
 
 Plug the watch in and copy the game over. The watch installs it when you unplug it.
 
 ```sh
-bun src/cli.ts device push demos/tern/bin/release/Tern.prg
+mj device push demos/tern/bin/release/Tern.prg
 ```
 
 To play in a browser instead, make a page from the same build and open `out/tern.html`:
 
 ```sh
-bun src/cli.ts web demos/tern/bin/release/Tern.prg out/tern.html --page demos/tern/web.json
+mj web demos/tern/bin/release/Tern.prg out/tern.html --page demos/tern/web.json
 ```
 
 The app is 83 MB, mostly pictures and sound. Playing each level through in the simulator gives averages of about 10 to 16 frames a second, depending on the level. That is the simulator's prediction of the watch's speed.
 
 ## What else is in here
 
-Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it's built and tested with. This repository still holds a copy of monkeyjump and its other demos. The game is in [`demos/tern`](demos/tern) and its 3D engine is in [`demos/kitbash`](demos/kitbash).
+Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it is built and tested with. This repository uses the installed `monkeyjump` package and no longer carries a copy of monkeyjump or its other demos. The game is in [`demos/tern`](demos/tern) and its 3D engine is in [`demos/kitbash`](demos/kitbash).
 
 Tern is not affiliated with Garmin.

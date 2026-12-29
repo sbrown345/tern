@@ -9,7 +9,7 @@ Which tricks from console games made it into Tern, which didn't, and the proof f
 ## Baseline
 
 ```sh
-bun src/cli.ts build demos/tern --release --out out/base.prg
+mj build demos/tern --release --out out/base.prg
 bun demos/tern/bench/run.ts out/base.prg out/base
 ```
 
@@ -79,10 +79,10 @@ Stepping sideways right after a link could put the player inside the wall beside
 ## Run it again
 
 ```sh
-bun src/cli.ts build demos/tern --release --out out/new.prg
+mj build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/base
 bun demos/tern/bench/walk.ts out/base.prg out/new.prg 0,1,2,3 900
-bun src/cli.ts build demos/tern --out demos/tern/bin/Tern.prg
+mj build demos/tern --out demos/tern/bin/Tern.prg
 bun demos/tern/bench/links.ts demos/tern/bin/Tern.prg 3
 ```
 

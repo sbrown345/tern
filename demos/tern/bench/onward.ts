@@ -1,4 +1,4 @@
-import { resolvePath } from "../../../src/sim/debug.ts";
+import { resolvePath } from "monkeyjump";
 import { begin, play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 

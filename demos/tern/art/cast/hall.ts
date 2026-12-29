@@ -1,6 +1,6 @@
 // Photographs of the coolant hall all the way round, without the metal, for mirror_sheets.py: bun demos/tern/art/cast/hall.ts tern.prg
+import { setPath } from "monkeyjump";
 import { begin, play } from "../../../kitbash/state.ts";
-import { setPath } from "../../../../src/sim/debug.ts";
 
 const COOLANT_HALL = "10";
 const { session } = play(process.argv[2]!);

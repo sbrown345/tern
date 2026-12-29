@@ -1,6 +1,5 @@
 import { join } from "node:path";
-import { liveApp } from "../../../src/web/debug/live-app.ts";
-import { readAppTabs } from "../../../src/web/debug/app-tabs.ts";
+import { liveApp, readAppTabs } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/devtools.ts Tern.prg   fails if a button of the Station tab opens another level than it says, or if the tab can't draw a level

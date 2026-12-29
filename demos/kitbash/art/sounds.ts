@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { encodeWav } from "../../../src/sim/sound.ts";
+import { encodeWav } from "monkeyjump";
 
 const RATE = 16000;
 const DIR = join(import.meta.dir, "..", "resources", "audio");

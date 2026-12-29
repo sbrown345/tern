@@ -171,14 +171,14 @@ The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms 
 ## Build
 
 ```sh
-bun src/cli.ts build demos/tern --release
-bun src/cli.ts web demos/tern out/tern.html --build --debug
+mj build demos/tern --release
+mj web demos/tern out/tern.html --build --debug
 ```
 
 To compare two builds, with the same camera path, link, fights and story routes, and the pixels that differ:
 
 ```sh
-bun src/cli.ts build demos/tern --release --out out/new.prg
+mj build demos/tern --release --out out/new.prg
 bun demos/tern/bench/run.ts out/new.prg out/new out/old
 bun demos/tern/bench/route.ts out/new.prg tram out/steps.txt   # plays a level to its exit, and writes its steps for `mj record`
 bun demos/tern/bench/devtools.ts out/new.prg   # the Station tab in DevTools: a button for each level, and a map of it

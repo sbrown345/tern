@@ -1,5 +1,4 @@
-import { resolvePath, setPath } from "../../../src/sim/debug.ts";
-import type { Session } from "../../../src/session.ts";
+import { resolvePath, setPath, type Session } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 import { Player, routeOf } from "./route.ts";

@@ -1,10 +1,6 @@
 // Checks that nothing far is drawn over something near: every open square, 3 spots in each, 16 headings, with monsters, barrels, items, shots, rockets and blasts scattered about and doors shut, half open and open.
 // bun demos/kitbash/depth.ts <debug prg> [levels, such as 0,1] [folder for pictures of the worst views, each also with the wrong pixels marked]
-import { resolvePath, setPath } from "../../src/sim/debug.ts";
-import type { Canvas } from "../../src/gfx/canvas.ts";
-import type { Overdraw } from "../../src/sim/overdraw.ts";
-import type { Simulator } from "../../src/sim/sim.ts";
-import { MFloat, type Value } from "../../src/vm/values.ts";
+import { MFloat, resolvePath, setPath, type Canvas, type Overdraw, type Simulator, type Value } from "monkeyjump";
 import { begin, play } from "./state.ts";
 
 const [prg, levels = "0,1,2,3,4", folder = "", job] = process.argv.slice(2);

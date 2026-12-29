@@ -1,5 +1,5 @@
 // bun demos/tern/bench/leave.ts Tern.prg   fails if BACK on the loading card doesn't show the title soon, or if a level can't be played after it
-import { resolvePath } from "../../../src/sim/debug.ts";
+import { resolvePath } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 
 const AT_TITLE = 0, AT_PLAY = 1, SOON_MS = 500;

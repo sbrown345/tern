@@ -1,8 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { resolvePath } from "../../../src/sim/debug.ts";
-import type { Session } from "../../../src/session.ts";
-import { MFloat } from "../../../src/vm/values.ts";
+import { MFloat, resolvePath, type Session } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 import { LEVELS } from "./levels.ts";
 

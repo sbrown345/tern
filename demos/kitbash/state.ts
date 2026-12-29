@@ -1,7 +1,4 @@
-import { Session } from "../../src/session.ts";
-import { resolvePath } from "../../src/sim/debug.ts";
-import { valueToJson } from "../../src/sim/sim.ts";
-import { MFloat } from "../../src/vm/values.ts";
+import { MFloat, resolvePath, Session, valueToJson } from "monkeyjump";
 
 // Starts a level and waits until it can be seen.
 export function begin(session: Session, level: string | number, bot = false) {

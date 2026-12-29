@@ -1,6 +1,6 @@
 // Plays the game from the title to the end screen with the bot at the buttons, then swipes to the other weapon, dies, pauses and is covered. Then it goes to every level by the title, and checks that a run from a later one keeps no best time.
 // bun demos/kitbash/through.ts <prg> [folder for screenshots]
-import { resolvePath } from "../../src/sim/debug.ts";
+import { resolvePath } from "monkeyjump";
 import { play } from "./state.ts";
 
 const [prg, folder] = process.argv.slice(2);

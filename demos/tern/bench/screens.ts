@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { resolvePath } from "../../../src/sim/debug.ts";
+import { resolvePath } from "monkeyjump";
 import { play } from "../../kitbash/state.ts";
 
 // bun demos/tern/bench/screens.ts Tern.prg out-dir [screen...]

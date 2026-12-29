@@ -1,6 +1,6 @@
 # Notes for agents working on Tern
 
-Tern is a first-person shooter for the fēnix 9 Pro 51 mm. This repo also holds a copy of [monkeyjump](https://github.com/sbrown345/monkeyjump) (`mj`), the simulator it is built and tested with, and mj's other demos.
+Tern is a first-person shooter for the fēnix 9 Pro 51 mm. It is built and tested with globally installed [monkeyjump](https://github.com/sbrown345/monkeyjump) (`mj build`, `mj run`, `mj web`, `mj device`, `mj update`), and imports monkeyjump's TypeScript scripting API via `"monkeyjump": "link:monkeyjump"`.
 
 | What | Where |
 | --- | --- |
@@ -11,23 +11,22 @@ Tern is a first-person shooter for the fēnix 9 Pro 51 mm. This repo also holds 
 | Scripts that play and measure it | `demos/tern/bench` |
 | The 3D engine, shared with Kitbash | `demos/kitbash/source/engine` |
 | How everything drawn on screen should look | [tern-design.md](docs/tern-design.md). Read it before you draw anything |
-| The copy of mj | `src`, `test`, `tools`, `docs`, `skills`, `profiles` |
 
-For watch app work, use [the app skill](skills/monkeyjump/SKILL.md). Use Bun, not Node, and read the skill's `mj` as `bun src/cli.ts`.
+For watch app work, use [the app skill](https://github.com/sbrown345/monkeyjump/blob/main/skills/monkeyjump/SKILL.md). Use Bun, not Node.
 
 ## Building
 
 Build Tern once at a time on the whole computer. Builds that overlap have run it out of memory. On Linux:
 
 ```sh
-flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=18G env JAVA_TOOL_OPTIONS=-Xmx16g bun src/cli.ts build demos/tern --release
+flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=18G env JAVA_TOOL_OPTIONS=-Xmx16g mj build demos/tern --release
 ```
 
 Leave out `--release` for the debug build, which has the DEMO. That build needs the most memory: with a 10 GB Java heap under a 12 GB cap it ran out.
 
 ## Rules
 
-- **mj is ours to fix.** When the watch does something mj doesn't, that is a bug in mj. Fix it in the same turn, before you work round it in Tern: [When the watch and mj differ](skills/monkeyjump/watch.md#when-the-watch-and-mj-differ). Make the fix in the monkeyjump repo, by that repo's AGENTS.md. Once it is on monkeyjump's `main`, run `bun src/cli.ts update` here. Don't edit the copy.
+- **mj is ours to fix.** When the watch does something mj doesn't, that is a bug in mj. Fix it in the same turn, before you work round it in Tern: [When the watch and mj differ](https://github.com/sbrown345/monkeyjump/blob/main/skills/monkeyjump/watch.md#when-the-watch-and-mj-differ). Make the fix in the monkeyjump repo, by that repo's AGENTS.md. Once it is on monkeyjump's `main`, run `mj update`.
 - **Graphics memory stays under 6.8 MB.** A real watch restarted with that much of its 8 MB held. Two scripts fail from there on. `bun demos/tern/bench/whole.ts Tern.prg` plays the story straight through. `bun demos/tern/bench/memory.ts Tern.prg` dies, restarts, leaves and changes level all through it. Run `memory.ts` after any change to what a level loads or frees.
 - **Clean room.** Never decompile, disassemble or inspect Garmin's JARs or binaries. Work only from public docs, compiled test output and black-box runs in Garmin's simulator or on a watch.
 - **Keep it public-safe.** No local paths, usernames, credentials, Garmin files or other games' data in Git.
@@ -37,7 +36,7 @@ Leave out `--release` for the debug build, which has the DEMO. That build needs 
 
 ## The watch
 
-It is the user's own. Read [watch.md](skills/monkeyjump/watch.md) before any `device` command.
+It is the user's own. Read [watch.md](https://github.com/sbrown345/monkeyjump/blob/main/skills/monkeyjump/watch.md) before any `device` command.
 
 - Ask before writing to it, pushing to it or deleting from it.
 - Never tell the user to hold LIGHT. A long hold starts an SOS.
@@ -45,13 +44,13 @@ It is the user's own. Read [watch.md](skills/monkeyjump/watch.md) before any `de
 
 ## Checks
 
-- While you work, run the tests and bench scripts for what you changed. When it is finished, run `bunx tsc --noEmit -p .` and `bun run test`. If only Markdown changed, `bun test test/skill.test.ts test/timing-docs.test.ts` is enough.
+- While you work, run the bench scripts for what you changed. When it is finished, run `bunx tsc --noEmit -p .` and the relevant Tern bench scripts.
 - Don't repeat a check that passed unless its inputs changed.
 - Look at a change you can see before you call it done, and link the picture.
 
 ## Comments
 
-Write a comment only for what the code can't say: a fact forced from outside (Garmin's VM, a watch measurement), or why the code does something a reader would otherwise "fix". Put units and meanings in names. A test counts comments.
+Write a comment only for what the code can't say: a fact forced from outside (Garmin's VM, a watch measurement), or why the code does something a reader would otherwise "fix". Put units and meanings in names.
 
 ## Accuracy claims
 
