@@ -1,6 +1,6 @@
 {
   "title": "Tern",
-  "about": "A first-person game on a space station that has gone dark, told in short scenes. Sound starts off: tap the crossed-out speaker on the title to turn it on.",
+  "about": "A first-person game on a space station that has gone dark, told in short scenes. It has sound and voices, so turn your volume up.",
   "controls": {
     "up": "Walk, or stop",
     "down": "Step back, or stop",
@@ -9,7 +9,7 @@
     "swipe up": "Turn the gun to its next drum, or take the visor off",
     "touch": "In the menu, tap a row, or use UP and DOWN. In play, hold a side to turn, the middle to walk, a bottom corner to strafe. Hold W or S to walk or step back, and A or D to strafe. The up and down arrows keep walking until pressed again"
   },
-  "keys": { "e": "swipe up", "w": "top", "s": "50% 88%", "a": "18% 80%", "d": "82% 80%" },
+  "keys": { "e": "swipe up", "w": "top", "s": "50% 96%", "a": "18% 80%", "d": "82% 80%" },
   "background": "#0b0d12",
   "accent": "#f0a040",
   "devtools": "devtools.js"

@@ -117,10 +117,11 @@ Plug the watch in and copy the game over. The watch installs it when you unplug 
 mj device push game/bin/release/Tern.prg
 ```
 
-To make your own copy of the browser version, export the same build and open `out/tern.html`:
+To make your own copy of the browser version, which starts with its sound on, build it and open `out/tern.html`:
 
 ```sh
-mj web game/bin/release/Tern.prg out/tern.html --page game/web.json
+mj build game --release --jungle game/web.jungle --out out/web/Tern.prg
+mj web out/web/Tern.prg out/tern.html --page game/web.json
 ```
 
 The app is 83 MB, mostly pictures and sound. Playing each level through in the simulator gives averages of about 10 to 16 frames a second, depending on the level. That is the simulator's prediction of the watch's speed.

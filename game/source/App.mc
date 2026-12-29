@@ -6,6 +6,15 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 const SPEAKER_ZONE = 100;
+// A browser has a volume of its own, and the S key touches the screen near its foot.
+(:onWatch)
+const STARTS_LOUD = false;
+(:inBrowser)
+const STARTS_LOUD = true;
+(:onWatch)
+const SPEAKER_FEELS_TO = 1.0;
+(:inBrowser)
+const SPEAKER_FEELS_TO = 438 / 466.0;
 // How far down the top corners reach.
 const BEND_PART = 0.33;
 const SKIRT_PIECES = 4;
@@ -57,8 +66,8 @@ class TernView extends Stage {
     // In the outer hull in the levels before this one. Each cost the sleepers air.
     var holes as Number = 0;
     var menu as Menu = new Menu();
-    // Every launch is silent until the player asks for sound.
-    var loud as Boolean = false;
+    // On a watch, every launch is silent until the player asks for sound.
+    var loud as Boolean = STARTS_LOUD;
     var times as Boolean = false;
     var safe as Boolean = false;
     // Plays by itself, and whether it has come to the end.
@@ -219,7 +228,9 @@ class TernView extends Stage {
             var last = (mHeight * (down + high * menu.shown())).toNumber();
             var top = (mHeight * SPEAKER_FEELS_FROM).toNumber();
             if (top < last) { top = last; }
-            rows.add(zone(SPEAKER_ZONE.toString(), 0, top, mWidth, mHeight - top));
+            var foot = (mHeight * SPEAKER_FEELS_TO).toNumber();
+            rows.add(zone(SPEAKER_ZONE.toString(), 0, top, mWidth, foot - top));
+            if (foot < mHeight) { rows.add(zone("none", 0, foot, mWidth, mHeight - foot)); }
             // Only a zone tells when a finger lands, so the rest of the title has some that do nothing.
             rows.add(zone("none", 0, 0, mWidth, first));
             if (top > last) { rows.add(zone("none", 0, last, mWidth, top - last)); }

@@ -9,7 +9,7 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | CONTROLS on the title or in the pause menu | Two pages: what the buttons do, then what a finger does. UP, DOWN, START or a tap turns them, and BACK closes them |
 | DEMO on the title | The game plays its whole story by itself. Press any button to pause it and play on from there |
 | ABOUT on the title | That Tern was made with monkeyjump, and a code for each repository that a phone opens |
-| The speaker on the title | Turn the sound on. Every launch starts silent |
+| The speaker on the title | Turn the sound on. Every launch starts silent on a watch, and with sound in a browser, which `web.jungle` builds |
 | Any button but BACK, a tap or a swipe in the title's first half second | Nothing, so that a second press while the app opens starts no level |
 | START | Pick the row. In a level, fire. When a hand shows, press what is in front of you, or take the zip line |
 | UP, DOWN | Walk, step back, or stop |
