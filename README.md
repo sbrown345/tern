@@ -3,6 +3,11 @@
 Tern is a first-person shooter for the Garmin fēnix 9 Pro.
 
 <p align="center">
+  <strong><a href="https://sbrown345.github.io/watch-games/tern/">▶ Play it in your browser</a></strong> (45 MB)<br>
+  <a href="https://sbrown345.github.io/watch-games/playthrough/">Watch all of it played</a>, in 19 minutes. That gives away the story.
+</p>
+
+<p align="center">
   <img src="assets/tern/clips/portal.webp" width="440" alt="Walking towards a blue ring on a wall of screens, through it, and out at the other end of the same room, with the ring ahead again">
   <br>
   <sub>The linker joins two walls. Here they face each other, so you walk in at one and come out opposite it. Filmed in the simulator, like the clips below.</sub>
@@ -112,7 +117,7 @@ Plug the watch in and copy the game over. The watch installs it when you unplug 
 mj device push demos/tern/bin/release/Tern.prg
 ```
 
-To play in a browser instead, make a page from the same build and open `out/tern.html`:
+To make your own copy of the browser version, export the same build and open `out/tern.html`:
 
 ```sh
 mj web demos/tern/bin/release/Tern.prg out/tern.html --page demos/tern/web.json
