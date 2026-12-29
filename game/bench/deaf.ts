@@ -3,7 +3,7 @@ import { begin, play } from "../../engine/state.ts";
 
 // bun game/bench/deaf.ts Tern.prg   fails if START, UP, DOWN, a tap or a swipe does anything before the title has shown for half a second, however it came up, or if one does nothing later, or if BACK, play or the pause menu waits too
 const AT_TITLE = 0, ROW_TITLE = 5, LAST_LEVEL = 11, TOO_LITTLE = 3 * 2 ** 20;
-const SOON_MS = 300, LATER_MS = 700;
+const SOON_MS = 250, LATER_MS = 700;
 const prg = process.argv[2]!;
 let wrong = 0;
 
@@ -68,7 +68,7 @@ function check(what: string, how: (g: Game) => string[]) {
 }
 
 // Where the title's Play and its speaker are, and the pause menu's third row.
-const PLAY = [233, 206], SPEAKER = [233, 420], BESIDE_SPEAKER = [[233, 384], [70, 390], [396, 390], [233, 460]], SAVE = [233, 163];
+const PLAY = [233, 166], SPEAKER = [233, 420], BESIDE_SPEAKER = [[233, 384], [70, 390], [396, 390], [233, 460]], SAVE = [233, 163];
 
 // Slides by so much, if at all, just before it lifts.
 function finger(g: Game, [x, y]: number[], ms: number, dy = 0) {

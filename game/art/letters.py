@@ -15,7 +15,7 @@ TEXT = string.ascii_letters + string.digits + ".,:!?'-+/%()"
 FONTS = {
     "Body": ("RobotoMono", 400, 24, 29, -0.5, TEXT),
     "Strong": ("RobotoMono", 700, 24, 29, 0, TEXT),
-    "Row": ("RobotoMono", 700, 26, 30, 0, "".join(sorted(set("PlayLoadLevelsDemodone")))),
+    "Row": ("RobotoMono", 700, 26, 30, 0, "".join(sorted(set("PlayLoadLevelsControlsDemodone")))),
     "Plate": ("Orbitron", 400, 24, 26, 3, string.ascii_uppercase + string.digits + "'"),
     "Head": ("Orbitron", 400, 28, 35, 0, TEXT),
     "Big": ("Orbitron", 400, 34, 39, 1.5, "".join(sorted(set("No pulse.Good night.End of the line.") - {" "}))),
@@ -36,6 +36,7 @@ ICONS = {
     "s": [("line", 11, 5, 6, 9, 3, 9, 3, 15, 6, 15, 11, 19, 11, 5), ("arc", 12, 12, 5, -45, 45), ("arc", 12, 12, 9.2, -45, 45)],
     "m": [("line", 11, 5, 6, 9, 3, 9, 3, 15, 6, 15, 11, 19, 11, 5), ("line", 16, 9, 22, 15), ("line", 22, 9, 16, 15)],
     "o": [("ring", 12, 12, 9), ("fill", 10, 8, 16, 12, 10, 16)],
+    "q": [("ring", 12, 12, 9), ("arc", 12, 9.5, 2.8, 180, 450), ("line", 12, 12.3, 12, 13.8), ("dot", 12, 16.8, 1.1)],
     "h": [("ring", 12, 12, 7), ("dot", 12, 12, 2.5)],
     "t": [("fill", 8, 5, 19, 12, 8, 19)],
 }

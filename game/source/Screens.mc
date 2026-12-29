@@ -45,6 +45,16 @@ const SHORT_AT = 422;
 const NAME_ACROSS = 115;
 const PLAYS_ACROSS = 385;
 const HERE_ACROSS = 357;
+// The buttons on the edge of the screen that shows the controls.
+const BUTTON_OUT = 226;
+const BUTTON_WORDS_OUT = 206;
+const BUTTON_THICK = 8;
+const BUTTON_HALF = 7;
+const BUTTON_LEANS = 0.12;
+const BUTTON_LINE = 30;
+const TOUCHES_FROM = 133;
+const TOUCHES_APART = 50;
+const TOUCHES = [["Hold a side:", "turn"], ["Hold the middle:", "walk"], ["Hold a low corner:", "sidestep"], ["Hold a top corner:", "walk + turn"], ["Swipe up:", "next drum"]] as Array<Array<String> >;
 const LIGHTS = 12;
 const LIGHT_WIDE = 14;
 const LIGHT_HIGH = 12;
@@ -704,7 +714,7 @@ class Screens extends Overlay {
     }
 
     function title(dc as Graphics.Dc, view as Stage) as Void {
-        if (!(view as TernView).menu.lists) { front(dc, view as TernView); }
+        if (!(view as TernView).menu.lists && (view as TernView).menu.page == 0) { front(dc, view as TernView); }
         menu(dc, view as TernView);
     }
 
@@ -748,7 +758,7 @@ class Screens extends Overlay {
         var onTitle = view.at == AT_TITLE;
         if (!onTitle) {
             scrim(dc, SCRIM);
-        } else if (menu.lists) {
+        } else if (menu.lists || menu.page > 0) {
             behind(dc, Rez.Drawables.Levels);
         }
         var chart = menu.chart;
@@ -756,6 +766,11 @@ class Screens extends Overlay {
             chart.draw(dc, view.world as World);
             heading(dc, MAP_NAME_AT, (view.world as World).level.name);
             if (chart.exits) { line(dc, COUNT_AT, mStrong, "Exit", LIGHT_EDGE); }
+            return;
+        }
+        if (menu.page > 0) {
+            if (menu.page == 1) { buttons(dc); } else { touches(dc); }
+            line(dc, COUNT_AT, mBody, menu.page + " of " + CONTROL_PAGES, QUIET);
             return;
         }
         var says = view.note.length() > 0 ? view.note : menu.lists ? "Levels" : menu.debugs ? "Debug" : "";
@@ -786,6 +801,39 @@ class Screens extends Overlay {
         dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
         if (first > 0) { arrow(dc, down / mHeight - 0.012, -1); }
         if (first + shown < menu.size()) { arrow(dc, (down + high * shown) / mHeight + 0.012, 1); }
+    }
+
+    private function buttons(dc as Graphics.Dc) as Void {
+        heading(dc, HEADING_AT, "Buttons");
+        button(dc, 180, "Up", "Walk, stop");
+        button(dc, 210, "Down", "Step back");
+        button(dc, 30, "Start", "Fire, use");
+        button(dc, 330, "Back", "Pause");
+    }
+
+    // Beside where it is on the watch, in degrees anticlockwise from three o'clock.
+    private function button(dc as Graphics.Dc, at as Number, name as String, does as String) as Void {
+        var left = at > 90 && at < 270;
+        var way = Math.toRadians(at);
+        // The mark leans in towards one of its ends.
+        var x = mWidth / 2 + (left ? -1 : 1) * px(BUTTON_WORDS_OUT) * (Math.cos(way).abs() - BUTTON_LEANS * Math.sin(way).abs());
+        var y = mHeight / 2 - px(BUTTON_WORDS_OUT) * Math.sin(way);
+        dc.setAntiAlias(true);
+        dc.setPenWidth(px(BUTTON_THICK).toNumber());
+        dc.setColor(LIGHT_EDGE, Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(mWidth / 2, mHeight / 2, px(BUTTON_OUT), Graphics.ARC_COUNTER_CLOCKWISE, at - BUTTON_HALF, at + BUTTON_HALF);
+        dc.setPenWidth(1);
+        dc.setAntiAlias(false);
+        var side = (left ? Graphics.TEXT_JUSTIFY_LEFT : Graphics.TEXT_JUSTIFY_RIGHT) | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y - px(BUTTON_LINE) / 2, mStrong, name, side);
+        dc.setColor(QUIET, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y + px(BUTTON_LINE) / 2, mBody, does, side);
+    }
+
+    private function touches(dc as Graphics.Dc) as Void {
+        heading(dc, HEADING_AT, "Touch");
+        for (var i = 0; i < TOUCHES.size(); i++) { action(dc, TOUCHES_FROM + TOUCHES_APART * i, TOUCHES[i][0], TOUCHES[i][1]); }
     }
 
     // Its number in a disc, or its first letter if it has none, and its name.

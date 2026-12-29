@@ -61,7 +61,7 @@ class TernView extends Stage {
     var loud as Boolean = false;
     var times as Boolean = false;
     var safe as Boolean = false;
-    // Plays by itself, in a debug build, and whether it has come to the end.
+    // Plays by itself, and whether it has come to the end.
     var pilot as Pilot?;
     var flown as Boolean = false;
     private var mShipTest as ShipTest?;
@@ -206,7 +206,7 @@ class TernView extends Stage {
             hold(mWidth, mHeight);
             return;
         }
-        if (menu.saves || menu.chart != null) {
+        if (menu.covers()) {
             setLayout([zone("0", 0, 0, mWidth, mHeight)] as Array<WatchUi.Drawable>);
             return;
         }
@@ -422,7 +422,7 @@ class TernView extends Stage {
             turnSound();
             return;
         }
-        if (!menu.saves && menu.chart == null) { menu.pick = menu.top() + row; }
+        if (!menu.covers()) { menu.pick = menu.top() + row; }
         pick();
     }
 
@@ -444,6 +444,10 @@ class TernView extends Stage {
             unlist();
             return;
         }
+        if (menu.page > 0) {
+            if (menu.page < CONTROL_PAGES) { menu.move(1); } else { unlist(); }
+            return;
+        }
         if (menu.lists) {
             start(menu.pick);
             return;
@@ -462,6 +466,9 @@ class TernView extends Stage {
             browse();
         } else if (row == ROW_MAP) {
             menu.map(new Chart((world as World).level, mWidth));
+            listen();
+        } else if (row == ROW_CONTROLS) {
+            menu.explain();
             listen();
         } else if (row == ROW_DEBUG) {
             menu.debug();

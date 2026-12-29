@@ -13,4 +13,4 @@ const id = (level: string) => `Route_${level}`;
 
 const dir = join(import.meta.dir, "../pilot");
 await Bun.write(join(dir, "resources/routes.xml"), `<strings>\n${names.map((l) => `    <string id="${id(l)}">${escaped(lines(l))}</string>`).join("\n")}\n</strings>\n`);
-await Bun.write(join(dir, "source/Routes.mc"), `import Toybox.Lang;\n\n// Written by bench/routes.ts.\n(:debug)\nfunction pilotRoutes() as Array<ResourceId> {\n    return [${names.map((l) => `Rez.Strings.${id(l)}`).join(", ")}] as Array<ResourceId>;\n}\n`);
+await Bun.write(join(dir, "source/Routes.mc"), `import Toybox.Lang;\n\n// Written by bench/routes.ts.\nfunction pilotRoutes() as Array<ResourceId> {\n    return [${names.map((l) => `Rez.Strings.${id(l)}`).join(", ")}] as Array<ResourceId>;\n}\n`);

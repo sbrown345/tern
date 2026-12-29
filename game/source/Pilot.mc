@@ -23,8 +23,8 @@ const PILOT_LIGHTS_EVERY_MS = 5000;
 
 enum { PILOT_PLAYS, PILOT_PAUSES, PILOT_SAVES, PILOT_LEAVES, PILOT_LOOKS, PILOT_LOADS }
 
-// Plays the whole story on the watch by itself, by the routes that bench/route.ts plays in the simulator. Halfway through each level it saves, leaves, and loads that game again. It logs what it does on lines that begin with "D".
-(:debug, :extendedCode)
+// Plays the whole story on the watch by itself, by the routes that bench/route.ts plays in the simulator. In a debug build it also saves, leaves and loads that game again halfway through each level, and logs what it does on lines that begin with "D".
+(:extendedCode)
 class Pilot {
     private var mView as TernView;
     private var mLevel as Number = -1;
@@ -56,6 +56,10 @@ class Pilot {
         mView = view;
     }
 
+    (:release)
+    private function log(what as String) as Void {}
+
+    (:debug)
     private function log(what as String) as Void {
         System.println("D " + (mLevel + 1) + (paneRound > 0 ? " round " + paneRound + " " : " ") + what + " " + System.getSystemStats().usedMemory / 1024 + " KB, " + (paneRound == PANE_ROUND_THAT_FILLS_POOL ? "room " + $.roomInKbByFillingPool() + " KB, " : "") + "refused " + refusals);
     }
@@ -148,7 +152,7 @@ class Pilot {
         if (mLevel >= 0) { log("won " + (now - mLevelAt) + " ms" + (mAgain ? " unharmed" : "")); }
         mView.safe = paneRound > 0;
         mAgain = false;
-        mSaved = false;
+        mSaved = !DEBUGS;
         mLevel = mView.number;
         mLevelAt = now;
         restart();
@@ -456,17 +460,4 @@ class Pilot {
         rush.tap((made.middle + (dx * made.cos - dy * made.sin) * scale).toNumber(), (made.horizon + (made.eye - height) * scale).toNumber(), made, w);
         return false;
     }
-}
-
-(:release)
-class Pilot {
-    var paneRound as Number = 0;
-
-    function initialize(view as TernView) {}
-
-    function fly() as Boolean {
-        return false;
-    }
-
-    function stop() as Void {}
 }

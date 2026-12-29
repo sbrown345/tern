@@ -20,7 +20,7 @@ COLOURS = {
     "Text": {"WHITE": "What is picked, and the bird", "LIT": "Headings and rows", "QUIET": "Second lines, counts and arrows", "FADED": "Levels that are not picked"},
     "Ground": {"GROUND": "Loading, and behind a picture", "SCRIM": "Over the game while a menu is open", "PANEL_GROUND": "Inside a sign", "PANEL": "A sign's edge and words"},
     "Pill and discs": {"SLATE": "The pill behind the picked row", "DISC": "A level's number", "DISC_PICKED": "The picked level's number"},
-    "Green, for where you are and the way out": {"LIGHT_EDGE": "The current level, you and the exit on the map, a lit loading light", "LIGHT": "Fill under that green", "LIGHT_OUT": "A loading light that is off", "LIGHT_OUT_EDGE": "Its edge"},
+    "Green, for where you are and the way out": {"LIGHT_EDGE": "The current level, you and the exit on the map, a lit loading light, the watch's buttons in Controls", "LIGHT": "Fill under that green", "LIGHT_OUT": "A loading light that is off", "LIGHT_OUT_EDGE": "Its edge"},
     "In play only": {"GREEN": "A sleeper who is safe", "AMBER": "A sleeper who is not safe yet, and the Keeper's words"},
 }
 MAP = {"CHART_FLOOR": "Floor", "CHART_DOOR": "Door", "CHART_CRATE": "Crate", "CHART_WATER": "Water", "CHART_PIT": "Pit", "CHART_EXIT": "Exit"}
@@ -35,7 +35,7 @@ TYPE = {
     "Big": ("End screens", "End of the line."),
     "Figures": ("Health and loads", "100 24"),
 }
-ICON_NAMES = {"p": "Play", "l": "Load", "v": "Levels", "s": "Sound on", "m": "Sound off", "o": "Demo, and a level's name", "h": "You are here", "t": "Picked level"}
+ICON_NAMES = {"p": "Play", "l": "Load", "v": "Levels", "q": "Controls", "s": "Sound on", "m": "Sound off", "o": "Demo, and a level's name", "h": "You are here", "t": "Picked level"}
 SCREENS = {"title": "Pill", "levels-other": "Levels", "map": "Map", "sign": "Sign", "saves-delete": "Card", "loading": "Loading lights"}
 
 

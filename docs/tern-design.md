@@ -23,7 +23,7 @@ Sizes are pixels on a 466 px round screen. The game scales them to other watches
 | `DISC` | `#465054` | A level's number |
 | `DISC_PICKED` | `#404B4D` | The picked level's number |
 | **Green, for where you are and the way out** | | |
-| `LIGHT_EDGE` | `#A8F0C6` | The current level, you and the exit on the map, a lit loading light |
+| `LIGHT_EDGE` | `#A8F0C6` | The current level, you and the exit on the map, a lit loading light, the watch's buttons in Controls |
 | `LIGHT` | `#294440` | Fill under that green |
 | `LIGHT_OUT` | `#263333` | A loading light that is off |
 | `LIGHT_OUT_EDGE` | `#47625A` | Its edge |

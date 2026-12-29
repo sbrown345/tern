@@ -6,6 +6,8 @@ You are the mechanic of Tern, a small space station. The lights go out, the crew
 | --- | --- |
 | UP and DOWN in a menu, or a tap | Choose a row. **LEVELS** goes straight to any level, and marks the one you are in |
 | MAP in the pause menu | The plan of the level, with an arrow where you are and the way out in green. BACK, START or a tap closes it |
+| CONTROLS on the title or in the pause menu | Two pages: what the buttons do, then what a finger does. UP, DOWN, START or a tap turns them, and BACK closes them |
+| DEMO on the title | The game plays its whole story by itself. Press any button to pause it and play on from there |
 | The speaker on the title | Turn the sound on. Every launch starts silent |
 | Any button but BACK, a tap or a swipe in the title's first half second | Nothing, so that a second press while the app opens starts no level |
 | START | Pick the row. In a level, fire. When a hand shows, press what is in front of you, or take the zip line |
@@ -187,7 +189,7 @@ bun game/bench/onward.ts out/new.prg     # the whole story as one game: no crash
 bun game/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands
 bun game/bench/saves.ts out/new.prg out/saves  # every level saved part of the way, loaded and played to its end
 bun game/bench/memory.ts out/new.prg  # every level left and started again, and saved, loaded and played on, looking for memory never given back or too little left
-bun game/bench/demo.ts out/new.prg  # the DEMO of a debug build, which plays the whole story on the watch by itself
+bun game/bench/demo.ts out/new.prg  # the DEMO, which plays the whole story on the watch by itself. Give it a debug build, which also saves and loads halfway through each level
 bun game/bench/pictures.ts out/new.prg out/pictures  # ten saves at once: the pictures of all of them, after the app opens and after each level
 bun game/bench/routes.ts  # after changing a route: writes the routes for that DEMO
 bun game/bench/screens.ts out/new.prg out/screens  # a picture of every menu, card and sign
