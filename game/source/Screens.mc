@@ -824,7 +824,7 @@ class Screens extends Overlay {
         if (first + shown < menu.size()) { arrow(dc, (down + high * shown) / mHeight + 0.012, 1); }
     }
 
-    // A watch opens no links, so a phone reads them off it.
+    // Codes for a phone to read, as opening a link on it takes a permission that the store shows.
     private function about(dc as Graphics.Dc) as Void {
         if (mCodes == null) { mCodes = [$.opened(Rez.Drawables.CodeTern), $.opened(Rez.Drawables.CodeMonkeyjump)] as Array<WatchUi.BitmapResource>; }
         heading(dc, HEADING_AT, "About");
