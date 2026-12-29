@@ -2,6 +2,12 @@
 
 Tern is a first-person shooter for the Garmin fēnix 9 Pro.
 
+<p align="center">
+  <img src="assets/tern/clips/portal.webp" width="440" alt="Walking towards a blue ring on a wall of screens, through it, and out at the other end of the same room, with the ring ahead again">
+  <br>
+  <sub>The linker joins two walls. Here they face each other, so you walk in at one and come out opposite it. Filmed in the simulator, like the clips below.</sub>
+</p>
+
 You work nights on a space station, also called Tern, where the other twelve of the crew are asleep. On night 61 there's a bang. Your mug slides along the bench into Wren's, the lights drop, and the door out of the stores has lost its power.
 
 The gun is lying on the floor by the racks. You pick it up and shoot the fuse box with it, which puts out what light there was. Then red emergency lamps come on, one after another, down the aisle behind you, and two machines are standing in it. A sign on the wall says *Stay where you are*.
@@ -24,6 +30,49 @@ There are six drums for the gun. One throws lightning that jumps between machine
 </p>
 
 The story runs to twelve levels and has an ending.
+
+## Clips
+
+These were filmed in [monkeyjump](https://github.com/sbrown345/monkeyjump), the simulator Tern is built with. The frames keep the timing it predicts for the watch. The one where the lights go out has some of the darkness cut from it.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/tern/clips/blackout.webp" width="300" alt="A shot puts out a lit fuse box and the room goes black. Red lamps come on, the furthest first, and show two machines standing between tall racks">
+      <br>
+      Shooting the fuse box puts the lights out. Then the red lamps come on.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/tern/clips/visor.webp" width="300" alt="A dark, overgrown garden changes from the top of the screen down into a bright one with a blue sky, then back">
+      <br>
+      Putting the visor on, and taking it off again.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/tern/clips/vines.webp" width="300" alt="Two beams of light meet on a wall of vines, which let go of a door with a round window">
+      <br>
+      Both of the garden's lamps on the vines over the gate.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/tern/clips/screens.webp" width="300" alt="Walking up to a security screen that shows a machine beside a canister. A press of the button under it blows the canister up on the screen">
+      <br>
+      A security camera shows another room as it is now. The button sets off the trap in there.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/tern/clips/giant.webp" width="300" alt="A machine on four tall legs in a dark hall. Its round lamp flickers and comes on">
+      <br>
+      The machine in the drain, as its lamp comes on.
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/tern/clips/shutters.webp" width="300" alt="Shutters roll up from a row of tall windows. Outside are a planet with green northern lights, and then the sun rising over its edge">
+      <br>
+      The shutters going up on the Star Deck, and the sun coming up outside.
+    </td>
+  </tr>
+</table>
 
 ## Playing it
 
@@ -71,6 +120,6 @@ The app is 83 MB, mostly pictures and sound. Playing each level through in the s
 
 ## What else is in here
 
-Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it is built and tested with. This repository uses the installed `monkeyjump` package and no longer carries a copy of monkeyjump or its other demos. The game is in [`demos/tern`](demos/tern) and its 3D engine is in [`demos/kitbash`](demos/kitbash).
+Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it is built and tested with. monkeyjump runs Garmin watch apps on a computer without a watch, draws what they would show, and predicts how long each frame would take. This repository uses the installed `monkeyjump` package and no longer carries a copy of monkeyjump or its other demos. The game is in [`demos/tern`](demos/tern) and its 3D engine is in [`demos/kitbash`](demos/kitbash).
 
 Tern is not affiliated with Garmin.
