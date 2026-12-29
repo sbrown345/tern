@@ -1,4 +1,4 @@
-# MJ Tern: the big features
+# Tern: the big features
 
 Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of each. An idea is only turned down after it has been built and measured. Times are predictions of `mj` for firmware 8.26, not from a watch.
 

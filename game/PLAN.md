@@ -1,4 +1,4 @@
-# MJ Tern: the plan
+# Tern: the plan
 
 Spoilers for the whole game, which can be played from start to end.
 

@@ -29,7 +29,7 @@ Only a run that starts at level 1 can set the best time.
 
 ## How it works
 
-`source/engine` and the tools in `art` are shared with [MJ Tern](../game), which has its own levels, parts and pictures. `art/kit.py` has what both have in common, and each `art/plan.py` the rest.
+`source/engine` and the tools in `art` are shared with [Tern](../game), which has its own levels, parts and pictures. `art/kit.py` has what both have in common, and each `art/plan.py` the rest.
 
 The idea of building views from shared pieces comes from [BX3D](https://www.bxfoundry.com/bx3d/).
 
