@@ -1,5 +1,5 @@
 import { resolvePath } from "monkeyjump";
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 
 // bun game/bench/demo.ts Tern.prg [level]
@@ -12,7 +12,7 @@ const [prg, only] = process.argv.slice(2);
 if (!prg) throw new Error("bun game/bench/demo.ts Tern.prg [level | whole | pane]");
 
 if (only) {
-  const { session } = play(prg);
+  const { session } = playUnseen(prg);
   const { sim } = session;
   sim.vm.stackSlots = STACK_LEFT;
   const from = LEVELS.indexOf(only);

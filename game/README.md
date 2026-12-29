@@ -181,6 +181,7 @@ bun game/bench/run.ts out/new.prg out/new out/old
 bun game/bench/route.ts out/new.prg tram out/steps.txt   # plays a level to its exit, and writes its steps for `mj record`
 bun game/bench/devtools.ts out/new.prg   # the Station tab in DevTools: a button for each level, and a map of it
 bun game/bench/links.ts out/new.prg      # random play with links: nobody may end up in a wall
+bun game/bench/explore.ts out/new.prg out/explore  # random play from moments all along each level: no crash, nobody in a wall, and room left for pictures. Name a level and a number for more paths, such as `tram 1000`
 bun game/bench/whole.ts out/new.prg out/steps.txt   # the whole story from start to end, played as one game
 bun game/bench/onward.ts out/new.prg     # the whole story as one game: no crash, and no memory kept from an old level
 bun game/bench/touch.ts out/new.prg      # no control may stay on when one finger lifts and another lands

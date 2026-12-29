@@ -1,12 +1,12 @@
 // bun game/bench/touch.ts Tern.prg   fails if a control stays on after its finger has lifted and another has landed, in one frame or later, or if a scene, a swipe or a button breaks what a finger or a button does
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 import { Player } from "./route.ts";
 
 const TRIAL_ROOM = 13;
 const CONTROLS = ["left", "right", "strafe left", "strafe right", "walk", "back", "bend left", "bend right"];
 let stuck = 0;
 for (const first of CONTROLS) for (const second of CONTROLS) {
-  const player = new Player(play(process.argv[2]!, 77).session, TRIAL_ROOM);
+  const player = new Player(playUnseen(process.argv[2]!, 77).session, TRIAL_ROOM);
   const moves = () => ["turn", "strafe", "walk"].map((way) => Number(player.world(way).toFixed(2))).join(" ");
   player.begin(true);
   player.run("wait 1s");
@@ -22,7 +22,7 @@ for (const first of CONTROLS) for (const second of CONTROLS) {
 }
 
 const wrong = (what: string, steps: string[], want: string) => {
-  const player = new Player(play(process.argv[2]!, 77).session, TRIAL_ROOM);
+  const player = new Player(playUnseen(process.argv[2]!, 77).session, TRIAL_ROOM);
   player.begin(true);
   player.run(`wait 1s; ${steps.join("; wait 200ms; ")}; wait 200ms`);
   const got = ["turn", "strafe", "walk"].map((way) => Number(player.world(way).toFixed(2))).join(" ");

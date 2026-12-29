@@ -1,5 +1,5 @@
 import { resolvePath, setPath } from "monkeyjump";
-import { begin, play } from "../../engine/state.ts";
+import { begin, playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 import { Player } from "./route.ts";
 import { look, save, until } from "./saves.ts";
@@ -27,7 +27,7 @@ console.log(`from ${x}, ${y}${after ? `, saved after ${after} steps` : ""}: ${wr
 if (wrong.length) process.exit(1);
 
 function one(walk: string, heading: number): string | undefined {
-  const { session, number } = play(prg!, 1), { sim } = session, world = (path: string) => number(`view.world.${path}`), at = (path: string) => resolvePath(sim, path);
+  const { session, number } = playUnseen(prg!, 1), { sim } = session, world = (path: string) => number(`view.world.${path}`), at = (path: string) => resolvePath(sim, path);
   begin(session, LEVELS.indexOf("tram"));
   session.run("wait 6s; call view.skip; wait 500ms");
   const cells = [...at("view.world.level.cells") as number[]];

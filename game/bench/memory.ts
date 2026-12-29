@@ -1,5 +1,5 @@
 import { resolvePath, type Session } from "monkeyjump";
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 import { Player, routeOf } from "./route.ts";
 import { look, save, until } from "./saves.ts";
@@ -22,7 +22,7 @@ else {
 
 function check(prg: string, level: string, part: number) {
   const number = LEVELS.indexOf(level);
-  const player = new Player(play(prg, 7).session, number);
+  const player = new Player(playUnseen(prg, 7).session, number);
   const { session } = player, { sim } = session;
   const at = (path: string) => resolvePath(sim, path);
   const loaded = () => {
@@ -52,7 +52,7 @@ function check(prg: string, level: string, part: number) {
 }
 
 function playedOn(prg: string, level: string, part: number) {
-  const player = new Player(play(prg, 7).session, LEVELS.indexOf(level)), { session } = player;
+  const player = new Player(playUnseen(prg, 7).session, LEVELS.indexOf(level)), { session } = player;
   const at = (path: string) => resolvePath(session.sim, path);
   const lines = routeOf(level).split("\n").map((l) => l.trim()).filter(Boolean), cut = Math.round(lines.length * part);
   player.begin();

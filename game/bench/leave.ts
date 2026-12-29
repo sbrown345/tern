@@ -1,11 +1,11 @@
 // bun game/bench/leave.ts Tern.prg   fails if BACK on the loading card doesn't show the title soon, or if a level can't be played after it
 import { resolvePath } from "monkeyjump";
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 
 const AT_TITLE = 0, AT_PLAY = 1, SOON_MS = 500;
 let wrong = 0;
 for (const afterMs of [50, 300, 800, 1500, 2500, 4000]) {
-  const { session, number } = play(process.argv[2]!, 7);
+  const { session, number } = playUnseen(process.argv[2]!, 7);
   const read = (path: string) => resolvePath(session.sim, path);
   session.run(`wait 2s; press start; wait ${afterMs}ms`);
   const started = number("view.at") === AT_PLAY;
@@ -20,7 +20,7 @@ for (const afterMs of [50, 300, 800, 1500, 2500, 4000]) {
   if (!right) wrong++;
 }
 for (const how of ["played", "paused", "demo"]) {
-  const { session, number } = play(process.argv[2]!, 7);
+  const { session, number } = playUnseen(process.argv[2]!, 7);
   const read = (path: string) => resolvePath(session.sim, path);
   session.run(how === "demo" ? "wait 1s; call view.demo 0" : "wait 2s; press start");
   for (let i = 0; i < 200 && (read("view.world") === null || number("view.world.ms") < 2000) && !session.sim.crash; i++) session.run("wait 100ms");

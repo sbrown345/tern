@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { resolvePath } from "monkeyjump";
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 import { Player, routeOf } from "./route.ts";
 
@@ -10,7 +10,7 @@ import { Player, routeOf } from "./route.ts";
 const FILM_S = 58;
 const [prg, out, loud] = process.argv.slice(2);
 if (!prg) throw new Error("bun game/bench/whole.ts Tern.prg [steps.txt] [loud]");
-const { session, number } = play(prg);
+const { session, number } = playUnseen(prg);
 const { sim } = session;
 const steps: string[] = [];
 let failed = "";

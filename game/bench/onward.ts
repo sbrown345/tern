@@ -1,5 +1,5 @@
 import { resolvePath } from "monkeyjump";
-import { begin, play } from "../../engine/state.ts";
+import { begin, playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 
 // bun game/bench/onward.ts Tern.prg
@@ -9,7 +9,7 @@ const OVER_CLEAR = 2;
 const SETTLES = 9;
 const [prg] = process.argv.slice(2);
 if (!prg) throw new Error("bun game/bench/onward.ts Tern.prg");
-const { session } = play(prg);
+const { session } = playUnseen(prg);
 const { sim } = session;
 const kb = (bytes: number) => Math.round(bytes / 1024);
 const run = (steps: string) => {

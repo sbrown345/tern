@@ -11,8 +11,13 @@ export function begin(session: Session, level: string | number, bot = false) {
 }
 
 // Starts the app and reads numbers in it by paths such as "view.world.health".
-export function play(prg: string, randomSeed?: number) {
-  const session = new Session(prg, { randomSeed });
+export const play = (prg: string, randomSeed?: number) => start(prg, { randomSeed });
+
+// The same game in the same watch time, but faster, as nothing is drawn on the screen: asking for a picture throws, and sim.screen holds nonsense.
+export const playUnseen = (prg: string, randomSeed?: number) => start(prg, { randomSeed, screenUnseen: true });
+
+function start(prg: string, opts: { randomSeed?: number; screenUnseen?: boolean }) {
+  const session = new Session(prg, opts);
   session.start();
   const number = (path: string) => {
     const value = resolvePath(session.sim, path);

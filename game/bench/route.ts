@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MFloat, resolvePath, type Session } from "monkeyjump";
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 
 // bun game/bench/route.ts Tern.prg level [steps.txt] [loud]
@@ -211,7 +211,7 @@ export const routeOf = (level: string) => readFileSync(join(import.meta.dir, `${
 if (import.meta.main) {
   const [prg, level, out, loud] = process.argv.slice(2);
   if (!prg || !level || !LEVELS.includes(level)) throw new Error(`bun game/bench/route.ts Tern.prg ${LEVELS.join("|")} [steps.txt]`);
-  const player = new Player(play(prg).session, LEVELS.indexOf(level));
+  const player = new Player(playUnseen(prg).session, LEVELS.indexOf(level));
   player.begin(loud === "loud");
   player.play(routeOf(level));
   if (out) writeFileSync(out, player.steps.join("; "));

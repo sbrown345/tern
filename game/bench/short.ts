@@ -1,5 +1,5 @@
 import { resolvePath } from "monkeyjump";
-import { play } from "../../engine/state.ts";
+import { playUnseen } from "../../engine/state.ts";
 import { LEVELS } from "./levels.ts";
 
 // bun game/bench/short.ts Tern.prg   fails if a level that finds too little graphics memory loads for ever, or if a buffer that is refused once makes one load again
@@ -8,7 +8,7 @@ const number = LEVELS.indexOf("waterworks");
 let wrong = 0;
 
 function start(demo: boolean) {
-  const { session } = play(process.argv[2]!, 7), { sim } = session;
+  const { session } = playUnseen(process.argv[2]!, 7), { sim } = session;
   sim.vm.stackSlots = STACK_LEFT;
   const at = (path: string) => resolvePath(sim, path);
   const said = (what: RegExp) => sim.log.filter((l) => what.test(l.text)).length;
