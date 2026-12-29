@@ -1,4 +1,0 @@
-project.manifest = manifest-debug.xml
-project.typecheck = 3
-base.sourcePath = source;pilot/source;../kitbash/source/engine
-base.resourcePath = resources;pilot/resources

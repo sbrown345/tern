@@ -85,7 +85,7 @@ UP and DOWN walk you forwards and back. Hold a finger on the left or right of th
 
 You and the Keeper both have voices, with subtitles. The sound is off until you tap the speaker on the title screen.
 
-The [notes on the game](demos/tern/README.md) have the rest of the controls and how it all works. The [plan](demos/tern/PLAN.md) gives away the whole story.
+The [notes on the game](game/README.md) have the rest of the controls and how it all works. The [plan](game/PLAN.md) gives away the whole story.
 
 ## Getting it running
 
@@ -106,7 +106,7 @@ Then clone Tern, install its dependencies, and build:
 git clone https://github.com/sbrown345/tern.git
 cd tern
 bun install --frozen-lockfile
-mj build demos/tern --release
+mj build game --release
 ```
 
 The build needs a lot of memory. If Java runs out, put `JAVA_TOOL_OPTIONS=-Xmx16g` in front of the last command.
@@ -114,20 +114,20 @@ The build needs a lot of memory. If Java runs out, put `JAVA_TOOL_OPTIONS=-Xmx16
 Plug the watch in and copy the game over. The watch installs it when you unplug it.
 
 ```sh
-mj device push demos/tern/bin/release/Tern.prg
+mj device push game/bin/release/Tern.prg
 ```
 
 To make your own copy of the browser version, export the same build and open `out/tern.html`:
 
 ```sh
-mj web demos/tern/bin/release/Tern.prg out/tern.html --page demos/tern/web.json
+mj web game/bin/release/Tern.prg out/tern.html --page game/web.json
 ```
 
 The app is 83 MB, mostly pictures and sound. Playing each level through in the simulator gives averages of about 10 to 16 frames a second, depending on the level. That is the simulator's prediction of the watch's speed.
 
 ## What else is in here
 
-Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it is built and tested with. monkeyjump runs Garmin watch apps on a computer without a watch, draws what they would show, and predicts how long each frame would take. This repository uses the installed `monkeyjump` package and no longer carries a copy of monkeyjump or its other demos. The game is in [`demos/tern`](demos/tern) and its 3D engine is in [`demos/kitbash`](demos/kitbash).
+Tern began as a demo for [monkeyjump](https://github.com/sbrown345/monkeyjump), the watch simulator it is built and tested with. monkeyjump runs Garmin watch apps on a computer without a watch, draws what they would show, and predicts how long each frame would take. This repository uses the installed `monkeyjump` package and no longer carries a copy of monkeyjump or its other demos. The game is in [`game`](game) and its 3D engine is in [`engine`](engine).
 
 The code is under the [MIT licence](LICENSE). The voices, sounds, fonts and some of the pictures have terms of their own, which [CREDITS.md](CREDITS.md) lists.
 

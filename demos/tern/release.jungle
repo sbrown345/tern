@@ -1,4 +1,0 @@
-project.manifest = manifest.xml
-project.typecheck = 3
-base.sourcePath = source;../kitbash/source/engine
-base.resourcePath = resources

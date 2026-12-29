@@ -14,6 +14,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["demos/tern", "demos/kitbash"],
-  "exclude": ["demos/tern/voice"]
+  "include": ["game", "engine"],
+  "exclude": ["game/voice"]
 }

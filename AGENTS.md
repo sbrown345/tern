@@ -4,12 +4,12 @@ Tern is a first-person shooter for the fēnix 9 Pro 51 mm. It is built and teste
 
 | What | Where |
 | --- | --- |
-| The game, and how each part works | [`demos/tern`](demos/tern/README.md) |
-| Its story and plan, with spoilers | [PLAN.md](demos/tern/PLAN.md) |
-| Levels | `demos/tern/levels`, one file each |
-| Voice lines | `demos/tern/voice/lines.json` |
-| Scripts that play and measure it | `demos/tern/bench` |
-| The 3D engine, shared with Kitbash | `demos/kitbash/source/engine` |
+| The game, and how each part works | [`game`](game/README.md) |
+| Its story and plan, with spoilers | [PLAN.md](game/PLAN.md) |
+| Levels | `game/levels`, one file each |
+| Voice lines | `game/voice/lines.json` |
+| Scripts that play and measure it | `game/bench` |
+| The 3D engine, shared with Kitbash | `engine/source/engine` |
 | How everything drawn on screen should look | [tern-design.md](docs/tern-design.md). Read it before you draw anything |
 
 For watch app work, use [the app skill](https://github.com/sbrown345/monkeyjump/blob/main/skills/monkeyjump/SKILL.md). Use Bun, not Node.
@@ -19,7 +19,7 @@ For watch app work, use [the app skill](https://github.com/sbrown345/monkeyjump/
 Build Tern once at a time on the whole computer. Builds that overlap have run it out of memory. On Linux:
 
 ```sh
-flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=18G env JAVA_TOOL_OPTIONS=-Xmx16g mj build demos/tern --release
+flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=18G env JAVA_TOOL_OPTIONS=-Xmx16g mj build game --release
 ```
 
 Leave out `--release` for the debug build, which has the DEMO. That build needs the most memory: with a 10 GB Java heap under a 12 GB cap it ran out.
@@ -27,7 +27,7 @@ Leave out `--release` for the debug build, which has the DEMO. That build needs 
 ## Rules
 
 - **mj is ours to fix.** When the watch does something mj doesn't, that is a bug in mj. Fix it in the same turn, before you work round it in Tern: [When the watch and mj differ](https://github.com/sbrown345/monkeyjump/blob/main/skills/monkeyjump/watch.md#when-the-watch-and-mj-differ). Make the fix in the monkeyjump repo, by that repo's AGENTS.md. Once it is on monkeyjump's `main`, run `mj update`.
-- **Graphics memory stays under 6.8 MB.** A real watch restarted with that much of its 8 MB held. Two scripts fail from there on. `bun demos/tern/bench/whole.ts Tern.prg` plays the story straight through. `bun demos/tern/bench/memory.ts Tern.prg` dies, restarts, leaves and changes level all through it. Run `memory.ts` after any change to what a level loads or frees.
+- **Graphics memory stays under 6.8 MB.** A real watch restarted with that much of its 8 MB held. Two scripts fail from there on. `bun game/bench/whole.ts Tern.prg` plays the story straight through. `bun game/bench/memory.ts Tern.prg` dies, restarts, leaves and changes level all through it. Run `memory.ts` after any change to what a level loads or frees.
 - **Clean room.** Never decompile, disassemble or inspect Garmin's JARs or binaries. Work only from public docs, compiled test output and black-box runs in Garmin's simulator or on a watch.
 - **Keep it public-safe.** No local paths, usernames, credentials, Garmin files or other games' data in Git.
 - **No skills.sh.** Never use skills.sh, `npx skills`, `bunx skills` or `convex ai-files`: skills.sh has listed malicious skills.
@@ -40,7 +40,7 @@ It is the user's own. Read [watch.md](https://github.com/sbrown345/monkeyjump/bl
 
 - Ask before writing to it, pushing to it or deleting from it.
 - Never tell the user to hold LIGHT. A long hold starts an SOS.
-- Don't ask the user to play levels through as a test. Ask them to pick **DEMO** on the debug build's title. It plays the whole story by itself and logs it. Run `demos/tern/bench/demo.ts` on that build in mj first.
+- Don't ask the user to play levels through as a test. Ask them to pick **DEMO** on the debug build's title. It plays the whole story by itself and logs it. Run `game/bench/demo.ts` on that build in mj first.
 
 ## Checks
 

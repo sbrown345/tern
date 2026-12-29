@@ -2,7 +2,7 @@
 
 ![Tern's colours, type, icons and screens](tern-design.png)
 
-Sizes are pixels on a 466 px round screen. The game scales them to other watches. [`design.py`](../demos/tern/art/design.py) writes this page from the game's code, so change the code and run it again.
+Sizes are pixels on a 466 px round screen. The game scales them to other watches. [`design.py`](../game/art/design.py) writes this page from the game's code, so change the code and run it again.
 
 ## Colours
 
@@ -57,11 +57,11 @@ On the map:
 | Figures | Orbitron | 600 | 26 | Health and loads |
 | Name | Orbitron | 600 | 36 | TERN, under the bird |
 
-Orbitron is for headings, names and figures. Roboto Mono is for everything you read or pick. Both are under the SIL Open Font License, in [`fonts`](../demos/tern/art/fonts).
+Orbitron is for headings, names and figures. Roboto Mono is for everything you read or pick. Both are under the SIL Open Font License, in [`fonts`](../game/art/fonts).
 
 ## Icons
 
-Each is drawn in a 24 px square with a 1.75 px line. [`letters.py`](../demos/tern/art/letters.py) has them all.
+Each is drawn in a 24 px square with a 1.75 px line. [`letters.py`](../game/art/letters.py) has them all.
 
 ## Parts
 
@@ -73,4 +73,4 @@ Each is drawn in a 24 px square with a 1.75 px line. [`letters.py`](../demos/ter
 
 ## Pictures for the repository
 
-[`brand.py`](../demos/tern/art/brand.py) makes the header, the social preview, the wordmark and the icon in [`assets/tern`](../assets/tern), and the app's icon in the watch's menu. The words on them are at its top.
+[`brand.py`](../game/art/brand.py) makes the header, the social preview, the wordmark and the icon in [`assets/tern`](../assets/tern), and the app's icon in the watch's menu. The words on them are at its top.
