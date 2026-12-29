@@ -22,7 +22,7 @@ Build Tern once at a time on the whole computer. Builds that overlap have run it
 flock ~/.cache/tern-build.lock systemd-run --user --scope -q -p MemoryMax=18G env JAVA_TOOL_OPTIONS=-Xmx16g mj build game --release
 ```
 
-Leave out `--release` for the debug build, which has the DEMO. That build needs the most memory: with a 10 GB Java heap under a 12 GB cap it ran out.
+Leave out `--release` for the debug build, which logs the DEMO and saves and loads in the middle of each level. That build needs the most memory: with a 10 GB Java heap under a 12 GB cap it ran out.
 
 ## Rules
 
