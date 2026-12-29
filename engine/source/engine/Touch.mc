@@ -119,14 +119,14 @@ class Touch {
     }
 
     private function steered(zone as String) as String {
-        return zone.equals("bend left") ? "left" : zone.equals("bend right") ? "right" : zone;
+        return zone.equals("bend left") || zone.equals("back left") ? "left" : zone.equals("bend right") || zone.equals("back right") ? "right" : zone;
     }
 
     private function move(world as World, zone as String, much as Float) as Void {
         var turns = steered(zone);
         if (turns.equals("left")) { world.turn = -much; }
         if (turns.equals("right")) { world.turn = much; }
-        if (!turns.equals(zone)) { world.walk = much * BEND_WALK; }
+        if (!turns.equals(zone)) { world.walk = zone.find("back") != null ? -much * BEND_WALK : much * BEND_WALK; }
         if (zone.equals("strafe left")) { world.strafe = -much; }
         if (zone.equals("strafe right")) { world.strafe = much; }
         if (zone.equals("walk")) { world.walk = much; }

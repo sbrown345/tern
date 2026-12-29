@@ -6,15 +6,14 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 const SPEAKER_ZONE = 100;
-// A browser has a volume of its own, and the S key touches the screen near its foot.
+// A browser has a volume of its own.
 (:onWatch)
 const STARTS_LOUD = false;
 (:inBrowser)
 const STARTS_LOUD = true;
-(:onWatch)
-const SPEAKER_FEELS_TO = 1.0;
-(:inBrowser)
-const SPEAKER_FEELS_TO = 438 / 466.0;
+// Above and below a menu's rows, where a web page's arrow keys touch the screen.
+const ROWS_FEEL_FROM = 54 / 466.0;
+const ROWS_FEEL_TO = 438 / 466.0;
 // How far down the top corners reach.
 const BEND_PART = 0.33;
 const SKIRT_PIECES = 4;
@@ -190,15 +189,17 @@ class TernView extends Stage {
         return left;
     }
 
-    // As in Kitbash, but the top corners walk round a bend.
+    // As in Kitbash, but the top corners walk round a bend, and the lowest ones back round one. Those are off the round screen, where only the keys of a web page reach.
     private function hold(width as Number, height as Number) as Void {
         var side = (width * SIDE_PART).toNumber();
         var low = (height * LOW_PART).toNumber();
         var bend = (height * BEND_PART).toNumber();
+        var foot = (height * ROWS_FEEL_TO).toNumber();
         setLayout([
             zone("bend left", 0, 0, side, bend), zone("bend right", width - side, 0, side, bend),
             zone("left", 0, bend, side, low - bend), zone("right", width - side, bend, side, low - bend),
-            zone("strafe left", 0, low, side, height - low), zone("strafe right", width - side, low, side, height - low),
+            zone("strafe left", 0, low, side, foot - low), zone("strafe right", width - side, low, side, foot - low),
+            zone("back left", 0, foot, side, height - foot), zone("back right", width - side, foot, side, height - foot),
             zone("walk", side, 0, width - 2 * side, low), zone("back", side, low, width - 2 * side, height - low)
         ] as Array<WatchUi.Drawable>);
     }
@@ -215,11 +216,14 @@ class TernView extends Stage {
             hold(mWidth, mHeight);
             return;
         }
+        var head = (mHeight * ROWS_FEEL_FROM).toNumber();
+        var foot = (mHeight * ROWS_FEEL_TO).toNumber();
+        var rows = [zone("up", 0, 0, mWidth, head), zone("down", 0, foot, mWidth, mHeight - foot)] as Array<WatchUi.Drawable>;
         if (menu.covers()) {
-            setLayout([zone("0", 0, 0, mWidth, mHeight)] as Array<WatchUi.Drawable>);
+            rows.add(zone("0", 0, head, mWidth, foot - head));
+            setLayout(rows);
             return;
         }
-        var rows = [] as Array<WatchUi.Drawable>;
         var down = menu.down(at == AT_TITLE);
         var high = menu.high(at == AT_TITLE);
         for (var i = 0; i < menu.shown(); i++) { rows.add(zone(i.toString(), 0, (mHeight * (down + high * i)).toNumber(), mWidth, (mHeight * high).toNumber())); }
@@ -228,11 +232,9 @@ class TernView extends Stage {
             var last = (mHeight * (down + high * menu.shown())).toNumber();
             var top = (mHeight * SPEAKER_FEELS_FROM).toNumber();
             if (top < last) { top = last; }
-            var foot = (mHeight * SPEAKER_FEELS_TO).toNumber();
             rows.add(zone(SPEAKER_ZONE.toString(), 0, top, mWidth, foot - top));
-            if (foot < mHeight) { rows.add(zone("none", 0, foot, mWidth, mHeight - foot)); }
             // Only a zone tells when a finger lands, so the rest of the title has some that do nothing.
-            rows.add(zone("none", 0, 0, mWidth, first));
+            rows.add(zone("none", 0, head, mWidth, first - head));
             if (top > last) { rows.add(zone("none", 0, last, mWidth, top - last)); }
         }
         setLayout(rows);

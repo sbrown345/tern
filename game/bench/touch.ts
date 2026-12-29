@@ -3,7 +3,7 @@ import { playUnseen } from "../../engine/state.ts";
 import { Player } from "./route.ts";
 
 const TRIAL_ROOM = 13;
-const CONTROLS = ["left", "right", "strafe left", "strafe right", "walk", "back", "bend left", "bend right"];
+const CONTROLS = ["left", "right", "strafe left", "strafe right", "walk", "back", "bend left", "bend right", "back left", "back right"];
 let stuck = 0;
 for (const first of CONTROLS) for (const second of CONTROLS) {
   const player = new Player(playUnseen(process.argv[2]!, 77).session, TRIAL_ROOM);
@@ -38,6 +38,7 @@ wrong("lifting after that", [land("walk"), "press up", LIFT], "0 0 0");
 wrong("a swipe from a turn during a button walk", ["press up", land("right"), SWIPE], "0 0 1");
 wrong("a swipe from a turn", [land("right"), SWIPE], "0 0 0");
 wrong("a top corner", [land("bend left")], "-1 0 0.65");
+wrong("a lowest corner", [land("back right")], "1 0 -0.65");
 wrong("lifting from a top corner", [land("bend right"), LIFT], "0 0 0");
 wrong("a top corner during a button walk", ["press up", land("bend right")], "1 0 1");
 wrong("lifting after that", ["press up", land("bend right"), LIFT], "0 0 1");

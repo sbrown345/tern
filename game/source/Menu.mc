@@ -246,7 +246,11 @@ class MenuControls extends Controls {
         if (mGame.pilot != null) { return true; }
         if (!mGame.chooses()) { return Controls.onSelectable(event); }
         var zone = event.getInstance();
-        if (zone.getState() == :stateHighlighted) { mGame.lands(); }
+        if (zone.getState() == :stateHighlighted) {
+            mGame.lands();
+            var up = "up".equals(zone.identifier);
+            if ((up || "down".equals(zone.identifier)) && !mGame.deaf()) { mGame.turn(up ? -1 : 1); }
+        }
         // It says so only of a finger that lifts where it landed.
         if (zone.getState() == :stateSelected && !mGame.misses()) { mGame.tap((zone.identifier as String).toNumber()); }
         return true;
