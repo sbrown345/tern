@@ -10,7 +10,7 @@ The files below came from elsewhere, or were made with other people's tools. The
 | The body of the liquid metal figure | `game/art/mechanic.glb`, and the pictures made from it | Made with Nano Banana 3, [Tripo](https://www.tripo3d.ai) and [Meshy](https://www.meshy.ai), through [fal.ai](https://fal.ai) |
 | Wren's face | `game/art/wren.jpg`, and the picture made from it | Made with Nano Banana 3 through fal.ai. Wren is nobody real |
 | Six pictures on the screens in The Loop | `game/art/watch`, and the pictures made from them | Cut from a picture made for Tern with Codex's image generation |
-| Voices | `game/voice/takes`, `game/resources/voice` | Made with [ElevenLabs](https://elevenlabs.io) |
+| Voices | `game/voice/takes`, `game/sound` | Made with [ElevenLabs](https://elevenlabs.io) |
 | Sound effects | In the built game only. This repo makes [stand-ins](game/README.md#build) | Made with [ElevenLabs](https://elevenlabs.io) |
 | Menu design, and the pictures behind the title and menus | `game/art/ui`, and the pictures made from it, including `assets/tern/header.png` and `social.png` | [Juice](https://www.tryjuice.ai) |
 | Orbitron and Roboto Mono | `game/art/fonts`, `game/resources/fonts` | [SIL Open Font License 1.1](game/art/fonts/Orbitron-OFL.txt) |

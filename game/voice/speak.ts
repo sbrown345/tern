@@ -1,16 +1,18 @@
-// Gets the lines of lines.json ready for ../resources/voice: takes/NAME.flac, spoken by ElevenLabs' Eleven v4, or for a line
+// Gets the lines of lines.json ready for ../sound, as WAV in full and as Opus in small: takes/NAME.flac, spoken by ElevenLabs' Eleven v4, or for a line
 // that has none yet a stand-in by Kokoro, an open text-to-speech model (Apache 2.0) that runs on this machine.
 //   cd game/voice && bun install && bun speak.ts
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { FULL, SMALL } from "../art/soundfiles.ts";
 
 type Speaker = "mechanic" | "keeper";
 const VOICES: Record<Speaker, { voice: string; speed: number }> = { mechanic: { voice: "bm_george", speed: 0.95 }, keeper: { voice: "bf_emma", speed: 0.82 } };
 const RATE = 24000, LOUD = 0.17, PEAK = 0.95;
-const here = import.meta.dir, resources = join(here, "..", "resources", "voice"), cache = join(here, "..", "..", "out", "tern", "voice");
+const OPUS = ["-c:a", "libopus", "-b:a", "24k", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact"];
+const here = import.meta.dir, cache = join(here, "..", "..", "out", "tern", "voice");
 const lines = JSON.parse(readFileSync(join(here, "lines.json"), "utf8")) as Record<string, [speaker: Speaker, words: string, acting: string]>;
 mkdirSync(cache, { recursive: true });
-mkdirSync(resources, { recursive: true });
+for (const dir of [FULL, SMALL]) mkdirSync(dir, { recursive: true });
 
 // Every line goes through ffmpeg: no silence round it, low sounds that the watch's speaker can't play taken out, and evened out. The Keeper speaks over the station's own loudspeakers.
 const EVEN = "silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse,highpass=f=120,acompressor=threshold=-20dB:ratio=3";
@@ -46,7 +48,12 @@ for (const [name, [speaker, words]] of Object.entries(lines)) {
   const raw = new Float32Array(new Uint8Array(run.stdout).buffer);
   const heard = raw.filter((v) => Math.abs(v) > 0.02), most = raw.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const gain = Math.min(LOUD / Math.sqrt(heard.reduce((s, v) => s + v * v, 0) / heard.length), PEAK / most);
-  writeFileSync(join(resources, `${name}.wav`), wav(raw.map((v) => v * gain)));
+  const full = wav(raw.map((v) => v * gain));
+  writeFileSync(join(FULL, `${name}.wav`), full);
+  // Opus slows the app while it plays, so only speech, which is short and rare, is stored as it.
+  const small = Bun.spawnSync(["ffmpeg", "-v", "error", "-i", "-", ...OPUS, "-f", "ogg", "-"], { stdin: full });
+  if (!small.success) throw new Error(small.stderr.toString());
+  writeFileSync(join(SMALL, `${name}.ogg`), small.stdout);
   lasts.push(Math.round((1000 * raw.length) / RATE));
   console.log(name.padEnd(12), `${lasts.at(-1)} ms`);
 }
@@ -62,7 +69,7 @@ function rows(words: string) {
 }
 
 const id = (name: string) => `Say${name[0]!.toUpperCase()}${name.slice(1)}`;
-writeFileSync(join(resources, "voice.xml"), `<resources>\n<audios>\n${names.map((n) => `    <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n</audios>\n</resources>\n`);
+for (const [dir, kind] of [[FULL, "wav"], [SMALL, "ogg"]] as const) writeFileSync(join(dir, "voice.xml"), `<resources>\n<audios>\n${names.map((n) => `    <audio id="${id(n)}" filename="${n}.${kind}"/>`).join("\n")}\n</audios>\n</resources>\n`);
 writeFileSync(join(here, "..", "source", "Lines.mc"), `// Written by voice/speak.ts.
 import Toybox.Lang;
 

@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Files, FILES, PRIVATE, RESOURCES } from "./soundfiles.ts";
+import { type Files, FILES, isBed, PRIVATE, put } from "./soundfiles.ts";
 
 // bun game/art/getsounds.ts [--standins]
-// Puts the sounds that a build needs into ../resources/audio: Tern's own from the private repo tern-sounds, or, only if asked, stand-ins as long as those.
+// Puts the sounds that a build needs into ../resources/audio, and the levels' backgrounds into ../sound: Tern's own from the private repo tern-sounds, or, only if asked, stand-ins as long as those.
 
 const REPO = "https://github.com/sbrown345/tern-sounds.git";
 const files = JSON.parse(readFileSync(FILES, "utf8")) as Files;
@@ -17,7 +17,8 @@ function git(...args: string[]) {
   }
 }
 
-function own() {
+async function own() {
+  const { encodeWav } = await import("monkeyjump");
   if (existsSync(PRIVATE)) git("-C", PRIVATE, "pull", "--ff-only", "--quiet");
   else git("clone", "--quiet", REPO, PRIVATE);
   const wavs = Object.entries(files).map(([name, { sha256 }]) => {
@@ -25,8 +26,8 @@ function own() {
     if (createHash("sha256").update(wav).digest("hex") !== sha256) throw new Error(`${name}.wav in tern-sounds isn't the one that game/audio/files.json names. Is this checkout of Tern up to date?`);
     return [name, wav] as const;
   });
-  for (const [name, wav] of wavs) writeFileSync(join(RESOURCES, `${name}.wav`), wav);
-  console.log(`${wavs.length} of Tern's own sounds are in game/resources/audio`);
+  for (const [name, wav] of wavs) put(name, wav, encodeWav);
+  console.log(`${wavs.length} of Tern's own sounds are in game/resources/audio and game/sound`);
 }
 
 const ENGINE = join(import.meta.dir, "..", "..", "engine", "resources", "audio"), ENGINE_RATE = 16000, WAV_HEADER = 44;
@@ -58,13 +59,13 @@ async function standIns() {
   const { encodeWav } = await import("monkeyjump");
   for (const [name, { rate, samples }] of Object.entries(files)) {
     const [, base, take = "1"] = /^(.*?)(\d?)$/.exec(name)!.map((x) => x || undefined) as [string, string, string?];
-    const like = LIKE[base] ?? base, bed = base.startsWith("bed");
+    const like = LIKE[base] ?? base, bed = isBed(name);
     const made = !bed && existsSync(join(ENGINE, `${like}.wav`)) ? fromEngine(like, rate, samples, 1 + 0.08 * (Number(take) - 1)) : noise(samples, bed ? 0.02 : 0.15, !bed);
     const peak = made.reduce((m, x) => Math.max(m, Math.abs(x)), 1e-9), loud = bed ? 0.05 : 0.4;
-    writeFileSync(join(RESOURCES, `${name}.wav`), encodeWav(made.map((x) => (x / peak) * loud), rate));
+    put(name, encodeWav(made.map((x) => (x / peak) * loud), rate), encodeWav);
   }
-  console.log(`${Object.keys(files).length} LOW QUALITY STAND-INS are in game/resources/audio. They only let you build and try Tern, and it sounds much better with its own sounds. Don't publish a build with these.`);
+  console.log(`${Object.keys(files).length} LOW QUALITY STAND-INS are in game/resources/audio and game/sound. They only let you build and try Tern, and it sounds much better with its own sounds. Don't publish a build with these.`);
 }
 
 if (process.argv.includes("--standins")) await standIns();
-else own();
+else await own();

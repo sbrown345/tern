@@ -173,12 +173,14 @@ The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms 
 
 ## Build
 
-The sound effects aren't in Git here, as ElevenLabs' terms don't let them be published as separate files. Put them in `resources/audio` once per checkout, and again when `audio/files.json` changes:
+The sound effects aren't in Git here, as ElevenLabs' terms don't let them be published as separate files. Put them in `resources/audio` and `sound` once per checkout, and again when `audio/files.json` changes:
 
 ```sh
 bun game/art/getsounds.ts              # Tern's own, for those who can read the private repo tern-sounds
 bun game/art/getsounds.ts --standins   # low quality stand-ins of the same length, for everyone else
 ```
+
+The speech and the levels' backgrounds are there twice. `sound/small` has speech as Opus and backgrounds at 16 kHz, which saves about 7 MB of the store's 64. `sound/full` has both as they were made, and a browser build uses it. For a watch with more room, put its own line in [`release.jungle`](release.jungle), such as `newwatch.resourcePath = resources;pilot/resources;sound/full`.
 
 Only build with Tern's own for the store, a web page or a film. [Making the sounds and voices again](audio/README.md) has the models, voices and settings.
 

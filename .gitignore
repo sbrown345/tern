@@ -11,6 +11,7 @@ bin/
 *.key
 *.zip
 game/resources/audio/*.wav
+game/sound/*/bed*.wav
 *.PAK
 *.ITD
 __pycache__/

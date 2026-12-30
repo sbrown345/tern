@@ -1,0 +1,16 @@
+<resources>
+    <!-- If the build can't find these .wav files, run: bun game/art/getsounds.ts -->
+    <audios>
+        <audio id="Silence" filename="bedstores.wav"/>
+        <audio id="Bedgarden" filename="bedgarden.wav"/>
+        <audio id="Beddrain" filename="beddrain.wav"/>
+        <audio id="Bedwater" filename="bedwater.wav"/>
+        <audio id="Bedtram" filename="bedtram.wav"/>
+        <audio id="Bedloop" filename="bedloop.wav"/>
+        <audio id="Bedstardeck" filename="bedstardeck.wav"/>
+        <audio id="Bedbreach" filename="bedbreach.wav"/>
+        <audio id="Bedoutside" filename="bedoutside.wav"/>
+        <audio id="Bedcold" filename="bedcold.wav"/>
+        <audio id="Bedreactor" filename="bedreactor.wav"/>
+    </audios>
+</resources>

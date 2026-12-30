@@ -1,5 +1,5 @@
 project.manifest = manifest.xml
 project.typecheck = 3
 base.sourcePath = source;pilot/source;../engine/source/engine
-base.resourcePath = resources;pilot/resources
+base.resourcePath = resources;pilot/resources;sound/small
 base.excludeAnnotations = inBrowser

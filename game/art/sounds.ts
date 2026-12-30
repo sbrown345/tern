@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encodeWav } from "monkeyjump";
-import { type Files, FILES, PRIVATE, RESOURCES } from "./soundfiles.ts";
+import { type Files, FILES, FULL, isBed, PRIVATE, put, RESOURCES, SMALL } from "./soundfiles.ts";
 
 // bun game/art/sounds.ts
-// Gets Tern's sounds ready for the watch: the takes in tern-sounds, which ../audio/sounds.json and ../audio/layers.json say how to ask for again, into ../resources/audio, ../audio/files.json and ../source/Heard.mc.
+// Gets Tern's sounds ready for the watch: the takes in tern-sounds, which ../audio/sounds.json and ../audio/layers.json say how to ask for again, into ../resources/audio, ../sound, ../audio/files.json and ../source/Heard.mc.
 // Run getsounds.ts first. Afterwards commit and push what changed in .cache/tern-sounds too.
 
 const EFFECT_RATE = 32000, BED_RATE = 24000;
@@ -80,13 +80,16 @@ for (const name of names) {
   const it = sounds[name]!, rate = it.bed ? BED_RATE : EFFECT_RATE;
   const made = it.bed ? bed(name, it) : effect(name, it, it.also ? Number(name.slice(it.also.length)) - 1 : 0);
   const wav = encodeWav(made, rate);
-  for (const dir of [RESOURCES, join(PRIVATE, "watch")]) writeFileSync(join(dir, `${name}.wav`), wav);
+  put(name, wav, encodeWav);
+  writeFileSync(join(PRIVATE, "watch", `${name}.wav`), wav);
   files[name] = { rate, samples: made.length, sha256: createHash("sha256").update(wav).digest("hex") };
   lasts.set(name, Math.round((1000 * made.length) / rate));
   console.log(name.padEnd(12), `${lasts.get(name)} ms`.padStart(9), `peak ${most(made).toFixed(2)}`);
 }
 writeFileSync(FILES, `{\n${names.map((n) => `  ${JSON.stringify(n)}: ${JSON.stringify(files[n])}`).join(",\n")}\n}\n`);
-writeFileSync(join(RESOURCES, "own.xml"), `<resources>\n    <!-- If the build can't find these .wav files, run: bun game/art/getsounds.ts -->\n    <audios>\n${names.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`);
+const listed = (some: string[]) => `<resources>\n    <!-- If the build can't find these .wav files, run: bun game/art/getsounds.ts -->\n    <audios>\n${some.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`;
+writeFileSync(join(RESOURCES, "own.xml"), listed(names.filter((n) => !isBed(n))));
+for (const dir of [FULL, SMALL]) writeFileSync(join(dir, "beds.xml"), listed(names.filter(isBed)));
 
 // In the order of the engine's CUE_ numbers, then Tuning.mc's.
 const effects = names.filter((n) => !sounds[n]!.bed && !sounds[n]!.also), beds = names.filter((n) => sounds[n]!.bed);
