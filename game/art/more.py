@@ -12,6 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import bake
 import plan
+import trim
 
 tools, K = bake.tools, bake.plan
 if __name__ == "__main__":
@@ -25,7 +26,7 @@ if __name__ == "__main__":
     names = lambda size: [f"{p}-{size}{s}" for p in parts for s in range(3) if tools.has(p, size)]
     path = tools.APP / "resources" / "kit.xml"
     text = path.read_text()
-    lines = [f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"/>' for size in range(3) for n in names(size)]
+    lines = [f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="true"/>' for size in range(3) for n in names(size)]
     text = text.replace("</drawables>", "\n".join([line for line in lines if line not in text] + ["</drawables>"]))
     path.write_text(text)
 
@@ -46,3 +47,4 @@ if __name__ == "__main__":
     shone = ", ".join(ref(f"{p}-lit") if tools.has(p, 0) else "null" for p in tools.NAMES)
     text = re.sub(r"(function litSheets\(\)[^\[]*?\{\n    return \[).*?(\] as)", lambda m: m[1] + shone + m[2], text, count=1, flags=re.S)
     path.write_text(text)
+    trim.main()

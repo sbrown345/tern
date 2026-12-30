@@ -9,6 +9,8 @@ import Toybox.WatchUi;
 const SAVES_KEY = "saves";
 // Goes up when `Story.keep` or a tape changes, as an older save then no longer fits.
 const SAVE_VERSION = 1;
+// Of the pictures of saves, which name pixels of the app's own. A save whose picture is of another version still loads.
+const SAVE_PICTURE_VERSION = 2;
 const MOST_SAVES = 10;
 const SAVES_FULL = "Saves full";
 enum { SAVE_ID, SAVE_LEVEL, SAVE_MS, SAVE_AT }
@@ -129,7 +131,7 @@ class Saving {
                 for (var i = 0; i < from.surfaces.size(); i++) { sizes.add(from.surfaces[i].getWidth()).add(from.surfaces[i].getHeight()); }
                 var origins = [] as Array<Number>;
                 for (var i = 0; i < mFrom.size(); i++) { origins.add(mFrom[i][0]); }
-                store(pieceKey(mId, 0), [SAVE_VERSION * 1000 + mSheets, origins, sizes, mPieces, mColours]);
+                store(pieceKey(mId, 0), [SAVE_PICTURE_VERSION * 1000 + mSheets, origins, sizes, mPieces, mColours]);
                 store("s" + mId, mState as Array);
                 mState = null;
                 return "";
@@ -231,7 +233,7 @@ class Shown {
         dc.setColor(0, 0);
         dc.clear();
         var head = Application.Storage.getValue(pieceKey(id, 0)) as Array?;
-        if (head == null || head[0] != SAVE_VERSION * 1000 + sheets().size()) { return; }
+        if (head == null || head[0] != SAVE_PICTURE_VERSION * 1000 + sheets().size()) { return; }
         mFrom = head[1] as Array<Number>;
         for (var i = 0; i < mFrom.size(); i++) { mHas.add(null); }
         var sizes = head[2] as Array<Number>;

@@ -12,6 +12,7 @@ from pathlib import Path
 import hand
 import mesh
 import plan
+import trim
 
 # Outside of the guard, as on a Mac each of the tools' own processes starts by running this file.
 kit = importlib.util.spec_from_file_location("kitbake", plan.HERE.parents[1] / "engine" / "art" / "bake.py")
@@ -26,3 +27,4 @@ if __name__ == "__main__":
     hand.main()
     tools.main(sys.argv[1:])
     mesh.main()
+    trim.main()

@@ -113,13 +113,20 @@ class Kit {
 
     // By part, the steepest slant that its middle pictures have. Those are the largest it has unless it is one of the level's `close`.
     var steepest as Array<Number> = [] as Array<Number>;
+    // By size, then part, how many of the steepest slants its first sheet leaves out.
+    private var mLacks as Array<Array<Number> > = [] as Array<Array<Number> >;
 
     function initialize() {
         for (var k = -MOST; k <= MOST; k++) { slants.add(Math.pow(Math.E, k * STEP).toFloat()); }
         for (var size = 0; size < SHEET_WIDE.size(); size++) {
             var parts = [] as Array<Array<Graphics.BufferedBitmap> >;
-            for (var p = 0; p < TALLNESS.size(); p++) { parts.add([] as Array<Graphics.BufferedBitmap>); }
+            var lacks = [] as Array<Number>;
+            for (var p = 0; p < TALLNESS.size(); p++) {
+                parts.add([] as Array<Graphics.BufferedBitmap>);
+                lacks.add(0);
+            }
             pictures.add(parts);
+            mLacks.add(lacks);
         }
         for (var p = 0; p < TALLNESS.size(); p++) {
             lit.add([] as Array<Graphics.BufferedBitmap>);
@@ -213,7 +220,13 @@ class Kit {
                 var from = i % SHEETS * SHEET_SLANTS - MOST;
                 if (from < -most) { first = -most - from; }
                 if (from + last > most) { last = most - from; }
-                var made = cut($.opened(mSheets[i] as ResourceId), first, last, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
+                var sheet = $.opened(mSheets[i] as ResourceId);
+                var lacks = 0;
+                if (i % SHEETS == 0) {
+                    lacks = SHEET_SLANTS - sheet.getWidth() / SHEET_WIDE[size];
+                    mLacks[size][part] = lacks;
+                }
+                var made = cut(sheet, first - lacks, last - lacks, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
                 for (var k = 0; k < SHEET_SLANTS; k++) { pictures[size][part].add(made[k < first ? 0 : k > last ? last - first : k - first]); }
             }
         } else {
@@ -237,7 +250,7 @@ class Kit {
                 var most = size == SMALL ? SMALL_MOST : steepest[part];
                 var slant = at - MOST;
                 if (slant < -most) { slant = -most; }
-                return [i, (slant + MOST - sheet * SHEET_SLANTS) * SHEET_WIDE[size], 0] as Array<Number>;
+                return [i, (slant + MOST - sheet * SHEET_SLANTS - (sheet == 0 ? mLacks[size][part] : 0)) * SHEET_WIDE[size], 0] as Array<Number>;
             }
         }
         for (var part = 0; part < lit.size(); part++) {
