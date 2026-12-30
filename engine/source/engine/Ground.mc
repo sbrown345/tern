@@ -2,9 +2,9 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
-const PLAN_WIDE = 240;
-const NEAR_ROWS = 96;
-const FAR_ROWS = 90;
+const PLAN_WIDE = 160;
+const NEAR_ROWS = 72;
+const FAR_ROWS = 60;
 const PLAN_TALL = NEAR_ROWS + FAR_ROWS;
 // How much nearer than its last strip a plan goes on, in squares.
 const PLAN_SPARE = 0.04;
@@ -104,8 +104,9 @@ class Plan {
         mStrips = first | end << 6;
         var rows = mRows;
         var top = rows[first];
-        var foot = rows[end] + 2;
         var strips = farStrips;
+        // A floor can draw the last requested strip together with its neighbour.
+        var foot = rows[end > 2 && end < strips && end % 2 == 1 ? end + 1 : end] + 2;
         var map = mMap;
         var look = mLook;
         var matrix = mMatrix;
@@ -159,6 +160,7 @@ class Strips {
     private var mDrop as Float;
     private var mLooks as Array<Strip> = [] as Array<Strip>;
     private var mTurns as Array<Graphics.AffineTransform> = [] as Array<Graphics.AffineTransform>;
+    private var mStride as Array<Number> = [] as Array<Number>;
     private var mWide as Array<Float> = [] as Array<Float>;
     private var mLeft as Array<Float> = [] as Array<Float>;
     private var mTall as Array<Float> = [] as Array<Float>;
@@ -205,7 +207,11 @@ class Strips {
     private function strip(i as Number, trim as Boolean, haze as Float, centred as Boolean) as Void {
         var plan = mPlan;
         var far = mEdges[i];
-        var near = mEdges[i + 1];
+        // Pairing the ceiling or the two farthest strips opens seams at the walls.
+        var pair = !mUp && mEdges == plan.edges && i >= 2 && i % 2 == 0 && i + 2 <= plan.farStrips;
+        var stride = pair ? 2 : 1;
+        mStride.add(stride);
+        var near = mEdges[i + stride];
         var from = mFocal * mBase / far;
         var to = mFocal * mBase / near;
         var middle = (far + near) / 2;
@@ -344,7 +350,8 @@ class Strips {
         if (by != null && (by.scale != mShone || first < mShoneFrom || end > mShoneTo)) { shine(by, first, end); }
         var looks = mLooks;
         var source = mPlan.picture;
-        for (var i = first; i < end; i++) { dc.drawBitmap2(0, 0, source, looks[i]); }
+        var stride = mStride;
+        for (var i = first; i < end; i += stride[i]) { dc.drawBitmap2(0, 0, source, looks[i]); }
     }
 
     // Which strips a rectangle of the floor shows in: the first one's number and the last one's, plus one, times 64, or 0.
