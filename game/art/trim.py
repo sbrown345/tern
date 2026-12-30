@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["numpy", "pillow", "scipy"]
 # ///
-"""Makes the kit's pictures fit the store: leaves out the wall pictures that no level loads and the slants that `Kit.load` never copies, then picks 256 colours for each. bake.py and more.py run it last.
+"""Makes the pictures fit the store: leaves out the wall pictures that no level loads and the slants that `Kit.load` never copies, picks 256 colours for each, and leaves out of the PNGs what 16 bits a pixel don't show. bake.py and more.py run it last. Run it after any other script here that makes pictures.
 
 uv run game/art/trim.py
 """
@@ -82,13 +82,26 @@ def coloured(path):
     return True
 
 
+def plain(path):
+    """Moves each colour to the middle of those that the watch's 16 bits show alike, as the bits they drop are most of what a PNG takes. Black stays black. Returns whether it changed any."""
+    a = np.array(Image.open(path).convert("RGBA"))
+    colours = a[..., :3]
+    out = np.where((colours < [8, 4, 8]).all(-1, keepdims=True), 0, colours // [8, 4, 8] * [8, 4, 8] + [3, 1, 3])
+    out[a[..., 3] == 0] = 0
+    if (out == colours).all():
+        return False
+    a[..., :3] = out
+    Image.fromarray(a).save(path, optimize=True)
+    return True
+
+
 def main():
     levels = [json.loads(f.read_text()) for f in sorted(RESOURCES.glob("level*.json"))]
     used = {p for l in levels for p in l[PARTS]}
     close = {p for l in levels for p in l[CLOSE]}
     # As `Kit.want` has it.
     steep = close | {p for l in levels if l[LANTERN] for p in l[PARTS]}
-    most, middle, small = number("MOST", "source/Baked.mc"), number("MIDDLE_MOST", "source/Tuning.mc"), number("SMALL_MOST", "../engine/source/engine/Kit.mc")
+    most, middle = number("MOST", "source/Baked.mc"), number("MIDDLE_MOST", "source/Tuning.mc")
 
     text = BAKED.read_text()
     wide = json.loads(re.search(r"const SHEET_WIDE = (\[.*?\])", text)[1])
@@ -101,7 +114,7 @@ def main():
     needed, unused, cut = set(), set(), 0
     for i, name in enumerate(sheets):
         size, part, sheet = i // SHEETS // parts, i // SHEETS % parts, i % SHEETS
-        if part not in (close if size == LARGE else used):
+        if part not in (close if size == LARGE else used) or size == SMALL:
             unused.add(name)
             continue
         assert name or size == LARGE or not any(sheets[i - sheet:i - sheet + SHEETS]), f"part {part} lacks a sheet of size {size}"
@@ -111,7 +124,7 @@ def main():
         if size == LARGE or sheet == 1:
             continue
         slants = (2 * most + 1) // SHEETS
-        held = slants - most + (small if size == SMALL else most if part in steep else middle)
+        held = slants - most + (most if part in steep else middle)
         path = RESOURCES / "kit" / f"{name[:-3]}-{name[-2:]}.png"
         picture = Image.open(path)
         has = picture.width // wide[size]
@@ -134,7 +147,9 @@ def main():
     files = re.findall(r'filename="(kit/[^"]+)" dithering="none" automaticPalette="true"', KIT_XML.read_text())
     with ProcessPoolExecutor(6) as pool:
         many = sum(pool.map(coloured, [RESOURCES / f for f in files]))
-    print(f"{len(needed)} wall pictures, {len(listed - needed)} left out, {cut} cut, {many} given their colours")
+        pngs = [f.parent / name for f in sorted(RESOURCES.rglob("*.xml")) for name in re.findall(r'filename="([^"]+)"[^>]*packingFormat="png"', f.read_text())]
+        plainer = sum(pool.map(plain, pngs, chunksize=20))
+    print(f"{len(needed)} wall pictures, {len(listed - needed)} left out, {cut} cut, {many} given their colours, {plainer} PNGs plainer")
 
 
 if __name__ == "__main__":

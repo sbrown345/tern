@@ -46,6 +46,15 @@ function buffer(options as { :width as Number, :height as Number, :palette as Ar
     }
 }
 
+// A smaller copy of a picture, each pixel the mean of those it covers.
+function shrunk(picture as Graphics.BufferedBitmap, wide as Number, tall as Number) as Graphics.BufferedBitmap {
+    var out = $.buffer({:width => wide, :height => tall, :alphaBlending => Graphics.ALPHA_BLENDING_PARTIAL});
+    var scale = new Graphics.AffineTransform();
+    scale.scale(wide.toFloat() / picture.getWidth(), tall.toFloat() / picture.getHeight());
+    out.getDc().drawBitmap2(0, 0, picture, {:transform => scale, :filterMode => Graphics.FILTER_MODE_BILINEAR});
+    return out;
+}
+
 // Large buffers first, as each takes about as long to make as a small one.
 (:debug)
 const ROOM_SIDES = [[512, 256], [128, 128]] as Array<Array<Number> >;
@@ -159,14 +168,17 @@ class Kit {
         for (var p = 0; p < TALLNESS.size(); p++) {
             // A lantern's light falls along the steepest pictures themselves.
             var most = level.lantern != 0 || level.close.indexOf(p) >= 0 ? MOST : MIDDLE_MOST;
-            if (most != steepest[p]) { pictures[MIDDLE][p] = [] as Array<Graphics.BufferedBitmap>; }
+            if (most != steepest[p]) {
+                pictures[MIDDLE][p] = [] as Array<Graphics.BufferedBitmap>;
+                if (SMALL_FROM_MIDDLE) { pictures[SMALL][p] = [] as Array<Graphics.BufferedBitmap>; }
+            }
             steepest[p] = most;
         }
         for (var size = 0; size < pictures.size(); size++) {
             for (var p = 0; p < TALLNESS.size(); p++) {
                 if ((size == 0 ? level.close : level.parts).indexOf(p) < 0) {
                     pictures[size][p] = [] as Array<Graphics.BufferedBitmap>;
-                } else {
+                } else if (size != SMALL || !SMALL_FROM_MIDDLE) {
                     for (var sheet = pictures[size][p].size() / SHEET_SLANTS; sheet < SHEETS; sheet++) {
                         var i = (size * TALLNESS.size() + p) * SHEETS + sheet;
                         if (mSheets[i] != null) { mWanted.add(i); }
@@ -227,7 +239,9 @@ class Kit {
                     mLacks[size][part] = lacks;
                 }
                 var made = cut(sheet, first - lacks, last - lacks, SHEET_WIDE[size], SHEET_TALL[size][part], 0);
+                var small = size == MIDDLE && SMALL_FROM_MIDDLE ? smaller(made, from + first, part) : [] as Array<Graphics.BufferedBitmap>;
                 for (var k = 0; k < SHEET_SLANTS; k++) { pictures[size][part].add(made[k < first ? 0 : k > last ? last - first : k - first]); }
+                for (var k = 0; k < small.size(); k++) { pictures[SMALL][part].add(small[k]); }
             }
         } else {
             var ids = $.sprites();
@@ -250,7 +264,7 @@ class Kit {
                 var most = size == SMALL ? SMALL_MOST : steepest[part];
                 var slant = at - MOST;
                 if (slant < -most) { slant = -most; }
-                return [i, (slant + MOST - sheet * SHEET_SLANTS - (sheet == 0 ? mLacks[size][part] : 0)) * SHEET_WIDE[size], 0] as Array<Number>;
+                return [i, (slant + MOST - sheet * SHEET_SLANTS - (sheet == 0 ? mLacks[SMALL_FROM_MIDDLE ? MIDDLE : size][part] : 0)) * SHEET_WIDE[size], 0] as Array<Number>;
             }
         }
         for (var part = 0; part < lit.size(); part++) {
@@ -258,6 +272,19 @@ class Kit {
             if (at >= 0) { return [mSheets.size() + part, at % LIT_SLANTS * LIT_WIDE, at / LIT_SLANTS * LIT_TALL[part]] as Array<Number>; }
         }
         return null;
+    }
+
+    // The smallest pictures for the slants of one sheet, from its middle ones, the first of which has the slant `from`.
+    private function smaller(made as Array<Graphics.BufferedBitmap>, from as Number, part as Number) as Array<Graphics.BufferedBitmap> {
+        var out = [] as Array<Graphics.BufferedBitmap>;
+        var last = null as Number?;
+        for (var k = 0; k < SHEET_SLANTS; k++) {
+            var slant = (pictures[SMALL][part].size() / SHEET_SLANTS) * SHEET_SLANTS - MOST + k;
+            slant = slant < -SMALL_MOST ? -SMALL_MOST : slant > SMALL_MOST ? SMALL_MOST : slant;
+            out.add(slant == last ? out[k - 1] : $.shrunk(made[slant - from], SHEET_WIDE[SMALL], SHEET_TALL[SMALL][part]));
+            last = slant;
+        }
+        return out;
     }
 
     private function shine(part as Number) as Void {

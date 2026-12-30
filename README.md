@@ -127,7 +127,7 @@ mj build game --release --jungle game/web.jungle --out out/web/Tern.prg
 mj web out/web/Tern.prg out/tern.html --page game/web.json
 ```
 
-The app is 83 MB, mostly pictures and sound. Playing each level through in the simulator gives averages of about 10 to 16 frames a second, depending on the level. That is the simulator's prediction of the watch's speed.
+The app is 38 MB, mostly pictures and sound. Playing each level through in the simulator gives averages of about 10 to 16 frames a second, depending on the level. That is the simulator's prediction of the watch's speed.
 
 ## What else is in here
 

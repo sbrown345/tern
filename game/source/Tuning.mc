@@ -41,3 +41,5 @@ const CUE_LINKED = CUE_MORE + 18;
 const LANTERN_DIES = 4.6;
 // The steepest slant that the pictures of a wall without large ones have. Fewer save memory, and what lies steeper is cut into more slices.
 const MIDDLE_MOST = 6;
+// Whether the smallest pictures are made from the middle ones as a level loads, instead of stored.
+const SMALL_FROM_MIDDLE = true;

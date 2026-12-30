@@ -10,7 +10,7 @@ const SAVES_KEY = "saves";
 // Goes up when `Story.keep` or a tape changes, as an older save then no longer fits.
 const SAVE_VERSION = 1;
 // Of the pictures of saves, which name pixels of the app's own. A save whose picture is of another version still loads.
-const SAVE_PICTURE_VERSION = 2;
+const SAVE_PICTURE_VERSION = 3;
 const MOST_SAVES = 10;
 const SAVES_FULL = "Saves full";
 enum { SAVE_ID, SAVE_LEVEL, SAVE_MS, SAVE_AT }
@@ -410,6 +410,10 @@ class Shown {
         if (from == FROM_BEAM) { return (new Beams([] as Array<Array<Float> >)).picture; }
         if (from == FROM_AROUND) { return (new Impostor(WatchUi.loadResource(aroundData()[which >> 12]) as Array, aroundPictures(which >> 12), [0.0, 0.0, 0.0, 0.0] as Array<Float>)).show(which & 255, which >> 8 & 15); }
         var soft = from == FROM_SPRITE && SOFT_SPRITES.indexOf(which) >= 0 || from == FROM_FIXED && which == FIXED_GLARE;
+        if (from == FROM_SHEET && which >= SMALL * SHEETS * TALLNESS.size()) {
+            var middle = made(from, which - SHEETS * TALLNESS.size());
+            return $.shrunk(middle, middle.getWidth() / SHEET_WIDE[MIDDLE] * SHEET_WIDE[SMALL], SHEET_TALL[SMALL][which / SHEETS % TALLNESS.size()]);
+        }
         var it = $.opened(idOf(from, which));
         var out = $.buffer({:width => it.getWidth(), :height => it.getHeight(), :alphaBlending => soft ? Graphics.ALPHA_BLENDING_FULL : Graphics.ALPHA_BLENDING_PARTIAL});
         out.getDc().drawBitmap(0, 0, it);

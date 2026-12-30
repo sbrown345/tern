@@ -98,7 +98,7 @@ uv run game/art/bake.py
 
 A level alone needs neither Blender nor its renders to have changed: `uv run game/art/bake.py Stores` bakes it by its `tag`, from renders made before. After adding a part, bake everything, as the levels know parts by their number.
 
-`bake.py` ends with [`art/trim.py`](art/trim.py), which keeps out of the app the wall pictures that no level loads and the slants that `Kit` never copies, as the store has room for 64 MB. If a level starts to need slants that were cut, it stops and says which picture to bake again.
+`bake.py` ends with [`art/trim.py`](art/trim.py), which keeps out of the app the wall pictures that no level loads and the slants that `Kit` never copies, as the store has room for 64 MB. If a level starts to need slants that were cut, it stops and says which picture to bake again. The smallest wall pictures are left out too, as `Kit` makes them from the middle ones. It also rewrites the PNGs in colours that look the same in the watch's 16 bits and take a third less room, so run it again after any other script here that makes pictures.
 
 ## The gun's drums
 
