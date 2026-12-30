@@ -106,8 +106,11 @@ Then clone Tern, install its dependencies, and build:
 git clone https://github.com/sbrown345/tern.git
 cd tern
 bun install --frozen-lockfile
+bun game/art/getsounds.ts --standins
 mj build game --release
 ```
+
+Tern's own sound effects aren't in this repo, because ElevenLabs' terms don't let them be published as separate files. `--standins` makes simple ones of the same length. The voices are the real ones.
 
 The build needs a lot of memory. If Java runs out, put `JAVA_TOOL_OPTIONS=-Xmx16g` in front of the last command.
 

@@ -68,7 +68,7 @@ Tern has no engine of its own. `monkey.jungle` takes in [`source/engine`](../eng
 - **Holes in the hull.** A door `H` that `hull` lists opens on the live sky when something explodes beside it, with the planet, torn plates that glow for a while and air that drags loose pieces out. `Gash` in `source/Wrecks.mc` draws it. A level with an `outlook` shows space by itself instead.
 - **Saved games.** There is room for 10 saves, and each takes about 5 to 16 KB. `source/Saves.mc` stores what the level has come to, and a picture of the view. The watch lets no app store a picture that it drew, so `Tape.mc` in Kitbash's engine writes down one frame's drawing, and the list of saves draws that again from the game's own pictures without loading the level. The screens in The Loop show what their cameras see, drawn once more for the save. Shots, blasts and machines on their way down aren't kept, and no game can be saved during a scene, a ride or a rush. After a change to what `Story.keep` returns, or to a tape, raise `SAVE_VERSION`. A save of a level whose map has changed since starts that level again.
 - **Speech.** `speak("NAME")` in a script says a line of [`voice/lines.json`](voice/lines.json) once in a game, with subtitles. The watch plays one sound at a time, so other sounds are left out meanwhile. The recordings are [ElevenLabs](https://elevenlabs.io) voices in `voice/takes`, and [`voice/speak.ts`](voice/speak.ts) gets them ready for the watch. A line without one is spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model (Apache 2.0). After adding a line, bake everything, as the levels know lines by their number.
-- **Sounds.** ElevenLabs made these too, from the words in [`audio/sounds.json`](audio/sounds.json). [`art/sounds.ts`](art/sounds.ts) trims and evens out `audio/takes`. Between other sounds each level plays a quiet bed of its own, which also keeps the watch's speaker warm. A sound that is often heard, such as the gun, has two or three takes that are played in turn. The watch plays only one sound at a time, so a shot, the hit and the kill are mixed into one clip beforehand: `layers` lists the parts of each, and [`audio/layers.json`](audio/layers.json) the words they were made from.
+- **Sounds.** ElevenLabs made these too, from the words in [`audio/sounds.json`](audio/sounds.json). They are in a private repo, `tern-sounds`, as [Build](#build) explains. [`art/sounds.ts`](art/sounds.ts) trims and evens out its `takes`. Between other sounds each level plays a quiet bed of its own, which also keeps the watch's speaker warm. A sound that is often heard, such as the gun, has two or three takes that are played in turn. The watch plays only one sound at a time, so a shot, the hit and the kill are mixed into one clip beforehand: `layers` lists the parts of each, and [`audio/layers.json`](audio/layers.json) the words they were made from.
 - **Menus, signs and words.** One design for all of them, which came from [Juice](https://www.tryjuice.ai) and is followed to the pixel: Orbitron and Roboto Mono, a slate pill for what is picked, line icons, discs for the levels' numbers and an outlined panel for the station's signs. `source/Screens.mc` draws it, with its measures in pixels of a 466-pixel screen. In play a colour means something, such as health, each drum's cells and the Keeper's words. Words are in sentence case.
 - **Letters, logo and backgrounds.** [`art/letters.py`](art/letters.py) makes the watch's fonts, the icons, the name on the title and the pictures behind the title, the list of levels and the end of a life. The fonts are under the SIL Open Font License in [`art/fonts`](art/fonts), and Juice's pictures are in [`art/ui`](art/ui). [`art/outside.py`](art/outside.py) renders the station of the opening in Blender.
 - **Tools for testing.** A debug build has a **DEBUG** row in the pause menu: frame times on the screen, no harm, full cells and charges, and the next level. In a page from `mj web --debug`, the **Station** tab shows the map with what the story waits for, and its buttons switch levels.
@@ -170,6 +170,15 @@ The film at the end holds at most 5.8 MB of pictures. In mj, a debug build's fra
 The workshop is slower. With a link open it takes about 95 ms at p50 and 120 ms at p95, and a fight there 90 and 155 ms. A burning flare adds about 15 ms. [OPTIMIZATION-REPORT.md](OPTIMIZATION-REPORT.md) has what was tried to make it faster.
 
 ## Build
+
+The sound effects aren't in Git here, as ElevenLabs' terms don't let them be published as separate files. Put them in `resources/audio` once per checkout, and again when `audio/files.json` changes:
+
+```sh
+bun game/art/getsounds.ts              # Tern's own, for those who can read the private repo tern-sounds
+bun game/art/getsounds.ts --standins   # simple ones of the same length, for everyone else
+```
+
+Only build with Tern's own for the store, a web page or a film.
 
 ```sh
 mj build game --release

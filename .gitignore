@@ -10,6 +10,7 @@ bin/
 *.p12
 *.key
 *.zip
+game/resources/audio/*.wav
 *.PAK
 *.ITD
 __pycache__/

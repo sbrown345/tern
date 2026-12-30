@@ -1,17 +1,20 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encodeWav } from "monkeyjump";
+import { type Files, FILES, PRIVATE, RESOURCES } from "./soundfiles.ts";
 
 // bun game/art/sounds.ts
-// Gets Tern's sounds ready for the watch: ../audio/takes, which ../audio/sounds.json and ../audio/layers.json say how to ask for again, into ../resources/audio and ../source/Heard.mc.
+// Gets Tern's sounds ready for the watch: the takes in tern-sounds, which ../audio/sounds.json and ../audio/layers.json say how to ask for again, into ../resources/audio, ../audio/files.json and ../source/Heard.mc.
+// Run getsounds.ts first. Afterwards commit and push what changed in .cache/tern-sounds too.
 
 const EFFECT_RATE = 32000, BED_RATE = 24000;
-const here = import.meta.dir, takes = join(here, "..", "audio", "takes"), resources = join(here, "..", "resources", "audio");
+const here = import.meta.dir, takes = join(PRIVATE, "takes");
 type Take = { bed?: number[]; loud: number; most_ms?: number; takes?: number; also?: string; asked?: string; layers?: Layer[][] };
 // A take, how many ms in it starts, how loud and how fast it is, and how long it goes on. The watch plays one sound at a time, so a shot and what it hits are one.
 type Layer = [string, number, number, number, number?];
 const sounds = JSON.parse(readFileSync(join(here, "..", "audio", "sounds.json"), "utf8")) as Record<string, Take>;
-mkdirSync(resources, { recursive: true });
+mkdirSync(join(PRIVATE, "watch"), { recursive: true });
 
 function decoded(name: string, rate: number, filters: string) {
   const run = Bun.spawnSync(["ffmpeg", "-v", "error", "-i", join(takes, `${name}.flac`), "-af", filters, "-ac", "1", "-ar", String(rate), "-f", "f32le", "-"]);
@@ -70,17 +73,20 @@ function bed(name: string, { loud }: Take) {
 
 // A sound that is often heard has other takes: shot2 after shot.
 for (const [name, it] of Object.entries(sounds)) for (let n = 2; n <= (it.takes ?? 1); n++) sounds[name + n] = { ...it, takes: undefined, also: name };
-const names = Object.keys(sounds), lasts = new Map<string, number>();
+const names = Object.keys(sounds), lasts = new Map<string, number>(), files: Files = {};
 // The engine asks for Silence by name, and here that is the first level's bed.
 const id = (name: string) => (sounds[name]!.bed?.includes(0) ? "Silence" : name[0]!.toUpperCase() + name.slice(1));
 for (const name of names) {
   const it = sounds[name]!, rate = it.bed ? BED_RATE : EFFECT_RATE;
   const made = it.bed ? bed(name, it) : effect(name, it, it.also ? Number(name.slice(it.also.length)) - 1 : 0);
-  writeFileSync(join(resources, `${name}.wav`), encodeWav(made, rate));
+  const wav = encodeWav(made, rate);
+  for (const dir of [RESOURCES, join(PRIVATE, "watch")]) writeFileSync(join(dir, `${name}.wav`), wav);
+  files[name] = { rate, samples: made.length, sha256: createHash("sha256").update(wav).digest("hex") };
   lasts.set(name, Math.round((1000 * made.length) / rate));
   console.log(name.padEnd(12), `${lasts.get(name)} ms`.padStart(9), `peak ${most(made).toFixed(2)}`);
 }
-writeFileSync(join(resources, "own.xml"), `<resources>\n    <audios>\n${names.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`);
+writeFileSync(FILES, `{\n${names.map((n) => `  ${JSON.stringify(n)}: ${JSON.stringify(files[n])}`).join(",\n")}\n}\n`);
+writeFileSync(join(RESOURCES, "own.xml"), `<resources>\n    <audios>\n${names.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`);
 
 // In the order of the engine's CUE_ numbers, then Tuning.mc's.
 const effects = names.filter((n) => !sounds[n]!.bed && !sounds[n]!.also), beds = names.filter((n) => sounds[n]!.bed);

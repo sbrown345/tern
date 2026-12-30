@@ -16,6 +16,8 @@ For watch app work, use [the app skill](https://github.com/sbrown345/monkeyjump/
 
 ## Building
 
+Run `bun game/art/getsounds.ts` first in a new checkout. It fetches Tern's sound effects from the private repo `tern-sounds`. Never commit them here, and never publish a build made with its `--standins`.
+
 Build Tern once at a time on the whole computer. Builds that overlap have run it out of memory. On Linux:
 
 ```sh
