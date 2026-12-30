@@ -1830,8 +1830,7 @@ def main(asked):
     for n in pictures + sprites + [f"model-{name}" for name in K.MODELS] + grounds + ["sky", "tread", "riser", "risers"]:
         # The floors would be 4 of the app's 9 MB unpacked, and each is only read once a level. Unpacked, a picture's edges are only solid or not.
         packed = ' packingFormat="png"' if n in grounds or n == "sky" or n in K.SOFT else ""
-        # `Kit` copies every picture into a 16-bit buffer, so a list of 256 colours halves its room in the app and costs nothing in play.
-        lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="{"false" if packed else "true"}"{packed}/>' if n != "model-silver" else f'    <bitmap id="model_silver" filename="kit/{n}.png" dithering="none">{NUMBERS}</bitmap>')
+        lines.append(f'    <bitmap id="{n.replace("-", "_")}" filename="kit/{n}.png" dithering="none" automaticPalette="false"{packed}/>' if n != "model-silver" else f'    <bitmap id="model_silver" filename="kit/{n}.png" dithering="none">{NUMBERS}</bitmap>')
     lines += ['    <bitmap id="Icon" filename="icon.png"/>', "</drawables>"]
     lines += [f'<jsonData id="Level{n}" filename="level{n}.json"/>' for n in map(K.tag, range(len(K.LEVELS)))]
     lines += [f'<jsonData id="Books{n}{i}" filename="books{n}{i}.json"/>' for n in map(K.tag, range(len(K.LEVELS))) for i in range(BOOK_FILES)]

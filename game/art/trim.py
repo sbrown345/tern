@@ -19,9 +19,7 @@ RESOURCES, BAKED, KIT_XML = APP / "resources", APP / "source" / "Baked.mc", APP 
 PARTS, CLOSE, LANTERN = 1, 15, 18
 LARGE, MIDDLE, SMALL = range(3)
 SHEETS = 3
-COLOURS, ROUNDS = 255, 8
-# The compiler stores a smaller picture without a palette, and rounds that well.
-LEAST_PIXELS = 1024
+COLOURS, SPARE_COLOURS, ROUNDS = 255, 16, 8
 WALL_PICTURE = re.compile(r'    <bitmap id="(\w+_(?:[0-2]{2}|lit))" filename="kit/[\w-]+-(?:[0-2]{2}|lit)\.png".*\n')
 
 
@@ -69,15 +67,15 @@ def palette(colours, many):
 
 
 def coloured(path):
-    """Gives a picture 255 colours and none, if it has more than those. Returns whether it did."""
+    """Gives a picture at most 255 colours and none, if it has more than those. Returns whether it did."""
     a = np.asarray(Image.open(path).convert("RGBA"))
     solid = a[..., 3] > 127
     colours = a[solid][:, :3].astype(int)
-    if a.shape[0] * a.shape[1] < LEAST_PIXELS or not len(colours):
+    # The compiler drops a palette, at 2 bytes a colour, that takes as much room as it saves, and rounds a picture without one in another way.
+    many = min(COLOURS, a.shape[0] * a.shape[1] // 2 - SPARE_COLOURS)
+    if not len(colours) or many < 1 or not (colours % [8, 4, 8]).any() and len(np.unique(colours, axis=0)) <= many:
         return False
-    if not (colours % [8, 4, 8]).any() and len(np.unique(colours, axis=0)) <= COLOURS:
-        return False
-    fives = palette(colours, COLOURS)
+    fives = palette(colours, many)
     out = np.zeros_like(a)
     out[solid] = np.concatenate([written(fives[cKDTree(shown(fives)).query(colours)[1]]), np.full((len(colours), 1), 255)], 1)
     Image.fromarray(out).save(path, optimize=True)
@@ -131,7 +129,8 @@ def main():
     xml = KIT_XML.read_text()
     listed = {m[1] for m in WALL_PICTURE.finditer(xml)}
     assert needed <= listed, f"kit.xml lacks {sorted(needed - listed)}: run bake.py"
-    KIT_XML.write_text(WALL_PICTURE.sub(lambda m: m[0] if m[1] in needed else "", xml))
+    # bake.py, which other apps use too, leaves the palettes to this.
+    KIT_XML.write_text(WALL_PICTURE.sub(lambda m: m[0] if m[1] in needed else "", xml).replace('dithering="none" automaticPalette="false"/>', 'dithering="none" automaticPalette="true"/>'))
     files = re.findall(r'filename="(kit/[^"]+)" dithering="none" automaticPalette="true"', KIT_XML.read_text())
     with ProcessPoolExecutor(6) as pool:
         many = sum(pool.map(coloured, [RESOURCES / f for f in files]))
