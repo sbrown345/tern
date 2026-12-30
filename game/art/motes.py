@@ -7,33 +7,44 @@
 Draws the clouds of specks that drift in the air, for Motes.mc: the same cloud for nearby, farther off and far away.
 """
 import math
-import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 RESOURCES = Path(__file__).parents[1] / "resources"
 # As CLOUD_PIXELS in Motes.mc, and how many specks each has.
-SIZES = [(288, 330), (144, 240), (72, 120)]
+SIZES = [(144, 44), (88, 28), (52, 16)]
 
 
-def cloud(wide, specks, small, rng):
-    picture = Image.new("RGB", (wide, wide))
-    draw = ImageDraw.Draw(picture)
+def random_values():
+    seed = 7
+    while True:
+        seed = seed * 16807 % 2147483647
+        yield seed / 2147483647
+
+
+def cloud(wide, specks, rng):
+    picture = Image.new("L", (wide, wide))
+    pixels = picture.load()
     for _ in range(specks):
-        turn = rng.random() * math.tau
-        out = math.sqrt(rng.random()) * (0.5 + 0.5 * rng.random())
-        light = int(70 + 185 * rng.random() * rng.random())
-        size = 1 if small else 3 if light > 190 else 2
-        x, y = int(wide / 2 * (1 + out * math.sin(turn))), int(wide / 2 * (1 + out * math.cos(turn)))
-        draw.rectangle((x, y, x + size - 1, y + size - 1), fill=(light, light, light))
+        turn = next(rng) * 6.283
+        radius = next(rng) ** 0.62 * wide * 0.44
+        x = wide / 2 + radius * math.cos(turn)
+        y = wide / 2 + radius * math.sin(turn)
+        size = 0.39 + next(rng) * 0.56
+        light = 85 + next(rng) * 165
+        for row in range(max(0, int(y) - 4), min(wide, int(y) + 5)):
+            for col in range(max(0, int(x) - 4), min(wide, int(x) + 5)):
+                d = ((row - y) ** 2 + 1.45 * (col - x) ** 2) / size ** 2
+                glow = math.exp(-0.65 * d) + 0.12 * math.exp(-0.1 * d)
+                pixels[col, row] = min(255, int(pixels[col, row] + light * glow))
     return picture
 
 
 if __name__ == "__main__":
-    rng = random.Random(7)
+    rng = random_values()
     lines = []
     for i, (wide, specks) in enumerate(SIZES):
-        cloud(wide, specks, i == 2, rng).save(RESOURCES / "kit" / f"motes{i}.png")
+        cloud(wide, specks, rng).save(RESOURCES / "kit" / f"motes{i}.png")
         lines.append(f'    <bitmap id="Motes{i}" filename="kit/motes{i}.png" dithering="none" automaticPalette="false"/>\n')
     (RESOURCES / "motes.xml").write_text("<drawables>\n" + "".join(lines) + "</drawables>\n")

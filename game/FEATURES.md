@@ -8,7 +8,7 @@ Spoilers. Ten ideas that show what a fēnix 9 Pro can do, and what became of eac
 | H | A machine that only moves when you don't see it | The Drain | **Playable.** Four squares high. On your way back it walks only while its lamp is out of your sight. Once the gate is open it hunts you in plain sight |
 | A | Shoot out the power. Emergency lamps come back one by one | Blackout Stores | **In the story.** [How it works](#a-the-blackout) |
 | E | Cut holes you can walk through. Machines mend them | The Breach | **In the story.** [How it works](#e-the-holes) |
-| F | Thick clouds of drifting specks that light colours and blasts throw about | Garden. Later Outside and Reactor | **In the story.** [How it works](#f-the-specks) |
+| F | Soft clouds of drifting pollen that light colours and blasts throw about | Garden. Later Outside and Reactor | **In the story.** [How it works](#f-the-specks) |
 | G | Cameras that open doors and set traps far away | The Loop | **In the story.** [How it works](#g-the-cameras) |
 | C | The Petrel fills the window, and its shadow crosses the room | Star Deck | **In the story.** [How it works](#c-the-petrel) |
 | I | A helmet that shows the same place at another time | Garden | **In the story.** [How it works](#i-the-visor) |
@@ -41,17 +41,10 @@ Before the blackout the level took 66 and 94 ms. 77 of its 780 frames now take o
 
 Pollen hangs in the Garden's air. It is in the Trial Room too, where charges can be fired through it.
 
-- **They come in clouds.** Each cloud is one of three pictures of 120 to 330 specks, with a place in the room, so it moves past you properly as you walk. It turns slowly and bobs. Far clouds fade out.
-- **More specks cost nothing, more clouds do.** The first try had 60 small clouds in view and took 52 ms. A third as many, each wider and denser, look the same and took 17.
+- **They come in clouds.** Up to three clouds show at once. Each has a place in the room and 16 to 44 soft specks, depending on its distance. It turns slowly and bobs. Far clouds fade out.
 - **Light colours them.** A charge turns them violet as it passes, and its blast orange.
 - **Blasts and shots push them.** The cloud flies outwards, spreads and drifts back. A whole cloud moves, not each speck.
-- **The lamps' beams** in the Garden are three see-through shapes in each other, with specks of their own.
-
-| Cost | |
-| --- | --- |
-| 16 clouds in view, in the Trial Room | 14 ms |
-| About 6 clouds in view, in the Garden | 6 to 11 ms |
-| Both beams in view | Up to 9 ms before they lost a quarter of their shapes |
+- **The lamps' beams** in the Garden are five see-through shapes in each other, with specks of their own.
 
 ## I. The visor
 

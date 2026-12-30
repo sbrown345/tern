@@ -5,10 +5,10 @@ import Toybox.System;
 
 const RAY_LONG = 384;
 const RAY_TALL = 48;
-const RAY_SPECKS = 170;
-const RAY_LAYERS = 3;
-const RAY_ROUNDS = 0.012;
-const RAY_GLOW = 0x34FFEFC0;
+const RAY_SPECKS = 38;
+const RAY_LAYERS = 5;
+const RAY_ROUNDS = 0.004;
+const RAY_GLOW = 0x18FFEAC0;
 const RAY_WIDE = 0.62;
 const RAY_NEAREST = 0.35;
 const RAY_TINT = 0xFFE9B0;
@@ -69,9 +69,12 @@ class Beams {
             seed = (seed * 1103 + 12345) % 65536;
             var y = RAY_TALL * (0.1 + 0.8 * seed / 65536);
             seed = (seed * 1103 + 12345) % 65536;
-            dc.setColor((110 + seed / 460) * 0x010101, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x, y, 2, 2);
-            dc.fillRectangle(x + RAY_LONG, y, 2, 2);
+            dc.setColor(0x282828, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, 1);
+            dc.fillCircle(x + RAY_LONG, y, 1);
+            dc.setColor((120 + seed / 600) * 0x010101, Graphics.COLOR_TRANSPARENT);
+            dc.drawPoint(x, y);
+            dc.drawPoint(x + RAY_LONG, y);
         }
         return made;
     }

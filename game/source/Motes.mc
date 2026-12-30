@@ -5,8 +5,9 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 // How wide a cloud is, in squares, and the pixels of its pictures, each for clouds that are farther off.
-const CLOUD_WIDE = 2.4;
-const CLOUD_PIXELS = [288, 144, 72] as Array<Number>;
+const CLOUD_WIDE = 1.48;
+const CLOUD_MARGIN = 1.2;
+const CLOUD_PIXELS = [144, 88, 52] as Array<Number>;
 // Nearer than this a cloud isn't drawn, and from there on it comes in bit by bit.
 const CLOUD_NEAREST = 0.75;
 const CLOUD_WHOLE = 1.5;
@@ -57,6 +58,7 @@ class Motes {
             for (var x = from[0] as Number; x < from[2] as Number; x++) {
                 var cell = y * LEVEL_WIDE + x;
                 if (level.cells[cell] == CELL_SOLID || chance() > from[6] as Float) { continue; }
+                if ((x + y) % 3 == 0) { continue; }
                 var top = level.isLow(x + 0.5, y + 0.5) ? WALL : from[5] as Float;
                 mClouds.add([x + chance(), y + chance(), (from[4] as Float) + (top - (from[4] as Float)) * chance(), chance() * TURN, cell.toFloat(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] as Array<Float>);
             }
@@ -149,7 +151,7 @@ class Motes {
             var ahead = dx * sin + dy * cos;
             if (ahead < CLOUD_NEAREST || ahead > CLOUD_FARTHEST) { continue; }
             var aside = dx * cos - dy * sin;
-            if (aside.abs() > ahead + 0.5 * CLOUD_WIDE) { continue; }
+            if (aside.abs() > ahead + CLOUD_MARGIN) { continue; }
             var cell = c[C_CELL].toNumber();
             if ((sees[cell / 32] >> (cell % 32) & 1) == 0) { continue; }
             if (inside && walled(w.level.cells, x, y, dx, dy)) { continue; }
@@ -167,6 +169,7 @@ class Motes {
             var scale = focal / ahead;
             var pixels = scale * wide;
             var size = pixels > 210 ? 0 : pixels > 105 ? 1 : 2;
+            if (size == 0) { pixels = 210.0; }
             var part = ahead < CLOUD_WHOLE ? (ahead - CLOUD_NEAREST) / (CLOUD_WHOLE - CLOUD_NEAREST) : ahead > CLOUD_FADES ? (CLOUD_FARTHEST - ahead) / (CLOUD_FARTHEST - CLOUD_FADES) : 1.0;
             var tint = tints[(part * CLOUD_SHADES).toNumber()];
             if (lit) { tint = lights.on(tint, c[C_X], c[C_Y]); }
@@ -178,6 +181,7 @@ class Motes {
             mMatrix.setMatrix([a, -b, middle + aside * scale - (a - b) * half, b, a, walls.horizon + (walls.eye - z) * scale - (a + b) * half]);
             dc.drawBitmap2(0, 0, mPictures[size], {:transform => mMatrix, :tintColor => tint});
             drawn++;
+            if (drawn >= 3) { break; }
         }
         dc.setBlendMode(Graphics.BLEND_MODE_DEFAULT);
     }
