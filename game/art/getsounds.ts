@@ -63,7 +63,7 @@ async function standIns() {
     const peak = made.reduce((m, x) => Math.max(m, Math.abs(x)), 1e-9), loud = bed ? 0.05 : 0.4;
     writeFileSync(join(RESOURCES, `${name}.wav`), encodeWav(made.map((x) => (x / peak) * loud), rate));
   }
-  console.log(`${Object.keys(files).length} STAND-INS are in game/resources/audio. They aren't Tern's own sounds, so don't publish a build with them.`);
+  console.log(`${Object.keys(files).length} LOW QUALITY STAND-INS are in game/resources/audio. They only let you build and try Tern, and it sounds much better with its own sounds. Don't publish a build with these.`);
 }
 
 if (process.argv.includes("--standins")) await standIns();

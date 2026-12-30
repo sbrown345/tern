@@ -16,7 +16,7 @@ For watch app work, use [the app skill](https://github.com/sbrown345/monkeyjump/
 
 ## Building
 
-Run `bun game/art/getsounds.ts` yourself, without asking the user, in a new checkout and whenever a build says `Could not resolve audio file`. It fetches Tern's sound effects from the private repo `tern-sounds`. Never commit them here, and never publish a build made with its `--standins`.
+Run `bun game/art/getsounds.ts` yourself, without asking the user, in a new checkout and whenever a build says `Could not resolve audio file`. It fetches Tern's sound effects from the private repo `tern-sounds`. Never commit them here, and never publish a build made with its `--standins`, which are low quality. To make or change a sound or a voice line, follow [game/audio/README.md](game/audio/README.md).
 
 Build Tern once at a time on the whole computer. Builds that overlap have run it out of memory. On Linux:
 

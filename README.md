@@ -110,7 +110,7 @@ bun game/art/getsounds.ts --standins
 mj build game --release
 ```
 
-Tern's own sound effects aren't in this repo, because ElevenLabs' terms don't let them be published as separate files. `--standins` makes simple ones of the same length. The voices are the real ones.
+Tern's own sound effects aren't in this repo, because ElevenLabs' terms don't let them be published as separate files. `--standins` makes **low quality** ones of the same length, only for trying the build. The game sounds much better with its own. The voices are the real ones.
 
 The build needs a lot of memory. If Java runs out, put `JAVA_TOOL_OPTIONS=-Xmx16g` in front of the last command.
 

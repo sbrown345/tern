@@ -175,10 +175,10 @@ The sound effects aren't in Git here, as ElevenLabs' terms don't let them be pub
 
 ```sh
 bun game/art/getsounds.ts              # Tern's own, for those who can read the private repo tern-sounds
-bun game/art/getsounds.ts --standins   # simple ones of the same length, for everyone else
+bun game/art/getsounds.ts --standins   # low quality stand-ins of the same length, for everyone else
 ```
 
-Only build with Tern's own for the store, a web page or a film.
+Only build with Tern's own for the store, a web page or a film. [Making the sounds and voices again](audio/README.md) has the models, voices and settings.
 
 ```sh
 mj build game --release

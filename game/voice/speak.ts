@@ -8,7 +8,7 @@ type Speaker = "mechanic" | "keeper";
 const VOICES: Record<Speaker, { voice: string; speed: number }> = { mechanic: { voice: "bm_george", speed: 0.95 }, keeper: { voice: "bf_emma", speed: 0.82 } };
 const RATE = 24000, LOUD = 0.17, PEAK = 0.95;
 const here = import.meta.dir, resources = join(here, "..", "resources", "voice"), cache = join(here, "..", "..", "out", "tern", "voice");
-const lines = JSON.parse(readFileSync(join(here, "lines.json"), "utf8")) as Record<string, [Speaker, string]>;
+const lines = JSON.parse(readFileSync(join(here, "lines.json"), "utf8")) as Record<string, [speaker: Speaker, words: string, acting: string]>;
 mkdirSync(cache, { recursive: true });
 mkdirSync(resources, { recursive: true });
 
