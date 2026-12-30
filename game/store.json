@@ -1,0 +1,10 @@
+{
+  "prod": {
+    "id": "d23ac71507844e499a78b578f96f7aa7"
+  },
+  "beta": {
+    "id": "d1cbb54052cd44a3a62249d17fa56287",
+    "name": "Tern Beta"
+  },
+  "publicKeySha256": "7d3f49c96b31f3fe37f5414468d8c24121a1cc75d05c14cafa493a473a9629fc"
+}
