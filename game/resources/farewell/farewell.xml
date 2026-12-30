@@ -1,52 +1,52 @@
 <resources>
 <drawables>
-    <bitmap id="FarOwn" filename="own.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel0" filename="reel/0.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel1" filename="reel/1.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel2" filename="reel/2.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel3" filename="reel/3.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel4" filename="reel/4.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel5" filename="reel/5.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel6" filename="reel/6.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel7" filename="reel/7.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel8" filename="reel/8.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel9" filename="reel/9.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel10" filename="reel/10.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel11" filename="reel/11.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel12" filename="reel/12.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel13" filename="reel/13.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel14" filename="reel/14.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel15" filename="reel/15.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel16" filename="reel/16.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel17" filename="reel/17.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel18" filename="reel/18.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel19" filename="reel/19.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel20" filename="reel/20.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel21" filename="reel/21.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel22" filename="reel/22.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel23" filename="reel/23.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel24" filename="reel/24.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel25" filename="reel/25.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel26" filename="reel/26.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel27" filename="reel/27.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel28" filename="reel/28.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel29" filename="reel/29.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel30" filename="reel/30.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel31" filename="reel/31.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel32" filename="reel/32.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel33" filename="reel/33.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel34" filename="reel/34.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel35" filename="reel/35.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel36" filename="reel/36.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel37" filename="reel/37.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel38" filename="reel/38.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel39" filename="reel/39.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel40" filename="reel/40.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel41" filename="reel/41.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel42" filename="reel/42.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel43" filename="reel/43.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel44" filename="reel/44.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel45" filename="reel/45.png" dithering="none" automaticPalette="false" packingFormat="png"/>
+    <bitmap id="FarOwn" filename="own.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel0" filename="reel/0.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel1" filename="reel/1.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel2" filename="reel/2.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel3" filename="reel/3.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel4" filename="reel/4.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel5" filename="reel/5.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel6" filename="reel/6.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel7" filename="reel/7.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel8" filename="reel/8.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel9" filename="reel/9.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel10" filename="reel/10.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel11" filename="reel/11.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel12" filename="reel/12.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel13" filename="reel/13.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel14" filename="reel/14.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel15" filename="reel/15.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel16" filename="reel/16.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel17" filename="reel/17.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel18" filename="reel/18.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel19" filename="reel/19.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel20" filename="reel/20.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel21" filename="reel/21.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel22" filename="reel/22.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel23" filename="reel/23.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel24" filename="reel/24.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel25" filename="reel/25.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel26" filename="reel/26.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel27" filename="reel/27.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel28" filename="reel/28.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel29" filename="reel/29.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel30" filename="reel/30.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel31" filename="reel/31.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel32" filename="reel/32.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel33" filename="reel/33.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel34" filename="reel/34.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel35" filename="reel/35.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel36" filename="reel/36.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel37" filename="reel/37.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel38" filename="reel/38.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel39" filename="reel/39.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel40" filename="reel/40.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel41" filename="reel/41.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel42" filename="reel/42.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel43" filename="reel/43.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel44" filename="reel/44.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
+    <bitmap id="Reel45" filename="reel/45.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>
     <bitmap id="Reel46" filename="reel/46.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel47" filename="reel/47.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel48" filename="reel/48.png" dithering="none" automaticPalette="false" packingFormat="png"/>
@@ -234,13 +234,6 @@
     <bitmap id="Reel230" filename="reel/230.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel231" filename="reel/231.png" dithering="none" automaticPalette="false" packingFormat="png"/>
     <bitmap id="Reel232" filename="reel/232.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel233" filename="reel/233.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel234" filename="reel/234.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel235" filename="reel/235.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel236" filename="reel/236.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel237" filename="reel/237.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel238" filename="reel/238.png" dithering="none" automaticPalette="false" packingFormat="png"/>
-    <bitmap id="Reel239" filename="reel/239.png" dithering="none" automaticPalette="false" packingFormat="png"/>
 </drawables>
 <jsonData id="FarPoses" filename="poses.json"/>
 <jsonData id="ReelSizes" filename="reel.json"/>

@@ -187,19 +187,16 @@ def sunside(level):
     return gantry.told(level)
 
 
-# What a mechanic in a room can do: wait for so many breaths, walk to a place, turn to so many degrees, or fix something, hold the tool ready or sleep on the floor for so many ms, or wake and sit up.
-DOES = ["wait", "walk", "turn", "fix", "ready", "sleep", "rise"]
+# What the mechanic does in an opening: hold the tool ready, sleep on the floor for so many ms, or wake and sit up.
+DOES = {"ready": 4, "sleep": 5, "rise": 6}
 
 
 def worker(level, things):
-    """Where a mechanic is, which way they face, what they do over and over, and which thing they are there for as long as it shows, or -1. Whoever a flight goes into holds the tool ready, unless the flight says what they do."""
-    if "flight" in level:
-        at, does, body = began(level), level["flight"].does, things.index("body")
-    elif "worker" in level:
-        at, does, body = level["worker"]["at"], level["worker"]["does"], -1
-    else:
+    """Where a mechanic is, which way they face, what they do, and which thing they are there for as long as it shows. Whoever a flight goes into holds the tool ready, unless the flight says what they do."""
+    if "flight" not in level:
         return []
-    return [float(at[0]), float(at[1]), math.radians(at[2]), [[DOES.index(what), *map(float, more)] for what, *more in does], body]
+    at, does, body = began(level), level["flight"].does, things.index("body")
+    return [float(at[0]), float(at[1]), math.radians(at[2]), [[DOES[what], *map(float, more)] for what, *more in does], body]
 
 
 def descent(level):

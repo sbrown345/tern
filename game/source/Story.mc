@@ -240,10 +240,7 @@ class Story extends Script {
         from = mOptions[HAS_SUNSIDE] as Array;
         if (from.size() > 0) { sunside = new Sunside(from); }
         from = mOptions[HAS_WORKER] as Array;
-        if (from.size() > 0) {
-            mBody = from[4] as Number;
-            if (mBody < 0) { worker = new Worker(from); }
-        }
+        if (from.size() > 0) { mBody = from[4] as Number; }
         from = mOptions[HAS_DESCENT] as Array;
         if (from.size() > 0) { descent = new Descent(from as Array<Number>, level); }
         from = mOptions[HAS_ICE] as Array;

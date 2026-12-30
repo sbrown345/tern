@@ -3,7 +3,7 @@
 # ///
 """The mechanic's pictures for the watch, from the folder tern-people, linked as out/tern/people. Its pictures are MOVE-FRAME-VIEW.png. Side 0 is his front, and they go round by his left. The even sides are in renders, the odd ones in renders-between.
 
-uv run game/art/people.py     writes resources/people and source/People.mc, for a mechanic in a room
+uv run game/art/people.py     writes resources/people and source/People.mc, for the mechanic as a level's opening sees them
 bake.py uses `screens` for the cameras' screens.
 """
 import math
@@ -21,13 +21,11 @@ VIEWS, TAKEN = 16 * len(FOLDERS), 1024
 FLOOR, PIXELS_A_CM, STANDS = (512, 933), 5.03, 0.876 * TAKEN
 # As the player's eyes are 0.64 squares up, 164 cm.
 CM_A_SQUARE = 164 / K.EYE
-SPEED_CM = 112
-# In a room, where the first level's opening goes near him as he wakes: how tall he would stand, and the frames of each move, after those that lead into it. The watch gets to show half of the 16 of a stride.
-TALL = {"idle": 128, "walk": 128, "fix": 128, "ready": 128, "wake": 170}
+# The first level's opening goes near him as he wakes, the others stay behind him: how tall he would stand, and the frames of each move.
+TALL = {"ready": 128, "wake": 170}
 # How many frames lie side by side in a file. An app can have 2047 bitmaps, and more at once would hold up the frame that loads them.
 TOGETHER = 2
-MOVES = {"idle": [("idle", range(1, 13))], "walk": [("walk", range(1, 17, 2))], "fix": [("to-fix", range(1, 4)), ("fix", range(1, 9))], "ready": [("to-ready", range(1, 4)), ("ready", range(1, 2))], "wake": [("wake", range(1, 7))]}
-STEP_CM = SPEED_CM / len(MOVES["walk"][0][1])
+MOVES = {"ready": [("to-ready", range(1, 4)), ("ready", range(1, 2))], "wake": [("wake", range(1, 7))]}
 
 
 def shrunk(move, frame, view, tall):
@@ -91,7 +89,6 @@ def main():
     lines = [f'    <bitmap id="{known(n)}" filename="people/{n}.png" dithering="none" automaticPalette="false" packingFormat="png"/>' for names, _ in sides for n in names]
     (K.APP / "resources" / "people.xml").write_text("\n".join(["<resources>", "<drawables>", *lines, "</drawables>", "</resources>"]) + "\n")
     many = [sum(len(which) for _, which in parts) for parts in MOVES.values()]
-    lead = [sum(len(which) for _, which in parts[:-1]) for parts in MOVES.values()]
     files = [-(-n // TOGETHER) for n in many]
     ids = "\n".join(f"    if (view == {v}) {{ return [{', '.join(f'Rez.Drawables.{known(n)}' for n in names)}] as Array<ResourceId>; }}" for v, (names, _) in enumerate(sides))
     floors = [shrunk(parts[0][0], 1, 0, TALL[name])[1:] for name, parts in MOVES.items()]
@@ -100,15 +97,12 @@ import Toybox.Lang;
 
 enum {{ {", ".join(f"MAN_{n.upper()}S" for n in MOVES)} }}
 const MAN_VIEWS = {VIEWS};
-// In squares: a pixel of each move's pictures, how far he gets with each frame of his walk, and in a second.
+// In squares, a pixel of each move's pictures.
 const MAN_UNITS = {[round(unit(tall), 6) for tall in TALL.values()]} as Array<Float>;
-const MAN_STEP = {STEP_CM / CM_A_SQUARE:.6f};
-const MAN_SPEED = {SPEED_CM / CM_A_SQUARE:.6f};
 // How many frames lie side by side in a file.
 const MAN_TOGETHER = {TOGETHER};
-// Of each move, how many frames there are, how many of those only lead into it, and how many files of the other moves come before.
+// Of each move, how many frames there are, and how many files of the other moves come before.
 const MAN_FRAMES = {many} as Array<Number>;
-const MAN_LEADS = {lead} as Array<Number>;
 const MAN_FIRSTS = {[sum(files[:i]) for i in range(len(files))]} as Array<Number>;
 const MAN_FILES = {sum(files)};
 // Where the floor between his feet is in a whole picture of each move, and for each side and move how far from its left (times 256) and top it is cut.

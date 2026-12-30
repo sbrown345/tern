@@ -13,6 +13,8 @@ FROM = APP / "resources" / "farewell"
 TO = FROM / "reel"
 # How long one strip may take to unpack: while the capsule shuts slowly, and while Tern flies away.
 EARLY_MS, LATE_MS, LATE_FROM = 28.0, 8.0, "ternfar1"
+# The early pictures are JPEGs, which take a quarter of the room. The late ones aren't, as a JPEG takes 2 ms longer to begin with. Garmin's compiler makes JPEGs about as large as this quality does.
+QUALITY = 75
 ROWS = 4
 STRIPS_A_FUNCTION = 64
 # So that no edge of the window shows as it shakes.
@@ -31,6 +33,13 @@ def packed(picture):
     return out.getvalue()
 
 
+def jpeg_bytes(picture):
+    out = io.BytesIO()
+    solid = picture.convert("RGBA")
+    Image.alpha_composite(Image.new("RGBA", solid.size, (0, 0, 0, 255)), solid).convert("RGB").save(out, "JPEG", quality=QUALITY)
+    return len(out.getvalue())
+
+
 def seen(picture):
     """Without what can't be seen: that takes as long to unpack as the rest. Returns its left too."""
     if picture.mode != "RGBA":
@@ -41,8 +50,10 @@ def seen(picture):
     return bare.crop((left, 0, right, picture.height)), left
 
 
-def takes(picture):
-    """In ms, from mj's profile: Resource.decodePng."""
+def takes(picture, early):
+    """In ms, from mj's profile: Resource.decodeJpeg or Resource.decodePng."""
+    if early:
+        return 3.67 + 0.6138e-3 * picture.width * picture.height + 1.455e-3 * jpeg_bytes(picture)
     return 1.45 + 0.386e-3 * picture.width * picture.height + 0.8019e-3 * len(packed(picture))
 
 
@@ -50,10 +61,10 @@ def main():
     TO.mkdir(exist_ok=True)
     for old in TO.glob("*.png"):
         old.unlink()
-    most, sizes, rows = EARLY_MS, [], []
+    early, sizes, rows = True, [], []
     for name in names():
         if name == LATE_FROM:
-            most = LATE_MS
+            early = False
         whole = Image.open((APP / "resources" / "kit" if name == "planet" else FROM) / f"{name}.png")
         if name == "port":
             # A picture drawn at its own size takes the watch half as long as a scaled one.
@@ -64,16 +75,16 @@ def main():
             foot = min(top + ROWS, whole.height)
             while foot < whole.height:
                 more = min(foot + ROWS, whole.height)
-                if takes(seen(whole.crop((0, top, whole.width, more)))[0]) > most:
+                if takes(seen(whole.crop((0, top, whole.width, more)))[0], early) > (EARLY_MS if early else LATE_MS):
                     break
                 foot = more
             strip, left = seen(whole.crop((0, top, whole.width, foot)))
             (TO / f"{len(rows)}.png").write_bytes(packed(strip))
             lefts.append(left)
-            rows.append(f'    <bitmap id="Reel{len(rows)}" filename="reel/{len(rows)}.png" dithering="none" automaticPalette="false" packingFormat="png"/>')
+            rows.append(f'    <bitmap id="Reel{len(rows)}" filename="reel/{len(rows)}.png" dithering="none" automaticPalette="false" packingFormat="{"jpg" if early else "png"}"/>')
             top = foot
         sizes.append([whole.width, whole.height, int(whole.mode == "RGBA"), *lefts])
-    (FROM / "farewell.xml").write_text("<resources>\n<drawables>\n" + '    <bitmap id="FarOwn" filename="own.png" dithering="none" automaticPalette="false" packingFormat="png"/>\n' + "\n".join(rows) + '\n</drawables>\n<jsonData id="FarPoses" filename="poses.json"/>\n<jsonData id="ReelSizes" filename="reel.json"/>\n</resources>\n')
+    (FROM / "farewell.xml").write_text("<resources>\n<drawables>\n" + '    <bitmap id="FarOwn" filename="own.png" dithering="none" automaticPalette="false" packingFormat="jpg"/>\n' + "\n".join(rows) + '\n</drawables>\n<jsonData id="FarPoses" filename="poses.json"/>\n<jsonData id="ReelSizes" filename="reel.json"/>\n</resources>\n')
     (FROM / "reel.json").write_text(json.dumps(sizes, separators=(",", ":")))
     # monkeyc 9.3 breaks down over one (:extendedCode) function with all of them.
     parts = [range(at, min(at + STRIPS_A_FUNCTION, len(rows))) for at in range(0, len(rows), STRIPS_A_FUNCTION)]
