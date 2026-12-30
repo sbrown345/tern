@@ -12,11 +12,11 @@ Model: `elevenlabs/sound-effects/v3`
 |---|---|---|
 | `text` | The words of `asked` in [`sounds.json`](sounds.json), without the length at the end | The same |
 | `duration_seconds` | The length at the end of `asked` | 15 |
-| `prompt_influence` | 0.5 to 0.7, mostly 0.6 | 0.5 |
+| `prompt_influence` | 0.4 to 0.7, mostly 0.6 | 0.5 |
 | `loop` | Left out | `true` |
 | `output_format` | `pcm_44100` | `pcm_44100` |
 
-[`layers.json`](layers.json) has the words for the parts that `layers` in `sounds.json` mixes together. Their `prompt_influence` wasn't written down, so start with 0.6.
+[`layers.json`](layers.json) has the words for the parts that `layers` in `sounds.json` mixes together. The last five, `shot` to `link`, were made as above. The rest came from the older model `fal-ai/elevenlabs/sound-effects/v2`, with `prompt_influence` 0.5 and `output_format` `mp3_44100_192`.
 
 1. Ask for the sound. For another take, ask again with the same words.
 2. Save it as a mono 16-bit FLAC in `.cache/tern-sounds/takes`, named after the sound: `boom.flac`, then `boom2.flac`.
