@@ -86,7 +86,7 @@ for (const name of names) {
   console.log(name.padEnd(12), `${lasts.get(name)} ms`.padStart(9), `peak ${most(made).toFixed(2)}`);
 }
 writeFileSync(FILES, `{\n${names.map((n) => `  ${JSON.stringify(n)}: ${JSON.stringify(files[n])}`).join(",\n")}\n}\n`);
-writeFileSync(join(RESOURCES, "own.xml"), `<resources>\n    <audios>\n${names.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`);
+writeFileSync(join(RESOURCES, "own.xml"), `<resources>\n    <!-- If the build can't find these .wav files, run: bun game/art/getsounds.ts -->\n    <audios>\n${names.map((n) => `        <audio id="${id(n)}" filename="${n}.wav"/>`).join("\n")}\n    </audios>\n</resources>\n`);
 
 // In the order of the engine's CUE_ numbers, then Tuning.mc's.
 const effects = names.filter((n) => !sounds[n]!.bed && !sounds[n]!.also), beds = names.filter((n) => sounds[n]!.bed);

@@ -1,4 +1,5 @@
 <resources>
+    <!-- If the build can't find these .wav files, run: bun game/art/getsounds.ts -->
     <audios>
         <audio id="Empty" filename="empty.wav"/>
         <audio id="Door" filename="door.wav"/>
